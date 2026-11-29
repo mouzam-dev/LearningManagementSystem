@@ -93,7 +93,9 @@ public class ArabicTests
         unit.TitleEn.Should().NotBe("old title");
         unit.Lessons.Should().NotBeEmpty();
         db.ArabicDialogueLines.Should().Contain(d => d.Source == "quran");
-        db.ArabicDialogueLines.Should().OnlyContain(d => d.Audio != null && d.Audio.EndsWith(".mp3"));
+        // Recorded clips cover the original lines; lines added later play with the device's Arabic voice.
+        db.ArabicDialogueLines.Where(d => d.Audio != null).Should().OnlyContain(d => d.Audio!.EndsWith(".mp3"));
+        db.ArabicDialogueLines.Count(d => d.Audio != null).Should().BeGreaterThan(2700);
         db.ArabicVocabItems.Should().OnlyContain(v => v.Audio != null);
         db.ArabicProgress.Single().BestScore.Should().Be(80);
 
@@ -124,5 +126,23 @@ public class ArabicTests
         var q = lesson.QuizQuestions.Single();
         q.AnswerIndex.Should().Be(1);
         q.OptionsAr.Should().Equal("س", "ص");
+    }
+
+    [Fact]
+    public void Every_lesson_that_promises_a_dialogue_has_one()
+    {
+        // Lessons titled "Dialogue" / الحوار, or whose intro says "listen to the dialogue", must have lines.
+        var dir = Path.Combine(AppContext.BaseDirectory, "Persistence", "Seeding", "Data", "arabic");
+        var opts = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        var missing = Directory.GetFiles(dir, "*.json")
+            .Select(f => JsonSerializer.Deserialize<ArabicContentSeeder.UnitJson>(File.ReadAllText(f), opts)!)
+            .SelectMany(u => u.Lessons.Select(l => (u.Id, l)))
+            .Where(x => (x.l.Dialogue ?? []).Count == 0)
+            .Where(x => System.Text.RegularExpressions.Regex.IsMatch(
+                $"{x.l.Title.En} {x.l.Title.Ar} {x.l.Intro?.En}",
+                @"^Dialogue|: Dialogue|الحِوارُ|المُحاوَرَة|[Ll]isten to (the|a) (short )?dialogue"))
+            .Select(x => $"{x.Id} lesson {x.l.N}")
+            .ToList();
+        missing.Should().BeEmpty();
     }
 }

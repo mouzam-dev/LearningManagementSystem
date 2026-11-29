@@ -56,6 +56,15 @@ export const routes: Routes = [
     path: 'library',
     loadComponent: () => import('./library/library-page').then((m) => m.LibraryPage),
   },
+  // Salah (Namaz-e-Nabawi) is an embedded app too (public/salah): open to everyone, progress stays in the browser.
+  {
+    path: 'salah',
+    children: [{
+      path: '**',
+      canActivate: [() => { window.location.assign('/salah/index.html'); return false; }],
+      children: [],
+    }],
+  },
   // Learn Arabic is the embedded learn-app (public/learn-arabic): a full page of its own, so /arabic
   // (and old /arabic/... links) leave the Angular app for it. Signed-in users only: it saves
   // progress to the learner's account.

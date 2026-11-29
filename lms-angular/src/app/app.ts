@@ -40,6 +40,7 @@ const STUDENT_NAV: NavEntry[] = [
       { label: 'Hadith', link: '/student/hadith' },
       { label: 'Library search & notes', link: '/library' },
       { label: 'Learn Arabic', link: '/arabic' },
+      { label: 'Salah (Namaz)', link: '/salah' },
     ],
   },
 ];
@@ -66,6 +67,7 @@ const TEACHER_NAV: NavEntry[] = [
       { label: 'Hadith', link: '/teacher/hadith' },
       { label: 'Library search & notes', link: '/library' },
       { label: 'Learn Arabic', link: '/arabic' },
+      { label: 'Salah (Namaz)', link: '/salah' },
       { label: "Students' Arabic progress", link: '/teacher/arabic-progress' },
     ],
   },
