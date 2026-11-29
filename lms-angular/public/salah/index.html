@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f4c3f">
+<title>Namaz-e-Nabawi · Daura-e-Ilmiyah Shariyah</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Amiri:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Poppins:wght@500;600&display=swap">
+<style>
+:root { --st: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+        --green: #0f4c3f; --green2: #1f6d5a; --gold: #e6c77d; --gold2: #b8913a; --paper: #fdf6e9; --ink: #2b2118;
+        --muted: #7d6a55; --card: #fff; --line: #ecdcbc; --ok: #1f8a4c; --bad: #c0392b; --red: #b3262c; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font-family: 'Noto Nastaliq Urdu', serif; font-size: 17px;
+       line-height: 2.1; -webkit-tap-highlight-color: transparent; }
+body.roman { font-family: 'Lora', serif; line-height: 1.65; }
+.ar { font-family: 'Amiri', serif; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--gold2); outline-offset: 2px; }
+
+/* top bar */
+.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+       background: linear-gradient(var(--green2), var(--green)); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.bar h1 { flex: 1; margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.9; color: var(--gold);
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.roman .bar h1 { font-family: 'Poppins', sans-serif; line-height: 1.5; }
+.iconbtn { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); color: #fff; border-radius: 10px;
+           min-width: 40px; height: 40px; padding: 0 10px; line-height: 1; }
+.lang { display: flex; border: 1px solid var(--gold); border-radius: 20px; overflow: hidden; }
+.lang button { background: none; border: 0; color: #fff; padding: 4px 12px; line-height: 1.8; font-size: .85rem; }
+.lang button[aria-pressed=true] { background: var(--gold); color: var(--green); }
+main { max-width: 720px; margin: 0 auto; padding: 14px 16px 90px; }
+
+/* home */
+.hero { background: radial-gradient(circle at 50% 20%, var(--green2), var(--green) 80%); color: #fff; border-radius: 18px;
+        padding: 18px; text-align: center; border: 2px solid var(--gold); }
+.hero h2 { margin: 0; color: var(--gold); font-size: 1.5rem; line-height: 2; }
+.roman .hero h2 { font-family: 'Poppins', sans-serif; line-height: 1.4; }
+.hero .photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+.hero .photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; border: 2px solid var(--gold); }
+.meter { height: 10px; background: rgba(255,255,255,.2); border-radius: 6px; overflow: hidden; margin-top: 6px; }
+.meter i { display: block; height: 100%; background: var(--gold); border-radius: 6px; transition: width .4s; }
+.chapters { display: grid; gap: 10px; margin-top: 16px; }
+.ch { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; background: var(--card);
+      border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; box-shadow: 0 2px 6px rgba(80,50,20,.06); color: inherit; }
+.ch .n { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+         background: linear-gradient(var(--green2), var(--green)); font-family: 'Poppins', sans-serif; box-shadow: 0 0 0 2px var(--gold); line-height: 1; }
+.ch.done .n { background: linear-gradient(#f0cf7c, var(--gold2)); color: var(--green); }
+.ch .t { flex: 1; }
+.ch .t b { display: block; font-weight: 600; }
+.ch .t small { color: var(--muted); font-size: .78rem; }
+.stars { color: var(--gold2); letter-spacing: 2px; font-size: .9rem; white-space: nowrap; }
+
+/* steps inside a chapter */
+.steps { display: flex; gap: 6px; margin-bottom: 14px; }
+.steps button { flex: 1; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 6px 4px;
+                font-size: .85rem; line-height: 1.8; color: var(--muted); }
+.steps button[aria-current=step] { background: var(--green); color: #fff; border-color: var(--green); }
+.chtitle { text-align: center; margin: 0 0 10px; color: var(--green); font-size: 1.35rem; line-height: 2; }
+.roman .chtitle { font-family: 'Poppins', sans-serif; line-height: 1.4; }
+
+/* reading */
+.page { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin-bottom: 14px;
+        position: relative; scroll-margin-top: 70px; }
+.page .pno { position: absolute; top: -10px; inset-inline-start: 14px; background: var(--gold); color: var(--green);
+             font-family: 'Poppins', sans-serif; font-size: .7rem; line-height: 1; padding: 4px 8px; border-radius: 8px; }
+.page.flash { animation: flash 1.6s; }
+@keyframes flash { 0%,40% { box-shadow: 0 0 0 4px var(--gold); } }
+.page h3, .page h4 { text-align: center; margin: 10px 0; }
+.page h3 { color: var(--green); font-size: 1.3rem; }
+.page h4 span { display: inline-block; background: linear-gradient(var(--green2), var(--green)); color: #fff; border-radius: 6px 18px;
+                padding: 0 16px; font-size: .95rem; font-weight: 600; }
+.roman .page h3, .roman .page h4 { font-family: 'Poppins', sans-serif; }
+.page p { margin: 0 0 8px; text-align: justify; }
+.num { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; background: var(--green);
+       color: #fff; font: 600 .7rem 'Poppins', sans-serif; margin-inline-end: 6px; vertical-align: middle; box-shadow: 0 0 0 2px var(--gold); }
+.red { color: var(--red); }
+.i { font-style: italic; color: #5b4632; }
+.dua { background: #fffaf0; border: 1px solid var(--line); border-top: 4px solid var(--green2); border-radius: 12px;
+       padding: 8px 12px; margin: 10px 0; text-align: center; }
+.dua .ar { font-size: 1.45rem; line-height: 1.9; color: var(--green); }
+.dua .rom { font-style: italic; color: var(--muted); font-family: 'Lora', serif; line-height: 1.5; }
+.dua .tr { font-size: .92rem; border-top: 1px dashed var(--line); margin-top: 4px; padding-top: 4px; }
+figure { margin: 10px 0; text-align: center; }
+figure img, .qimg { max-width: 100%; max-height: 340px; border-radius: 14px; background: #fff; padding: 5px;
+                    border: 1px solid var(--line); box-shadow: 0 4px 12px rgba(80,50,20,.18); }
+.fn, .note { font-size: .8rem; color: #5a4a3a; }
+.fns { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 4px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* lessons & practice */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px; margin-bottom: 14px; }
+.card h3 { margin: 0 0 6px; color: var(--green); font-size: 1.1rem; }
+.roman .card h3 { font-family: 'Poppins', sans-serif; }
+.lessons { list-style: none; margin: 0; padding: 0; }
+.lessons li { position: relative; padding-inline-start: 30px; margin: 6px 0; }
+.lessons li::before { content: "✦"; position: absolute; inset-inline-start: 4px; color: var(--gold2); }
+.todo { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.todo:last-child { border: 0; }
+.todo input { width: 22px; height: 22px; margin-top: 8px; accent-color: var(--green); flex: none; }
+.todo input:checked + span { color: var(--muted); text-decoration: line-through; }
+
+/* quiz */
+.qtop { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: .85rem; }
+.dots { display: flex; gap: 4px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+.dots i.ok { background: var(--ok); } .dots i.bad { background: var(--bad); } .dots i.cur { background: var(--gold2); }
+.q { font-size: 1.1rem; font-weight: 600; margin: 8px 0 12px; }
+.opts { display: grid; gap: 8px; }
+.opt { width: 100%; text-align: start; background: var(--card); border: 2px solid var(--line); border-radius: 12px;
+       padding: 8px 14px; color: inherit; transition: transform .1s; }
+.opt:active { transform: scale(.98); }
+.opt.ok { border-color: var(--ok); background: #e8f6ee; }
+.opt.bad { border-color: var(--bad); background: #fbeaea; }
+.opt[disabled] { cursor: default; }
+.explain { margin-top: 12px; border-radius: 12px; padding: 10px 14px; background: #fff8e6; border: 1px solid var(--gold); }
+.explain b.ok { color: var(--ok); } .explain b.bad { color: var(--bad); }
+.link { background: none; border: 0; color: var(--green2); text-decoration: underline; padding: 0; }
+.result { text-align: center; }
+.result .big { font: 600 3rem 'Poppins', sans-serif; color: var(--green); line-height: 1.3; }
+.result .stars { font-size: 2rem; }
+
+/* bottom action */
+.actions { position: fixed; bottom: 0; inset-inline: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+           background: linear-gradient(transparent, var(--paper) 35%); display: flex; justify-content: center; gap: 8px; }
+.btn { background: linear-gradient(var(--green2), var(--green)); color: #fff; border: 0; border-radius: 14px; padding: 8px 22px;
+       min-height: 48px; box-shadow: 0 3px 10px rgba(15,76,63,.35); max-width: 340px; flex: 1; }
+.btn.alt { background: var(--card); color: var(--green); border: 2px solid var(--green); box-shadow: none; }
+.roman .btn, .roman .steps button { font-family: 'Poppins', sans-serif; }
+.disclaimer { font-size: .75rem; color: var(--muted); text-align: center; margin-top: 18px; }
+
+/* left sidebar: always open on wide screens, a drawer on phones */
+.bar { min-height: calc(56px + var(--st)); padding-top: calc(8px + var(--st)); z-index: 8; }
+.site { display: grid; place-items: center; text-decoration: none; }
+.site svg { width: 20px; height: 20px; }
+#side { position: fixed; top: calc(56px + var(--st)); left: 0; bottom: 0; width: 280px; overflow-y: auto; z-index: 7; background: #fffdf8;
+        border-right: 1px solid var(--line); padding: 12px 10px 30px; }
+#side .prog { background: linear-gradient(var(--green2), var(--green)); color: #fff; border-radius: 12px; padding: 8px 12px;
+              margin-bottom: 10px; font-size: .8rem; }
+.sn { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; background: none; border: 0;
+      border-radius: 10px; padding: 5px 8px; color: inherit; line-height: 1.8; font-size: .88rem; }
+.roman .sn { line-height: 1.35; padding: 8px; }
+.sn:hover { background: #f5ecda; }
+.sn[aria-current=page] { background: var(--green); color: #fff; }
+.sn .n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; line-height: 1;
+         font: 600 .72rem 'Poppins', sans-serif; background: #f1e6cf; color: var(--green); }
+.sn.done .n { background: var(--gold); }
+.sn[aria-current=page] .n { background: var(--gold); color: var(--green); }
+.sn .t { flex: 1; }
+.sn .stars { font-size: .65rem; letter-spacing: 0; }
+.sn[aria-current=page] .stars { color: var(--gold); }
+.subs { margin: 2px 0 8px; padding-inline-start: 46px; display: grid; gap: 2px; }
+.subs .sn { font-size: .8rem; padding: 2px 10px; color: var(--muted); }
+.subs .sn[aria-current=step] { background: #f1e6cf; color: var(--green); font-weight: 600; }
+.menu { display: none; }
+.scrim { display: none; }
+@media (min-width: 900px) {
+  body { padding-left: 280px; }
+  .actions { left: 280px; }
+}
+@media (max-width: 899px) {
+  .menu { display: inline-block; }
+  #side { transform: translateX(-100%); transition: transform .25s; visibility: hidden; }
+  body.navopen #side { transform: none; visibility: visible; box-shadow: 6px 0 24px rgba(0,0,0,.25); }
+  body.navopen .scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 6; }
+}
+.ch:hover, .opt:not([disabled]):hover { border-color: var(--gold2); }
+</style>
+</head>
+<body>
+<div class="bar">
+  <a class="iconbtn site" href="/" aria-label="Back to Daura-e-Ilmiyah Shariyah" title="Back to site">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>
+  </a>
+  <button class="iconbtn menu" id="menu" aria-label="Menu" aria-controls="side" aria-expanded="false">☰</button>
+  <button class="iconbtn" data-nav="#home" id="home" aria-label="Home">⌂</button>
+  <h1 id="title"></h1>
+  <div class="lang" role="group" aria-label="Language">
+    <button data-l="ur" aria-pressed="true">اردو</button><button data-l="roman" aria-pressed="false">Roman</button>
+  </div>
+</div>
+<nav id="side" aria-label="Chapters"></nav>
+<div class="scrim" id="scrim"></div>
+<main id="view" aria-live="polite"></main>
+<div class="actions" id="actions"></div>
+
+<script src="data.js"></script>
+<script>
+const B = window.BOOK, $ = s => document.querySelector(s);
+const T = {
+  ur: { app: 'نبی ﷺ کی نماز', sub: 'تکبیر سے سلام تک، تصویروں کے ساتھ', progress: 'آپ کی پیش رفت', read: 'پڑھیں',
+        learn: 'اہم باتیں', quiz: 'کوئز', lessons: 'اس باب کی اہم باتیں', practice: 'عملی مشق — اپنی نماز میں',
+        start: 'کوئز شروع کریں', next: 'آگے', toLearn: 'اہم باتیں دیکھیں', correct: 'درست!', wrong: 'غلط',
+        answerIs: 'صحیح جواب:', seePage: 'کتاب میں دیکھیں', of: 'از', score: 'آپ کا اسکور', retry: 'دوبارہ کوشش',
+        nextCh: 'اگلا باب', home: 'تمام ابواب', pages: 'صفحات', noquiz: 'اس حصے میں کوئز نہیں', finish: 'ختم',
+        backQuiz: 'کوئز پر واپس', mash: ['دوبارہ پڑھ کر کوشش کریں', 'اچھی کوشش!', 'بہت خوب!', 'ماشاء اللہ! مکمل'],
+        disc: 'یہ ترجمہ اور کوئز AI کی مدد سے بنائے گئے ہیں اور ابھی کسی عالم نے ان کا جائزہ نہیں لیا۔' },
+  roman: { app: 'Nabi ﷺ ki Namaz', sub: 'Takbeer se salam tak, tasveeron ke sath', progress: 'Aap ki progress', read: 'Parhein',
+        learn: 'Ahem baatein', quiz: 'Quiz', lessons: 'Is baab ki ahem baatein', practice: 'Amali mashq — apni namaz mein',
+        start: 'Quiz shuru karein', next: 'Aage', toLearn: 'Ahem baatein dekhein', correct: 'Durust!', wrong: 'Ghalat',
+        answerIs: 'Sahih jawab:', seePage: 'Kitab mein dekhein', of: 'of', score: 'Aap ka score', retry: 'Dobara koshish',
+        nextCh: 'Agla baab', home: 'Tamam abwaab', pages: 'safhat', noquiz: 'Is hisse mein quiz nahi', finish: 'Khatam',
+        backQuiz: 'Quiz par wapas', mash: ['Dobara parh kar koshish karein', 'Achhi koshish!', 'Bohat khoob!', 'MashaAllah! Mukammal'],
+        disc: 'Yeh tarjuma aur quiz AI ki madad se banaye gaye hain aur abhi kisi aalim ne in ka jaiza nahi liya.' },
+};
+
+// Progress lives in this browser only; every access is guarded (private mode / blocked storage).
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('salah:' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('salah:' + k, JSON.stringify(v)); } catch {} },
+};
+let lang = store.get('lang', 'ur');
+let state = { screen: 'home' };   // from the URL hash: {screen:'chapter', id, step:'read'|'learn'|'quiz', jump}
+const run = {};                   // quiz progress per chapter, kept while the app is open
+let backTo = '';                  // quiz hash to return to after 'see in book'
+const t = k => T[lang][k];
+const L = o => (o && (o[lang] ?? o.ur)) || '';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const digits = s => lang === 'ur' ? String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]) : String(s).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+// escape, then re-enable only the tags the translators were allowed to use
+const inline = s => esc(s).replace(/&lt;(\/?)(red|ar|b|i)&gt;/g, (m, c, tag) => c ? '</span>' : `<span class="${tag}">`).replace(/\n/g, '<br>');
+const img = f => `<img src="img/${esc(f.replace('.png', '.jpg'))}" alt="" loading="lazy">`;
+
+function block(b) {
+  switch (b.t) {
+    case 'title': return `<h3>${inline(b.ur)}</h3>`;
+    case 'heading': return `<h4><span>${inline(b.ur)}</span></h4>`;
+    case 'para': return `<p>${b.num ? `<span class="num">${digits(b.num)}</span>` : ''}${inline(b.ur)}</p>`;
+    case 'arabic': return `<div class="dua"><div class="ar" dir="rtl">${esc(b.ar)}</div>${b.roman ? `<div class="rom">${inline(b.roman)}</div>` : ''}<div class="tr">${inline(b.ur)}</div></div>`;
+    case 'image': return `<figure>${img(b.file)}</figure>`;
+    case 'note': return `<div class="note">${inline(b.ur)}</div>`;
+    default: return '';
+  }
+}
+function pageHtml(n) {
+  const p = B.pages[n], blocks = p[lang];
+  const fns = blocks.filter(b => b.t === 'footnote').map(b => `<div class="fn">(${digits(b.n)}) ${inline(b.ur)}</div>`).join('');
+  // picture index pages: image+caption pairs in a 2-column grid
+  let body = '', grid = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i], nx = blocks[i + 1];
+    if (b.t === 'image' && nx && nx.t === 'para' && blocks.filter(x => x.t === 'image').length >= 5) {
+      grid.push(`<figure>${img(b.file)}<figcaption class="note">${inline(nx.ur)}</figcaption></figure>`); i++; continue;
+    }
+    if (grid.length) { body += `<div class="grid2">${grid.join('')}</div>`; grid = []; }
+    body += block(b);
+  }
+  if (grid.length) body += `<div class="grid2">${grid.join('')}</div>`;
+  return `<article class="page" id="pg${n}">${p.num ? `<span class="pno">${digits(p.num)}</span>` : ''}${body}${fns ? `<div class="fns">${fns}</div>` : ''}</article>`;
+}
+
+const scores = () => store.get('scores', {});
+const stars = (got, tot) => tot ? (got === tot ? 3 : got / tot >= .7 ? 2 : got / tot >= .4 ? 1 : 0) : 0;
+const starStr = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+
+function render() {
+  document.documentElement.lang = lang === 'ur' ? 'ur' : 'ur-Latn';
+  document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr';
+  document.body.classList.toggle('roman', lang === 'roman');
+  document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lang));
+  $('#title').textContent = t('app');
+  $('#home').hidden = state.screen === 'home';
+  side();
+  (state.screen === 'home' ? home : chapter)();
+}
+
+function side() {
+  const sc = scores(), quizCh = B.chapters.filter(c => c.quiz && B.quizzes[c.id]), done = quizCh.filter(c => sc[c.id]).length;
+  const pct = quizCh.length ? Math.round(done / quizCh.length * 100) : 0;
+  $('#side').innerHTML = `<div class="prog">${t('progress')}: ${digits(done)} / ${digits(quizCh.length)}
+      <div class="meter"><i style="width:${pct}%"></i></div></div>
+    <button class="sn" data-nav="#home" ${state.screen === 'home' ? 'aria-current="page"' : ''}><span class="n">⌂</span><span class="t">${t('home')}</span></button>
+    ${B.chapters.map(c => {
+      const cur = state.screen === 'chapter' && state.id === c.id, s = sc[c.id];
+      const steps = [['read', t('read')], ['learn', t('learn')]].concat(B.quizzes[c.id] ? [['quiz', t('quiz')]] : []);
+      return `<button class="sn ${s ? 'done' : ''}" data-nav="#ch${c.id}-read" ${cur ? 'aria-current="page"' : ''}>
+          <span class="n">${digits(c.id)}</span><span class="t">${esc(L(c))}</span>${c.quiz ? `<span class="stars">${starStr(s ? s.stars : 0)}</span>` : ''}</button>
+        ${cur ? `<div class="subs">${steps.map(([k, v]) => `<button class="sn" data-nav="#ch${c.id}-${k}" ${state.step === k ? 'aria-current="step"' : ''}>${v}</button>`).join('')}</div>` : ''}`;
+    }).join('')}`;
+}
+
+function home() {
+  const sc = scores(), quizCh = B.chapters.filter(c => c.quiz && B.quizzes[c.id]);
+  const done = quizCh.filter(c => sc[c.id]).length;
+  const pct = quizCh.length ? Math.round(done / quizCh.length * 100) : 0;
+  const photos = ['p23_x1146', 'p31_x2017', 'p35_x2154', 'p43_x2408'].map(f => img(f + '.jpg')).join('');
+  $('#view').innerHTML = `
+    <section class="hero"><h2>${t('app')}</h2><div>${t('sub')}</div><div class="photos">${photos}</div>
+      <div style="font-size:.85rem">${t('progress')}: ${digits(done)} / ${digits(quizCh.length)}</div>
+      <div class="meter" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></section>
+    <div class="chapters">${B.chapters.map(c => {
+      const s = sc[c.id], np = c.pages[1] - c.pages[0] + 1;
+      return `<button class="ch ${s ? 'done' : ''}" data-nav="#ch${c.id}-read"><span class="n">${digits(c.id)}</span>
+        <span class="t"><b>${esc(L(c))}</b><small>${digits(np)} ${t('pages')}</small></span>
+        ${c.quiz ? `<span class="stars" aria-label="${s ? s.stars : 0}/3">${starStr(s ? s.stars : 0)}</span>` : ''}</button>`;
+    }).join('')}</div>
+    <p class="disclaimer">${t('disc')}</p>`;
+  $('#actions').innerHTML = '';
+}
+
+function chapter() {
+  const c = B.chapters.find(x => x.id === state.id), qz = B.quizzes[c.id];
+  const steps = [['read', t('read')], ['learn', t('learn')]].concat(qz ? [['quiz', t('quiz')]] : []);
+  const head = `<h2 class="chtitle">${digits(c.id)}. ${esc(L(c))}</h2><nav class="steps">${steps.map(([k, v]) =>
+      `<button data-nav="#ch${c.id}-${k}" ${state.step === k ? 'aria-current="step"' : ''}>${v}</button>`).join('')}</nav>`;
+  let body = '', actions = '';
+  if (state.step === 'read') {
+    for (let n = c.pages[0]; n <= c.pages[1]; n++) body += pageHtml(n);
+    actions = qz ? `<button class="btn" data-nav="#ch${c.id}-learn">${t('toLearn')} ${fw()}</button>` : nextChBtn(c);
+  } else if (state.step === 'learn') {
+    if (qz) {
+      const done = store.get('todo' + c.id, []);
+      body = `<div class="card"><h3>${t('lessons')}</h3><ul class="lessons">${qz.lessons.map(l => `<li>${inline(L(l))}</li>`).join('')}</ul></div>
+        <div class="card"><h3>${t('practice')}</h3>${qz.practice.map((p, i) =>
+          `<label class="todo"><input type="checkbox" data-todo="${i}" ${done.includes(i) ? 'checked' : ''}><span>${inline(L(p))}</span></label>`).join('')}</div>`;
+      actions = `<button class="btn" data-nav="#ch${c.id}-quiz" data-reset>${t('start')}</button>`;
+    } else { body = `<div class="card">${t('noquiz')}</div>`; actions = nextChBtn(c); }
+  } else body = quizHtml(c, qz);
+  $('#view').innerHTML = head + body;
+  if (state.step !== 'quiz') $('#actions').innerHTML = actions;
+  document.querySelectorAll('[data-todo]').forEach(b => b.onchange = () => {
+    const d = new Set(store.get('todo' + c.id, [])); b.checked ? d.add(+b.dataset.todo) : d.delete(+b.dataset.todo);
+    store.set('todo' + c.id, [...d]);
+  });
+  if (state.step === 'quiz') wireQuiz(c, qz);
+  if (state.jump) {
+    const el = $('#pg' + state.jump); if (el) { el.scrollIntoView(); el.classList.add('flash'); }
+    if (backTo) { $('#actions').innerHTML = `<button class="btn" id="backq">${t('backQuiz')}</button>`; $('#backq').onclick = () => history.back(); }
+  }
+}
+const fw = () => lang === "ur" ? "←" : "→";
+const nextChBtn = c => { const n = B.chapters.find(x => x.id === c.id + 1);
+  return n ? `<button class="btn" data-nav="#ch${n.id}-read">${t('nextCh')} ${fw()}</button>` : `<button class="btn" data-nav="#home">${t('home')}</button>`; };
+
+function quizHtml(c, qz) {
+  const r = run[c.id] ??= { q: 0, answers: [] };
+  const qs = qz.quiz, i = r.q;
+  if (i >= qs.length) {
+    const got = r.answers.filter(Boolean).length, s = stars(got, qs.length), msg = t('mash')[s];
+    const prev = scores()[c.id];
+    if (!prev || got > prev.got) store.set('scores', { ...scores(), [c.id]: { got, total: qs.length, stars: s } });
+    $('#actions').innerHTML = `<button class="btn alt" id="retry">${t('retry')}</button>${nextChBtn(c)}`;
+    return `<div class="card result"><div>${t('score')}</div><div class="big">${digits(got)} / ${digits(qs.length)}</div>
+      <div class="stars">${starStr(s)}</div><p>${msg}</p></div>`;
+  }
+  const q = qs[i], a = r.answers[i];
+  const dots = qs.map((_, k) => `<i class="${k === i ? 'cur' : r.answers[k] === true ? 'ok' : r.answers[k] === false ? 'bad' : ''}"></i>`).join('');
+  const answered = a !== undefined;
+  $('#actions').innerHTML = answered ? `<button class="btn" id="nextq">${i + 1 < qs.length ? t('next') : t('finish')} ${fw()}</button>` : '';
+  return `<div class="card"><div class="qtop"><span>${digits(i + 1)} ${t('of')} ${digits(qs.length)}</span><span class="dots">${dots}</span></div>
+    <div class="q">${inline(L(q.q))}</div>${q.image ? `<figure><img class="qimg" src="img/${esc(q.image)}" alt=""></figure>` : ''}
+    <div class="opts">${q.options.map((o, k) => `<button class="opt ${answered && k === q.answer ? 'ok' : ''} ${answered && k === r.picked && k !== q.answer ? 'bad' : ''}"
+      data-opt="${k}" ${answered ? 'disabled' : ''}>${inline(L(o))}</button>`).join('')}</div>
+    ${answered ? `<div class="explain"><b class="${a ? 'ok' : 'bad'}">${a ? t('correct') : t('wrong')}</b>
+      ${a ? '' : ` ${t('answerIs')} ${inline(L(q.options[q.answer]))}.`}<div>${inline(L(q.explain))}</div>
+      ${q.page ? `<button class="link" id="seepage">${t('seePage')} (${digits(B.pages[q.page]?.num || q.page)})</button>` : ''}</div>` : ''}</div>`;
+}
+function wireQuiz(c, qz) {
+  const r = run[c.id];
+  document.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => {
+    r.picked = +b.dataset.opt; r.answers[r.q] = r.picked === qz.quiz[r.q].answer; render();
+  });
+  const nx = $('#nextq'); if (nx) nx.onclick = () => { r.q++; r.picked = undefined; render(); scrollTo(0, 0); };
+  const rt = $('#retry'); if (rt) rt.onclick = () => { run[c.id] = { q: 0, answers: [] }; render(); scrollTo(0, 0); };
+  const sp = $('#seepage'); if (sp) sp.onclick = () => { backTo = location.hash; go(`#ch${c.id}-read-p${qz.quiz[r.q].page}`); };
+}
+
+// Every screen has its own URL hash, so the phone/browser Back button works.
+function closeNav() { document.body.classList.remove('navopen'); $('#menu').setAttribute('aria-expanded', 'false'); }
+function route() {
+  const m = location.hash.match(/^#ch(\d+)-(read|learn|quiz)(?:-p(\d+))?$/), id = m && +m[1];
+  state = m && B.chapters.some(c => c.id === id) ? { screen: 'chapter', id, step: m[2], jump: +m[3] || 0 } : { screen: 'home' };
+  if (state.step === 'quiz' && !B.quizzes[id]) state.step = 'read';
+  if (!state.jump && location.hash !== backTo) backTo = '';
+  closeNav(); render();
+  if (!state.jump) scrollTo(0, 0);
+}
+const go = h => location.hash === h ? route() : (location.hash = h);
+document.addEventListener('click', e => {
+  const n = e.target.closest('[data-nav]'); if (!n) return;
+  if (n.hasAttribute('data-reset')) run[state.id] = { q: 0, answers: [] };
+  go(n.dataset.nav);
+});
+$('#menu').onclick = () => $('#menu').setAttribute('aria-expanded', document.body.classList.toggle('navopen'));
+$('#scrim').onclick = closeNav;
+addEventListener('keydown', e => { if (e.key === 'Escape') closeNav(); });
+addEventListener('hashchange', route);
+document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { lang = b.dataset.l; store.set('lang', lang); render(); });
+route();
+</script>
+</body>
+</html>
