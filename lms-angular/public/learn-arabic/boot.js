@@ -23,6 +23,10 @@
   if (!catalog.ok) return fail('The course could not be loaded. Please reload the page.');
 
   window.CATALOG = await catalog.json();
+  // The API sends [] for a lesson without dialogue or words; app.js treats any array as "has a section",
+  // so empty ones would show an empty Dialogue / New words section. Drop them, as the original data did.
+  for (const b of window.CATALOG) for (const u of b.units) for (const l of u.lessons)
+    for (const k of ['dialogue', 'vocab']) if (Array.isArray(l[k]) && !l[k].length) delete l[k];
   const rows = progress.ok ? await progress.json() : [];
   // app.js keys scores as "<unitId>-<lesson>", with "test" for the unit test (lesson 0 on the server).
   write('la.scores', JSON.stringify(Object.fromEntries(
