@@ -55,6 +55,8 @@ public class AuthService : IAuthService
         }
 
         var now = DateTime.UtcNow;
+        // BRD ADM-015: teacher sign-ups wait for an admin to activate them.
+        var needsApproval = request.Role == "Teacher";
         var user = new User
         {
             Id = Guid.NewGuid(),
@@ -64,7 +66,7 @@ public class AuthService : IAuthService
             Role = request.Role,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password, workFactor: 12),
             IsVerified = false,
-            IsActive = true,
+            IsActive = !needsApproval,
             // Public sign-ups (Student/Teacher) land in the Default tenant. An
             // OrgAdmin can transfer them later. Without this they'd be orphans.
             OrganizationId = TenancySeeder.DefaultOrganizationId,
@@ -85,6 +87,16 @@ public class AuthService : IAuthService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Could not send verification email to {Email}", user.Email);
+        }
+
+        if (needsApproval)
+        {
+            return new AuthResponse
+            {
+                Success = true,
+                Message = "Registration received. An administrator must approve your teacher account before you can sign in.",
+                User = _mapper.Map<UserDto>(user)
+            };
         }
 
         var permissions = await LoadPermissionsAsync(user.Role, ct);
@@ -111,7 +123,7 @@ public class AuthService : IAuthService
 
         if (!user.IsActive)
         {
-            return new AuthResponse { Success = false, Message = "Account is inactive." };
+            return new AuthResponse { Success = false, Message = "Account is inactive or awaiting approval." };
         }
 
         var permissions = await LoadPermissionsAsync(user.Role, ct);
@@ -199,7 +211,16 @@ public class AuthService : IAuthService
             // Linking Google to an existing email/password account: mark verified and
             // backfill the avatar if we don't have one yet.
             var changed = false;
-            if (!user.IsVerified) { user.IsVerified = true; changed = true; }
+            if (!user.IsVerified)
+            {
+                // Nobody proved they owned this email before, so whoever registered it may not be
+                // this Google user: drop that password and its sessions (account pre-hijacking).
+                user.IsVerified = true;
+                user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(
+                    Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"), workFactor: 12);
+                user.TokensValidAfter = now;
+                changed = true;
+            }
             if (string.IsNullOrWhiteSpace(user.ProfilePictureUrl) && !string.IsNullOrWhiteSpace(payload.Picture))
             {
                 user.ProfilePictureUrl = payload.Picture;
@@ -265,10 +286,13 @@ public class AuthService : IAuthService
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
+        var issuedAt = new Claim(JwtRegisteredClaimNames.Iat,
+            EpochTime.GetIntDate(DateTime.UtcNow).ToString(), ClaimValueTypes.Integer64);
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            issuedAt,
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Email, user.Email),
             new(ClaimTypes.Role, user.Role),
@@ -297,7 +321,8 @@ public class AuthService : IAuthService
         var refresh = new JwtSecurityToken(
             issuer: issuer,
             audience: audience,
-            claims: new[] { new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()) },
+            // token_use=refresh: the API's bearer check rejects it as an access token.
+            claims: new[] { new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), issuedAt, new Claim("token_use", "refresh") },
             expires: DateTime.UtcNow.AddDays(refreshDays),
             signingCredentials: creds);
 

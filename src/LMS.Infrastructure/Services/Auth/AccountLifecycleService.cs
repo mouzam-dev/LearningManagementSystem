@@ -125,6 +125,7 @@ public class AccountLifecycleService : IAccountLifecycleService
 
         user.PasswordHash = _hasher.Hash(newPassword);
         user.UpdatedAt = DateTime.UtcNow;
+        user.TokensValidAfter = user.UpdatedAt; // sign out every existing session
         row.ConsumedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
         return true;

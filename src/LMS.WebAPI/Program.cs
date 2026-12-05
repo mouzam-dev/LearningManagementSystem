@@ -122,6 +122,12 @@ builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 // ---------------------------------------------------------------------------
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key not configured.");
+// The committed appsettings keys are public placeholders: refuse to sign tokens with them outside Development.
+if (!builder.Environment.IsDevelopment()
+    && (jwtKey.StartsWith("REPLACE", StringComparison.OrdinalIgnoreCase) || Encoding.UTF8.GetByteCount(jwtKey) < 32))
+{
+    throw new InvalidOperationException("Jwt:Key is a placeholder or too short. Set the Jwt__Key secret.");
+}
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
 
@@ -138,6 +144,46 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = jwtAudience,
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromMinutes(1)
+        };
+        // A signed token is not enough: refuse refresh tokens, and re-check the account on each
+        // request so suspension, role/org changes and password resets take effect immediately.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async ctx =>
+            {
+                var principal = ctx.Principal!;
+                if (principal.FindFirst("token_use")?.Value == "refresh")
+                {
+                    ctx.Fail("Refresh tokens cannot be used as access tokens.");
+                    return;
+                }
+                if (!Guid.TryParse(principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var userId))
+                {
+                    ctx.Fail("Missing user id.");
+                    return;
+                }
+                var db = ctx.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+                var u = await db.Users.AsNoTracking()
+                    .Where(x => x.Id == userId)
+                    .Select(x => new { x.IsActive, x.Role, x.OrganizationId, x.BranchId, x.TokensValidAfter })
+                    .FirstOrDefaultAsync(ctx.HttpContext.RequestAborted);
+                var issuedAt = ctx.SecurityToken switch
+                {
+                    Microsoft.IdentityModel.JsonWebTokens.JsonWebToken j => j.IssuedAt,
+                    System.IdentityModel.Tokens.Jwt.JwtSecurityToken t => t.IssuedAt,
+                    _ => DateTime.MinValue,
+                };
+                if (u is null
+                    || !u.IsActive
+                    || u.Role != principal.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value
+                    || u.OrganizationId?.ToString() != principal.FindFirst(LmsClaims.OrganizationId)?.Value
+                    || u.BranchId?.ToString() != principal.FindFirst(LmsClaims.BranchId)?.Value
+                    // iat has whole-second precision, so a token from the same second still counts.
+                    || (u.TokensValidAfter is { } after && issuedAt.AddSeconds(1) <= after))
+                {
+                    ctx.Fail("Session is no longer valid.");
+                }
+            },
         };
     });
 
@@ -196,6 +242,14 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("library-search", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+    // Login, sign-up and password/verification emails: 20 a minute per address (password guessing, mail quota).
+    o.AddPolicy("auth", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+    // Anonymous hadith endpoints: 60 a minute per address.
+    o.AddPolicy("sunnah", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
 });
 // Default levels are "Fastest" (3.9 MB -> 1.7 MB); "Optimal" gets the catalog well under 1 MB.
 builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProviderOptions>(
@@ -257,12 +311,11 @@ if (!skipAutoMigrate)
 
     // Sample data: only runs when the catalog is empty. Produces 3 orgs / ~80
     // users / 15 courses with lessons, assessments, enrollments and a few
-    // completions so the UI looks real. Set LMS_SEED_SAMPLE=false in App Service
-    // settings if you want an empty production DB.
-    var seedSample = !string.Equals(
-        Environment.GetEnvironmentVariable("LMS_SEED_SAMPLE"),
-        "false",
-        StringComparison.OrdinalIgnoreCase);
+    // completions so the UI looks real. The demo accounts share a known password, so
+    // outside Development it only runs when LMS_SEED_SAMPLE=true is set explicitly.
+    var seedSampleVar = Environment.GetEnvironmentVariable("LMS_SEED_SAMPLE");
+    var seedSample = string.Equals(seedSampleVar, "true", StringComparison.OrdinalIgnoreCase)
+        || (app.Environment.IsDevelopment() && !string.Equals(seedSampleVar, "false", StringComparison.OrdinalIgnoreCase));
     if (seedSample)
     {
         var sampleLogger = scope.ServiceProvider
@@ -283,6 +336,15 @@ if (app.Environment.IsDevelopment())
 
 app.UseSerilogRequestLogging();
 
+// Baseline headers: no MIME sniffing, no framing by other sites.
+app.Use((ctx, next) =>
+{
+    ctx.Response.Headers.XContentTypeOptions = "nosniff";
+    ctx.Response.Headers.XFrameOptions = "SAMEORIGIN";
+    ctx.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    return next();
+});
+
 app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/api/arabic/catalog"), branch => branch.UseResponseCompression());
 
 // Serve uploaded files (lesson documents) from wwwroot as static content.
@@ -300,6 +362,11 @@ app.UseStaticFiles(new StaticFileOptions
         var path = ctx.Context.Request.Path.Value ?? string.Empty;
         var hashed = HashedAsset().IsMatch(Path.GetFileName(path)) || path.StartsWith("/learn-arabic/audio/", StringComparison.Ordinal);
         ctx.Context.Response.Headers.CacheControl = hashed ? "public, max-age=31536000, immutable" : "no-cache";
+        // SVGs uploaded before .svg was blocked: serve them inert (no script, no same-origin access).
+        if (path.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+        }
     },
 });
 

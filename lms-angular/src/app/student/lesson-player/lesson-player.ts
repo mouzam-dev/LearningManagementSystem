@@ -79,10 +79,18 @@ export class StudentLessonPlayer implements AfterViewInit {
     return { kind: 'file', src: url };
   });
 
-  /** True when the lesson's document looks like a PDF (browser-previewable). */
+  /** True when the lesson's document is an http(s) URL whose path is a PDF (browser-previewable). */
   readonly documentIsPdf = computed(() => {
-    const url = this.lesson()?.documentUrl?.trim().toLowerCase();
-    return !!url && url.split('?')[0].endsWith('.pdf');
+    const raw = this.lesson()?.documentUrl?.trim();
+    if (!raw) return false;
+    try {
+      // Parse instead of string checks: teacher-set values like `javascript:…//.pdf` or `x.svg#.pdf`
+      // must never reach the trusted iframe src below.
+      const u = new URL(raw, window.location.origin);
+      return (u.protocol === 'https:' || u.protocol === 'http:') && u.pathname.toLowerCase().endsWith('.pdf');
+    } catch {
+      return false;
+    }
   });
 
   /** Sanitized document URL for embedding a PDF in an <iframe>. */

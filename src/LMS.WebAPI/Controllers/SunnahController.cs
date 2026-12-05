@@ -1,6 +1,7 @@
 using LMS.WebAPI.Services.Sunnah;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace LMS.WebAPI.Controllers;
 
@@ -13,6 +14,7 @@ namespace LMS.WebAPI.Controllers;
 [ApiController]
 [Route("api/sunnah")]
 [AllowAnonymous]
+[EnableRateLimiting("sunnah")]
 public class SunnahController : ControllerBase
 {
     private readonly ISunnahService _sunnah;
@@ -59,7 +61,9 @@ public class SunnahController : ControllerBase
         [FromQuery] int limit = 25,
         CancellationToken ct = default)
     {
-        try { return Ok(await _sunnah.SearchAsync(q, collection, grade, book, page, Math.Clamp(limit, 1, 50), ct)); }
+        // Each search scans the hadith text; keep terms short like the library search does.
+        if (q is { Length: > 200 }) return BadRequest(new { message = "Search text must be 200 characters or fewer." });
+        try { return Ok(await _sunnah.SearchAsync(q, collection, grade, book, Math.Clamp(page, 1, 10_000), Math.Clamp(limit, 1, 50), ct)); }
         catch (Exception ex) { return Upstream(ex); }
     }
 

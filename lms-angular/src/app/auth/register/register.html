@@ -41,12 +41,15 @@
       <span>Role</span>
       <select formControlName="role">
         <option value="Student">Student</option>
-        <option value="Teacher">Teacher</option>
+        <option value="Teacher">Teacher (needs admin approval)</option>
       </select>
     </label>
 
     @if (errorMessage()) {
       <div class="err banner">{{ errorMessage() }}</div>
+    }
+    @if (pendingMessage()) {
+      <div class="ok banner" role="status">{{ pendingMessage() }}</div>
     }
 
     <button type="submit" [disabled]="submitting()">

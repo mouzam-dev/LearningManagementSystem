@@ -276,6 +276,8 @@ public class AdminController : ControllerBase
     private static string Csv(string? value)
     {
         var v = value ?? string.Empty;
+        // A leading = + - @ tab or CR makes spreadsheets run the cell as a formula; prefix ' to keep it text.
+        if (v.Length > 0 && "=+-@\t\r".Contains(v[0])) v = "'" + v;
         if (v.Contains(',') || v.Contains('"') || v.Contains('\n') || v.Contains('\r'))
         {
             return $"\"{v.Replace("\"", "\"\"")}\"";

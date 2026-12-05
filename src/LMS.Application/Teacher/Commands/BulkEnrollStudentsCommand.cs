@@ -63,10 +63,9 @@ public class BulkEnrollStudentsCommandHandler
             .ToListAsync(cancellationToken);
         var enrolledSet = new HashSet<Guid>(enrolledStudentIds);
 
-        // Preload candidate students by lowercased email so we make at most
-        // one query for the whole batch. Filter to Role=Student here so non-
-        // student matches get a clean "not a student" error instead of being
-        // silently dropped.
+        // Preload candidate students by email in one query. Only active Students in the
+        // course's own organization can be enrolled, and every other case gets the same
+        // error so the CSV can't be used to probe other accounts' role or status.
         var distinctEmails = request.Rows
             .Select(r => (r.Email ?? string.Empty).Trim())
             .Where(e => e.Length > 0)
@@ -75,8 +74,11 @@ public class BulkEnrollStudentsCommandHandler
 
         var matchingUsers = await _db.Users
             .AsNoTracking()
-            .Where(u => distinctEmails.Contains(u.Email))
-            .Select(u => new { u.Id, u.Email, u.Role, u.IsActive })
+            .Where(u => distinctEmails.Contains(u.Email)
+                && u.Role == "Student"
+                && u.IsActive
+                && u.OrganizationId == course.OrganizationId)
+            .Select(u => new { u.Id, u.Email })
             .ToListAsync(cancellationToken);
         var userByEmail = matchingUsers
             .ToDictionary(u => u.Email, u => u, StringComparer.OrdinalIgnoreCase);
@@ -104,23 +106,7 @@ public class BulkEnrollStudentsCommandHandler
             if (!userByEmail.TryGetValue(email, out var user))
             {
                 rowResult.Status = "Failed";
-                rowResult.Error = $"No user with email '{email}'.";
-                results.Add(rowResult);
-                continue;
-            }
-
-            if (!string.Equals(user.Role, "Student", StringComparison.OrdinalIgnoreCase))
-            {
-                rowResult.Status = "Failed";
-                rowResult.Error = $"User '{email}' is a {user.Role}, not a Student.";
-                results.Add(rowResult);
-                continue;
-            }
-
-            if (!user.IsActive)
-            {
-                rowResult.Status = "Failed";
-                rowResult.Error = $"User '{email}' is suspended.";
+                rowResult.Error = $"No active student with email '{email}' in this organization.";
                 results.Add(rowResult);
                 continue;
             }

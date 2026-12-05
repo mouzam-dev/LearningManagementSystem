@@ -4,6 +4,7 @@ using LMS.Application.Auth.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using System.Security.Claims;
 
@@ -34,6 +35,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request, CancellationToken ct)
     {
         var validation = await _registerValidator.ValidateAsync(request, ct);
@@ -47,6 +49,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken ct)
     {
         var validation = await _loginValidator.ValidateAsync(request, ct);
@@ -63,6 +66,7 @@ public class AuthController : ControllerBase
     /// Sign in (or sign up) with a Google ID token from Google Identity Services.
     /// </summary>
     [HttpPost("google")]
+    [EnableRateLimiting("auth")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -109,6 +113,7 @@ public class AuthController : ControllerBase
     /// email isn't on file — silent no-op prevents account enumeration.
     /// </summary>
     [HttpPost("forgot-password")]
+    [EnableRateLimiting("auth")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> ForgotPassword(
@@ -131,6 +136,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("reset-password")]
+    [EnableRateLimiting("auth")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -163,6 +169,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("verify-email")]
+    [EnableRateLimiting("auth")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -180,6 +187,7 @@ public class AuthController : ControllerBase
     /// missed the original or it expired. Idempotent — no harm in spamming.
     /// </summary>
     [HttpPost("resend-verification")]
+    [EnableRateLimiting("auth")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> ResendVerification(CancellationToken ct)

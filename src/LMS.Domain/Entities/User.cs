@@ -20,6 +20,8 @@ public class User
 
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+    // Tokens issued before this instant are rejected (set on password change/reset).
+    public DateTime? TokensValidAfter { get; set; }
 
     public Organization? Organization { get; set; }
     public Branch? Branch { get; set; }

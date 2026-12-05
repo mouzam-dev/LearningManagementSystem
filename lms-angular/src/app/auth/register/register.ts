@@ -23,6 +23,8 @@ export class Register {
 
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  /** Set when the account was created but needs admin approval (teacher sign-ups). */
+  readonly pendingMessage = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     firstName: ['', [Validators.required, Validators.maxLength(100)]],
@@ -54,6 +56,11 @@ export class Register {
         this.submitting.set(false);
         if (!res.success) {
           this.errorMessage.set(res.message || 'Registration failed.');
+          return;
+        }
+        if (!res.accessToken) {
+          this.pendingMessage.set(res.message || 'Registration received. An administrator will approve your account.');
+          this.form.reset();
           return;
         }
         this.router.navigateByUrl(landingPathForRole(res.user?.role));

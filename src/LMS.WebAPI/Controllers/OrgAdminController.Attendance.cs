@@ -76,7 +76,9 @@ public partial class OrgAdminController
     private static string CsvField(string value)
     {
         if (string.IsNullOrEmpty(value)) return string.Empty;
-        if (value.Contains(',') || value.Contains('"') || value.Contains('\n'))
+        // Keep spreadsheet formulas (= + - @ tab CR) as text.
+        if ("=+-@\t\r".Contains(value[0])) value = "'" + value;
+        if (value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r'))
         {
             return "\"" + value.Replace("\"", "\"\"") + "\"";
         }

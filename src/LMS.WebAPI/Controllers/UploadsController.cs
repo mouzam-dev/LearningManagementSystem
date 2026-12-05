@@ -31,7 +31,8 @@ public class UploadsController : ControllerBase
 
     private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg",
+        // No .svg: it can carry script and would run on our origin when opened directly.
+        ".jpg", ".jpeg", ".png", ".webp", ".gif",
     };
 
     // Buckets the image gets stored under. Keeps wwwroot organized and makes

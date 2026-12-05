@@ -62,6 +62,7 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
 
         user.PasswordHash = _hasher.Hash(request.NewPassword);
         user.UpdatedAt = DateTime.UtcNow;
+        user.TokensValidAfter = user.UpdatedAt; // sign out every existing session
         await _db.SaveChangesAsync(cancellationToken);
 
         return Unit.Value;

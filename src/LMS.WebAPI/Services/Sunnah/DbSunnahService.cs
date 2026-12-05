@@ -48,6 +48,10 @@ public class DbSunnahService : ISunnahService
 
     public async Task<SunnahPageDto<SunnahBookDto>> GetBooksAsync(string collection, int page, int limit, CancellationToken ct)
     {
+        // Only known collections get a cache entry, so random slugs can't grow the cache.
+        var known = await GetCollectionsAsync(1, int.MaxValue, ct);
+        if (!known.Data.Any(c => c.Name == collection)) return Paged(new List<SunnahBookDto>(), page, limit);
+
         var all = await _cache.GetOrCreateAsync(SunnahCacheKeys.Books(collection), async e =>
         {
             e.AbsoluteExpirationRelativeToNow = Ttl;
