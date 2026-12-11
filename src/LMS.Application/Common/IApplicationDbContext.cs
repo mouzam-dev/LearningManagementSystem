@@ -47,6 +47,12 @@ public interface IApplicationDbContext
     DbSet<ArabicProgress> ArabicProgress { get; }
     DbSet<QuranSurah> QuranSurahs { get; }
     DbSet<QuranVerse> QuranVerses { get; }
+    DbSet<TajweedFile> TajweedFiles { get; }
+    DbSet<QaidaBook> QaidaBooks { get; }
+    DbSet<QaidaLesson> QaidaLessons { get; }
+    DbSet<TajweedPosition> TajweedPositions { get; }
+    DbSet<TajweedHomework> TajweedHomework { get; }
+    DbSet<TajweedAssignment> TajweedAssignments { get; }
     DbSet<PageView> PageViews { get; }
     DbSet<DeviceToken> DeviceTokens { get; }
 

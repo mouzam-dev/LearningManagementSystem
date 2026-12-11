@@ -1351,6 +1351,71 @@ namespace LMS.Infrastructure.Migrations
                     b.ToTable("Permissions", (string)null);
                 });
 
+            modelBuilder.Entity("LMS.Domain.Entities.QaidaBook", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("FileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("PageCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SourceNote")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FileId");
+
+                    b.ToTable("QaidaBooks", (string)null);
+                });
+
+            modelBuilder.Entity("LMS.Domain.Entities.QaidaLesson", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("EndPage")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("StartPage")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("TitleUr")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.ToTable("QaidaLessons", (string)null);
+                });
+
             modelBuilder.Entity("LMS.Domain.Entities.Question", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1581,6 +1646,186 @@ namespace LMS.Infrastructure.Migrations
                     b.HasIndex("StudentId", "AssessmentId");
 
                     b.ToTable("Submissions", (string)null);
+                });
+
+            modelBuilder.Entity("LMS.Domain.Entities.TajweedAssignment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Feedback")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid?>("FeedbackAudioFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("HomeworkId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PracticeCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("PractisedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int?>("Rating")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("StudentAudioFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HomeworkId", "StudentId")
+                        .IsUnique();
+
+                    b.HasIndex("StudentId", "Status");
+
+                    b.ToTable("TajweedAssignments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TajweedAssignments_Rating_Range", "\"Rating\" IS NULL OR \"Rating\" BETWEEN 1 AND 3");
+                        });
+                });
+
+            modelBuilder.Entity("LMS.Domain.Entities.TajweedFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("TajweedFiles", (string)null);
+                });
+
+            modelBuilder.Entity("LMS.Domain.Entities.TajweedHomework", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid?>("AudioFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("AyahFrom")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("AyahTo")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Instructions")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int?>("PageFrom")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PageTo")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("QaidaLessonNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SurahNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Track")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeacherId", "CreatedAt");
+
+                    b.ToTable("TajweedHomework", (string)null);
+                });
+
+            modelBuilder.Entity("LMS.Domain.Entities.TajweedPosition", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AyahNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("QaidaLessonNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("QaidaPage")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SurahNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Track")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("TajweedPositions", (string)null);
                 });
 
             modelBuilder.Entity("LMS.Domain.Entities.TeacherRating", b =>
@@ -2122,6 +2367,16 @@ namespace LMS.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("LMS.Domain.Entities.QaidaBook", b =>
+                {
+                    b.HasOne("LMS.Domain.Entities.TajweedFile", "File")
+                        .WithMany()
+                        .HasForeignKey("FileId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("File");
+                });
+
             modelBuilder.Entity("LMS.Domain.Entities.Question", b =>
                 {
                     b.HasOne("LMS.Domain.Entities.Assessment", "Assessment")
@@ -2194,6 +2449,47 @@ namespace LMS.Infrastructure.Migrations
                     b.Navigation("Assessment");
 
                     b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("LMS.Domain.Entities.TajweedAssignment", b =>
+                {
+                    b.HasOne("LMS.Domain.Entities.TajweedHomework", "Homework")
+                        .WithMany("Assignments")
+                        .HasForeignKey("HomeworkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LMS.Domain.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Homework");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("LMS.Domain.Entities.TajweedHomework", b =>
+                {
+                    b.HasOne("LMS.Domain.Entities.User", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("LMS.Domain.Entities.TajweedPosition", b =>
+                {
+                    b.HasOne("LMS.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("LMS.Domain.Entities.TeacherRating", b =>
@@ -2325,6 +2621,11 @@ namespace LMS.Infrastructure.Migrations
             modelBuilder.Entity("LMS.Domain.Entities.Rubric", b =>
                 {
                     b.Navigation("Criteria");
+                });
+
+            modelBuilder.Entity("LMS.Domain.Entities.TajweedHomework", b =>
+                {
+                    b.Navigation("Assignments");
                 });
 
             modelBuilder.Entity("LMS.Domain.Entities.User", b =>

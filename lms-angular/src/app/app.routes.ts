@@ -128,6 +128,10 @@ export const routes: Routes = [
           import('./live-classes/student-live-classes').then((m) => m.StudentLiveClassesPage),
       },
       {
+        path: 'tajweed',
+        loadComponent: () => import('./tajweed/student-tajweed').then((m) => m.StudentTajweedPage),
+      },
+      {
         path: 'quran',
         loadComponent: () => import('./quran/quran').then((m) => m.StudentQuranPage),
       },
@@ -233,6 +237,10 @@ export const routes: Routes = [
           import('./attendance/teacher-attendance').then((m) => m.TeacherAttendancePage),
       },
       {
+        path: 'tajweed',
+        loadComponent: () => import('./tajweed/teacher-tajweed').then((m) => m.TeacherTajweedPage),
+      },
+      {
         path: 'arabic-progress',
         loadComponent: () =>
           import('./teacher/arabic-progress/arabic-progress').then((m) => m.TeacherArabicProgressPage),
@@ -316,6 +324,10 @@ export const routes: Routes = [
         path: 'hadith',
         loadComponent: () =>
           import('./admin/hadith/admin-hadith').then((m) => m.AdminHadithPage),
+      },
+      {
+        path: 'qaida',
+        loadComponent: () => import('./tajweed/admin-qaida').then((m) => m.AdminQaidaPage),
       },
     ],
   },

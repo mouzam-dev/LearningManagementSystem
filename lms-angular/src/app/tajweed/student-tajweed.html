@@ -1,0 +1,190 @@
+<section class="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
+  <header class="mb-5">
+    <p class="text-xs font-semibold uppercase tracking-wider text-primary-600">Deen · Quran with Tajweed</p>
+    <h1 class="mt-1 text-3xl font-bold tracking-tight text-ink">Quran with Tajweed</h1>
+    <p class="mt-2 text-sm text-muted">
+      Start with the Noorani Qaida, then move on to the Qur'an. Listen to your teacher, repeat, and practise every day.
+    </p>
+    @if (where()) {
+      <p class="mt-3 inline-flex items-center gap-2 rounded-full bg-primary-50 px-3 py-1 text-sm font-semibold text-primary-700">
+        You are on: {{ where() }}
+      </p>
+    }
+  </header>
+
+  @if (loading()) {
+    <div class="space-y-2">@for (i of [0, 1, 2]; track i) { <div class="h-20 animate-pulse rounded-2xl bg-surface-3"></div> }</div>
+  } @else if (error()) {
+    <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-6 text-center text-rose-700" role="alert">{{ error() }}</div>
+  } @else {
+    <nav class="mb-5 flex gap-1 rounded-2xl border border-line bg-surface-2 p-1" role="tablist">
+      @for (t of [['homework', 'Homework'], ['qaida', 'Noorani Qaida'], ['quran', 'Qur’an']]; track t[0]) {
+        <button type="button" role="tab" (click)="tab.set($any(t[0]))" [attr.aria-selected]="tab() === t[0]"
+                class="flex-1 rounded-xl px-3 py-2 text-sm font-semibold transition"
+                [class.bg-surface]="tab() === t[0]" [class.text-ink]="tab() === t[0]" [class.shadow-sm]="tab() === t[0]"
+                [class.text-muted]="tab() !== t[0]">
+          {{ t[1] }}
+          @if (t[0] === 'homework' && pendingCount() > 0) {
+            <span class="ml-1 rounded-full bg-rose-600 px-1.5 text-[11px] text-white">{{ pendingCount() }}</span>
+          }
+        </button>
+      }
+    </nav>
+
+    <!-- ===== Homework ===== -->
+    @if (tab() === 'homework') {
+      <div class="mb-3 flex items-center gap-2 text-sm">
+        <button type="button" (click)="toggleAll(false)" class="rounded-full px-3 py-1 font-semibold"
+                [class.bg-ink]="!showAll()" [class.text-surface]="!showAll()" [class.text-ink-soft]="showAll()">To do</button>
+        <button type="button" (click)="toggleAll(true)" class="rounded-full px-3 py-1 font-semibold"
+                [class.bg-ink]="showAll()" [class.text-surface]="showAll()" [class.text-ink-soft]="!showAll()">All homework</button>
+      </div>
+
+      @if (homework().length === 0) {
+        <div class="rounded-3xl border-2 border-dashed border-line bg-surface px-6 py-12 text-center">
+          <h2 class="text-lg font-semibold text-ink">{{ showAll() ? 'No homework yet' : 'Nothing to do right now' }}</h2>
+          <p class="mt-1 text-sm text-muted">Keep practising in the Qaida or Qur'an tab. New homework from your teacher will show up here.</p>
+        </div>
+      }
+
+      <ul class="space-y-3">
+        @for (h of homework(); track h.assignmentId) {
+          <li class="rounded-2xl border border-line bg-surface shadow-sm">
+            <button type="button" (click)="toggleOpen(h)" class="flex w-full items-start justify-between gap-3 p-4 text-left">
+              <div class="min-w-0">
+                <p class="font-semibold text-ink">{{ h.title }}</p>
+                <p class="text-sm text-ink-soft">{{ range(h) }}</p>
+                <p class="mt-1 text-xs text-muted">From {{ h.teacherName }} · due {{ h.dueDate | date: 'EEE d MMM' }}
+                  @if (overdue(h)) { <span class="font-semibold text-rose-600">· overdue</span> }
+                </p>
+              </div>
+              <span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold"
+                    [class.bg-amber-50]="h.status === Status.Assigned" [class.text-amber-700]="h.status === Status.Assigned"
+                    [class.bg-sky-50]="h.status === Status.Practised || h.status === Status.Submitted"
+                    [class.text-sky-700]="h.status === Status.Practised || h.status === Status.Submitted"
+                    [class.bg-accent-50]="h.status === Status.Reviewed" [class.text-accent-700]="h.status === Status.Reviewed">
+                {{ statusLabels[h.status] }}
+              </span>
+            </button>
+
+            @if (openId() === h.assignmentId) {
+              <div class="space-y-4 border-t border-line p-4">
+                @if (h.instructions) { <p class="whitespace-pre-line text-sm text-ink">{{ h.instructions }}</p> }
+
+                <div>
+                  <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">1. Listen to your teacher</p>
+                  @if (h.teacherAudioFileId) {
+                    <app-protected-audio [fileId]="h.teacherAudioFileId" [practice]="true" />
+                  } @else {
+                    <p class="text-sm text-muted">Your teacher didn't attach a recording{{ h.track === Track.Quran ? '; use the reciter below.' : '.' }}</p>
+                  }
+                </div>
+
+                <div>
+                  <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">2. Read and repeat</p>
+                  @if (h.track === Track.Qaida) {
+                    @if (qaida().book?.fileId; as fid) {
+                      <app-qaida-viewer [fileId]="fid" [page]="h.pageFrom ?? 1" [minPage]="h.pageFrom ?? 1" [maxPage]="h.pageTo ?? 1" />
+                    } @else {
+                      <p class="text-sm text-muted">The Qaida book hasn't been uploaded yet.</p>
+                    }
+                  } @else if (h.surahNumber) {
+                    <app-quran-practice [surah]="h.surahNumber" [from]="h.ayahFrom" [to]="h.ayahTo" />
+                  }
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                  <button type="button" (click)="practised(h)" [disabled]="busyId() === h.assignmentId"
+                          class="rounded-xl bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50">
+                    ✓ I practised it
+                  </button>
+                  @if (h.practiceCount > 0) {
+                    <span class="text-sm text-muted">Practised {{ h.practiceCount }} {{ h.practiceCount === 1 ? 'time' : 'times' }}</span>
+                  }
+                </div>
+
+                <div>
+                  <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">3. Record yourself for your teacher</p>
+                  @if (h.studentAudioFileId) {
+                    <p class="mb-1 text-xs text-muted">Sent {{ h.submittedAt | date: 'd MMM, h:mm a' }}</p>
+                    <app-protected-audio [fileId]="h.studentAudioFileId" />
+                  }
+                  @if (h.status !== Status.Reviewed) {
+                    <div class="mt-2 space-y-2">
+                      <app-audio-recorder [label]="h.studentAudioFileId ? 'Record again' : 'Record my recitation'" (recorded)="setRecording(h, $event)" />
+                      @if (hasRecording()[h.assignmentId]) {
+                        <button type="button" (click)="send(h)" [disabled]="busyId() === h.assignmentId"
+                                class="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50">
+                          {{ busyId() === h.assignmentId ? 'Sending…' : 'Send to my teacher' }}
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+
+                @if (hwError()?.id === h.assignmentId) {
+                  <p class="text-sm text-rose-600" role="alert">{{ hwError()?.message }}</p>
+                }
+
+                @if (h.status === Status.Reviewed) {
+                  <div class="rounded-2xl border border-accent-200 bg-accent-50 p-3">
+                    <p class="text-sm font-semibold text-accent-700">
+                      Teacher's feedback{{ h.rating ? ': ' + ratingLabels[h.rating] : '' }}
+                    </p>
+                    @if (h.feedback) { <p class="mt-1 whitespace-pre-line text-sm text-ink">{{ h.feedback }}</p> }
+                    @if (h.feedbackAudioFileId) { <div class="mt-2"><app-protected-audio [fileId]="h.feedbackAudioFileId" /></div> }
+                  </div>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (hwTotalPages() > 1) {
+        <div class="mt-4 flex items-center justify-end gap-2 text-xs">
+          <button type="button" (click)="hwGo(hwPage() - 1)" [disabled]="hwPage() <= 1" class="rounded-lg border border-line px-3 py-1.5 font-semibold disabled:opacity-40">Previous</button>
+          <span class="font-semibold text-muted">Page {{ hwPage() }} / {{ hwTotalPages() }}</span>
+          <button type="button" (click)="hwGo(hwPage() + 1)" [disabled]="hwPage() >= hwTotalPages()" class="rounded-lg border border-line px-3 py-1.5 font-semibold disabled:opacity-40">Next</button>
+        </div>
+      }
+    }
+
+    <!-- ===== Noorani Qaida ===== -->
+    @if (tab() === 'qaida') {
+      @if (qaida().book?.fileId && qaida().lessons.length) {
+        <label class="mb-3 block">
+          <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">Lesson</span>
+          <select [value]="currentLesson()?.number" (change)="openLesson(+$any($event.target).value)"
+                  class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink">
+            @for (l of qaida().lessons; track l.number) {
+              <option [value]="l.number" [selected]="l.number === currentLesson()?.number">{{ l.number }}. {{ l.title }}{{ l.titleUr ? ' — ' + l.titleUr : '' }}</option>
+            }
+          </select>
+        </label>
+        <app-qaida-viewer [fileId]="qaida().book!.fileId!" [page]="qaidaPage()" (pageChange)="onQaidaPage($event)"
+                          [minPage]="1" [maxPage]="qaida().book!.pageCount" />
+        <p class="mt-2 text-[11px] text-subtle">{{ qaida().book!.title }} · {{ qaida().book!.sourceNote }}</p>
+      } @else {
+        <div class="rounded-3xl border-2 border-dashed border-line bg-surface px-6 py-12 text-center">
+          <h2 class="text-lg font-semibold text-ink">The Noorani Qaida is being prepared</h2>
+          <p class="mt-1 text-sm text-muted">Your teacher's homework still works. The full Qaida book will appear here once it is added.</p>
+        </div>
+      }
+    }
+
+    <!-- ===== Qur'an ===== -->
+    @if (tab() === 'quran') {
+      <label class="mb-3 block">
+        <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">Surah</span>
+        <select [value]="surahNo()" (change)="openSurah(+$any($event.target).value)"
+                class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink">
+          @for (s of surahs(); track s.number) {
+            <option [value]="s.number" [selected]="s.number === surahNo()">{{ s.number }}. {{ s.nameTransliterated }} ({{ s.nameEn }}) · {{ s.verseCount }} ayat</option>
+          }
+        </select>
+      </label>
+      <app-quran-practice [surah]="surahNo()" [current]="ayahNo()" (ayahChange)="onAyah($event)" />
+    }
+  }
+</section>

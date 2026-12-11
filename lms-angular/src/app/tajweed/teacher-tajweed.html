@@ -1,0 +1,364 @@
+<section class="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+  <header class="mb-5">
+    <p class="text-xs font-semibold uppercase tracking-wider text-primary-600">Teacher · Deen</p>
+    <h1 class="mt-1 text-3xl font-bold tracking-tight text-ink sm:text-4xl">Quran with Tajweed</h1>
+    <p class="mt-2 max-w-2xl text-sm text-muted">
+      Follow where each student is in the Noorani Qaida and the Qur'an, set daily homework with your own recitation,
+      and listen to the recordings your students send back.
+    </p>
+  </header>
+
+  <nav class="mb-5 flex gap-1 rounded-2xl border border-line bg-surface-2 p-1" role="tablist">
+    <button type="button" role="tab" (click)="tab.set('students')" [attr.aria-selected]="tab() === 'students'"
+            class="flex-1 rounded-xl px-3 py-2 text-sm font-semibold" [class.bg-surface]="tab() === 'students'" [class.shadow-sm]="tab() === 'students'"
+            [class.text-ink]="tab() === 'students'" [class.text-muted]="tab() !== 'students'">Students' progress</button>
+    <button type="button" role="tab" (click)="openNew()" [attr.aria-selected]="tab() === 'new'"
+            class="flex-1 rounded-xl px-3 py-2 text-sm font-semibold" [class.bg-surface]="tab() === 'new'" [class.shadow-sm]="tab() === 'new'"
+            [class.text-ink]="tab() === 'new'" [class.text-muted]="tab() !== 'new'">Set homework</button>
+    <button type="button" role="tab" (click)="openReview()" [attr.aria-selected]="tab() === 'review'"
+            class="flex-1 rounded-xl px-3 py-2 text-sm font-semibold" [class.bg-surface]="tab() === 'review'" [class.shadow-sm]="tab() === 'review'"
+            [class.text-ink]="tab() === 'review'" [class.text-muted]="tab() !== 'review'">Review recordings</button>
+  </nav>
+
+  <!-- ===================== Students ===================== -->
+  @if (tab() === 'students') {
+    <form class="mb-4 flex gap-2" (submit)="$event.preventDefault(); runSearch(q.value)">
+      <input #q type="search" [value]="search()" placeholder="Search by name or email" aria-label="Search students"
+             class="w-full max-w-sm rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink" />
+      <button type="submit" class="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">Search</button>
+    </form>
+
+    @if (loading()) {
+      <div class="space-y-2">@for (i of [0, 1, 2, 3]; track i) { <div class="h-14 animate-pulse rounded-xl bg-surface-3"></div> }</div>
+    } @else if (error()) {
+      <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-6 text-center text-rose-700" role="alert">{{ error() }}</div>
+    } @else if (totalCount() === 0) {
+      <div class="rounded-3xl border-2 border-dashed border-line bg-surface px-6 py-16 text-center">
+        <h2 class="text-lg font-semibold text-ink">{{ search() ? 'No students match your search' : 'No students yet' }}</h2>
+        <p class="mt-1 text-sm text-muted">Students enrolled in your courses appear here.</p>
+      </div>
+    } @else {
+      <div [class]="detail() ? 'grid gap-4 lg:grid-cols-[1fr_380px]' : 'grid gap-4'">
+        <div class="overflow-x-auto rounded-2xl border border-line bg-surface shadow-sm">
+          <table class="w-full min-w-[640px] text-left text-sm">
+            <thead class="border-b border-line text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <tr>
+                <th class="px-4 py-3">Student</th>
+                <th class="px-4 py-3">Noorani Qaida</th>
+                <th class="px-4 py-3">Qur'an</th>
+                <th class="px-4 py-3 text-right">To do</th>
+                <th class="px-4 py-3 text-right">To review</th>
+                <th class="px-4 py-3">Last active</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              @for (s of students(); track s.studentId) {
+                <tr (click)="openStudent(s)" class="cursor-pointer hover:bg-surface-2"
+                    [class.bg-primary-50]="detail()?.studentId === s.studentId">
+                  <td class="px-4 py-3">
+                    <p class="font-semibold text-ink">{{ s.name }}</p>
+                    <p class="text-xs text-muted">{{ s.email }}</p>
+                  </td>
+                  <td class="px-4 py-3 text-ink-soft" [class.font-semibold]="s.position.track === Track.Qaida && s.position.updatedAt">{{ qaidaLabel(s.position) }}</td>
+                  <td class="px-4 py-3 text-ink-soft" [class.font-semibold]="s.position.track === Track.Quran">{{ quranLabel(s.position) }}</td>
+                  <td class="px-4 py-3 text-right text-ink-soft">{{ s.pending }}</td>
+                  <td class="px-4 py-3 text-right font-semibold" [class.text-rose-600]="s.awaitingReview > 0" [class.text-subtle]="!s.awaitingReview">{{ s.awaitingReview }}</td>
+                  <td class="whitespace-nowrap px-4 py-3 text-ink-soft">{{ s.lastActivity ? (s.lastActivity | date: 'mediumDate') : '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (totalPages() > 1) {
+            <div class="flex items-center justify-end gap-2 border-t border-line p-3 text-xs">
+              <button type="button" (click)="goTo(page() - 1)" [disabled]="page() <= 1" class="rounded-lg border border-line px-3 py-1.5 font-semibold disabled:opacity-40">Previous</button>
+              <span class="font-semibold text-muted">Page {{ page() }} / {{ totalPages() }}</span>
+              <button type="button" (click)="goTo(page() + 1)" [disabled]="page() >= totalPages()" class="rounded-lg border border-line px-3 py-1.5 font-semibold disabled:opacity-40">Next</button>
+            </div>
+          }
+        </div>
+
+        @if (detail(); as d) {
+          <aside class="space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-sm">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 class="text-lg font-bold text-ink">{{ d.name }}</h2>
+                <p class="text-xs text-muted">{{ d.email }}</p>
+              </div>
+              <button type="button" (click)="detail.set(null)" aria-label="Close" class="text-muted hover:text-ink">✕</button>
+            </div>
+
+            @if (posDraft(); as p) {
+              <div class="rounded-xl border border-line p-3">
+                <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Where the student continues from</p>
+                <div class="mb-2 flex gap-1">
+                  <button type="button" (click)="updateDraft({ track: Track.Qaida })" class="flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold"
+                          [class.bg-ink]="+p.track === Track.Qaida" [class.text-surface]="+p.track === Track.Qaida" [class.border]="+p.track !== Track.Qaida" [class.border-line]="+p.track !== Track.Qaida">Noorani Qaida</button>
+                  <button type="button" (click)="updateDraft({ track: Track.Quran })" class="flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold"
+                          [class.bg-ink]="+p.track === Track.Quran" [class.text-surface]="+p.track === Track.Quran" [class.border]="+p.track !== Track.Quran" [class.border-line]="+p.track !== Track.Quran">Qur'an</button>
+                </div>
+                @if (+p.track === Track.Qaida) {
+                  <div class="grid grid-cols-[1fr_90px] gap-2">
+                    <select [value]="p.qaidaLessonNumber" (change)="updateDraft({ qaidaLessonNumber: +$any($event.target).value })"
+                            class="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm" aria-label="Lesson">
+                      @for (l of qaida().lessons; track l.number) { <option [value]="l.number" [selected]="l.number === +p.qaidaLessonNumber">{{ l.number }}. {{ l.title }}</option> }
+                    </select>
+                    <input type="number" min="1" [value]="p.qaidaPage" (change)="updateDraft({ qaidaPage: +$any($event.target).value })"
+                           class="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm" aria-label="Page" />
+                  </div>
+                } @else {
+                  <div class="grid grid-cols-[1fr_90px] gap-2">
+                    <select [value]="p.surahNumber" (change)="updateDraft({ surahNumber: +$any($event.target).value, ayahNumber: 1 })"
+                            class="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm" aria-label="Surah">
+                      @for (s of surahs(); track s.number) { <option [value]="s.number" [selected]="s.number === +p.surahNumber">{{ s.number }}. {{ s.nameTransliterated }}</option> }
+                    </select>
+                    <input type="number" min="1" [value]="p.ayahNumber" (change)="updateDraft({ ayahNumber: +$any($event.target).value })"
+                           class="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm" aria-label="Ayah" />
+                  </div>
+                }
+                <div class="mt-2 flex flex-wrap gap-2">
+                  <button type="button" (click)="savePosition()" class="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white">Save position</button>
+                  <button type="button" (click)="homeworkFor(d)" class="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-ink-soft">Set homework from here</button>
+                </div>
+                @if (posMsg()) { <p class="mt-2 text-xs text-muted">{{ posMsg() }}</p> }
+              </div>
+            }
+
+            <div>
+              <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Homework history</p>
+              @if (!d.homework.length) { <p class="text-sm text-muted">No homework yet.</p> }
+              <ul class="space-y-2">
+                @for (h of d.homework; track h.assignmentId) {
+                  <li class="rounded-xl border border-line p-3 text-sm">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <p class="font-semibold text-ink">{{ range(h) }}</p>
+                        <p class="text-xs text-muted">Due {{ h.dueDate | date: 'd MMM' }} · practised {{ h.practiceCount }}×</p>
+                      </div>
+                      <span class="shrink-0 text-xs font-semibold text-ink-soft">{{ statusLabels[h.status] }}</span>
+                    </div>
+                    @if (h.studentAudioFileId) { <div class="mt-2"><app-protected-audio [fileId]="h.studentAudioFileId" /></div> }
+                    @if (h.rating) { <p class="mt-1 text-xs text-accent-700">{{ ratingLabels[h.rating] }}</p> }
+                  </li>
+                }
+              </ul>
+            </div>
+          </aside>
+        }
+      </div>
+    }
+  }
+
+  <!-- ===================== New homework ===================== -->
+  @if (tab() === 'new') {
+    <form class="grid gap-5 lg:grid-cols-[1fr_340px]" (submit)="$event.preventDefault(); submit()">
+      <div class="space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-sm">
+        <div class="flex gap-1">
+          <button type="button" (click)="setTrack(Track.Qaida)" class="flex-1 rounded-xl px-3 py-2 text-sm font-semibold"
+                  [class.bg-ink]="+form.track === Track.Qaida" [class.text-surface]="+form.track === Track.Qaida" [class.border]="+form.track !== Track.Qaida" [class.border-line]="+form.track !== Track.Qaida">Noorani Qaida</button>
+          <button type="button" (click)="setTrack(Track.Quran)" class="flex-1 rounded-xl px-3 py-2 text-sm font-semibold"
+                  [class.bg-ink]="+form.track === Track.Quran" [class.text-surface]="+form.track === Track.Quran" [class.border]="+form.track !== Track.Quran" [class.border-line]="+form.track !== Track.Quran">Qur'an</button>
+        </div>
+
+        @if (+form.track === Track.Qaida) {
+          @if (!qaida().lessons.length) {
+            <p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">The Noorani Qaida lessons haven't been added yet. An admin adds them under Admin › Noorani Qaida.</p>
+          } @else {
+            <div class="grid gap-3 sm:grid-cols-[1fr_110px_110px]">
+              <label class="block">
+                <span class="mb-1 block text-xs font-semibold text-muted">Lesson</span>
+                <select [ngModel]="form.lesson" (ngModelChange)="setLesson($event)" name="lesson" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+                  @for (l of qaida().lessons; track l.number) { <option [ngValue]="l.number">{{ l.number }}. {{ l.title }}</option> }
+                </select>
+              </label>
+              <label class="block">
+                <span class="mb-1 block text-xs font-semibold text-muted">From page</span>
+                <input type="number" [(ngModel)]="form.pageFrom" (ngModelChange)="formChanged()" name="pageFrom"
+                       [min]="lessonObj()?.startPage ?? 1" [max]="lessonObj()?.endPage ?? 1" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm" />
+              </label>
+              <label class="block">
+                <span class="mb-1 block text-xs font-semibold text-muted">To page</span>
+                <input type="number" [(ngModel)]="form.pageTo" (ngModelChange)="formChanged()" name="pageTo"
+                       [min]="form.pageFrom" [max]="lessonObj()?.endPage ?? 1" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm" />
+              </label>
+            </div>
+            @if (lessonObj(); as l) { <p class="text-xs text-muted">This lesson is on pages {{ l.startPage }}–{{ l.endPage }}.</p> }
+            @if (qaida().book?.fileId; as fid) {
+              <details class="rounded-xl border border-line">
+                <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-ink-soft">Look at the page</summary>
+                <div class="p-2"><app-qaida-viewer [fileId]="fid" [page]="+form.pageFrom" [minPage]="1" [maxPage]="qaida().book!.pageCount" /></div>
+              </details>
+            }
+          }
+        } @else {
+          <div class="grid gap-3 sm:grid-cols-[1fr_110px_110px]">
+            <label class="block">
+              <span class="mb-1 block text-xs font-semibold text-muted">Surah</span>
+              <select [ngModel]="form.surah" (ngModelChange)="setSurah($event)" name="surah" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+                @for (s of surahs(); track s.number) { <option [ngValue]="s.number">{{ s.number }}. {{ s.nameTransliterated }} ({{ s.verseCount }})</option> }
+              </select>
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-xs font-semibold text-muted">From ayah</span>
+              <input type="number" min="1" [max]="surahObj()?.verseCount ?? 1" [(ngModel)]="form.ayahFrom" (ngModelChange)="formChanged()" name="ayahFrom"
+                     class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm" />
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-xs font-semibold text-muted">To ayah</span>
+              <input type="number" [min]="form.ayahFrom" [max]="surahObj()?.verseCount ?? 1" [(ngModel)]="form.ayahTo" (ngModelChange)="formChanged()" name="ayahTo"
+                     class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm" />
+            </label>
+          </div>
+        }
+
+        <label class="block">
+          <span class="mb-1 block text-xs font-semibold text-muted">Title</span>
+          <input type="text" [(ngModel)]="form.title" name="title" required maxlength="200" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm" />
+        </label>
+        <label class="block">
+          <span class="mb-1 block text-xs font-semibold text-muted">Instructions (optional)</span>
+          <textarea [(ngModel)]="form.instructions" name="instructions" rows="3" maxlength="2000"
+                    placeholder="e.g. Repeat each line 5 times. Watch the ghunnah on noon."
+                    class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm"></textarea>
+        </label>
+        <label class="block max-w-[200px]">
+          <span class="mb-1 block text-xs font-semibold text-muted">Due date</span>
+          <input type="date" [(ngModel)]="form.dueDate" name="dueDate" required class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm" />
+        </label>
+
+        <div>
+          <span class="mb-1 block text-xs font-semibold text-muted">Your recitation of the homework</span>
+          @for (k of [recorderKey()]; track k) {
+            <app-audio-recorder label="Record my recitation" (recorded)="setAudio($event)" />
+          }
+          @if (!hasAudio()) { <p class="mt-1 text-xs text-muted">Recommended: students listen to this and repeat after you.</p> }
+        </div>
+      </div>
+
+      <div class="space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-semibold text-ink">Students <span class="text-muted">({{ picked().size }} chosen)</span></span>
+          <div class="flex gap-2 text-xs font-semibold">
+            <button type="button" (click)="pickAll(true)" class="text-primary-700">Select all</button>
+            <button type="button" (click)="pickAll(false)" class="text-muted">Clear</button>
+          </div>
+        </div>
+        <input type="search" [ngModel]="pickSearch()" (ngModelChange)="pickSearch.set($event)" name="pickSearch" placeholder="Filter students"
+               class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm" />
+        <ul class="max-h-80 space-y-1 overflow-y-auto">
+          @for (s of filteredPick(); track s.studentId) {
+            <li>
+              <label class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-surface-2">
+                <input type="checkbox" [checked]="picked().has(s.studentId)" (change)="togglePick(s.studentId)" />
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm text-ink">{{ s.name }}</span>
+                  <span class="block truncate text-[11px] text-muted">{{ +s.position.track === Track.Quran ? quranLabel(s.position) : qaidaLabel(s.position) }}</span>
+                </span>
+              </label>
+            </li>
+          } @empty {
+            <li class="px-2 py-4 text-center text-sm text-muted">No students.</li>
+          }
+        </ul>
+
+        @if (formError()) { <p class="text-sm text-rose-600" role="alert">{{ formError() }}</p> }
+        @if (formDone()) { <p class="text-sm font-semibold text-accent-700" role="status">{{ formDone() }}</p> }
+        <button type="submit" [disabled]="saving()"
+                class="w-full rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50">
+          {{ saving() ? 'Sending…' : 'Send homework' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  <!-- ===================== Review ===================== -->
+  @if (tab() === 'review') {
+    <div class="mb-3 flex items-center gap-2 text-sm">
+      <button type="button" (click)="setNeedsReview(true)" class="rounded-full px-3 py-1 font-semibold"
+              [class.bg-ink]="needsReview()" [class.text-surface]="needsReview()" [class.text-ink-soft]="!needsReview()">Waiting for review</button>
+      <button type="button" (click)="setNeedsReview(false)" class="rounded-full px-3 py-1 font-semibold"
+              [class.bg-ink]="!needsReview()" [class.text-surface]="!needsReview()" [class.text-ink-soft]="needsReview()">All homework</button>
+    </div>
+    @if (hwError()) { <p class="mb-3 text-sm text-rose-600" role="alert">{{ hwError() }}</p> }
+
+    @if (!homework().length) {
+      <div class="rounded-3xl border-2 border-dashed border-line bg-surface px-6 py-12 text-center">
+        <h2 class="text-lg font-semibold text-ink">{{ needsReview() ? 'No recordings waiting' : 'No homework yet' }}</h2>
+        <p class="mt-1 text-sm text-muted">When students send their recitation, it shows up here.</p>
+      </div>
+    }
+
+    <ul class="space-y-4">
+      @for (h of homework(); track h.id) {
+        <li class="rounded-2xl border border-line bg-surface shadow-sm">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-line p-4">
+            <div class="min-w-0">
+              <p class="font-semibold text-ink">{{ h.title }}</p>
+              <p class="text-sm text-ink-soft">{{ range(h) }} · due {{ h.dueDate | date: 'EEE d MMM' }}</p>
+              <p class="mt-1 text-xs text-muted">
+                {{ h.students.length }} students · {{ count(h, Status.Practised) }} practised · {{ count(h, Status.Submitted) }} to review · {{ count(h, Status.Reviewed) }} reviewed
+              </p>
+            </div>
+            <button type="button" (click)="remove(h)" class="text-xs font-semibold text-rose-600 hover:underline">Delete</button>
+          </div>
+          @if (h.audioFileId) {
+            <div class="border-b border-line px-4 py-3">
+              <p class="mb-1 text-xs font-semibold text-muted">Your recitation</p>
+              <app-protected-audio [fileId]="h.audioFileId" />
+            </div>
+          }
+          <ul class="divide-y divide-line">
+            @for (a of h.students; track a.assignmentId) {
+              @if (!needsReview() || a.status === Status.Submitted) {
+                <li class="p-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="font-semibold text-ink">{{ a.studentName }}</p>
+                    <span class="text-xs font-semibold text-ink-soft">{{ statusLabels[a.status] }} · practised {{ a.practiceCount }}×</span>
+                  </div>
+                  @if (a.studentAudioFileId) {
+                    <div class="mt-2">
+                      <p class="mb-1 text-xs text-muted">Sent {{ a.submittedAt | date: 'd MMM, h:mm a' }}</p>
+                      <app-protected-audio [fileId]="a.studentAudioFileId" [practice]="true" />
+                    </div>
+                  }
+                  @if (a.status === Status.Submitted || a.status === Status.Reviewed) {
+                    @let d = draft(a);
+                    <div class="mt-3 space-y-2 rounded-xl bg-surface-2 p-3">
+                      <div class="flex flex-wrap gap-1">
+                        @for (r of [1, 2, 3]; track r) {
+                          <button type="button" (click)="patchDraft(a, { rating: r })" class="rounded-lg border px-2.5 py-1 text-xs font-semibold"
+                                  [class.border-primary-400]="d.rating === r" [class.bg-primary-50]="d.rating === r" [class.text-primary-700]="d.rating === r"
+                                  [class.border-line]="d.rating !== r" [class.text-ink-soft]="d.rating !== r">{{ ratingLabels[r] }}</button>
+                        }
+                      </div>
+                      <textarea [value]="d.feedback" (input)="patchDraft(a, { feedback: $any($event.target).value })" rows="2" maxlength="2000"
+                                placeholder="Comment for the student (optional)" class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm"></textarea>
+                      @if (a.feedbackAudioFileId) { <p class="text-xs text-muted">Your spoken reply:</p><app-protected-audio [fileId]="a.feedbackAudioFileId" /> }
+                      <app-audio-recorder label="Record a spoken reply" [allowFile]="false" (recorded)="patchDraft(a, { audio: $event })" />
+                      <label class="flex items-center gap-2 text-xs text-ink-soft">
+                        <input type="checkbox" [checked]="d.moveOn" (change)="patchDraft(a, { moveOn: $any($event.target).checked })" />
+                        Move the student on to what comes after this homework
+                      </label>
+                      @if (d.error) { <p class="text-xs text-rose-600" role="alert">{{ d.error }}</p> }
+                      <button type="button" (click)="sendReview(h, a)" [disabled]="d.busy"
+                              class="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
+                        {{ a.status === Status.Reviewed ? 'Update review' : 'Send review' }}
+                      </button>
+                    </div>
+                  }
+                </li>
+              }
+            }
+          </ul>
+        </li>
+      }
+    </ul>
+
+    @if (hwTotalPages() > 1) {
+      <div class="mt-4 flex items-center justify-end gap-2 text-xs">
+        <button type="button" (click)="hwGo(hwPage() - 1)" [disabled]="hwPage() <= 1" class="rounded-lg border border-line px-3 py-1.5 font-semibold disabled:opacity-40">Previous</button>
+        <span class="font-semibold text-muted">Page {{ hwPage() }} / {{ hwTotalPages() }}</span>
+        <button type="button" (click)="hwGo(hwPage() + 1)" [disabled]="hwPage() >= hwTotalPages()" class="rounded-lg border border-line px-3 py-1.5 font-semibold disabled:opacity-40">Next</button>
+      </div>
+    }
+  }
+</section>

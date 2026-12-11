@@ -36,6 +36,7 @@ const STUDENT_NAV: NavEntry[] = [
   { label: 'Certificates', key: 's-cert', link: '/student/certificates' },
   {
     label: 'Deen', key: 's-deen', children: [
+      { label: 'Quran with Tajweed', link: '/student/tajweed' },
       { label: "Qur'an", link: '/student/quran' },
       { label: 'Hadith', link: '/student/hadith' },
       { label: 'Library search & notes', link: '/library' },
@@ -63,6 +64,7 @@ const TEACHER_NAV: NavEntry[] = [
   },
   {
     label: 'Deen', key: 't-deen', children: [
+      { label: 'Quran with Tajweed', link: '/teacher/tajweed' },
       { label: "Qur'an", link: '/teacher/quran' },
       { label: 'Hadith', link: '/teacher/hadith' },
       { label: 'Library search & notes', link: '/library' },
@@ -89,6 +91,7 @@ const ADMIN_NAV: NavEntry[] = [
       { label: 'Reports', link: '/admin/reports' },
       { label: 'Audit log', link: '/admin/audit' },
       { label: 'Hadith data', link: '/admin/hadith' },
+      { label: 'Noorani Qaida', link: '/admin/qaida' },
     ],
   },
 ];

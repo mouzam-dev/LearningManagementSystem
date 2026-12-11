@@ -47,6 +47,12 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<ArabicProgress> ArabicProgress => Set<ArabicProgress>();
     public DbSet<QuranSurah> QuranSurahs => Set<QuranSurah>();
     public DbSet<QuranVerse> QuranVerses => Set<QuranVerse>();
+    public DbSet<TajweedFile> TajweedFiles => Set<TajweedFile>();
+    public DbSet<QaidaBook> QaidaBooks => Set<QaidaBook>();
+    public DbSet<QaidaLesson> QaidaLessons => Set<QaidaLesson>();
+    public DbSet<TajweedPosition> TajweedPositions => Set<TajweedPosition>();
+    public DbSet<TajweedHomework> TajweedHomework => Set<TajweedHomework>();
+    public DbSet<TajweedAssignment> TajweedAssignments => Set<TajweedAssignment>();
     public DbSet<PageView> PageViews => Set<PageView>();
     public DbSet<DeviceToken> DeviceTokens => Set<DeviceToken>();
 
