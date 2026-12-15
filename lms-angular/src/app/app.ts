@@ -41,6 +41,7 @@ const STUDENT_NAV: NavEntry[] = [
       { label: 'Library search & notes', link: '/library' },
       { label: 'Learn Arabic', link: '/arabic' },
       { label: 'Salah (Namaz)', link: '/salah' },
+      { label: 'Noorani Qaida', link: '/qaida' },
     ],
   },
 ];
@@ -68,6 +69,7 @@ const TEACHER_NAV: NavEntry[] = [
       { label: 'Library search & notes', link: '/library' },
       { label: 'Learn Arabic', link: '/arabic' },
       { label: 'Salah (Namaz)', link: '/salah' },
+      { label: 'Noorani Qaida', link: '/qaida' },
       { label: "Students' Arabic progress", link: '/teacher/arabic-progress' },
     ],
   },
@@ -146,9 +148,9 @@ export class App implements OnDestroy {
     return u === '/' || u.startsWith('/home');
   });
 
-  /** Phone bottom bar: on every page for students, on the Qur'an / Hadith readers for everyone. */
+  /** Phone bottom bar: on every page for students, on the Qur'an / Hadith / Qaida readers for everyone. */
   readonly showTabBar = computed(() =>
-    this.user()?.role === 'Student' || /^\/(student\/|teacher\/)?(quran|hadith)(\/|\?|$)/.test(this.currentUrl()),
+    this.user()?.role === 'Student' || /^\/(student\/|teacher\/)?(quran|hadith|qaida)(\/|\?|$)/.test(this.currentUrl()),
   );
 
   private notificationsActive = false;

@@ -48,6 +48,7 @@
         <a routerLink="/quran" routerLinkActive="nav-active" class="nav-pill">Qur'an</a>
         <a routerLink="/hadith" routerLinkActive="nav-active" class="nav-pill">Hadith</a>
         <a routerLink="/salah" class="nav-pill">Salah</a>
+        <a routerLink="/qaida" routerLinkActive="nav-active" class="nav-pill">Qaida</a>
       </nav>
     }
 
@@ -152,11 +153,12 @@
 
   <!-- Phones, signed out: the public links above are hidden, so show them as a row here. -->
   @if (!isAuthed()) {
-    <nav class="flex items-center justify-center gap-1 border-t border-line px-3 py-1.5 sm:hidden" aria-label="Main">
-      <a routerLink="/courses" routerLinkActive="nav-active" class="nav-pill">Courses</a>
-      <a routerLink="/quran" routerLinkActive="nav-active" class="nav-pill">Qur'an</a>
-      <a routerLink="/hadith" routerLinkActive="nav-active" class="nav-pill">Hadith</a>
-      <a routerLink="/salah" class="nav-pill">Salah</a>
+    <nav class="flex items-center justify-center gap-0.5 border-t border-line px-2 py-1.5 sm:hidden" aria-label="Main">
+      <a routerLink="/courses" routerLinkActive="nav-active" class="nav-pill !px-2.5 !text-sm">Courses</a>
+      <a routerLink="/quran" routerLinkActive="nav-active" class="nav-pill !px-2.5 !text-sm">Qur'an</a>
+      <a routerLink="/hadith" routerLinkActive="nav-active" class="nav-pill !px-2.5 !text-sm">Hadith</a>
+      <a routerLink="/salah" class="nav-pill !px-2.5 !text-sm">Salah</a>
+      <a routerLink="/qaida" routerLinkActive="nav-active" class="nav-pill !px-2.5 !text-sm">Qaida</a>
     </nav>
   }
 

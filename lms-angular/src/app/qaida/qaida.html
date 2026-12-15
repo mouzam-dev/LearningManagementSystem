@@ -1,0 +1,80 @@
+<section class="mx-auto w-full max-w-3xl px-4 pb-24 pt-5 sm:px-6 sm:pt-8 lg:pb-8">
+  <header class="mb-4 flex items-end justify-between gap-3">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wider text-primary-600">Deen</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-4xl">Noorani Qaida</h1>
+    </div>
+    <button type="button" (click)="download()" [disabled]="downloading()"
+      class="shrink-0 rounded-xl border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink-soft transition hover:border-line-strong disabled:opacity-50">
+      {{ downloading() ? 'Downloading…' : 'Download PDF' }}
+    </button>
+  </header>
+
+  @if (error(); as message) { <p role="alert" class="mb-3 text-sm text-red-600">{{ message }}</p> }
+
+  <select (change)="goToLesson($any($event.target).value)" aria-label="Go to lesson"
+    class="mb-3 w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-primary-400">
+    <option value="-1" [selected]="lessonIndex() === -1">Cover</option>
+    @for (l of lessons; track l[0]; let i = $index) {
+      <option [value]="i" [selected]="lessonIndex() === i">{{ l[0] }}. {{ l[1] }} (page {{ l[2] }})</option>
+    }
+  </select>
+
+  @if (marks().length) {
+    <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+      <p class="mr-auto">Tap any letter</p>
+      <button type="button" (click)="repeat.set(!repeat())" [attr.aria-pressed]="repeat()"
+        class="min-h-11 rounded-xl border px-4 font-semibold transition"
+        [class]="repeat() ? 'border-primary-600 bg-primary-600 text-white' : 'border-line bg-surface hover:border-line-strong'">Repeat</button>
+      <select (change)="setSpeed(+$any($event.target).value)" aria-label="Reading speed"
+        class="min-h-11 rounded-xl border border-line bg-surface px-3 text-ink outline-none focus:border-primary-400">
+        @for (s of speeds; track s) { <option [value]="s" [selected]="speed() === s">Speed {{ s }}×</option> }
+      </select>
+    </div>
+  }
+
+  <!-- YouTube needs its player in view (200px or more) and uncovered while it plays, so it sticks under the site header. -->
+  <div [class.hidden]="!playerOpen()" [style.top.px]="headerHeight()" class="sticky z-20 mx-auto mb-3 w-full max-w-[400px] rounded-xl bg-surface">
+    <div class="flex">
+      <div #videoBox class="h-[200px] min-w-0 flex-1 overflow-hidden rounded-xl bg-black"></div>
+      <button type="button" (click)="closePlayer()" aria-label="Close video" class="size-11 shrink-0 text-ink">✕</button>
+    </div>
+    @if (waiting()) {
+      <p role="status" class="rounded-b-xl bg-surface px-3 py-1.5 text-center text-xs text-muted">Loading… If it does not start, tap the video.</p>
+    }
+  </div>
+
+  <div class="relative touch-pan-y touch-pinch-zoom" (touchstart)="touchStart($event)" (touchend)="touchEnd($event)">
+    <img [src]="src()" width="1200" height="1738" [alt]="page() ? 'Noorani Qaida page ' + page() : 'Noorani Qaida cover'"
+      class="h-auto w-full rounded-xl border border-line bg-white" />
+    @for (m of marks(); track m; let i = $index) {
+      <button type="button" [id]="'mark-' + i" (click)="play(m)" [attr.aria-label]="'Listen: ' + m.label" [attr.aria-current]="active() === m || null"
+        [style.left.%]="m.box[0] / 12" [style.top.%]="m.box[1] / 17.38"
+        [style.width.%]="(m.box[2] - m.box[0]) / 12" [style.height.%]="(m.box[3] - m.box[1]) / 17.38"
+        [style.scroll-margin-top.px]="headerHeight() + 212" class="absolute scroll-mb-40 rounded mix-blend-multiply transition-colors"
+        [class]="active() === m ? 'bg-amber-300' : 'hover:bg-amber-100'"></button>
+    }
+  </div>
+
+  <!-- The book opens from the right: next is on the left. Sticks above the phone tab bar. -->
+  <nav class="sticky bottom-[calc(66px+var(--safe-bottom))] mt-3 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface/95 p-2 backdrop-blur lg:bottom-3" aria-label="Pages">
+    <button type="button" (click)="go(page() + 1)" [disabled]="page() === lastPage"
+      class="min-h-11 whitespace-nowrap rounded-xl bg-primary-600 px-5 text-sm font-semibold text-white transition hover:bg-primary-700 disabled:opacity-40">← Next</button>
+    <div class="flex flex-col items-center">
+      @if (marks().length) {
+        <button type="button" (click)="playing() || waiting() ? stop() : play()"
+          class="-my-2 min-h-11 whitespace-nowrap px-2 text-sm font-semibold text-primary-600">{{ playing() || waiting() ? '■ Stop' : '▶ Play page' }}</button>
+      }
+      <span class="text-sm font-semibold text-muted" aria-live="polite">{{ page() ? page() + ' / ' + lastPage : 'Cover' }}</span>
+    </div>
+    <button type="button" (click)="go(page() - 1)" [disabled]="page() === 0"
+      class="min-h-11 whitespace-nowrap rounded-xl border border-line px-5 text-sm font-semibold text-ink-soft transition hover:border-line-strong disabled:opacity-40">Previous →</button>
+  </nav>
+
+  <p class="mt-4 text-center text-xs text-muted">
+    Noorani Qaida, Indian Edition, by <a href="https://www.qamarapps.com" target="_blank" rel="noopener" class="underline">Qamar Apps</a>,
+    <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" class="underline">CC BY-SA 4.0</a>.
+    Cover redesigned, some pages removed.
+    @if (audio()) { Recited by Mufti Mohammed Ghiyas Mohiuddin, played from the Qamar Apps channel on YouTube. }
+  </p>
+</section>

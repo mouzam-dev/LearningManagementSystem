@@ -56,6 +56,10 @@ export const routes: Routes = [
     path: 'library',
     loadComponent: () => import('./library/library-page').then((m) => m.LibraryPage),
   },
+  {
+    path: 'qaida',
+    loadComponent: () => import('./qaida/qaida').then((m) => m.QaidaPage),
+  },
   // Salah (Namaz-e-Nabawi) is an embedded app too (public/salah): open to everyone, progress stays in the browser.
   {
     path: 'salah',

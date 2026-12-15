@@ -6,7 +6,7 @@ import { AdminAnalytics, AdminService } from '../admin.service';
 
 /** Friendly names for the most common routes; anything else shows its path. */
 const PAGE_NAMES: Record<string, string> = {
-  '/home': 'Home page', '/courses': 'Course catalogue (public)', '/quran': "Qur'an (public)", '/hadith': 'Hadith (public)',
+  '/home': 'Home page', '/courses': 'Course catalogue (public)', '/quran': "Qur'an (public)", '/hadith': 'Hadith (public)', '/qaida': 'Noorani Qaida',
   '/login': 'Sign in', '/register': 'Register', '/student/dashboard': 'Student dashboard', '/student/catalog': 'Browse courses',
   '/student/courses/:id': 'Course page', '/student/lessons/:id': 'Lesson', '/student/assessments/:id': 'Quiz / assessment',
   '/student/quran': "Qur'an", '/student/hadith': 'Hadith', '/student/certificates': 'Certificates',
