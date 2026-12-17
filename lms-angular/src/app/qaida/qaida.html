@@ -22,7 +22,7 @@
 
   @if (marks().length) {
     <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-      <p class="mr-auto">Tap any letter</p>
+      <p class="mr-auto">Tap any letter or word</p>
       <button type="button" (click)="repeat.set(!repeat())" [attr.aria-pressed]="repeat()"
         class="min-h-11 rounded-xl border px-4 font-semibold transition"
         [class]="repeat() ? 'border-primary-600 bg-primary-600 text-white' : 'border-line bg-surface hover:border-line-strong'">Repeat</button>
@@ -48,11 +48,15 @@
     <img [src]="src()" width="1200" height="1738" [alt]="page() ? 'Noorani Qaida page ' + page() : 'Noorani Qaida cover'"
       class="h-auto w-full rounded-xl border border-line bg-white" />
     @for (m of marks(); track m; let i = $index) {
-      <button type="button" [id]="'mark-' + i" (click)="play(m)" [attr.aria-label]="'Listen: ' + m.label" [attr.aria-current]="active() === m || null"
-        [style.left.%]="m.box[0] / 12" [style.top.%]="m.box[1] / 17.38"
-        [style.width.%]="(m.box[2] - m.box[0]) / 12" [style.height.%]="(m.box[3] - m.box[1]) / 17.38"
-        [style.scroll-margin-top.px]="headerHeight() + 212" class="absolute scroll-mb-40 rounded mix-blend-multiply transition-colors"
-        [class]="active() === m ? 'bg-amber-300' : 'hover:bg-amber-100'"></button>
+      <!-- A passage that runs over two lines has a box on each; only the first is announced. -->
+      @for (b of m.boxes; track b; let first = $first) {
+        <button type="button" [id]="first ? 'mark-' + i : null" (click)="play(m)" [attr.aria-label]="'Listen: ' + m.label" [attr.aria-current]="active() === m || null"
+          [attr.aria-hidden]="first ? null : true" [tabIndex]="first ? 0 : -1"
+          [style.left.%]="b[0] / 12" [style.top.%]="b[1] / 17.38"
+          [style.width.%]="(b[2] - b[0]) / 12" [style.height.%]="(b[3] - b[1]) / 17.38"
+          [style.scroll-margin-top.px]="headerHeight() + 212" class="absolute scroll-mb-40 rounded mix-blend-multiply transition-colors"
+          [class]="active() === m ? 'bg-amber-300' : 'hover:bg-amber-100'"></button>
+      }
     }
   </div>
 
@@ -75,6 +79,6 @@
     Noorani Qaida, Indian Edition, by <a href="https://www.qamarapps.com" target="_blank" rel="noopener" class="underline">Qamar Apps</a>,
     <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" class="underline">CC BY-SA 4.0</a>.
     Cover redesigned, some pages removed.
-    @if (audio()) { Recited by Mufti Mohammed Ghiyas Mohiuddin, played from the Qamar Apps channel on YouTube. }
+    @if (marks().length) { Recited by Mufti Mohammed Ghiyas Mohiuddin, played from the Qamar Apps channel on YouTube. }
   </p>
 </section>

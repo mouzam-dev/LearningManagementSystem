@@ -1,7 +1,7 @@
 import { Component, DestroyRef, ElementRef, NgZone, computed, inject, signal, viewChild } from '@angular/core';
 
 import { saveFile } from '../core/native';
-import { LESSON_AUDIO, Mark, markAt } from './qaida-audio';
+import { MARKS, Mark, markAt } from './qaida-audio';
 import { YtPlayer, createPlayer } from './youtube';
 
 const LAST_PAGE = 39;
@@ -37,9 +37,8 @@ export class QaidaPage {
   readonly downloading = signal(false);
   readonly error = signal<string | null>(null);
 
-  /** Recording of this lesson, if it has been timed; `marks` are the tappable boxes on this page, in reading order. */
-  readonly audio = computed(() => LESSON_AUDIO[LESSONS[this.lessonIndex()]?.[0]]);
-  readonly marks = computed<readonly Mark[]>(() => this.audio()?.marks.filter((m) => m.page === this.page()) ?? []);
+  /** The tappable boxes on this page, in reading order. A page shared by two lessons has marks from two videos. */
+  readonly marks = computed(() => MARKS.filter((m) => m.page === this.page()));
   readonly speeds = [1, 0.75, 0.5];
   readonly speed = signal(1);
   readonly repeat = signal(false);
@@ -54,7 +53,10 @@ export class QaidaPage {
   private readonly videoBox = viewChild.required<ElementRef<HTMLElement>>('videoBox');
   private readonly zone = inject(NgZone);
   private player: Promise<YtPlayer> | null = null;
-  private range: { from: Mark; to: Mark } | null = null;
+  /** The video the player holds. */
+  private video = '';
+  /** What is being read: one box, or (`wholePage`) everything this video reads on the page. */
+  private range: { from: Mark; to: Mark; wholePage: boolean } | null = null;
   private seeking = false;
   private timer = 0;
 
@@ -67,9 +69,8 @@ export class QaidaPage {
 
   go(page: number): void {
     if (clampPage(page) === this.page()) return;
-    const before = this.audio();
     this.page.set(clampPage(page));
-    if (this.audio() === before) void this.stop();
+    if (this.marks().some((m) => m.video === this.video)) void this.stop();
     else this.closePlayer();
     localStorage.setItem(PAGE_KEY, String(this.page()));
     this.preloadNext();
@@ -102,26 +103,40 @@ export class QaidaPage {
 
   /** Reads one box, or the whole page when called without one. */
   async play(mark?: Mark): Promise<void> {
-    const audio = this.audio();
-    const from = mark ?? this.marks()[0];
-    if (!audio || !from) return;
+    if (mark) await this.start(mark, mark, false);
+    else if (this.marks().length) await this.startPage(this.marks()[0]);
+  }
+
+  /** Reads the page from `from` to the last box of the same video. */
+  private startPage(from: Mark): Promise<void> {
+    return this.start(from, this.marks().filter((m) => m.video === from.video).at(-1)!, true);
+  }
+
+  private async start(from: Mark, to: Mark, wholePage: boolean): Promise<void> {
     this.error.set(null);
-    this.range = { from, to: mark ?? this.marks()[this.marks().length - 1] };
+    this.range = { from, to, wholePage };
     this.active.set(from);
     this.headerHeight.set(document.querySelector('header')?.offsetHeight ?? 0);
     this.playerOpen.set(true);
     this.waiting.set(!this.playing());
     this.reveal(from);
+    if (!this.player) this.video = from.video;
     const mine = (this.player ??= this.zone.runOutsideAngular(() =>
-      createPlayer(this.videoBox().nativeElement, audio.video, (playing) => this.onPlaying(playing), () => this.fail()),
+      createPlayer(this.videoBox().nativeElement, from.video, (playing) => this.onPlaying(playing), () => this.fail()),
     ));
     try {
       const player = await mine;
-      // Closed, or another page opened, while the player was loading.
-      if (this.player !== mine || !this.range) return;
+      // Closed, or something else asked for, while the player was loading.
+      if (this.player !== mine || this.range?.from !== from) return;
+      if (this.video === from.video) {
+        this.seek(player);
+        player.playVideo();
+      } else {
+        this.video = from.video;
+        this.seeking = true;
+        player.loadVideoById(from.video, from.start);
+      }
       player.setPlaybackRate(this.speed());
-      this.seek(player);
-      player.playVideo();
     } catch {
       if (this.player === mine) this.fail();
     }
@@ -137,6 +152,7 @@ export class QaidaPage {
   closePlayer(): void {
     const player = this.player;
     this.player = this.range = null;
+    this.video = '';
     this.onPlaying(false);
     this.waiting.set(false);
     this.active.set(null);
@@ -162,7 +178,11 @@ export class QaidaPage {
   /** Follows the player itself, so pausing on the video works too. */
   private onPlaying(playing: boolean): void {
     this.playing.set(playing);
-    if (playing) this.waiting.set(false);
+    if (playing) {
+      this.waiting.set(false);
+      // A newly loaded video can start at normal speed.
+      void this.player?.then((p) => p.setPlaybackRate(this.speed())).catch(() => {});
+    }
     clearInterval(this.timer);
     if (playing) this.zone.runOutsideAngular(() => (this.timer = window.setInterval(() => void this.tick(), 50)));
   }
@@ -176,11 +196,14 @@ export class QaidaPage {
     if (this.seeking && (t < range.from.start - 0.3 || t >= range.to.end)) return;
     this.seeking = false;
     if (t >= range.to.end) {
-      if (this.repeat()) this.seek(player);
+      const marks = this.marks();
+      const next = range.wholePage ? (marks[marks.indexOf(range.to) + 1] ?? (this.repeat() ? marks[0] : null)) : null;
+      if (next) await this.startPage(next);
+      else if (this.repeat()) this.seek(player);
       else await this.stop();
       return;
     }
-    const mark = range.from === range.to ? range.from : markAt(this.marks(), t);
+    const mark = range.wholePage ? markAt(this.marks().filter((m) => m.video === range.from.video), t) : range.from;
     if (mark === this.active()) return;
     this.active.set(mark);
     this.reveal(mark);

@@ -2,6 +2,7 @@
 export interface YtPlayer {
   playVideo(): void;
   pauseVideo(): void;
+  loadVideoById(videoId: string, startSeconds: number): void;
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   setPlaybackRate(rate: number): void;
   getCurrentTime(): number;
