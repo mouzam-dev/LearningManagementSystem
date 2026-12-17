@@ -1,0 +1,116 @@
+<section class="mx-auto w-full max-w-3xl px-4 pb-24 pt-5 sm:px-6 sm:pt-8 lg:pb-8">
+  <header class="mb-4">
+    <p class="text-xs font-semibold uppercase tracking-wider text-primary-600">Deen</p>
+    <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-4xl">Recite &amp; check</h1>
+    <p class="mt-2 text-sm text-muted">Press Recite and read on. It follows every word and buzzes at a mistake.</p>
+  </header>
+
+  <div class="mb-3 grid grid-cols-[1fr_auto] gap-2">
+    <select aria-label="Surah" [disabled]="running()" (change)="open(+$any($event.target).value)"
+      class="min-h-11 min-w-0 rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-primary-400 disabled:opacity-60">
+      @for (c of chapters(); track c.id) {
+        <option [value]="c.id" [selected]="c.id === surah()">{{ c.id }}. {{ c.nameSimple }}</option>
+      } @empty {
+        <option [value]="surah()">Surah {{ surah() }}</option>
+      }
+    </select>
+    <select aria-label="From ayah" [disabled]="running()" (change)="reset(+$any($event.target).value)"
+      class="min-h-11 rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-primary-400 disabled:opacity-60">
+      @for (a of ayat(); track a.number) {
+        <option [value]="a.number" [selected]="a.number === fromAyah()">From ayah {{ a.number }}</option>
+      }
+    </select>
+  </div>
+
+  <div #text dir="rtl" lang="ar" class="rounded-2xl border border-line bg-surface px-3 py-5 text-center font-ar text-[1.9rem] leading-[2.15] text-ink sm:px-6 sm:text-[2.2rem]">
+    @if (loading()) {
+      <p dir="ltr" lang="en" role="status" class="py-10 font-sans text-sm text-muted">Loading the surah…</p>
+    }
+    @for (a of ayat(); track a.number) {
+      @for (w of a.words; track w.index) {
+        <span [attr.data-word]="w.index" class="rounded-lg px-1 transition-colors"
+          [class.text-accent-600]="levelOf(w.index) && levelOf(w.index) !== 'likely'"
+          [class.dark:text-accent-300]="levelOf(w.index) && levelOf(w.index) !== 'likely'"
+          [class.border-b-4]="levelOf(w.index) === 'maybe'" [class.border-dashed]="levelOf(w.index) === 'maybe'" [class.border-amber-500]="levelOf(w.index) === 'maybe'"
+          [class.bg-rose-600]="levelOf(w.index) === 'likely'" [class.text-white]="levelOf(w.index) === 'likely'"
+          [class.bg-primary-200]="running() && w.index === current() && levelOf(w.index) !== 'likely'"
+          [class.dark:bg-primary-800]="running() && w.index === current() && levelOf(w.index) !== 'likely'">{{ w.text }}</span>&ngsp;
+      }
+      <span class="whitespace-nowrap text-[0.6em] text-primary-600">﴿{{ a.number.toLocaleString('ar-EG') }}﴾</span>&ngsp;
+    }
+  </div>
+
+  @if (toCheck().length) {
+    <details class="mt-3 rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-ink-soft" [open]="state() === 'finished'">
+      <summary class="cursor-pointer font-semibold text-ink">To check with your teacher ({{ toCheck().length }})</summary>
+      <ul class="mt-2 space-y-2">
+        @for (w of toCheck(); track w.index) {
+          <li><span dir="rtl" lang="ar" class="font-ar text-xl text-ink">{{ w.word }}</span>
+            <span class="text-muted"> ayah {{ words()[w.index].ayah }}</span>: {{ w.notes.join('; ') }}</li>
+        }
+      </ul>
+    </details>
+  }
+
+  <!-- Sticks above the phone tab bar, so the button and the result are always in reach. -->
+  <div class="sticky bottom-[calc(66px+var(--safe-bottom))] z-20 mt-3 overflow-hidden rounded-2xl border bg-surface shadow-lg lg:bottom-3"
+    [class]="state() === 'mistake' || state() === 'lost' ? 'border-rose-500' : state() === 'finished' ? 'border-accent-500' : 'border-line'">
+    @if (running()) {
+      <div class="h-1 bg-surface-2"><div class="h-full bg-accent-500 transition-[width]" [style.width.%]="progress()"></div></div>
+    }
+    <div class="flex flex-wrap items-center gap-3 p-3">
+      @switch (state()) {
+        @case ('listening') {
+          <span class="relative flex size-11 shrink-0 items-center justify-center" aria-hidden="true">
+            <span class="absolute inset-0 rounded-full bg-accent-200 transition-transform duration-200 dark:bg-accent-800" [style.transform]="'scale(' + (0.45 + 0.55 * level()) + ')'"></span>
+            <span class="relative size-4 rounded-full bg-accent-600"></span>
+          </span>
+          <p class="min-w-0 flex-1 text-sm text-ink"><strong role="status">Listening…</strong><br><span class="text-muted">Ayah {{ currentAyah() }} of {{ ayat().length }}</span></p>
+          <button type="button" (click)="stop()" class="min-h-12 rounded-xl border border-line px-6 text-sm font-semibold text-ink transition hover:border-line-strong">Stop</button>
+        }
+        @case ('starting') {
+          <p role="status" class="flex-1 text-sm text-ink">Getting ready… allow the microphone if asked.</p>
+          <button type="button" (click)="stop()" class="min-h-12 rounded-xl border border-line px-6 text-sm font-semibold text-ink">Cancel</button>
+        }
+        @case ('mistake') {
+          <div role="alert" class="w-full">
+            <p class="text-sm font-bold text-rose-600 dark:text-rose-400">Mistake in ayah {{ currentAyah() }}</p>
+            <p class="mt-1 text-sm text-ink"><span dir="rtl" lang="ar" class="font-ar text-3xl leading-relaxed">{{ mistake()?.word }}</span>
+              <span class="ms-2">{{ (mistake()?.notes?.length ?? 0) > 2 ? 'I heard something else here.' : mistake()?.notes?.join('; ') }}</span></p>
+          </div>
+          <button type="button" (click)="goOn()" class="min-h-12 flex-1 rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white transition hover:bg-primary-700">Try again</button>
+          <button type="button" (click)="listen()" class="min-h-12 flex-1 rounded-xl border border-line px-4 text-sm font-semibold text-ink transition hover:border-line-strong">{{ playing() ? '■ Stop' : '▶ Hear it' }}</button>
+          <button type="button" (click)="acceptWord()" class="min-h-12 w-full px-4 text-sm font-semibold text-muted hover:text-ink sm:w-auto">I said it right</button>
+        }
+        @case ('lost') {
+          <p role="alert" class="w-full text-sm text-ink"><strong class="text-rose-600 dark:text-rose-400">I lost my place.</strong> This did not sound like ayah {{ currentAyah() }}.</p>
+          <button type="button" (click)="goOn()" class="min-h-12 flex-1 rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white transition hover:bg-primary-700">Try again from ayah {{ currentAyah() }}</button>
+          <button type="button" (click)="listen()" class="min-h-12 rounded-xl border border-line px-4 text-sm font-semibold text-ink transition hover:border-line-strong">{{ playing() ? '■ Stop' : '▶ Hear it' }}</button>
+        }
+        @default {
+          <p role="status" class="min-w-0 flex-1 text-sm text-ink">
+            @switch (state()) {
+              @case ('finished') { <strong class="text-accent-600 dark:text-accent-300">Finished, al-hamdu lillah.</strong> {{ toCheck().length ? toCheck().length + ' to check above.' : 'No mistakes heard.' }} }
+              @case ('failed') { {{ message() }} }
+              @case ('stopped') { Stopped at ayah {{ currentAyah() }}. }
+              @default { <span class="text-muted">From ayah {{ fromAyah() }}</span> }
+            }
+          </p>
+          @if (state() === 'stopped' && current() > 0) {
+            <button type="button" (click)="goOn()" class="min-h-12 rounded-xl border border-line px-4 text-sm font-semibold text-ink transition hover:border-line-strong">Go on</button>
+          }
+          <button type="button" (click)="recite()" [disabled]="loading()"
+            class="flex min-h-12 items-center gap-2 rounded-xl bg-primary-600 px-6 text-base font-semibold text-white transition hover:bg-primary-700 disabled:opacity-50">
+            <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            {{ state() === 'ready' ? 'Recite' : state() === 'failed' ? 'Try again' : 'Start over' }}
+          </button>
+        }
+      }
+    </div>
+  </div>
+
+  <p class="mt-4 text-center text-xs text-muted">
+    A practice aid: it can be wrong and does not replace a teacher. Your voice is checked on our server and is not saved.
+    Dashed words are ones to check with your teacher. Recitation by Al-Husary from everyayah.com; checking by HisnLabs Tajweed v2.
+  </p>
+</section>

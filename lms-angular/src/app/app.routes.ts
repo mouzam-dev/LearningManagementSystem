@@ -60,6 +60,12 @@ export const routes: Routes = [
     path: 'qaida',
     loadComponent: () => import('./qaida/qaida').then((m) => m.QaidaPage),
   },
+  // Recitation checker: signed-in users only, because listening uses a paid server.
+  {
+    path: 'recite',
+    canActivate: [authGuard],
+    loadComponent: () => import('./recite/recite').then((m) => m.RecitePage),
+  },
   // Salah (Namaz-e-Nabawi) is an embedded app too (public/salah): open to everyone, progress stays in the browser.
   {
     path: 'salah',

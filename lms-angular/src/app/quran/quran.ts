@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, HostListener, afterNextRender, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import {
   ARABIC_FONTS,
@@ -36,7 +37,7 @@ interface TafsirState {
 @Component({
   selector: 'app-student-quran',
   standalone: true,
-  imports: [CommonModule, FormsModule, OfflineSave],
+  imports: [CommonModule, FormsModule, OfflineSave, RouterLink],
   templateUrl: './quran.html',
   styles: [
     `

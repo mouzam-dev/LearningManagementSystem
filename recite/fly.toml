@@ -1,0 +1,23 @@
+# The recitation checker: a private app that only duare-shariye can reach (Flycast, no public address).
+# First time: fly apps create duare-shariye-recite; then, also for updates: fly deploy recite --flycast --ha=false
+app = "duare-shariye-recite"
+primary_region = "bom"
+
+[http_service]
+  internal_port = 8080
+  force_https = false          # private network only
+  auto_stop_machines = "suspend"
+  auto_start_machines = true   # asleep, and free, until somebody opens the Recite page
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "get"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "30s"
+
+# Checking live sound keeps a whole core busy. Shared CPUs are slowed to 1/16 after a few seconds of that.
+[[vm]]
+  size = "performance-1x"
+  memory = "2gb"

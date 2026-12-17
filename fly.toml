@@ -26,6 +26,8 @@ primary_region = "bom"           # Mumbai; pick the region nearest your users
   ASPNETCORE_FORWARDEDHEADERS_ENABLED = "true"
   # Start with an empty production DB (no demo users). Set "true" to seed sample data.
   LMS_SEED_SAMPLE = "false"
+  # The recitation checker runs as its own app (recite/fly.toml), reachable only from inside Fly.
+  Recite__BaseUrl = "http://duare-shariye-recite.flycast"
 
 [http_service]
   internal_port = 8080

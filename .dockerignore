@@ -42,5 +42,7 @@ LICENSE*
 
 # Local source material (learn-app originals, reports): never part of the build
 Integration/
+# Recitation checker: its own image (recite/Dockerfile)
+recite/
 # Android app shell (and its signing key) - not part of the server image
 mobile/

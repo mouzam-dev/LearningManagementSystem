@@ -109,6 +109,13 @@ builder.Services.AddHttpClient("hadithjson", c =>
     c.Timeout = TimeSpan.FromSeconds(120);
 });
 
+// Recitation checker (the /recite service). The first call after a quiet spell waits for its machine to wake up.
+builder.Services.AddHttpClient("recite", c =>
+{
+    c.BaseAddress = new Uri(builder.Configuration["Recite:BaseUrl"] ?? "http://127.0.0.1:8095");
+    c.Timeout = TimeSpan.FromSeconds(30);
+});
+
 // Expose the EF Core ApplicationDbContext to MediatR handlers via the Application
 // abstraction, so Application code never references the concrete type.
 builder.Services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());

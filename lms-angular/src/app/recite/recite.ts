@@ -1,0 +1,251 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+
+import { QuranChapter } from '../quran/quran.models';
+import { QuranService } from '../quran/quran.service';
+import { Microphone } from './microphone';
+import { Heard, HeardWord, ReciteService, WordLevel } from './recite.service';
+
+const LAST_SURAH = 'recite.lastSurah';
+const EVERY = 300; // ms between pieces of sound
+
+type State = 'ready' | 'starting' | 'listening' | 'stopped' | 'mistake' | 'lost' | 'finished' | 'failed';
+
+interface Ayah {
+  number: number;
+  words: { index: number; text: string }[];
+}
+
+/** Recite from the screen: each word is followed live and reciting stops, with a buzzer, at the first mistake. */
+@Component({
+  selector: 'app-recite',
+  standalone: true,
+  templateUrl: './recite.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RecitePage implements OnInit, OnDestroy {
+  private readonly api = inject(ReciteService);
+  private readonly quran = inject(QuranService);
+
+  /** ?surah=112 opens that surah. */
+  readonly surahParam = input<string>(undefined, { alias: 'surah' });
+
+  readonly chapters = signal<QuranChapter[]>([]);
+  readonly surah = signal(1);
+  readonly fromAyah = signal(1);
+  readonly ayat = signal<Ayah[]>([]);
+  readonly loading = signal(false);
+
+  readonly state = signal<State>('ready');
+  readonly message = signal('');
+  /** What was heard at each word, by its place in the surah. */
+  readonly heard = signal<Record<number, HeardWord>>({});
+  /** The word being recited, or the one that stopped the recitation. */
+  readonly current = signal(0);
+  readonly level = signal(0);
+  readonly playing = signal(false);
+
+  readonly words = computed(() => this.ayat().flatMap((a) => a.words.map((w) => ({ ...w, ayah: a.number }))));
+  readonly currentAyah = computed(() => this.words()[this.current()]?.ayah ?? 1);
+  readonly running = computed(() => this.state() === 'starting' || this.state() === 'listening');
+  readonly progress = computed(() => (100 * this.current()) / Math.max(1, this.words().length));
+  readonly mistake = computed(() => (this.state() === 'mistake' ? this.heard()[this.current()] : undefined));
+  readonly toCheck = computed(() =>
+    Object.values(this.heard()).filter((w) => w.level === 'maybe' || w.level === 'tip'),
+  );
+
+  private readonly text = viewChild<ElementRef<HTMLElement>>('text');
+  private readonly player = new Audio();
+  private mic?: Microphone;
+  private timer?: ReturnType<typeof setInterval>;
+  private awake?: WakeLockSentinel;
+  private loads = 0;
+
+  ngOnInit(): void {
+    this.player.onended = this.player.onpause = () => this.playing.set(false);
+    this.quran.getChapters().subscribe({ next: (c) => this.chapters.set(c), error: () => {} });
+    const wanted = Number(this.surahParam() ?? localStorage.getItem(LAST_SURAH));
+    void this.open(Number.isInteger(wanted) && wanted >= 1 && wanted <= 114 ? wanted : 1);
+  }
+
+  ngOnDestroy(): void {
+    this.silence();
+    this.mic?.close();
+    this.mic = undefined;
+  }
+
+  async open(surah: number): Promise<void> {
+    const load = ++this.loads;
+    this.player.pause();
+    this.surah.set(surah);
+    localStorage.setItem(LAST_SURAH, String(surah));
+    this.ayat.set([]);
+    this.loading.set(true);
+    this.reset(1);
+    try {
+      const ayat = await this.api.ayat(surah);
+      if (load !== this.loads) return; // another surah was chosen meanwhile
+      let index = 0;
+      this.ayat.set(ayat.map((words, i) => ({ number: i + 1, words: words.map((text) => ({ index: index++, text })) })));
+    } catch (e) {
+      if (load === this.loads) this.fail(e);
+    } finally {
+      if (load === this.loads) this.loading.set(false);
+    }
+  }
+
+  /** Starts over from this ayah on the next Recite. */
+  reset(ayah: number): void {
+    this.fromAyah.set(ayah);
+    this.heard.set({});
+    this.state.set('ready');
+    this.goTo(this.firstWord(ayah));
+  }
+
+  recite(): void {
+    if (!this.ayat().length) {
+      void this.open(this.surah());
+      return;
+    }
+    void this.start(this.firstWord(this.fromAyah()));
+  }
+
+  /** After a mistake: go on from that word. */
+  goOn(): void {
+    void this.start(this.current());
+  }
+
+  /** The checker was wrong: accept the word and go on after it. */
+  acceptWord(): void {
+    const at = this.current();
+    this.heard.update((h) => ({ ...h, [at]: { ...h[at], level: 'ok', notes: [] } }));
+    if (at + 1 < this.words().length) void this.start(at + 1);
+    else this.state.set('finished');
+  }
+
+  stop(): void {
+    this.silence();
+    this.mic?.close();
+    this.mic = undefined;
+    this.state.set('stopped');
+  }
+
+  listen(): void {
+    if (this.playing()) {
+      this.player.pause();
+      return;
+    }
+    const file = [this.surah(), this.currentAyah()].map((n) => String(n).padStart(3, '0')).join('');
+    this.player.src = `https://everyayah.com/data/Husary_64kbps/${file}.mp3`;
+    this.playing.set(true);
+    this.player.play().catch(() => this.playing.set(false));
+  }
+
+  levelOf(index: number): WordLevel | undefined {
+    return this.heard()[index]?.level;
+  }
+
+  private firstWord(ayah: number): number {
+    return this.ayat()[ayah - 1]?.words[0].index ?? 0;
+  }
+
+  private goTo(index: number): void {
+    if (this.current() === index && this.state() === 'listening') return;
+    this.current.set(index);
+    const word = this.text()?.nativeElement.querySelector(`[data-word="${index}"]`);
+    if (!word) return;
+    // The upper third: clear of the result panel. A long way off, jump: a slow glide would miss the word.
+    const way = word.getBoundingClientRect().top - window.innerHeight / 3;
+    if (Math.abs(way) > 8) window.scrollBy({ top: way, behavior: Math.abs(way) > window.innerHeight / 2 ? 'instant' : 'smooth' });
+  }
+
+  private async start(word: number): Promise<void> {
+    if (this.running()) return;
+    this.player.pause();
+    this.heard.update((h) => Object.fromEntries(Object.entries(h).filter(([i]) => Number(i) < word)));
+    this.state.set('starting');
+    this.goTo(word);
+    const mic = (this.mic = new Microphone());
+    // Both at once: the checker may still be waking up while the person answers the microphone question.
+    const [opened, started] = await Promise.allSettled([mic.open(), this.api.start(this.surah(), word)]);
+    if (this.mic !== mic) {
+      mic.close(); // stopped, or left the page, meanwhile
+      return;
+    }
+    if (opened.status === 'rejected' || started.status === 'rejected') {
+      mic.close();
+      this.mic = undefined;
+      if (opened.status === 'rejected') this.fail('Please allow the microphone for this site, then try again.');
+      else this.fail((started as PromiseRejectedResult).reason);
+      return;
+    }
+    this.state.set('listening');
+    navigator.wakeLock?.request('screen').then((lock) => {
+      if (this.mic === mic) this.awake = lock;
+      else void lock.release();
+    }, () => {});
+    let busy = false;
+    this.timer = setInterval(async () => {
+      if (busy) return; // a slow answer: the next piece is simply longer
+      const piece = mic.take();
+      if (!piece) return;
+      this.level.set(Math.min(1, piece.level * 2));
+      busy = true;
+      try {
+        const answer = await this.api.feed(started.value.id, piece.sound);
+        if (this.mic === mic) this.take(answer);
+      } catch (e) {
+        if (this.mic !== mic) return;
+        mic.buzzAndClose();
+        this.silence();
+        this.mic = undefined;
+        this.fail(e);
+      }
+      busy = false;
+    }, EVERY);
+  }
+
+  private take(answer: Heard): void {
+    if (answer.words.length) {
+      this.heard.update((h) => ({ ...h, ...Object.fromEntries(answer.words.map((w) => [w.index, w])) }));
+    }
+    if (answer.state === 'listening') {
+      this.goTo(Math.min(answer.at, this.words().length - 1));
+      return;
+    }
+    if (answer.state === 'finished') this.mic?.close();
+    else this.mic?.buzzAndClose();
+    this.silence();
+    this.mic = undefined;
+    this.state.set(answer.state);
+    this.goTo(answer.done);
+  }
+
+  /** Stops sending; the microphone itself is closed by the caller. */
+  private silence(): void {
+    clearInterval(this.timer);
+    this.level.set(0);
+    this.player.pause();
+    void this.awake?.release();
+    this.awake = undefined;
+  }
+
+  private fail(reason: unknown): void {
+    const said = reason instanceof HttpErrorResponse ? reason.error?.message : undefined;
+    this.message.set(
+      typeof reason === 'string' ? reason : (said ?? 'No connection to the checker. Check your internet and try again.'),
+    );
+    this.state.set('failed');
+  }
+}
