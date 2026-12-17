@@ -15,8 +15,10 @@ Sound is checked in memory and never saved.
 ## On Fly.io
 
 A private app of its own, `duare-shariye-recite`: `fly deploy recite --flycast --ha=false`. It needs a dedicated
-(performance) CPU and sleeps when nobody recites. One core, measured: 0.19 s a step for one person, 0.23 s for two at
-once, 0.44 s for three; a step comes every 0.3 s. A fourth person is asked to wait.
+(performance) CPU and sleeps when nobody recites (waking takes 1 to 2 s). Measured there: 0.33 s a step for one person,
+0.58 s for two at once, 0.77 s for three; a fourth is asked to wait. From the PC used for testing, the trip to Singapore adds about
+0.5 s, so a step is 0.8 to 0.9 s of sound. With 0.9 s steps 23 of the 109 correct learner clips below were stopped, not 20.
+Minshawy's Juz Amma (2,308 words) had no false stop at that length, and 16 words marked to check.
 
 ## How it decides
 
