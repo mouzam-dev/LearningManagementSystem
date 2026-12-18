@@ -19,6 +19,18 @@ export function isNativeApp(): boolean {
   return capacitor() !== null;
 }
 
+/**
+ * App layout (phone header + bottom tabs): always inside the app. In a browser, open any page
+ * with ?app=1 to try it (?app=0 to leave); the choice is remembered.
+ */
+export function isAppMode(): boolean {
+  if (isNativeApp()) return true;
+  if (typeof location === 'undefined' || typeof localStorage === 'undefined') return false;
+  const q = new URLSearchParams(location.search).get('app');
+  if (q === '1' || q === '0') localStorage.setItem('app-mode', q);
+  return localStorage.getItem('app-mode') === '1';
+}
+
 /** A native plugin by name, or null in the browser / when the APK doesn't include it. */
 export function nativePlugin<T = any>(name: string): T | null {
   const c = capacitor();

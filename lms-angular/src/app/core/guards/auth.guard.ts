@@ -2,9 +2,12 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 
 import { AuthService } from '../../auth/auth.service';
+import { isAppMode } from '../native';
 
 /** Role-aware landing page — where a signed-in user belongs by default. */
 export function landingPathForRole(role: string | undefined): string {
+  // In the app, students, teachers and visitors start on the app home; admins keep their dashboards.
+  if (isAppMode() && role !== 'OrgAdmin' && role !== 'SuperAdmin') return '/app';
   switch (role) {
     case 'Student':
       return '/student/dashboard';
@@ -50,6 +53,7 @@ export const publicLandingGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
+  if (isAppMode()) return router.createUrlTree([landingPathForRole(auth.user()?.role)]);
   return auth.isAuthenticated()
     ? router.createUrlTree([landingPathForRole(auth.user()?.role)])
     : true;

@@ -1,6 +1,15 @@
 import { Routes } from '@angular/router';
 
 import { authGuard, guestGuard, publicLandingGuard } from './core/guards/auth.guard';
+import { isAppMode } from './core/native';
+
+/** A separate page under public/: inside the app it opens in the app frame, in a browser on its own. */
+const embedded = (src: string, title: string) => ({
+  path: '**',
+  canActivate: [() => { if (isAppMode()) return true; window.location.assign(src); return false; }],
+  loadComponent: () => import('./mobile/embed').then((m) => m.EmbedPage),
+  data: { src, title },
+});
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'home' },
@@ -60,6 +69,14 @@ export const routes: Routes = [
     path: 'qaida',
     loadComponent: () => import('./qaida/qaida').then((m) => m.QaidaPage),
   },
+  // Phone app pages (mobile/): the app home and its hubs, plus Duas, Qibla, mosques and live translate.
+  { path: 'app', loadComponent: () => import('./mobile/app-home').then((m) => m.MobileHome) },
+  { path: 'learn', loadComponent: () => import('./mobile/hubs').then((m) => m.LearnHub) },
+  { path: 'prayer', loadComponent: () => import('./mobile/hubs').then((m) => m.PrayerHub) },
+  { path: 'duas', loadComponent: () => import('./mobile/duas').then((m) => m.DuasPage) },
+  { path: 'qibla', loadComponent: () => import('./mobile/qibla').then((m) => m.QiblaPage) },
+  { path: 'mosques', loadComponent: () => import('./mobile/mosques').then((m) => m.MosquesPage) },
+  { path: 'translate', loadComponent: () => import('./mobile/translate').then((m) => m.TranslatePage) },
   // Recitation checker: signed-in users only, because listening uses a paid server.
   {
     path: 'recite',
@@ -69,11 +86,7 @@ export const routes: Routes = [
   // Salah (Namaz-e-Nabawi) is an embedded app too (public/salah): open to everyone, progress stays in the browser.
   {
     path: 'salah',
-    children: [{
-      path: '**',
-      canActivate: [() => { window.location.assign('/salah/index.html'); return false; }],
-      children: [],
-    }],
+    children: [embedded('/salah/index.html', 'Salah')],
   },
   // Learn Arabic is the embedded learn-app (public/learn-arabic): a full page of its own, so /arabic
   // (and old /arabic/... links) leave the Angular app for it. Signed-in users only: it saves
@@ -81,11 +94,7 @@ export const routes: Routes = [
   {
     path: 'arabic',
     canActivate: [authGuard],
-    children: [{
-      path: '**',
-      canActivate: [() => { window.location.assign('/learn-arabic/index.html'); return false; }],
-      children: [],
-    }],
+    children: [embedded('/learn-arabic/index.html', 'Learn Arabic')],
   },
   {
     path: 'student',

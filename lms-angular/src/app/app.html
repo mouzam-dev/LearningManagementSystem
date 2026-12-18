@@ -1,3 +1,10 @@
+@if (appMode) {
+  <app-mobile-header [url]="currentUrl()" />
+  <main class="mx-auto w-full max-w-3xl pb-24">
+    <router-outlet />
+  </main>
+  <app-mobile-tabs [url]="currentUrl()" />
+} @else {
 <header
   class="sticky top-0 z-30 border-b border-line bg-surface pt-[var(--safe-top)]">
   <div class="mx-auto flex h-16 w-full max-w-7xl items-center gap-2 px-3 sm:h-24 sm:gap-3 sm:px-6 lg:px-8">
@@ -199,5 +206,6 @@
 
 @if (showTabBar()) {
   <app-deen-tab-bar />
+}
 }
 <app-update-banner />

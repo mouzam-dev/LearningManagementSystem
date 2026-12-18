@@ -10,6 +10,8 @@ import { PushService } from './core/services/push.service';
 import { NotificationService } from './notifications/notification.service';
 import { AppUpdateBanner } from './shared/app-update-banner';
 import { DeenTabBar } from './shared/deen-tab-bar';
+import { isAppMode } from './core/native';
+import { MobileHeader, MobileTabs } from './mobile/app-chrome';
 
 interface NavLink {
   label: string;
@@ -108,7 +110,7 @@ const ORGADMIN_NAV: NavEntry[] = [
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, AppUpdateBanner, DeenTabBar],
+  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, AppUpdateBanner, DeenTabBar, MobileHeader, MobileTabs],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -129,7 +131,9 @@ export class App implements OnDestroy {
   readonly menuOpen = signal(false);
   /** Which desktop dropdown is open (by key), or null when none. */
   readonly openDropdown = signal<string | null>(null);
-  private readonly currentUrl = signal<string>(this.router.url);
+  readonly currentUrl = signal<string>(this.router.url);
+  /** Inside the phone app: app header and five bottom tabs instead of the website's navigation. */
+  readonly appMode = isAppMode();
 
   /** Role-specific top nav (grouped). */
   readonly navEntries = computed<NavEntry[]>(() => {

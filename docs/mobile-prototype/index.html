@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daura-e-Ilmiyah app prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#bd8e26; --gold-d:#a2761c; --gold-l:#f5ead0; --gold-xl:#fbf7eb;
+  --green:#1f6438; --green-d:#173f26; --green-l:#eef7f0;
+  --ink:#2c3540; --ink-soft:#475569; --muted:#6b7280;
+  --bg:#faf8f3; --card:#ffffff; --line:#ece6d6; --red:#c0392b; --red-l:#fdecea; --amber:#b7791f; --amber-l:#fdf3e1;
+  --shadow:0 1px 2px rgba(44,53,64,.06),0 4px 14px rgba(44,53,64,.06);
+  --ar:'Amiri','Noto Naskh Arabic',serif;
+}
+.dark{
+  --bg:#0f1419; --card:#1a2028; --line:#2a3340; --ink:#f5f5f7; --ink-soft:#d4d5e0; --muted:#9095ad;
+  --gold-l:rgba(189,142,38,.18); --gold-xl:rgba(189,142,38,.08); --green-l:rgba(47,125,73,.18);
+  --red-l:rgba(192,57,43,.18); --amber-l:rgba(183,121,31,.18); --shadow:none;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Geist',system-ui,sans-serif;background:#ece8dd;color:var(--ink);min-height:100vh;display:flex;justify-content:center;align-items:center;gap:40px;padding:24px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.ar{font-family:var(--ar);direction:rtl}
+
+/* ---------- presentation panel (desktop only) ---------- */
+.panel{width:300px;color:#2c3540}
+.panel h1{font-size:20px;margin-bottom:4px}
+.panel p{font-size:13px;color:#6b7280;margin-bottom:14px;line-height:1.5}
+.panel .jump{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:16px}
+.panel .jump button{background:#fff;border:1px solid #e2dccb;border-radius:10px;padding:8px 10px;font-size:13px;text-align:left}
+.panel .jump button:hover{border-color:var(--gold)}
+.panel .toggle{background:#2c3540;color:#fff;border-radius:10px;padding:9px 14px;font-size:13px}
+
+/* ---------- phone ---------- */
+.phone{width:390px;height:844px;border-radius:52px;background:#111;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.25);flex:none}
+.app{position:relative;width:100%;height:100%;border-radius:42px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.status{height:44px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:14px;font-weight:600}
+@media (max-width:760px){
+  body{padding:0;display:block;background:var(--bg)}
+  .panel{display:none}
+  .phone{width:100%;height:100dvh;border-radius:0;padding:0;box-shadow:none}
+  .app{border-radius:0}
+  .status{display:none}
+}
+
+header.bar{flex:none;display:flex;align-items:center;gap:10px;padding:6px 16px 10px}
+header.bar .logo{width:38px;height:38px;border-radius:12px;background:#fff;display:grid;place-items:center;box-shadow:var(--shadow)}
+header.bar .logo img{width:30px}
+header.bar .title{flex:1;min-width:0}
+header.bar .title b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.bar .title small{font-size:12px;color:var(--muted)}
+.iconbtn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--card);box-shadow:var(--shadow)}
+.iconbtn svg{width:20px;height:20px}
+
+main{flex:1;overflow-y:auto;padding:4px 16px 24px;scrollbar-width:none}
+main::-webkit-scrollbar{display:none}
+.screen{display:none;animation:in .22s ease}
+.screen.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+nav.tabs{flex:none;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:8px 6px 26px}
+nav.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted);padding:4px 0}
+nav.tabs svg{width:23px;height:23px}
+nav.tabs button.on{color:var(--gold-d)}
+nav.tabs button.on .pill{background:var(--gold-l)}
+nav.tabs .pill{padding:3px 16px;border-radius:999px;display:grid;place-items:center}
+@media (max-width:760px){nav.tabs{padding-bottom:max(10px,env(safe-area-inset-bottom))}}
+
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- building blocks ---------- */
+.card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);border:1px solid var(--line);padding:16px}
+.h2{font-size:15px;font-weight:650;margin:20px 2px 10px;display:flex;justify-content:space-between;align-items:baseline}
+.h2 a{font-size:13px;color:var(--gold-d);font-weight:500}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px;white-space:nowrap}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:13px 18px;font-weight:600;font-size:15px}
+.btn.gold{background:var(--gold);color:#fff}
+.btn.green{background:var(--green);color:#fff}
+.btn.ghost{background:var(--card);border:1px solid var(--line)}
+.btn svg{width:18px;height:18px}
+.row{display:flex;align-items:center;gap:12px}
+.list .item{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid var(--line)}
+.list .item:last-child{border-bottom:0}
+.badge{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;font-weight:650}
+.progress{height:6px;border-radius:9px;background:var(--gold-l);overflow:hidden}
+.progress i{display:block;height:100%;background:var(--gold);border-radius:9px}
+.pattern{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.09'%3E%3Cpath d='M24 4l6 14 14 6-14 6-6 14-6-14-14-6 14-6z'/%3E%3Ccircle cx='24' cy='24' r='6'/%3E%3C/g%3E%3C/svg%3E")}
+
+/* home */
+.hero{border-radius:22px;padding:18px;color:#fff;background-color:var(--green);position:relative;overflow:hidden}
+.hero .ar{font-size:26px;line-height:1.7;margin:6px 0 2px}
+.hero small{opacity:.8;font-size:12.5px}
+.hero .gold{color:#ebd6a1}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12.5px;font-weight:550;text-align:center;box-shadow:var(--shadow)}
+.tile .ic{width:46px;height:46px;border-radius:15px;display:grid;place-items:center}
+.tile .ic svg{width:23px;height:23px}
+.tile .ic .glyph{font-family:var(--ar);font-size:24px;line-height:1}
+.tile:active{transform:scale(.97)}
+.ic.g{background:var(--gold-l);color:var(--gold-d)} .ic.n{background:var(--green-l);color:var(--green)}
+
+/* quran */
+.surah{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.num{width:38px;height:38px;flex:none;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--gold-d);background:var(--gold-xl);border:1px solid var(--gold-l);transform:rotate(45deg);border-radius:9px}
+.num span{transform:rotate(-45deg)}
+.surah .name{flex:1}
+.surah .name small{display:block;color:var(--muted);font-size:12px}
+.surah .ar{font-size:22px;color:var(--green)}
+.ayah{padding:16px 4px;border-bottom:1px solid var(--line)}
+.ayah .ar{font-size:27px;line-height:2;text-align:right}
+.ayah p{font-size:14px;color:var(--ink-soft);line-height:1.55;margin-top:6px}
+.ayah .meta{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--muted);font-size:12px}
+.player{position:sticky;bottom:0;margin-top:14px;background:var(--green-d);color:#fff;border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:12px}
+.player .pp{width:40px;height:40px;border-radius:50%;background:var(--gold);display:grid;place-items:center}
+.player .pp svg{width:18px;height:18px;fill:#fff;stroke:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px}
+.seg button{padding:9px;border-radius:10px;font-size:14px;font-weight:550;color:var(--muted)}
+.seg button.on{background:var(--gold);color:#fff}
+.search{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;color:var(--muted);font-size:14px;margin-bottom:6px}
+.search svg{width:18px;height:18px}
+
+/* recite */
+.reciteText{font-family:var(--ar);direction:rtl;font-size:30px;line-height:2.15;text-align:center;padding:18px 10px}
+.w{padding:0 4px;border-radius:8px;transition:background .2s,color .2s}
+.w.done{color:var(--green)}
+.w.now{background:var(--gold-l);color:var(--gold-d)}
+.w.bad{background:var(--red-l);color:var(--red);text-decoration:underline wavy var(--red) 1.5px;text-underline-offset:10px}
+.w.amber{background:var(--amber-l);color:var(--amber)}
+.wait{color:var(--muted);opacity:.55}
+.micbig{width:86px;height:86px;border-radius:50%;background:var(--gold);color:#fff;display:grid;place-items:center;margin:0 auto;box-shadow:0 8px 24px rgba(189,142,38,.4);position:relative}
+.micbig svg{width:34px;height:34px}
+.micbig.live{background:var(--green);box-shadow:0 8px 24px rgba(31,100,56,.4)}
+.micbig.live::before,.micbig.live::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--green);opacity:.5;animation:ring 1.6s infinite}
+.micbig.live::after{animation-delay:.8s}
+@keyframes ring{from{transform:scale(.9);opacity:.6}to{transform:scale(1.35);opacity:0}}
+.legend{display:flex;justify-content:center;gap:14px;font-size:12px;color:var(--muted);margin:10px 0 4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:24px 24px 0 0;padding:10px 20px 30px;box-shadow:0 -10px 40px rgba(0,0,0,.18);transform:translateY(110%);transition:transform .3s ease;z-index:5}
+.sheet.on{transform:none}
+.sheet .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+/* qaida & arabic */
+.letters{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;direction:rtl}
+.letter{aspect-ratio:1;background:var(--card);border:1px solid var(--line);border-radius:14px;display:grid;place-items:center;font-family:var(--ar);font-size:30px;color:var(--ink);transition:.15s}
+.letter.play{background:var(--gold);color:#fff;border-color:var(--gold);transform:scale(1.06)}
+.bubble{max-width:80%;padding:10px 14px;border-radius:18px;margin:8px 0}
+.bubble .ar{font-size:22px;line-height:1.7}
+.bubble p{font-size:13px;opacity:.8}
+.bubble.l{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.bubble.r{background:var(--green);color:#fff;margin-left:auto;border-bottom-right-radius:6px}
+
+/* duas & hadith */
+.dua .ar{font-size:24px;line-height:1.9;text-align:right;color:var(--green)}
+.dark .dua .ar{color:#a9d6b4}
+.dua .tr{font-style:italic;color:var(--muted);font-size:13px;margin:6px 0}
+.dua p{font-size:14px;line-height:1.5}
+.dua .foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--muted)}
+.mini{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--gold-l);color:var(--gold-d)}
+.mini svg{width:15px;height:15px}
+
+/* qibla */
+.compass{width:280px;height:280px;margin:16px auto 8px;position:relative}
+.compass .dial{position:absolute;inset:0;transition:transform .12s linear}
+.compass .fixed{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:14px solid var(--ink)}
+.qstate{text-align:center;font-weight:650;font-size:18px;margin-top:6px}
+.qstate.ok{color:var(--green)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.stats b{display:block;font-size:17px}
+.stats small{color:var(--muted);font-size:11.5px}
+
+/* mosques */
+.map{height:250px;border-radius:20px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.map svg{width:100%;height:100%;display:block}
+.pin{cursor:pointer}
+.mosque .dist{font-weight:650;color:var(--green);font-size:14px;text-align:right}
+.mosque .dist small{display:block;color:var(--muted);font-weight:400;font-size:11.5px}
+
+/* translate */
+.langs{display:flex;align-items:center;gap:8px}
+.langs .sel{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.langs .sel small{display:block;color:var(--muted);font-size:11px}
+.langs .sel b{font-size:15px}
+.caption{padding:12px 0;border-bottom:1px solid var(--line);animation:in .3s}
+.caption .ar{font-size:20px;color:var(--muted);text-align:right;line-height:1.7}
+.caption p{font-size:16px;line-height:1.5;margin-top:2px}
+.caption p.ur{font-family:'Noto Nastaliq Urdu',var(--ar);direction:rtl;text-align:right;line-height:2.2}
+.wave{display:flex;gap:4px;align-items:center;justify-content:center;height:30px;margin:6px 0}
+.wave i{width:4px;border-radius:4px;background:var(--green);height:6px}
+.live .wave i{animation:wv 1s infinite ease-in-out}
+@keyframes wv{50%{height:26px}}
+.note{font-size:12px;color:var(--muted);background:var(--gold-xl);border:1px dashed var(--gold-l);border-radius:12px;padding:9px 12px;margin-top:14px;line-height:1.45}
+</style>
+</head>
+<body>
+
+<aside class="panel">
+  <h1>Daura-e-Ilmiyah app</h1>
+  <p>Clickable prototype for Android and iPhone. One app, one look: everything opens inside the same frame with the same bottom tabs. Tap around in the phone, or jump to a screen:</p>
+  <div class="jump" id="jump"></div>
+  <button class="toggle" onclick="document.body.classList.toggle('dark')">Light / dark</button>
+  <p style="margin-top:14px">Names, distances, times and directions shown are sample data.</p>
+</aside>
+
+<div class="phone"><div class="app" id="app">
+  <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+
+  <header class="bar">
+    <button class="iconbtn" id="back" onclick="goBack()" style="display:none" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="logo" id="logo"><img src="data:image/png;base64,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" alt=""></div>
+    <div class="title"><b id="title">As-salamu alaykum</b><small id="subtitle">Daura-e-Ilmiyah Shariyah</small></div>
+    <button class="iconbtn" aria-label="Profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
+  </header>
+
+  <main id="main">
+
+  <!-- HOME -->
+  <section class="screen" id="home">
+    <div class="hero pattern">
+      <small>Verse of the day · Al-Baqarah 2:152</small>
+      <div class="ar">فَٱذْكُرُونِىٓ أَذْكُرْكُمْ</div>
+      <small class="gold">“So remember Me; I will remember you.”</small>
+    </div>
+
+    <div class="h2">Continue</div>
+    <button class="card" style="width:100%;text-align:left" onclick="go('qaida')">
+      <div class="row">
+        <div class="badge ic g" style="font-family:var(--ar);font-size:22px">ب</div>
+        <div style="flex:1">
+          <b style="font-size:15px">Noorani Qaida · Lesson 5</b>
+          <div class="small muted" style="margin:2px 0 8px">Letters of leen · page 16</div>
+          <div class="progress"><i style="width:18%"></i></div>
+        </div>
+      </div>
+    </button>
+
+    <div class="h2">Everything</div>
+    <div class="grid" id="homeGrid"></div>
+  </section>
+
+  <!-- QURAN -->
+  <section class="screen" id="quran">
+    <div class="seg"><button class="on">Read</button><button onclick="go('recite')">Recite &amp; check</button></div>
+    <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search surah or ayah</div>
+    <div id="surahList"></div>
+  </section>
+
+  <section class="screen" id="reader">
+    <div style="text-align:center;padding:6px 0 12px">
+      <div class="ar" style="font-size:30px;color:var(--green)">سُورَةُ ٱلْفَاتِحَةِ</div>
+      <div class="small muted">The Opening · 7 ayat · Makki</div>
+    </div>
+    <div id="ayat"></div>
+    <div class="player">
+      <button class="pp" aria-label="Play"><svg viewBox="0 0 24 24"><polygon points="8 5 19 12 8 19"/></svg></button>
+      <div style="flex:1"><b style="font-size:14px">Mishary Alafasy</b><div class="small" style="opacity:.75">Ayah 1 of 7</div></div>
+      <button class="btn gold" style="padding:9px 12px;font-size:13px" onclick="go('recite')">Recite</button>
+    </div>
+  </section>
+
+  <!-- RECITE -->
+  <section class="screen" id="recite">
+    <div class="chips" style="margin-bottom:12px">
+      <span class="chip on">112 · Al-Ikhlas</span><span class="chip">113 · Al-Falaq</span><span class="chip">114 · An-Nas</span><span class="chip">1 · Al-Fatihah</span>
+    </div>
+    <div class="card" id="reciteCard">
+      <div class="reciteText" id="reciteText"></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--green)"></i>Correct</span><span><i style="background:var(--amber)"></i>Check</span><span><i style="background:var(--red)"></i>Mistake</span></div>
+    <div style="text-align:center;margin-top:14px">
+      <button class="micbig" id="mic" onclick="toggleRecite()" aria-label="Recite"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <div class="small muted" id="reciteHint" style="margin-top:12px">Tap and recite the whole surah. It stops with a buzzer at a mistake.</div>
+    </div>
+  </section>
+
+  <!-- LEARN -->
+  <section class="screen" id="learn">
+    <div id="learnList"></div>
+  </section>
+
+  <section class="screen" id="qaida">
+    <div class="card" style="margin-bottom:14px">
+      <div class="small muted">Lesson 1 of 27</div>
+      <b style="font-size:17px">Single letters</b>
+      <div class="small muted" style="margin-top:4px">Tap a letter to hear it.</div>
+    </div>
+    <div class="letters" id="letters"></div>
+    <div class="row" style="margin-top:16px;gap:10px">
+      <button class="btn ghost" style="flex:1">← Previous</button>
+      <button class="btn gold" style="flex:1"><svg viewBox="0 0 24 24" style="fill:#fff;stroke:none"><polygon points="8 5 19 12 8 19"/></svg>Play page</button>
+    </div>
+  </section>
+
+  <section class="screen" id="arabic">
+    <div class="chips" style="margin-bottom:12px"><span class="chip on">Unit 1</span><span class="chip">Unit 2</span><span class="chip">Unit 3</span><span class="chip">Unit 4</span></div>
+    <div class="card" style="margin-bottom:10px"><b>Lesson 1 · Greetings</b><div class="progress" style="margin-top:10px"><i style="width:60%"></i></div></div>
+    <div class="bubble l"><div class="ar">ٱلسَّلَامُ عَلَيْكُمْ</div><p>Peace be upon you.</p></div>
+    <div class="bubble r"><div class="ar">وَعَلَيْكُمُ ٱلسَّلَامُ</div><p>And upon you be peace.</p></div>
+    <div class="bubble l"><div class="ar">مَا ٱسْمُكَ؟</div><p>What is your name?</p></div>
+    <div class="bubble r"><div class="ar">ٱسْمِي أَحْمَدُ</div><p>My name is Ahmad.</p></div>
+    <button class="btn gold" style="width:100%;margin-top:12px">Practise this dialogue</button>
+  </section>
+
+  <section class="screen" id="hadith">
+    <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search hadith</div>
+    <div class="card dua" style="margin:10px 0 4px">
+      <div class="small muted" style="margin-bottom:6px">Hadith of the day · Sahih al-Bukhari 1</div>
+      <div class="ar">إِنَّمَا ٱلْأَعْمَالُ بِٱلنِّيَّاتِ</div>
+      <p style="margin-top:6px">“Actions are judged only by intentions.”</p>
+    </div>
+    <div class="h2">Collections</div>
+    <div class="card list" id="collections" style="padding:4px 14px"></div>
+  </section>
+
+  <!-- PRAYER -->
+  <section class="screen" id="prayer">
+    <button class="hero pattern" style="width:100%;text-align:left;display:flex;align-items:center;gap:14px" onclick="go('qibla')">
+      <svg viewBox="0 0 24 24" style="width:46px;height:46px;stroke:#ebd6a1"><circle cx="12" cy="12" r="9"/><polygon points="15 9 13 13 9 15 11 11" style="fill:#ebd6a1"/></svg>
+      <div><b style="font-size:17px">Qibla direction</b><div class="small" style="opacity:.8">Point your phone to face the Kaaba</div></div>
+    </button>
+    <div class="h2">Nearby mosques <a onclick="go('mosques')">See all</a></div>
+    <div class="card list" id="mosquePreview" style="padding:4px 14px"></div>
+    <div class="h2">Duas <a onclick="go('duas')">See all</a></div>
+    <div class="chips" id="duaCatsPreview"></div>
+  </section>
+
+  <section class="screen" id="qibla">
+    <div class="compass">
+      <div class="fixed"></div>
+      <svg class="dial" id="dial" viewBox="0 0 280 280"></svg>
+    </div>
+    <div class="qstate" id="qstate">Turn slowly to the right</div>
+    <div class="small muted" style="text-align:center;margin-top:4px">Keep the phone flat, away from metal</div>
+    <div class="stats">
+      <div><b>244°</b><small>Qibla</small></div>
+      <div><b id="heading">0°</b><small>You face</small></div>
+      <div><b>1,140 km</b><small>To Makkah</small></div>
+    </div>
+  </section>
+
+  <section class="screen" id="mosques">
+    <div class="map"><svg viewBox="0 0 360 250" id="map"></svg></div>
+    <div class="chips" style="margin:12px 0 4px"><span class="chip on">Nearest</span><span class="chip">Within 2 km</span><span class="chip">Jumu'ah</span><span class="chip">Women's area</span></div>
+    <div class="card list" id="mosqueList" style="padding:4px 14px"></div>
+  </section>
+
+  <section class="screen" id="duas">
+    <div class="chips" id="duaCats" style="margin-bottom:12px"></div>
+    <div id="duaList"></div>
+  </section>
+
+  <!-- TRANSLATE -->
+  <section class="screen" id="translate">
+    <div class="langs">
+      <div class="sel"><small>From</small><b>Arabic</b> <span class="small muted">· auto</span></div>
+      <svg viewBox="0 0 24 24" style="width:20px;color:var(--muted)"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>
+      <div class="sel"><small>To</small><b id="toLang">English</b></div>
+    </div>
+    <div class="chips" style="margin:10px 0 4px" id="toChips"></div>
+    <div class="card" style="margin-top:10px;min-height:250px" id="capCard">
+      <div class="small muted" id="capEmpty" style="text-align:center;padding:70px 10px">Tap the microphone while a khutbah, lecture or recitation is playing. The translation appears here as it is spoken.</div>
+      <div id="captions"></div>
+    </div>
+    <div style="text-align:center;margin-top:16px" id="trWrap">
+      <div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <button class="micbig" id="trMic" onclick="toggleTranslate()" aria-label="Translate live"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <div class="small muted" id="trHint" style="margin-top:10px">Tap to start live translation</div>
+    </div>
+  </section>
+
+  </main>
+
+  <nav class="tabs" id="tabs"></nav>
+
+  <div class="sheet" id="sheet">
+    <div class="grab"></div>
+    <div class="row" style="margin-bottom:8px">
+      <div class="badge" style="background:var(--red-l);color:var(--red)"><svg viewBox="0 0 24 24" style="width:22px"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>
+      <div><b style="font-size:17px">Mistake found</b><div class="small muted">Ayah 3 · word 4</div></div>
+    </div>
+    <div class="ar" style="font-size:34px;text-align:center;color:var(--red);margin:8px 0">يُولَدْ</div>
+    <p style="font-size:14px;text-align:center;color:var(--ink-soft)">You said <b>ت</b> instead of <b>د</b> at the end.</p>
+    <div class="row" style="gap:10px;margin-top:18px">
+      <button class="btn ghost" style="flex:1" onclick="closeSheet();go('quran')">Stop</button>
+      <button class="btn gold" style="flex:1" onclick="retry()">Try again</button>
+    </div>
+  </div>
+</div></div>
+
+<script>
+const I={
+  home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  book:'<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  learn:'<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/>',
+  mosque:'<path d="M5 21v-8a7 7 0 0 1 14 0v8zM12 6V3M10 21v-3a2 2 0 0 1 4 0v3M2 21h20"/>',
+  translate:'<path d="M4 5h9M8.5 3v2M6 9c1.5 3 4 5 6 6M11 5c-1 4.5-3.5 8-7 10M13 21l4-9 4 9M14.5 18h5"/>',
+  compass:'<circle cx="12" cy="12" r="9"/><polygon points="15 9 13 13 9 15 11 11"/>',
+  pin:'<path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  moon:'<path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/>',
+  scroll:'<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>',
+  play:'<polygon points="8 5 19 12 8 19" style="fill:currentColor;stroke:none"/>',
+  dir:'<path d="M3 11l18-8-8 18-2-8z"/>',
+  heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'
+};
+const svg=p=>`<svg viewBox="0 0 24 24">${p}</svg>`;
+
+/* screens: [title, subtitle, tab] */
+const S={
+  home:['As-salamu alaykum','Daura-e-Ilmiyah Shariyah','home'],
+  quran:["Qur'an",'114 surahs','quran'], reader:['Al-Fatihah','Surah 1','quran'], recite:['Recite & check','Live mistake checking','quran'],
+  learn:['Learn','Qaida, Arabic and Hadith','learn'], qaida:['Noorani Qaida','Lesson 1','learn'], arabic:['Learn Arabic','Unit 1','learn'], hadith:['Hadith','Six collections','learn'],
+  prayer:['Prayer','Qibla, mosques and duas','prayer'], qibla:['Qibla','Direction of the Kaaba','prayer'], mosques:['Find a mosque','Nearby, by distance','prayer'], duas:['Duas','Daily supplications','prayer'],
+  translate:['Live translate','Hear it in your language','translate']
+};
+const TABS=[['home','Home',I.home],['quran',"Qur'an",I.book],['learn','Learn',I.learn],['prayer','Prayer',I.mosque],['translate','Translate',I.translate]];
+const FEATURES=[
+  ['qaida','Noorani Qaida','<span class="glyph">ا ب</span>','g'],['recite','Recite & check',svg(I.mic),'n'],['quran',"Qur'an",svg(I.book),'g'],
+  ['hadith','Hadith',svg(I.scroll),'n'],['arabic','Learn Arabic','<span class="glyph">ع</span>','g'],['duas','Duas',svg(I.moon),'n'],
+  ['qibla','Qibla',svg(I.compass),'g'],['mosques','Find mosque',svg(I.pin),'n'],['translate','Translate',svg(I.translate),'g']
+];
+let stack=['home'];
+
+function render(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+  const [t,sub,tab]=S[id];
+  document.getElementById('title').textContent=t;
+  document.getElementById('subtitle').textContent=sub;
+  const root=TABS.some(x=>x[0]===id);
+  document.getElementById('back').style.display=root?'none':'grid';
+  document.getElementById('logo').style.display=root?'grid':'none';
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.id===tab));
+  document.getElementById('main').scrollTop=0;
+  if(id!=='recite') stopRecite(true);
+  if(id!=='translate') stopTranslate();
+  qiblaRun=id==='qibla'; if(qiblaRun) spinQibla();
+}
+function go(id){ if(TABS.some(x=>x[0]===id)) stack=[id]; else stack.push(id); render(id); }
+function goBack(){ if(stack.length>1) stack.pop(); render(stack[stack.length-1]); }
+
+document.getElementById('tabs').innerHTML=TABS.map(([id,l,p])=>`<button data-id="${id}" onclick="go('${id}')"><span class="pill">${svg(p)}</span>${l}</button>`).join('');
+document.getElementById('homeGrid').innerHTML=FEATURES.map(([id,l,ic,c])=>`<button class="tile" onclick="go('${id}')"><span class="ic ${c}">${ic}</span>${l}</button>`).join('');
+document.getElementById('jump').innerHTML=Object.keys(S).map(k=>`<button onclick="go('${k}')">${S[k][0]==='As-salamu alaykum'?'Home':S[k][0]}</button>`).join('');
+
+/* quran */
+const SURAHS=[[1,'Al-Fatihah','The Opening',7,'ٱلْفَاتِحَة'],[2,'Al-Baqarah','The Cow',286,'ٱلْبَقَرَة'],[18,'Al-Kahf','The Cave',110,'ٱلْكَهْف'],[36,'Ya-Sin','Ya Sin',83,'يٰسٓ'],[55,'Ar-Rahman','The Most Merciful',78,'ٱلرَّحْمَٰن'],[67,'Al-Mulk','The Sovereignty',30,'ٱلْمُلْك'],[112,'Al-Ikhlas','Sincerity',4,'ٱلْإِخْلَاص']];
+document.getElementById('surahList').innerHTML=SURAHS.map(([n,e,m,a,ar])=>`<button class="surah" style="width:100%;text-align:left" onclick="go('reader')"><span class="num"><span>${n}</span></span><span class="name"><b>${e}</b><small>${m} · ${a} ayat</small></span><span class="ar">${ar}</span></button>`).join('');
+const AYAT=[['بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ','In the name of Allah, the Most Gracious, the Most Merciful.'],['ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ','All praise is for Allah, Lord of all the worlds,'],['ٱلرَّحْمَٰنِ ٱلرَّحِيمِ','the Most Gracious, the Most Merciful,'],['مَٰلِكِ يَوْمِ ٱلدِّينِ','Master of the Day of Judgement.']];
+document.getElementById('ayat').innerHTML=AYAT.map(([a,t],i)=>`<div class="ayah"><div class="ar">${a} ﴿${'١٢٣٤'[i]}﴾</div><p>${t}</p><div class="meta"><span>1:${i+1}</span><span class="row" style="gap:6px"><span class="mini">${svg(I.play)}</span><span class="mini">${svg(I.heart)}</span></span></div></div>`).join('');
+
+/* recite */
+const WORDS=['قُلْ','هُوَ','ٱللَّهُ','أَحَدٌ','۝','ٱللَّهُ','ٱلصَّمَدُ','۝','لَمْ','يَلِدْ','وَلَمْ','يُولَدْ','۝','وَلَمْ','يَكُن','لَّهُۥ','كُفُوًا','أَحَدٌۢ','۝'];
+const BAD=11, AMBER=6;
+let rt=null, rpos=0;
+function drawRecite(){
+  document.getElementById('reciteText').innerHTML=WORDS.map((w,i)=>{
+    if(w==='۝') return `<span class="muted" style="font-size:22px">﴿${'١٢٣٤'[WORDS.slice(0,i).filter(x=>x==='۝').length]}﴾</span>`;
+    let c=i<rpos?(i===AMBER?'w amber':'w done'):i===rpos&&rt?'w now':'w wait';
+    if(i===BAD&&rpos>BAD) c='w bad';
+    return `<span class="${c}">${w}</span>`;
+  }).join(' ');
+}
+function toggleRecite(){ rt?stopRecite():startRecite(); }
+function startRecite(){
+  const mic=document.getElementById('mic'); mic.classList.add('live');
+  document.getElementById('reciteHint').textContent='Listening… recite at your normal pace';
+  rt=setInterval(()=>{
+    while(WORDS[rpos]==='۝') rpos++;
+    if(rpos===BAD){ rpos++; drawRecite(); mistake(); return; }
+    rpos++; if(rpos>=WORDS.length){ stopRecite(); document.getElementById('reciteHint').textContent='Mā shā’ Allāh, surah finished with no mistakes'; }
+    drawRecite();
+  },520);
+  drawRecite();
+}
+function stopRecite(silent){
+  clearInterval(rt); rt=null;
+  document.getElementById('mic').classList.remove('live');
+  if(silent){ rpos=0; closeSheet(); document.getElementById('reciteHint').textContent='Tap and recite the whole surah. It stops with a buzzer at a mistake.'; }
+  drawRecite();
+}
+function mistake(){
+  clearInterval(rt); rt=null; document.getElementById('mic').classList.remove('live'); drawRecite();
+  buzz(); navigator.vibrate&&navigator.vibrate([120,60,220]);
+  const c=document.getElementById('reciteCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+  document.getElementById('reciteHint').textContent='Stopped at a mistake';
+  setTimeout(()=>document.getElementById('sheet').classList.add('on'),350);
+}
+function buzz(){ // same sound as the web app: two detuned saw tones, 0.7 s
+  try{ const a=new (window.AudioContext||window.webkitAudioContext)(), g=a.createGain(); g.gain.setValueAtTime(.18,a.currentTime); g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.7); g.connect(a.destination);
+    [155,164].forEach(f=>{const o=a.createOscillator(); o.type='sawtooth'; o.frequency.value=f; o.connect(g); o.start(); o.stop(a.currentTime+.7);}); }catch(e){}
+}
+function closeSheet(){ document.getElementById('sheet').classList.remove('on'); }
+function retry(){ closeSheet(); rpos=8; startRecite(); }
+
+/* learn */
+const LEARN=[['qaida','Noorani Qaida','27 lessons · tap any letter to hear it','<span style="font-family:var(--ar);font-size:22px">ا ب</span>','g',18],['arabic','Learn Arabic','4 units · dialogues with audio','<span style="font-family:var(--ar);font-size:22px">ع</span>','n',35],['hadith','Hadith','Bukhari, Muslim and 4 more',svg(I.scroll),'g',0]];
+document.getElementById('learnList').innerHTML=LEARN.map(([id,t,s,ic,c,p])=>`<button class="card" style="width:100%;text-align:left;margin-bottom:10px" onclick="go('${id}')"><div class="row"><span class="badge ic ${c}" style="width:52px;height:52px;border-radius:16px">${ic}</span><div style="flex:1"><b style="font-size:16px">${t}</b><div class="small muted" style="margin:2px 0 ${p?8:0}px">${s}</div>${p?`<div class="progress"><i style="width:${p}%"></i></div>`:''}</div></div></button>`).join('');
+document.getElementById('letters').innerHTML='ا ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن و ه ء ي'.split(' ').map(l=>`<button class="letter" onclick="tapLetter(this)">${l}</button>`).join('');
+function tapLetter(b){ b.classList.add('play'); setTimeout(()=>b.classList.remove('play'),600); }
+document.getElementById('collections').innerHTML=[['Sahih al-Bukhari','7,563 hadith','صحيح البخاري'],['Sahih Muslim','7,500 hadith','صحيح مسلم'],["Sunan Abi Dawud",'5,274 hadith','سنن أبي داود'],["Jami' at-Tirmidhi",'3,956 hadith','جامع الترمذي'],["Riyad as-Salihin",'1,896 hadith','رياض الصالحين']].map(([e,n,a])=>`<div class="item"><div style="flex:1"><b>${e}</b><div class="small muted">${n}</div></div><span class="ar" style="font-size:18px;color:var(--green)">${a}</span></div>`).join('');
+
+/* prayer */
+const MOSQUES=[['Masjid Al-Noor','Main Road, 3 min walk','0.3 km'],['Jami Masjid Al-Rahma','Market Street','0.8 km'],['Masjid Bilal','Park Avenue · Jumu\'ah','1.4 km'],['Masjid Al-Taqwa','North Gate · women\'s area','2.1 km']];
+const mrow=([n,a,d],i)=>`<div class="item mosque"><span class="badge ic ${i%2?'g':'n'}">${svg(I.mosque)}</span><div style="flex:1"><b>${n}</b><div class="small muted">${a}</div></div><div class="dist">${d}<small><span class="row" style="gap:4px;justify-content:flex-end;color:var(--gold-d)">Directions</span></small></div></div>`;
+document.getElementById('mosqueList').innerHTML=MOSQUES.map(mrow).join('');
+document.getElementById('mosquePreview').innerHTML=MOSQUES.slice(0,2).map(mrow).join('');
+document.getElementById('map').innerHTML=`<rect width="360" height="250" fill="var(--green-l)"/>
+ <g stroke="var(--card)" stroke-width="10" fill="none"><path d="M-10 80h380M-10 170h380M90-10v270M240-10v270M0 250L360 20"/></g>
+ <g stroke="var(--card)" stroke-width="4" fill="none" opacity=".8"><path d="M-10 125h380M165-10v270M310-10v270"/></g>
+ <rect x="18" y="96" width="56" height="58" rx="8" fill="var(--gold-l)"/><rect x="255" y="185" width="80" height="50" rx="8" fill="var(--gold-l)"/>
+ <circle cx="180" cy="128" r="22" fill="#3b82f6" opacity=".15"/><circle cx="180" cy="128" r="8" fill="#3b82f6" stroke="#fff" stroke-width="3"/>
+ ${[[205,98,'Al-Noor'],[110,160,'Al-Rahma'],[270,60,'Bilal'],[60,40,'Al-Taqwa']].map(([x,y,n])=>`<g class="pin" transform="translate(${x},${y})"><path d="M0 0c-9-10-14-15-14-22a14 14 0 0 1 28 0c0 7-5 12-14 22z" fill="var(--green)" stroke="#fff" stroke-width="2"/><path d="M-6-20h12M0-28v-3" stroke="#ebd6a1" stroke-width="2"/><text x="0" y="14" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">${n}</text></g>`).join('')}`;
+
+/* duas */
+const CATS=['Morning & evening','After salah','Home','Food','Travel','Sleep'];
+document.getElementById('duaCats').innerHTML=CATS.map((c,i)=>`<span class="chip ${i?'':'on'}">${c}</span>`).join('');
+document.getElementById('duaCatsPreview').innerHTML=CATS.map(c=>`<button class="chip" onclick="go('duas')">${c}</button>`).join('');
+const DUAS=[['On waking up','ٱلْحَمْدُ لِلَّهِ ٱلَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ ٱلنُّشُورُ','Alhamdu lillāhil-ladhī aḥyānā ba‘da mā amātanā wa ilayhin-nushūr','All praise is for Allah who gave us life after causing us to die, and to Him is the return.','Bukhari'],
+ ['Leaving the house','بِسْمِ ٱللَّهِ تَوَكَّلْتُ عَلَى ٱللَّهِ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِٱللَّهِ','Bismillāh, tawakkaltu ‘alallāh, wa lā ḥawla wa lā quwwata illā billāh','In the name of Allah, I trust in Allah; there is no power and no strength except with Allah.','Abu Dawud, Tirmidhi'],
+ ['Before eating','بِسْمِ ٱللَّهِ','Bismillāh','In the name of Allah.','Bukhari, Muslim']];
+document.getElementById('duaList').innerHTML=DUAS.map(([t,a,tr,en,src])=>`<div class="card dua" style="margin-bottom:10px"><b style="font-size:14px">${t}</b><div class="ar" style="margin-top:6px">${a}</div><div class="tr">${tr}</div><p>${en}</p><div class="foot"><span>${src}</span><span class="row" style="gap:6px"><span class="mini">${svg(I.play)}</span><span class="mini">${svg(I.heart)}</span></span></div></div>`).join('');
+
+/* qibla */
+const QIBLA=244; let heading=150, qiblaRun=false;
+document.getElementById('dial').innerHTML=(()=>{let s=`<circle cx="140" cy="140" r="132" fill="var(--card)" stroke="var(--line)" stroke-width="2"/><circle cx="140" cy="140" r="104" fill="var(--gold-xl)" stroke="var(--gold-l)"/>`;
+  for(let i=0;i<72;i++){const a=i*5*Math.PI/180,l=i%18===0?14:i%2?5:9;s+=`<line x1="${140+128*Math.sin(a)}" y1="${140-128*Math.cos(a)}" x2="${140+(128-l)*Math.sin(a)}" y2="${140-(128-l)*Math.cos(a)}" stroke="var(--muted)" stroke-width="${i%18?1:2}"/>`;}
+  [['N',0],['E',90],['S',180],['W',270]].forEach(([t,d])=>{const a=d*Math.PI/180;s+=`<text x="${140+96*Math.sin(a)}" y="${145-96*Math.cos(a)}" text-anchor="middle" font-size="15" font-weight="700" fill="${t==='N'?'var(--red)':'var(--ink)'}">${t}</text>`;});
+  const q=QIBLA*Math.PI/180; s+=`<g transform="rotate(${QIBLA} 140 140)"><path d="M140 40 L152 140 L140 128 L128 140z" fill="var(--green)"/><path d="M140 240 L150 140 L130 140z" fill="var(--line)"/><rect x="127" y="16" width="26" height="26" rx="4" fill="#1b1b1b" transform="rotate(${-QIBLA} 140 29)"/><path d="M127 24h26" stroke="var(--gold)" stroke-width="3" transform="rotate(${-QIBLA} 140 29)"/></g><circle cx="140" cy="140" r="9" fill="var(--gold)" stroke="#fff" stroke-width="3"/>`;
+  return s;})();
+function spinQibla(){
+  if(!qiblaRun) return;
+  heading+=(QIBLA-heading)*0.035+Math.sin(Date.now()/300)*0.25;
+  document.getElementById('dial').style.transform=`rotate(${-heading}deg)`;
+  document.getElementById('heading').textContent=Math.round((heading+360)%360)+'°';
+  const ok=Math.abs(QIBLA-heading)<3, st=document.getElementById('qstate');
+  st.textContent=ok?'✓ You are facing the Qibla':'Turn slowly to the right'; st.classList.toggle('ok',ok);
+  if(ok&&!spinQibla.buzzed){ spinQibla.buzzed=1; navigator.vibrate&&navigator.vibrate(60); }
+  requestAnimationFrame(spinQibla);
+}
+
+/* translate */
+const LANGS=['English','اردو','हिन्दी','বাংলা','Bahasa','Türkçe','Français'];
+let toLang='English';
+document.getElementById('toChips').innerHTML=LANGS.map((l,i)=>`<button class="chip ${i?'':'on'}" onclick="pickLang(this,'${l}')">${l}</button>`).join('');
+function pickLang(b,l){ document.querySelectorAll('#toChips .chip').forEach(c=>c.classList.remove('on')); b.classList.add('on'); toLang=l; document.getElementById('toLang').textContent=l; }
+const LINES=[['إِنَّ ٱلْحَمْدَ لِلَّهِ نَحْمَدُهُ وَنَسْتَعِينُهُ','Indeed all praise is for Allah; we praise Him and seek His help.','بے شک تمام تعریف اللہ کے لیے ہے، ہم اس کی تعریف کرتے ہیں اور اسی سے مدد مانگتے ہیں۔'],
+ ['أَيُّهَا ٱلنَّاسُ ٱتَّقُوا ٱللَّهَ','O people, be mindful of Allah.','اے لوگو، اللہ سے ڈرو۔'],
+ ['وَأَحْسِنُوا إِلَىٰ جِيرَانِكُمْ','And be good to your neighbours.','اور اپنے پڑوسیوں کے ساتھ بھلائی کرو۔']];
+let tt=null;
+function toggleTranslate(){ tt?stopTranslate():startTranslate(); }
+function startTranslate(){
+  document.getElementById('trWrap').classList.add('live'); document.getElementById('trMic').classList.add('live');
+  document.getElementById('trHint').textContent='Listening… tap to stop'; document.getElementById('capEmpty').style.display='none';
+  const box=document.getElementById('captions'); box.innerHTML=''; let i=0;
+  const add=()=>{ const [a,en,ur]=LINES[i%LINES.length]; const t=toLang==='اردو'?`<p class="ur">${ur}</p>`:`<p>${toLang==='English'?en:en+' <span class="small muted">('+toLang+' in the real app)</span>'}</p>`;
+    box.insertAdjacentHTML('beforeend',`<div class="caption"><div class="ar">${a}</div>${t}</div>`); i++; };
+  add(); tt=setInterval(add,2200);
+}
+function stopTranslate(){ clearInterval(tt); tt=null; document.getElementById('trWrap').classList.remove('live'); document.getElementById('trMic').classList.remove('live'); document.getElementById('trHint').textContent='Tap to start live translation'; }
+
+render('home'); drawRecite();
+</script>
+</body>
+</html>
