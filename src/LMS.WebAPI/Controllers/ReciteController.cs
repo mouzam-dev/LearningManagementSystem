@@ -22,8 +22,9 @@ public class ReciteController(IHttpClientFactory http, ILogger<ReciteController>
         Forward(HttpMethod.Get, $"ayat?surah={surah}", ct);
 
     [HttpPost("start")]
-    public Task<IActionResult> Start([FromQuery] int surah, [FromQuery] int word, CancellationToken ct) =>
-        Forward(HttpMethod.Post, $"start?user={UserId}&surah={surah}&word={word}", ct);
+    /// <param name="strict">Also stop at doubtful words, not only clear mistakes.</param>
+    public Task<IActionResult> Start([FromQuery] int surah, [FromQuery] int word, [FromQuery] bool strict, CancellationToken ct) =>
+        Forward(HttpMethod.Post, $"start?user={UserId}&surah={surah}&word={word}&strict={(strict ? 1 : 0)}", ct);
 
     /// <summary>The next piece of sound (16 kHz, 16-bit, mono); answers which words were heard and how.</summary>
     [HttpPost("feed")]

@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../auth/auth.service';
 import { nativePlugin } from '../core/native';
+import { ThemeService } from '../core/services/theme.service';
 
 /** Qur'an and Hadith: students and teachers have their own copies of the readers. */
 export function deenBase(role: string | undefined): string {
@@ -15,13 +16,15 @@ const PAGES: [RegExp, string, string][] = [
   [/^\/app(\?|$)/, 'home', 'As-salamu alaykum'],
   [/quran/, 'quran', "Qur'an"],
   [/^\/recite/, 'quran', 'Recite & check'],
+  [/^\/memorize/, 'quran', 'Memorize'],
   [/^\/learn/, 'learn', 'Learn'],
   [/^\/qaida/, 'learn', 'Noorani Qaida'],
   [/^\/arabic/, 'learn', 'Learn Arabic'],
   [/hadith/, 'learn', 'Hadith'],
+  [/^\/prayer-times/, 'prayer', 'Prayer times'],
   [/^\/prayer/, 'prayer', 'Prayer'],
   [/^\/qibla/, 'prayer', 'Qibla'],
-  [/^\/mosques/, 'prayer', 'Find a mosque'],
+  [/^\/mosques/, 'prayer', 'Mosques & Dawa'],
   [/^\/duas/, 'prayer', 'Duas'],
   [/^\/salah/, 'prayer', 'Salah'],
   [/^\/translate/, 'translate', 'Live translate'],
@@ -68,6 +71,14 @@ export function pageFor(url: string): { tab: string; title: string; root: boolea
             <div class="truncate text-xs text-muted">Daura-e-Ilmiyah Shariyah</div>
           }
         </div>
+        <button type="button" (click)="theme.toggle()" [attr.aria-label]="theme.isDark() ? 'Light mode' : 'Dark mode'"
+                class="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface text-ink">
+          @if (theme.isDark()) {
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          } @else {
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/></svg>
+          }
+        </button>
         <a [routerLink]="isAuthed() ? '/profile' : '/login'" [attr.aria-label]="isAuthed() ? 'Profile' : 'Sign in'"
            class="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-line bg-surface text-ink">
           @if (user()?.profilePictureUrl) {
@@ -86,6 +97,7 @@ export class MobileHeader {
   private readonly auth = inject(AuthService);
   private readonly location = inject(Location);
   private readonly router = inject(Router);
+  readonly theme = inject(ThemeService);
   readonly url = input.required<string>();
   readonly page = computed(() => pageFor(this.url()));
   readonly isAuthed = this.auth.isAuthenticated;

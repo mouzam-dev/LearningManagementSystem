@@ -81,13 +81,16 @@ export class MobileHome {
     return [
       { id: 'qaida', label: 'Noorani Qaida', link: '/qaida', tone: 'gold' },
       { id: 'recite', label: 'Recite & check', link: '/recite', tone: 'green' },
-      { id: 'quran', label: "Qur'an", link: `${base}/quran`, tone: 'gold' },
-      { id: 'hadith', label: 'Hadith', link: `${base}/hadith`, tone: 'green' },
-      { id: 'arabic', label: 'Learn Arabic', link: '/arabic', tone: 'gold' },
-      { id: 'duas', label: 'Duas', link: '/duas', tone: 'green' },
-      { id: 'qibla', label: 'Qibla', link: '/qibla', tone: 'gold' },
-      { id: 'mosques', label: 'Find mosque', link: '/mosques', tone: 'green' },
-      { id: 'translate', label: 'Translate', link: '/translate', tone: 'gold' },
+      { id: 'memorize', label: 'Memorize', link: '/memorize', tone: 'gold' },
+      { id: 'quran', label: "Qur'an", link: `${base}/quran`, tone: 'green' },
+      { id: 'hadith', label: 'Hadith', link: `${base}/hadith`, tone: 'gold' },
+      { id: 'arabic', label: 'Learn Arabic', link: '/arabic', tone: 'green' },
+      { id: 'salah', label: 'Salah', link: '/salah', tone: 'gold' },
+      { id: 'times', label: 'Prayer times', link: '/prayer-times', tone: 'green' },
+      { id: 'duas', label: 'Duas', link: '/duas', tone: 'gold' },
+      { id: 'qibla', label: 'Qibla', link: '/qibla', tone: 'green' },
+      { id: 'mosques', label: 'Mosques & Dawa', link: '/mosques', tone: 'gold' },
+      { id: 'translate', label: 'Translate', link: '/translate', tone: 'green' },
     ];
   });
 }

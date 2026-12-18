@@ -21,12 +21,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Space+Grotesk:wght@500..700&family=JetBrains+Mono:wght@400;500;700&display=swap"
-    rel="stylesheet">
+    rel="stylesheet" media="print" onload="this.media='all'">
 
-  <!-- Arabic Naskh fonts for the Qur'an reader. -->
+  <!-- Arabic Naskh fonts for the Qur'an reader. Both font sheets load without holding up the first
+       screen (media=print until loaded): on a slow connection the app used to sit blank waiting. -->
   <link
     href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&family=Noto+Naskh+Arabic:wght@400..700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap"
-    rel="stylesheet">
+    rel="stylesheet" media="print" onload="this.media='all'">
 
   <!-- Google Identity Services — "Sign in with Google" button + ID token. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>

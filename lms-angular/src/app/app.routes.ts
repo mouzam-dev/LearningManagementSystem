@@ -3,6 +3,13 @@ import { Routes } from '@angular/router';
 import { authGuard, guestGuard, publicLandingGuard } from './core/guards/auth.guard';
 import { isAppMode } from './core/native';
 
+/** Leaves the Angular app for a separate page under public/ (it has its own navigation). */
+const fullPage = (src: string) => ({
+  path: '**',
+  canActivate: [() => { window.location.assign(src); return false; }],
+  children: [],
+});
+
 /** A separate page under public/: inside the app it opens in the app frame, in a browser on its own. */
 const embedded = (src: string, title: string) => ({
   path: '**',
@@ -77,6 +84,8 @@ export const routes: Routes = [
   { path: 'qibla', loadComponent: () => import('./mobile/qibla').then((m) => m.QiblaPage) },
   { path: 'mosques', loadComponent: () => import('./mobile/mosques').then((m) => m.MosquesPage) },
   { path: 'translate', loadComponent: () => import('./mobile/translate').then((m) => m.TranslatePage) },
+  { path: 'prayer-times', loadComponent: () => import('./mobile/prayer-times').then((m) => m.PrayerTimesPage) },
+  { path: 'memorize', canActivate: [authGuard], loadComponent: () => import('./recite/recite').then((m) => m.RecitePage), data: { memorize: true } },
   // Recitation checker: signed-in users only, because listening uses a paid server.
   {
     path: 'recite',
@@ -94,7 +103,8 @@ export const routes: Routes = [
   {
     path: 'arabic',
     canActivate: [authGuard],
-    children: [embedded('/learn-arabic/index.html', 'Learn Arabic')],
+    // Full screen in the app too: its own lesson navigation inside the app's frame was confusing.
+    children: [fullPage('/learn-arabic/index.html')],
   },
   {
     path: 'student',

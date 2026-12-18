@@ -92,8 +92,9 @@ class Follower:
     done: words judged so far. at: the word being recited now, a little ahead of that.
     state: listening, mistake (stopped at words[-1]), lost (cannot match the audio), finished."""
 
-    def __init__(self, ayat, start=0):
-        """start: the word to begin from. At the start of an ayah the isti'adha and basmala may come first;
+    def __init__(self, ayat, start=0, strict=False):
+        """strict: also stop at words that are only doubtful (memorising), not just clear mistakes.
+        start: the word to begin from. At the start of an ayah the isti'adha and basmala may come first;
         elsewhere a reciter may go on from the start of that ayah or a few words back."""
         first = 0  # the ayah that holds the start word
         while start >= len(ayat[first]) + sum(map(len, ayat[:first])):
@@ -114,6 +115,7 @@ class Follower:
         self.audio = np.zeros(0, np.float32)
         self.suspect = None
         self.misses = 0
+        self.strict = strict
 
     def feed(self, chunk):
         self.audio = np.concatenate([self.audio, chunk])
@@ -211,7 +213,8 @@ class Follower:
             if gap > MAYBE:
                 # The first sounds after a breath are often clipped by the microphone: never stop for those alone.
                 clipped = breath and all(n['rule'] != 'word' and n['pos'] < span[0] + imam.ONSET for n in serious)
-                notes, level = serious, 'likely' if gap > LIKELY and not clipped else 'maybe'
+                # Strict (memorising): any clear doubt stops too, but still never clipped first sounds.
+                notes, level = serious, 'likely' if (gap > LIKELY or self.strict) and not clipped else 'maybe'
         if level == 'ok' and notes:
             level = 'tip'
         return {'index': w['index'], 'word': w['word'], 'level': level, 'notes': [n['msg']['en'] for n in notes]}

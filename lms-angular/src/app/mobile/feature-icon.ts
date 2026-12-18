@@ -23,6 +23,8 @@ import { Component, input } from '@angular/core';
               @case ('qibla') { <circle cx="12" cy="12" r="9"/><polygon points="15 9 13 13 9 15 11 11"/> }
               @case ('mosques') { <path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/> }
               @case ('salah') { <path d="M5 21v-8a7 7 0 0 1 14 0v8zM12 6V3M10 21v-3a2 2 0 0 1 4 0v3M2 21h20"/> }
+              @case ('times') { <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/> }
+              @case ('memorize') { <path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M15 9l1.5 1.5L19 8"/> }
               @case ('translate') { <path d="M4 5h9M8.5 3v2M6 9c1.5 3 4 5 6 6M11 5c-1 4.5-3.5 8-7 10M13 21l4-9 4 9M14.5 18h5"/> }
             }
           </svg>

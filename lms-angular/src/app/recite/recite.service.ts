@@ -33,8 +33,17 @@ export class ReciteService {
     return firstValueFrom(this.http.get<string[][]>(`${this.base}/ayat`, { params: { surah } }));
   }
 
-  start(surah: number, word: number): Promise<{ id: number }> {
-    return firstValueFrom(this.http.post<{ id: number }>(`${this.base}/start`, null, { params: { surah, word } }));
+  start(surah: number, word: number, strict: boolean): Promise<{ id: number }> {
+    return firstValueFrom(this.http.post<{ id: number }>(`${this.base}/start`, null, { params: { surah, word, strict } }));
+  }
+
+  /** Quran.com's tajweed-coloured text of a surah, one string per ayah. */
+  tajweed(surah: number): Promise<string[]> {
+    return firstValueFrom(
+      this.http.get<{ verses: { text_uthmani_tajweed: string }[] }>(
+        `https://api.quran.com/api/v4/quran/verses/uthmani_tajweed?chapter_number=${surah}`,
+      ),
+    ).then((r) => r.verses.map((v) => v.text_uthmani_tajweed));
   }
 
   feed(id: number, sound: Blob): Promise<Heard> {

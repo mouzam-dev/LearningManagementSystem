@@ -382,3 +382,22 @@ code {
   background-color: var(--color-accent-600);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.09'%3E%3Cpath d='M24 4l6 14 14 6-14 6-6 14-6-14-14-6 14-6z'/%3E%3Ccircle cx='24' cy='24' r='6'/%3E%3C/g%3E%3C/svg%3E");
 }
+
+/* Tajweed colours (quran.com's rule names), used by Recite & check and Memorize. Lighter in dark mode. */
+.tj-ham_wasl, .tj-laam_shamsiyah, .tj-slnt, .tj-idgham_mutajanisayn, .tj-idgham_mutaqaribayn { color: #9ca3af; }
+.tj-madda_normal { color: #537fff; }
+.tj-madda_permissible { color: #4050ff; }
+.tj-madda_necessary { color: #000ebc; }
+.tj-madda_obligatory { color: #2144c1; }
+.tj-qalaqah { color: #dd0008; }
+.tj-ikhafa_shafawi { color: #d500b7; }
+.tj-ikhafa { color: #9400a8; }
+.tj-idgham_shafawi { color: #58b800; }
+.tj-iqlab { color: #26bffd; }
+.tj-idgham_ghunnah { color: #169777; }
+.tj-idgham_wo_ghunnah { color: #169200; }
+.tj-ghunnah { color: #ff7e1e; }
+.dark .tj-madda_normal, .dark .tj-madda_permissible { color: #8fa8ff; }
+.dark .tj-madda_necessary, .dark .tj-madda_obligatory { color: #7b8cff; }
+.dark .tj-ikhafa { color: #d27ae0; }
+.dark .tj-qalaqah { color: #ff5a5f; }

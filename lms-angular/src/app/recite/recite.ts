@@ -16,18 +16,24 @@ import { QuranChapter } from '../quran/quran.models';
 import { QuranService } from '../quran/quran.service';
 import { Microphone } from './microphone';
 import { Heard, HeardWord, ReciteService, WordLevel } from './recite.service';
+import { TajweedPart, tajweedWords } from './tajweed';
 
 const LAST_SURAH = 'recite.lastSurah';
+const STRICT = 'recite.strict';
 const EVERY = 300; // ms between pieces of sound
 
 type State = 'ready' | 'starting' | 'listening' | 'stopped' | 'mistake' | 'lost' | 'finished' | 'failed';
 
 interface Ayah {
   number: number;
-  words: { index: number; text: string }[];
+  /** parts: the word with tajweed colours, when quran.com's text lines up with the checker's. */
+  words: { index: number; text: string; parts?: TajweedPart[] }[];
 }
 
-/** Recite from the screen: each word is followed live and reciting stops, with a buzzer, at the first mistake. */
+/**
+ * Recite from the screen: each word is followed live and reciting stops, with a buzzer, at the first mistake.
+ * Memorize mode (/memorize) hides the text: words appear, with tajweed colours, as they are recited.
+ */
 @Component({
   selector: 'app-recite',
   standalone: true,
@@ -40,6 +46,8 @@ export class RecitePage implements OnInit, OnDestroy {
 
   /** ?surah=112 opens that surah. */
   readonly surahParam = input<string>(undefined, { alias: 'surah' });
+  /** From the route's data: recite from memory. */
+  readonly memorize = input(false);
 
   readonly chapters = signal<QuranChapter[]>([]);
   readonly surah = signal(1);
@@ -55,6 +63,10 @@ export class RecitePage implements OnInit, OnDestroy {
   readonly current = signal(0);
   readonly level = signal(0);
   readonly playing = signal(false);
+  /** Stop at doubtful words too, not only clear mistakes. */
+  readonly strict = signal(localStorage.getItem(STRICT) !== 'off');
+  /** Memorize: words shown by a hint or a mistake. */
+  readonly hints = signal<ReadonlySet<number>>(new Set());
 
   readonly words = computed(() => this.ayat().flatMap((a) => a.words.map((w) => ({ ...w, ayah: a.number }))));
   readonly currentAyah = computed(() => this.words()[this.current()]?.ayah ?? 1);
@@ -64,6 +76,7 @@ export class RecitePage implements OnInit, OnDestroy {
   readonly toCheck = computed(() =>
     Object.values(this.heard()).filter((w) => w.level === 'maybe' || w.level === 'tip'),
   );
+  readonly doubts = computed(() => Object.values(this.heard()).filter((w) => w.level === 'maybe' || w.level === 'likely').length);
 
   private readonly text = viewChild<ElementRef<HTMLElement>>('text');
   private readonly player = new Audio();
@@ -94,10 +107,15 @@ export class RecitePage implements OnInit, OnDestroy {
     this.loading.set(true);
     this.reset(1);
     try {
-      const ayat = await this.api.ayat(surah);
+      // The colours are a nicety: without them (offline quran.com) the plain text still works.
+      const [ayat, tajweed] = await Promise.all([this.api.ayat(surah), this.api.tajweed(surah).catch(() => [] as string[])]);
       if (load !== this.loads) return; // another surah was chosen meanwhile
       let index = 0;
-      this.ayat.set(ayat.map((words, i) => ({ number: i + 1, words: words.map((text) => ({ index: index++, text })) })));
+      this.ayat.set(ayat.map((words, i) => {
+        const coloured = tajweed[i] ? tajweedWords(tajweed[i]) : [];
+        const fits = coloured.length === words.length; // 2 ayat of 6,236 are split differently: plain there
+        return { number: i + 1, words: words.map((text, w) => ({ index: index++, text, parts: fits ? coloured[w] : undefined })) };
+      }));
     } catch (e) {
       if (load === this.loads) this.fail(e);
     } finally {
@@ -109,6 +127,7 @@ export class RecitePage implements OnInit, OnDestroy {
   reset(ayah: number): void {
     this.fromAyah.set(ayah);
     this.heard.set({});
+    this.hints.set(new Set());
     this.state.set('ready');
     this.goTo(this.firstWord(ayah));
   }
@@ -156,6 +175,33 @@ export class RecitePage implements OnInit, OnDestroy {
     return this.heard()[index]?.level;
   }
 
+  setStrict(on: boolean): void {
+    this.strict.set(on);
+    localStorage.setItem(STRICT, on ? 'on' : 'off');
+  }
+
+  /** Memorize: is this word on screen yet? */
+  shown(index: number): boolean {
+    return !this.memorize() || this.state() === 'finished' || index < this.current() || index in this.heard() || this.hints().has(index);
+  }
+
+  /** Memorize: show an ayah's number once its last word is on screen. */
+  ayahShown(a: Ayah): boolean {
+    return this.shown(a.words[a.words.length - 1].index);
+  }
+
+  /** Memorize, when stuck: the next few hidden words. */
+  hint(count = 3): void {
+    const next = this.words().filter((w) => !this.shown(w.index)).slice(0, count);
+    this.hints.update((h) => new Set([...h, ...next.map((w) => w.index)]));
+  }
+
+  /** Memorize: the rest of the ayah being recited. */
+  showAyah(): void {
+    const ayah = this.ayat()[this.currentAyah() - 1];
+    if (ayah) this.hints.update((h) => new Set([...h, ...ayah.words.map((w) => w.index)]));
+  }
+
   private firstWord(ayah: number): number {
     return this.ayat()[ayah - 1]?.words[0].index ?? 0;
   }
@@ -178,7 +224,7 @@ export class RecitePage implements OnInit, OnDestroy {
     this.goTo(word);
     const mic = (this.mic = new Microphone());
     // Both at once: the checker may still be waking up while the person answers the microphone question.
-    const [opened, started] = await Promise.allSettled([mic.open(), this.api.start(this.surah(), word)]);
+    const [opened, started] = await Promise.allSettled([mic.open(), this.api.start(this.surah(), word, this.strict())]);
     if (this.mic !== mic) {
       mic.close(); // stopped, or left the page, meanwhile
       return;
@@ -230,6 +276,8 @@ export class RecitePage implements OnInit, OnDestroy {
     this.mic = undefined;
     this.state.set(answer.state);
     this.goTo(answer.done);
+    // Memorize: keep the word they missed on screen, so they see what it should have been.
+    if (answer.state !== 'finished') this.hints.update((h) => new Set([...h, answer.done]));
   }
 
   /** Stops sending; the microphone itself is closed by the caller. */

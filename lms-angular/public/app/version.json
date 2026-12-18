@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
+  "versionCode": 5,
+  "versionName": "1.4",
   "apk": "/app/Daura-e-Ilmiyah.apk",
-  "notes": "New app look with Duas, Qibla, Find a mosque and Live translate. Recite & check now works in the app."
+  "notes": "Prayer times, Memorize the Qur'an, Dawa centres on the map, light/dark switch, and a faster start."
 }

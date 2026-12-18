@@ -29,7 +29,7 @@ export class HubList {
   readonly items = input<HubItem[]>([]);
 }
 
-/** Learn tab: Qaida, Arabic and Hadith. */
+/** Learn tab: Qaida, Memorize, Arabic and Hadith. */
 @Component({
   selector: 'app-learn-hub',
   standalone: true,
@@ -40,12 +40,13 @@ export class LearnHub {
   private readonly auth = inject(AuthService);
   readonly items = computed<HubItem[]>(() => [
     { id: 'qaida', title: 'Noorani Qaida', text: '27 lessons · tap any letter to hear it', link: '/qaida', tone: 'gold' },
-    { id: 'arabic', title: 'Learn Arabic', text: 'Units with dialogues and audio', link: '/arabic', tone: 'green' },
+    { id: 'memorize', title: 'Memorize the Qur\'an', text: 'Recite from memory, the words appear as you go', link: '/memorize', tone: 'green' },
+    { id: 'arabic', title: 'Learn Arabic', text: 'Units with dialogues and audio', link: '/arabic', tone: 'gold' },
     { id: 'hadith', title: 'Hadith', text: 'Bukhari, Muslim and more', link: `${deenBase(this.auth.user()?.role)}/hadith`, tone: 'gold' },
   ]);
 }
 
-/** Prayer tab: Qibla, mosques and duas. */
+/** Prayer tab: Qibla, prayer times, mosques and duas. */
 @Component({
   selector: 'app-prayer-hub',
   standalone: true,
@@ -69,7 +70,8 @@ export class LearnHub {
 export class PrayerHub {
   readonly categories = DUA_CATEGORIES;
   readonly items: HubItem[] = [
-    { id: 'mosques', title: 'Find a mosque', text: 'Mosques near you, with directions', link: '/mosques', tone: 'green' },
+    { id: 'times', title: 'Prayer times', text: 'Today\'s times where you are (Umm al-Qura)', link: '/prayer-times', tone: 'gold' },
+    { id: 'mosques', title: 'Mosques & Dawa centres', text: 'Nearby, with directions', link: '/mosques', tone: 'green' },
     { id: 'duas', title: 'Duas', text: 'Daily supplications with meaning', link: '/duas', tone: 'gold' },
     { id: 'salah', title: 'Salah (Namaz)', text: 'Learn the prayer step by step', link: '/salah', tone: 'green' },
   ];

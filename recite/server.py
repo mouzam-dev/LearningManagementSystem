@@ -60,20 +60,20 @@ class Handler(BaseHTTPRequestHandler):
         if user and url.path == '/start' and asked.get('surah') in SURAHS:
             ayat = SURAHS[asked['surah']]
             if asked.get('word') in map(str, range(sum(map(len, ayat)))):
-                return self.reply(*start(user, ayat, int(asked['word'])))
+                return self.reply(*start(user, ayat, int(asked['word']), asked.get('strict') == '1'))
         if user and url.path == '/feed' and len(body) % 2 == 0:
             return self.reply(*feed(user, asked.get('id'), np.frombuffer(body, '<i2').astype(np.float32) / 32768))
         self.reply(404, {'message': 'Not found'})
 
 
-def start(user, ayat, word):
+def start(user, ayat, word, strict=False):
     now = time.monotonic()
     with lock:
         for other in [u for u, r in reciters.items() if now - r.heard > 15]:
             del reciters[other]
         if user not in reciters and len(reciters) >= AT_ONCE:
             return 503, {'message': 'Many people are reciting right now. Please try again in a minute.'}
-        r = reciters[user] = SimpleNamespace(id=next(ids), follower=Follower(ayat, word), heard=now, lock=threading.Lock())
+        r = reciters[user] = SimpleNamespace(id=next(ids), follower=Follower(ayat, word, strict), heard=now, lock=threading.Lock())
     return 200, {'id': r.id}
 
 
