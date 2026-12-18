@@ -19,15 +19,15 @@ export interface LibraryResults {
   quran: QuranHit[]; hadith: HadithHit[];
 }
 
-export interface NotesSection { heading: string; hadith: HadithHit[] }
-export interface LibraryNotes {
-  topic: string; matchedAllWords: boolean; quranTotal: number; hadithTotal: number;
-  quran: QuranHit[]; sections: NotesSection[];
-}
+
+export interface AiPassage { id: string; kind: 'quran' | 'hadith'; reference: string; textEn: string; textAr: string; grade: string | null }
+export interface AiPoint { text: string; sources: string[] }
+export interface AiAnswer { found: boolean; title: string; summary: string; sections: { heading: string; points: AiPoint[] }[]; caution: string }
+export interface AiResult { question: string; answer: AiAnswer; passages: AiPassage[] }
 
 export type LibraryScope = 'all' | 'quran' | 'hadith';
 
-/** Free search and topic notes over our own Qur'an and hadith tables (GET /api/library/...). */
+/** Free search over our own Qur'an and hadith tables (GET /api/library/...). */
 @Injectable({ providedIn: 'root' })
 export class LibraryService {
   private readonly http = inject(HttpClient);
@@ -38,8 +38,9 @@ export class LibraryService {
     return this.http.get<LibraryResults>(`${this.base}/search`, { params });
   }
 
-  notes(q: string): Observable<LibraryNotes> {
-    return this.http.get<LibraryNotes>(`${this.base}/notes`, { params: new HttpParams().set('q', q) });
+  /** Local-only AI answer (Claude), citing only our own verses and hadith. */
+  ask(q: string): Observable<AiResult> {
+    return this.http.get<AiResult>(`${this.base}/ask`, { params: new HttpParams().set('q', q) });
   }
 }
 

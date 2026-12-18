@@ -6,14 +6,14 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace LMS.WebAPI.Controllers;
 
 /// <summary>
-/// Library search and topic notes over our own Qur'an and hadith tables. Free, open to everyone
+/// Library search over our own Qur'an and hadith tables. Free, open to everyone
 /// (rate limited per address); nothing is sent to any outside service.
 /// </summary>
 [ApiController]
 [AllowAnonymous]
 [EnableRateLimiting("library-search")]
 [Route("api/library")]
-public class LibraryController(LibrarySearchService search) : ControllerBase
+public class LibraryController(LibrarySearchService search, LibraryAiService ai) : ControllerBase
 {
     [HttpGet("search")]
     public async Task<ActionResult<LibraryResults>> Search([FromQuery] string q, [FromQuery] string scope = "all",
@@ -27,13 +27,15 @@ public class LibraryController(LibrarySearchService search) : ControllerBase
         return Ok(await search.SearchAsync(q, scope, collection, size, size, (page - 1) * size, ct));
     }
 
-    /// <summary>Notes on a topic or question: matching verses, then hadith grouped by chapter.</summary>
-    [HttpGet("notes")]
-    public async Task<ActionResult<LibraryNotes>> Notes([FromQuery] string q, CancellationToken ct = default)
+    /// <summary>AI (Claude) answer citing only our own verses and hadith. Local only: 404 unless switched on.</summary>
+    [HttpGet("ask")]
+    public async Task<ActionResult<AiResult>> Ask([FromQuery] string q, CancellationToken ct = default)
     {
+        if (!ai.Enabled) return NotFound();
         q = (q ?? "").Trim();
-        if (q.Length is < 2 or > 200) return ValidationProblem(Problem("q", "Type 2 to 200 characters."));
-        return Ok(await search.NotesAsync(q, ct));
+        if (q.Length is < 2 or > 300) return ValidationProblem(Problem("q", "Type 2 to 300 characters to ask."));
+        try { return Ok(await ai.AskAsync(q, ct)); }
+        catch (AiUnavailableException e) { return StatusCode(503, new { message = e.Message }); }
     }
 
     private static ValidationProblemDetails Problem(string field, string message) =>

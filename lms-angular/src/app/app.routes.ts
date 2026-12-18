@@ -67,7 +67,7 @@ export const routes: Routes = [
     path: 'hadith',
     loadComponent: () => import('./hadith/student-hadith').then((m) => m.StudentHadithPage),
   },
-  // Qur'an & hadith library: search is public (home page search box); AI answers/notes need sign-in.
+  // Qur'an & hadith library: search is public (home page search box).
   {
     path: 'library',
     loadComponent: () => import('./library/library-page').then((m) => m.LibraryPage),

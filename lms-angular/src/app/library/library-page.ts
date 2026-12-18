@@ -3,13 +3,12 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 
-import { HadithHit, LibraryNotes, LibraryResults, LibraryScope, LibraryService, highlightRuns } from './library.service';
-
-type Tab = 'search' | 'notes';
+import { environment } from '../../environments/environment';
+import { AiResult, HadithHit, LibraryResults, LibraryScope, LibraryService, highlightRuns } from './library.service';
 
 /**
- * Qur'an & hadith library (free, open to everyone): full-text search, and topic notes that gather
- * the matching verses and hadith from our own database, grouped under the books' chapter headings.
+ * Qur'an & hadith library (free, open to everyone): full-text search over
+ * our own database of verses and hadith.
  */
 @Component({
   selector: 'app-library-page',
@@ -23,7 +22,11 @@ export class LibraryPage {
   readonly amiri = "'Amiri', serif";
   readonly runs = highlightRuns;
 
-  readonly tab = signal<Tab>('search');
+  /** AI tab exists only in the local dev build (environment.libraryAi). */
+  readonly aiEnabled = environment.libraryAi;
+  readonly tab = signal<'search' | 'ask'>('search');
+  readonly answer = signal<AiResult | null>(null);
+
   readonly text = signal('');
   readonly scope = signal<LibraryScope>('all');
 
@@ -35,34 +38,28 @@ export class LibraryPage {
   readonly moreLoading = signal(false);
   readonly open = signal<Set<number>>(new Set());
 
-  readonly notes = signal<LibraryNotes | null>(null);
-  readonly copied = signal(false);
-
   readonly canLoadMore = computed(() => {
     const r = this.results();
     return !!r && (r.quran.length < r.quranTotal || r.hadith.length < r.hadithTotal);
   });
 
-  readonly examples: Record<Tab, string[]> = {
-    search: ['patience', 'fasting in Ramadan', 'kindness to parents', 'الصبر'],
-    notes: ['How to perform salah', 'Zakat', 'Rights of neighbours', 'Repentance'],
-  };
+  readonly examples = ['patience', 'fasting in Ramadan', 'kindness to parents', 'الصبر'];
+  readonly askExamples = ['How to perform salah?', 'What is the reward of fasting?', 'How should we treat neighbours?'];
+
+  setTab(t: 'search' | 'ask'): void {
+    this.tab.set(t);
+    this.error.set(null);
+  }
+
 
   constructor() {
-    // /library?q=...&tab=notes (home page search box, shared links): run it straight away.
+    // /library?q=... (home page search box, shared links): run it straight away.
     const params = inject(ActivatedRoute).snapshot.queryParamMap;
-    if (params.get('tab') === 'notes') this.tab.set('notes');
     const q = params.get('q')?.trim();
     if (q) {
       this.text.set(q);
       this.run();
     }
-  }
-
-  setTab(t: Tab): void {
-    this.tab.set(t);
-    this.error.set(null);
-    if (this.text().trim().length >= 2) this.run();
   }
 
   useExample(q: string): void {
@@ -75,20 +72,21 @@ export class LibraryPage {
     if (q.length < 2) return;
     this.error.set(null);
     this.loading.set(true);
-    void this.router.navigate([], { queryParams: { q, tab: this.tab() === 'notes' ? 'notes' : null }, replaceUrl: true });
-    if (this.tab() === 'search') {
-      this.page.set(1);
-      this.open.set(new Set());
-      this.library.search(q, this.scope(), 1).subscribe({
-        next: (r) => { this.results.set(r); this.loading.set(false); },
+    if (this.tab() === 'ask') {
+      this.answer.set(null);
+      this.library.ask(q).subscribe({
+        next: (a) => { this.answer.set(a); this.loading.set(false); },
         error: (e) => this.fail(e),
       });
-    } else {
-      this.library.notes(q).subscribe({
-        next: (n) => { this.notes.set(n); this.loading.set(false); },
-        error: (e) => this.fail(e),
-      });
+      return;
     }
+    void this.router.navigate([], { queryParams: { q }, replaceUrl: true });
+    this.page.set(1);
+    this.open.set(new Set());
+    this.library.search(q, this.scope(), 1).subscribe({
+      next: (r) => { this.results.set(r); this.loading.set(false); },
+      error: (e) => this.fail(e),
+    });
   }
 
   loadMore(): void {
@@ -106,42 +104,12 @@ export class LibraryPage {
     });
   }
 
-  /** Long narrations are clipped in notes; "Read full" shows all of it. */
-  short(s: string): string {
-    return s.length <= 400 ? s : s.slice(0, 400).replace(/\s+\S*$/, '') + ' …';
-  }
-
   toggle(h: HadithHit): void {
     this.open.update((s) => {
       const n = new Set(s);
       if (n.has(h.id)) n.delete(h.id); else n.add(h.id);
       return n;
     });
-  }
-
-  /** Plain-text copy of the notes with references, for a notebook or WhatsApp. */
-  async copy(): Promise<void> {
-    const n = this.notes();
-    if (!n) return;
-    const lines = [`Notes: ${n.topic}`, ''];
-    if (n.quran.length) {
-      lines.push("From the Qur'an");
-      for (const v of n.quran) lines.push(`• ${v.textEn} (Qur'an ${v.surah}:${v.ayah})`);
-      lines.push('');
-    }
-    for (const s of n.sections) {
-      lines.push(s.heading);
-      for (const h of s.hadith) lines.push(`• ${h.textEn} (${h.collectionTitle} ${h.hadithNumber}${h.grade ? ', ' + h.grade : ''})`);
-      lines.push('');
-    }
-    lines.push('Daura-e-Ilmiyah Shariyah library');
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
-      this.copied.set(true);
-      setTimeout(() => this.copied.set(false), 2000);
-    } catch {
-      this.error.set('Could not copy on this device.');
-    }
   }
 
   private fail(e: unknown): void {

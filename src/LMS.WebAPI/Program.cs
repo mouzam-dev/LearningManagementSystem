@@ -81,8 +81,10 @@ builder.Services.AddSingleton<ICertificatePdfService,
 // served by DbSunnahService. Collection/book lists are cached in-memory.
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<LMS.WebAPI.Services.Sunnah.ISunnahService, LMS.WebAPI.Services.Sunnah.DbSunnahService>();
-// Library search and topic notes over our own Qur'an + hadith tables (free, no external service).
+// Library search over our own Qur'an + hadith tables (free, no external service).
 builder.Services.AddScoped<LMS.WebAPI.Services.Library.LibrarySearchService>();
+// Optional AI answers (Claude) from our own passages; only on when Library:Ai:Enabled + Anthropic:ApiKey are set (dev).
+builder.Services.AddScoped<LMS.WebAPI.Services.Library.LibraryAiService>();
 
 // Harvest (rebuild from source): background job + status, plus the two upstream
 // clients — Sunnah.com (keyed) for most collections, fawazahmed0's CDN for Malik, hadith-json for the rest.

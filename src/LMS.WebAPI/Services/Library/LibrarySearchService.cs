@@ -14,12 +14,6 @@ public record HadithHit(int Id, string Collection, string CollectionTitle, strin
 public record LibraryResults(string Query, bool MatchedAllWords, int QuranTotal, int HadithTotal,
     IReadOnlyList<QuranHit> Quran, IReadOnlyList<HadithHit> Hadith);
 
-/// <summary>Hadith on a topic under one chapter heading taken from the books themselves.</summary>
-public record NotesSection(string Heading, IReadOnlyList<HadithHit> Hadith);
-
-public record LibraryNotes(string Topic, bool MatchedAllWords, int QuranTotal, int HadithTotal,
-    IReadOnlyList<QuranHit> Quran, IReadOnlyList<NotesSection> Sections);
-
 /// <summary>
 /// Full-text search over our own Qur'an (QuranVerses) and hadith (Hadiths) tables, using the
 /// PostgreSQL "SearchVector" columns from the AddLibrarySearch migration. English words go through
@@ -120,22 +114,6 @@ public class LibrarySearchService(ApplicationDbContext db)
         var any = BuildQueries(query, all: false);
         if (any == all) return res with { Query = query, MatchedAllWords = true };
         return (await RunAsync(any, scope, collection, quranTake, hadithTake, skip, ct)) with { Query = query, MatchedAllWords = false };
-    }
-
-    /// <summary>
-    /// Free topic notes: the best-matching verses, then the best-matching hadith grouped under their
-    /// chapter headings (the books' own organization), strongest chapters first. No AI involved.
-    /// </summary>
-    public async Task<LibraryNotes> NotesAsync(string topic, CancellationToken ct)
-    {
-        var r = await SearchAsync(topic, "all", null, quranTake: 12, hadithTake: 80, skip: 0, ct);
-        var sections = r.Hadith
-            .GroupBy(h => (string.IsNullOrWhiteSpace(h.Chapter) ? h.BookName ?? h.CollectionTitle : h.Chapter).Trim(),
-                StringComparer.OrdinalIgnoreCase)
-            .Take(12)
-            .Select(g => new NotesSection(g.Key, g.Take(4).ToList()))
-            .ToList();
-        return new LibraryNotes(topic, r.MatchedAllWords, r.QuranTotal, r.HadithTotal, r.Quran, sections);
     }
 
     private async Task<LibraryResults> RunAsync((string English, string Arabic) q, string scope, string? collection,
