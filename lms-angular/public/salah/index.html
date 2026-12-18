@@ -9,7 +9,7 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Amiri:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Poppins:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Amiri:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Poppins:wght@500;600&display=swap">
 <style>
 :root { --st: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
         --green: #0f4c3f; --green2: #1f6d5a; --gold: #e6c77d; --gold2: #b8913a; --paper: #fdf6e9; --ink: #2b2118;
@@ -19,6 +19,8 @@ html, body { margin: 0; }
 body { background: var(--paper); color: var(--ink); font-family: 'Noto Nastaliq Urdu', serif; font-size: 17px;
        line-height: 2.1; -webkit-tap-highlight-color: transparent; }
 body.roman { font-family: 'Lora', serif; line-height: 1.65; }
+/* Android's web view hangs laying out Nastaliq (100% CPU, the page never finishes): Naskh there. */
+html.naskh body:not(.roman) { font-family: 'Noto Naskh Arabic', serif; line-height: 1.9; }
 .ar { font-family: 'Amiri', serif; }
 button { font: inherit; cursor: pointer; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--gold2); outline-offset: 2px; }
@@ -178,7 +180,8 @@ figure img, .qimg { max-width: 100%; max-height: 340px; border-radius: 14px; bac
 }
 .ch:hover, .opt:not([disabled]):hover { border-color: var(--gold2); }
 </style>
-<script>if (self !== top) document.documentElement.classList.add('embedded');</script>
+<script>if (self !== top) document.documentElement.classList.add('embedded');
+if (/Android/.test(navigator.userAgent)) document.documentElement.classList.add('naskh');</script>
 <style>html.embedded .iconbtn.site { display: none !important; }</style>
 </head>
 <body>

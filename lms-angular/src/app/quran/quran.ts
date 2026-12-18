@@ -63,7 +63,8 @@ export class StudentQuranPage {
   readonly fonts = ARABIC_FONTS;
   readonly scripts = QURAN_SCRIPTS;
   readonly bismillah = BISMILLAH;
-  readonly nastaliq = "'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif";
+  // Android's web view hangs laying out Nastaliq, so Urdu is in Naskh there.
+  readonly nastaliq = /Android/.test(navigator.userAgent) ? "'Noto Naskh Arabic', serif" : "'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif";
 
   readonly chapters = signal<QuranChapter[]>([]);
   readonly translations = signal<ResourceOption[]>(QURAN_TRANSLATIONS);
