@@ -15,6 +15,19 @@ const NAMES: Record<Prayer, [string, string]> = {
   asr: ['Asr', 'العصر'], maghrib: ['Maghrib', 'المغرب'], isha: ['Isha', 'العشاء'],
 };
 
+const HIJRI_MONTHS = ['Muharram', 'Safar', "Rabi' al-Awwal", "Rabi' al-Thani", 'Jumada al-Ula', 'Jumada al-Akhirah',
+  'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhu al-Qa'dah", 'Dhu al-Hijjah'];
+
+/**
+ * "9 Rajab 1448 AH". Only the numbers come from the Umm al-Qura calendar: Android's web view names the
+ * months wrongly ("July 9, 1448 BC").
+ */
+export function hijriDate(day: Date): string {
+  const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(day);
+  const n = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return `${n('day')} ${HIJRI_MONTHS[n('month') - 1] ?? ''} ${n('year')} AH`;
+}
+
 /**
  * Today's prayer times by the Umm al-Qura method (Makkah's official calendar), worked out on the phone.
  * shortcut: in Ramadan Umm al-Qura sets Isha 120 min after Maghrib (90 here), add that if users ask.
@@ -76,7 +89,7 @@ export function timesFor(lat: number, lng: number, day: Date, hanafi = false): P
 })
 export class PrayerTimesPage implements OnInit, OnDestroy {
   readonly today = new Date();
-  readonly hijri = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(this.today);
+  readonly hijri = hijriDate(this.today);
   readonly place = signal<Place | null>(null);
   readonly state = signal<'waiting' | 'ready'>('waiting');
   readonly error = signal('');
