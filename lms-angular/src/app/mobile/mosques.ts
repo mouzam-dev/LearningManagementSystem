@@ -219,16 +219,23 @@ export class MosquesPage implements AfterViewInit, OnDestroy {
       if (kind !== this.kind()) return; // switched meanwhile
       this.mosques.set(list);
       this.status.set('ready');
-      await this.drawMap(lat, lng);
-    } catch {
+    } catch (e) {
+      console.error('Place search failed', e);
       if (kind !== this.kind()) return;
       this.error.set(`The ${kind === 'dawa' ? 'Dawa centre' : 'mosque'} list could not be loaded. Check your internet and try again.`);
       this.status.set('error');
+      return;
     }
+    // The list is what matters: a map that fails to draw must not hide it.
+    await this.drawMap(lat, lng).catch((e) => console.error('Map failed', e));
   }
 
   private async drawMap(lat: number, lng: number): Promise<void> {
-    this.L ??= await import('leaflet');
+    // Leaflet is an old-style module: some web views hand it over wrapped in `default`.
+    if (!this.L) {
+      const mod = (await import('leaflet')) as typeof Leaflet & { default?: typeof Leaflet };
+      this.L = mod.default ?? mod;
+    }
     const L = this.L;
     this.map?.remove();
     this.markers.clear();
