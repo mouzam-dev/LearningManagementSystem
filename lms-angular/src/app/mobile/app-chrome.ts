@@ -3,6 +3,7 @@ import { Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../auth/auth.service';
+import { nativePlugin } from '../core/native';
 
 /** Qur'an and Hadith: students and teachers have their own copies of the readers. */
 export function deenBase(role: string | undefined): string {
@@ -89,6 +90,12 @@ export class MobileHeader {
   readonly page = computed(() => pageFor(this.url()));
   readonly isAuthed = this.auth.isAuthenticated;
   readonly user = this.auth.user;
+
+  constructor() {
+    // The phone's Back button: one screen back, and on the app home it closes the app.
+    const app = nativePlugin('App');
+    app?.addListener('backButton', () => (this.url().split('?')[0] === '/app' ? app.exitApp() : this.back()));
+  }
 
   back(): void {
     // Opened straight from a link (no history in the app): go to the app home instead of leaving.

@@ -3,9 +3,10 @@
 // and the website's offline service worker.
 import { cpSync, existsSync, rmSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const from = new URL('../lms-angular/dist/lms-angular/browser', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
-const to = new URL('./www', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
+const from = fileURLToPath(new URL('../lms-angular/dist/lms-angular/browser', import.meta.url));
+const to = fileURLToPath(new URL('./www', import.meta.url));
 if (!existsSync(join(from, 'index.html'))) throw new Error(`Build the site first: ${from} has no index.html`);
 
 const skip = ['learn-arabic/audio', 'app', 'ngsw.json', 'ngsw-worker.js', 'safety-worker.js', 'worker-basic.min.js'];
