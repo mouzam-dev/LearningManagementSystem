@@ -354,6 +354,9 @@ app.Use((ctx, next) =>
 
 app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/api/arabic/catalog"), branch => branch.UseResponseCompression());
 
+// Before static files: the Android app (another origin) also fetches /app/version.json.
+app.UseCors(CorsPolicyName);
+
 // Serve uploaded files (lesson documents) from wwwroot as static content.
 // The Android app is downloadable from /app/ (its update prompt links there); .apk isn't a default type.
 var staticTypes = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
@@ -385,7 +388,6 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
-app.UseCors(CorsPolicyName);
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
