@@ -45,6 +45,8 @@
     <!-- Recite & check and Live translate listen through the microphone -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- The buzzer at a recitation mistake also vibrates -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Qibla and Find a mosque use the phone's location -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

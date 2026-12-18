@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
 import { filter } from 'rxjs/operators';
 
-import { isNativeApp, nativePlugin, openExternal } from '../core/native';
+import { SITE_URL, isNativeApp, nativePlugin, openExternal } from '../core/native';
 
 /** /app/version.json - bump versionCode there after publishing a new APK. */
 interface AppVersion {
@@ -57,14 +57,14 @@ export class AppUpdateBanner {
   }
 
   download(v: AppVersion): void {
-    openExternal(new URL(v.apk, document.location.origin).href);
+    openExternal(new URL(v.apk, SITE_URL).href);
     this.apk.set(null);
   }
 
   private async checkApk(): Promise<void> {
     try {
       const info = await nativePlugin('App')?.getInfo();
-      const res = await fetch('/app/version.json', { cache: 'no-store' });
+      const res = await fetch(`${SITE_URL}/app/version.json`, { cache: 'no-store' });
       if (!info || !res.ok) return;
       const latest = (await res.json()) as AppVersion;
       if (latest.versionCode > Number(info.build)) this.apk.set(latest);

@@ -231,6 +231,10 @@ document.addEventListener('click', (e) => {
   const tl = e.target.closest('.hide .tile');
   if (tl) tl.classList.toggle('open');
 }, true);
+// Recorded clips: the Android/iPhone app doesn't carry them (175 MB), so it streams them from the site.
+const AUDIO_BASE = location.protocol === 'capacitor:' || (location.hostname === 'localhost' && !location.port)
+  ? 'https://duare-shariye.fly.dev/learn-arabic/audio/' : 'audio/';
+
 // 🔊 plays our recorded clip (audio/<file>.mp3) when there is one, otherwise the device's Arabic voice
 const sayBtn = (ar, au) => `<button class="say" data-say="${esc(ar)}" ${au ? `data-au="${au}"` : ''} aria-label="${t('Listen', 'استمع')}">${ic('vol')}</button>`;
 let player;
@@ -238,7 +242,7 @@ function play(btn) {
   stopAll();
   if (player) { player.pause(); player = null; }
   if (!btn.dataset.au) return speak(btn.dataset.say);
-  player = new Audio(`audio/${btn.dataset.au}`);
+  player = new Audio(`${AUDIO_BASE}${btn.dataset.au}`);
   btn.classList.add('playing');
   const done = () => btn.classList.remove('playing');
   player.onended = player.onpause = done;
@@ -280,7 +284,7 @@ function playAll() {
     li.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const after = () => { if (!me.stop) setTimeout(next, 450); };  // short pause between speakers
     if (btn.dataset.au) {
-      player = new Audio(`audio/${btn.dataset.au}`);
+      player = new Audio(`${AUDIO_BASE}${btn.dataset.au}`);
       player.onended = after;
       player.play().catch(() => speakThen(btn.dataset.say, after));
     } else speakThen(btn.dataset.say, after);

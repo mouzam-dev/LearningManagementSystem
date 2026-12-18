@@ -14,6 +14,9 @@ function capacitor(): CapacitorGlobal | null {
   return c?.isNativePlatform?.() ? c : null;
 }
 
+/** The live site. The app carries its own pages, so server files (APK info, uploads) come from here. */
+export const SITE_URL = 'https://duare-shariye.fly.dev';
+
 /** True when running inside the Android app. */
 export function isNativeApp(): boolean {
   return capacitor() !== null;

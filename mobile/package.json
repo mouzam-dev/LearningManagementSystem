@@ -2,10 +2,11 @@
   "name": "daura-mobile",
   "private": true,
   "version": "1.0.0",
-  "description": "Android app shell for Daura-e-Ilmiyah Shariyah: opens the live site full-screen.",
+  "description": "Daura-e-Ilmiyah Shariyah Android app (Capacitor). Carries the site's pages; data comes from the live API.",
   "scripts": {
-    "sync": "cap sync android",
-    "apk": "cap sync android && cd android && gradlew.bat assembleRelease"
+    "web": "npm --prefix ../lms-angular run build && node copy-web.mjs",
+    "sync": "node copy-web.mjs && cap sync android",
+    "apk": "node copy-web.mjs && cap sync android && cd android && gradlew.bat assembleRelease"
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "^8.0.0",

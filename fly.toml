@@ -28,6 +28,10 @@ primary_region = "bom"           # Mumbai; pick the region nearest your users
   LMS_SEED_SAMPLE = "false"
   # The recitation checker runs as its own app (recite/fly.toml), reachable only from inside Fly.
   Recite__BaseUrl = "http://duare-shariye-recite.flycast"
+  # The Android app carries its own pages (origin https://localhost; iPhone: capacitor://localhost)
+  # and calls this API across origins.
+  Cors__AllowedOrigins__0 = "https://localhost"
+  Cors__AllowedOrigins__1 = "capacitor://localhost"
 
 [http_service]
   internal_port = 8080

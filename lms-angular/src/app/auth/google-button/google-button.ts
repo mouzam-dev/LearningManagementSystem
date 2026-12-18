@@ -15,6 +15,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../auth.service';
 import { landingPathForRole } from '../../core/guards/auth.guard';
+import { isNativeApp } from '../../core/native';
 
 /**
  * Renders the official "Sign in with Google" button (Google Identity Services)
@@ -89,6 +90,8 @@ export class GoogleButton implements AfterViewInit, OnDestroy {
   private rendered = false;
 
   ngAfterViewInit(): void {
+    // Google blocks its sign-in inside apps' web views, so the app uses email sign-in only.
+    if (isNativeApp()) return;
     this.auth.googleClientId().subscribe({
       next: (id) => {
         if (!id) return; // Google sign-in not configured → render nothing

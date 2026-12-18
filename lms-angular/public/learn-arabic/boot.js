@@ -3,10 +3,12 @@
 // server, then runs app.js. Quiz results are saved back to the server by saveScore() in app.js.
 (async () => {
   // Dev runs the Angular dev server (4201) and the API (5116) separately; production serves both from one origin.
-  const API = location.port === '4201' ? 'http://localhost:5116/api' : '/api';
+  // Android app (https://localhost, no port) / iPhone app (capacitor://): pages are packed in the app.
+  const inApp = location.protocol === 'capacitor:' || (location.hostname === 'localhost' && !location.port);
+  const API = location.port === '4201' ? 'http://localhost:5116/api' : inApp ? 'https://duare-shariye.fly.dev/api' : '/api';
   const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage blocked: app still runs */ } };
-  const toLogin = () => location.replace('/login?returnUrl=' + encodeURIComponent('/arabic'));
+  const toLogin = () => (top || self).location.replace('/login?returnUrl=' + encodeURIComponent('/arabic'));
   const fail = (msg) => { document.getElementById('app').innerHTML = `<p style="padding:24px">${msg}</p>`; };
 
   const token = read('lms.accessToken');
