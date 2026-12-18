@@ -1,3 +1,4 @@
+import { azanAlarms } from './azan';
 import { hijriDate, timesFor } from './prayer-times';
 
 describe('timesFor (Umm al-Qura)', () => {
@@ -10,14 +11,21 @@ describe('timesFor (Umm al-Qura)', () => {
     expect(Math.abs(t.dhuhr.getUTCHours() * 60 + t.dhuhr.getUTCMinutes() - (9 * 60 + 30))).toBeLessThan(15);
   });
 
-  it('puts Hanafi Asr later than the standard Asr', () => {
-    const day = new Date(2026, 5, 1);
-    expect(timesFor(24.71, 46.68, day, true).asr.getTime()).toBeGreaterThan(timesFor(24.71, 46.68, day).asr.getTime());
-  });
 });
 
 describe('hijriDate', () => {
   it('names the Umm al-Qura month itself', () => {
     expect(hijriDate(new Date(2026, 11, 18, 12))).toBe('9 Rajab 1448 AH');
+  });
+});
+
+describe('azanAlarms', () => {
+  it('sets one azan per prayer for a week, skipping the ones already past, with unique ids', () => {
+    const from = new Date(2026, 11, 18, 13, 0); // after Dhuhr in Riyadh
+    const alarms = azanAlarms((day) => timesFor(24.71, 46.68, day), from, 'Riyadh');
+    expect(alarms.length).toBe(7 * 5 - 2); // today's Fajr and Dhuhr are past
+    expect(new Set(alarms.map((a) => a.id)).size).toBe(alarms.length);
+    expect(alarms.every((a) => a.schedule.at.getTime() > from.getTime())).toBeTrue();
+    expect(alarms[0].title).toContain('Asr');
   });
 });

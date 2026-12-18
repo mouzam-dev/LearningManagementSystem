@@ -1,10 +1,11 @@
 import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
-import { CalculationMethod, Coordinates, Madhab, PrayerTimes } from 'adhan';
+import { CalculationMethod, Coordinates, PrayerTimes } from 'adhan';
 
+import { isNativeApp } from '../core/native';
+import { AZAN, azanOn, scheduleAzan } from './azan';
 import { currentPosition, locationError } from './geo';
 
 const PLACE = 'prayer.place';
-const ASR = 'prayer.asr';
 
 interface Place { lat: number; lng: number; name: string }
 
@@ -32,10 +33,16 @@ export function hijriDate(day: Date): string {
  * Today's prayer times by the Umm al-Qura method (Makkah's official calendar), worked out on the phone.
  * shortcut: in Ramadan Umm al-Qura sets Isha 120 min after Maghrib (90 here), add that if users ask.
  */
-export function timesFor(lat: number, lng: number, day: Date, hanafi = false): PrayerTimes {
-  const params = CalculationMethod.UmmAlQura();
-  params.madhab = hanafi ? Madhab.Hanafi : Madhab.Shafi;
-  return new PrayerTimes(new Coordinates(lat, lng), day, params);
+export function timesFor(lat: number, lng: number, day: Date): PrayerTimes {
+  return new PrayerTimes(new Coordinates(lat, lng), day, CalculationMethod.UmmAlQura());
+}
+
+/** On app start: renew the week of azan alarms from the last known place. */
+export function renewAzanFromSavedPlace(): void {
+  try {
+    const p = JSON.parse(localStorage.getItem(PLACE) ?? 'null') as Place | null;
+    if (p) void scheduleAzan((day) => timesFor(p.lat, p.lng, day), p.name).catch(() => {});
+  } catch { /* ignore */ }
 }
 
 @Component({
@@ -74,13 +81,14 @@ export function timesFor(lat: number, lng: number, day: Date, hanafi = false): P
             </li>
           }
         </ul>
-        <div class="mt-3 flex items-center justify-between rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-ink">
-          <span>Asr time</span>
-          <span class="flex overflow-hidden rounded-xl border border-line">
-            <button type="button" (click)="setHanafi(false)" class="px-3 py-1.5" [class.bg-primary-600]="!hanafi()" [class.text-white]="!hanafi()">Standard</button>
-            <button type="button" (click)="setHanafi(true)" class="px-3 py-1.5" [class.bg-primary-600]="hanafi()" [class.text-white]="hanafi()">Hanafi</button>
-          </span>
-        </div>
+        @if (native) {
+          <label class="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 text-ink">
+            <svg class="size-5 shrink-0 text-primary-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+            <span class="flex-1"><span class="block text-[15px] font-semibold">Azan at prayer time</span>
+              <span class="block text-xs text-muted">{{ azanNote() }}</span></span>
+            <input type="checkbox" role="switch" class="size-6 accent-primary-600" [checked]="azan()" (change)="setAzan($any($event.target).checked)">
+          </label>
+        }
         <p class="mt-3 text-center text-xs text-muted">Umm al-Qura method, worked out from your location. Your local mosque's times may differ by a few minutes.
           <button type="button" (click)="locate()" class="font-semibold text-primary-700 dark:text-primary-300">Update location</button></p>
       }
@@ -93,14 +101,16 @@ export class PrayerTimesPage implements OnInit, OnDestroy {
   readonly place = signal<Place | null>(null);
   readonly state = signal<'waiting' | 'ready'>('waiting');
   readonly error = signal('');
-  readonly hanafi = signal(localStorage.getItem(ASR) === 'hanafi');
+  readonly native = isNativeApp();
+  readonly azan = signal(azanOn());
+  readonly azanNote = signal('Plays the azan at each prayer, even when the app is closed.');
   readonly now = signal(Date.now());
   private clock?: ReturnType<typeof setInterval>;
 
   readonly rows = computed(() => {
     const p = this.place();
     if (!p) return [];
-    const t = timesFor(p.lat, p.lng, this.today, this.hanafi());
+    const t = timesFor(p.lat, p.lng, this.today);
     return PRAYERS.map((key) => ({ key, name: NAMES[key][0], ar: NAMES[key][1], at: t[key] }));
   });
 
@@ -112,7 +122,7 @@ export class PrayerTimesPage implements OnInit, OnDestroy {
     const hit = this.rows().find((r) => r.key !== 'sunrise' && r.at.getTime() > now);
     if (hit) return hit;
     const tomorrow = new Date(this.today.getTime() + 86_400_000);
-    return { key: 'fajr' as Prayer, name: 'Fajr', ar: NAMES.fajr[1], at: timesFor(p.lat, p.lng, tomorrow, this.hanafi()).fajr };
+    return { key: 'fajr' as Prayer, name: 'Fajr', ar: NAMES.fajr[1], at: timesFor(p.lat, p.lng, tomorrow).fajr };
   });
 
   readonly countdown = computed(() => {
@@ -140,9 +150,17 @@ export class PrayerTimesPage implements OnInit, OnDestroy {
     return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   }
 
-  setHanafi(on: boolean): void {
-    this.hanafi.set(on);
-    localStorage.setItem(ASR, on ? 'hanafi' : 'standard');
+  setAzan(on: boolean): void {
+    this.azan.set(on);
+    localStorage.setItem(AZAN, on ? 'on' : 'off');
+    void this.renewAzan();
+  }
+
+  private async renewAzan(): Promise<void> {
+    const p = this.place();
+    if (!p) return;
+    const ok = await scheduleAzan((day) => timesFor(p.lat, p.lng, day), p.name).catch(() => false);
+    if (this.azan() && !ok) this.azanNote.set('Allow notifications for this app in your phone settings to hear the azan.');
   }
 
   async locate(): Promise<void> {
@@ -159,6 +177,7 @@ export class PrayerTimesPage implements OnInit, OnDestroy {
       if (!place.name) place.name = await placeName(lat, lng);
       this.place.set({ ...place });
       localStorage.setItem(PLACE, JSON.stringify(place));
+      void this.renewAzan();
     } catch (e) {
       if (!this.place()) this.error.set(locationError(e));
     }

@@ -19,7 +19,6 @@ import { Heard, HeardWord, ReciteService, WordLevel } from './recite.service';
 import { TajweedPart, tajweedWords } from './tajweed';
 
 const LAST_SURAH = 'recite.lastSurah';
-const STRICT = 'recite.strict';
 const EVERY = 300; // ms between pieces of sound
 
 type State = 'ready' | 'starting' | 'listening' | 'stopped' | 'mistake' | 'lost' | 'finished' | 'failed';
@@ -63,8 +62,8 @@ export class RecitePage implements OnInit, OnDestroy {
   readonly current = signal(0);
   readonly level = signal(0);
   readonly playing = signal(false);
-  /** Stop at doubtful words too, not only clear mistakes. */
-  readonly strict = signal(localStorage.getItem(STRICT) !== 'off');
+  /** Words that stopped the recitation, kept after trying again so the mistakes stay marked. */
+  readonly missed = signal<Readonly<Record<number, HeardWord>>>({});
   /** Memorize: words shown by a hint or a mistake. */
   readonly hints = signal<ReadonlySet<number>>(new Set());
 
@@ -73,10 +72,12 @@ export class RecitePage implements OnInit, OnDestroy {
   readonly running = computed(() => this.state() === 'starting' || this.state() === 'listening');
   readonly progress = computed(() => (100 * this.current()) / Math.max(1, this.words().length));
   readonly mistake = computed(() => (this.state() === 'mistake' ? this.heard()[this.current()] : undefined));
-  readonly toCheck = computed(() =>
-    Object.values(this.heard()).filter((w) => w.level === 'maybe' || w.level === 'tip'),
-  );
-  readonly doubts = computed(() => Object.values(this.heard()).filter((w) => w.level === 'maybe' || w.level === 'likely').length);
+  /** Every mistake of this go, in reading order: the ones that stopped you, then the doubtful ones. */
+  readonly mistakes = computed(() => {
+    const all = { ...this.missed() };
+    for (const w of Object.values(this.heard())) if (w.level !== 'ok' && !(w.index in all)) all[w.index] = w;
+    return Object.values(all).sort((a, b) => a.index - b.index);
+  });
 
   private readonly text = viewChild<ElementRef<HTMLElement>>('text');
   private readonly player = new Audio();
@@ -127,6 +128,7 @@ export class RecitePage implements OnInit, OnDestroy {
   reset(ayah: number): void {
     this.fromAyah.set(ayah);
     this.heard.set({});
+    this.missed.set({});
     this.hints.set(new Set());
     this.state.set('ready');
     this.goTo(this.firstWord(ayah));
@@ -149,6 +151,7 @@ export class RecitePage implements OnInit, OnDestroy {
   acceptWord(): void {
     const at = this.current();
     this.heard.update((h) => ({ ...h, [at]: { ...h[at], level: 'ok', notes: [] } }));
+    this.missed.update(({ [at]: _, ...rest }) => rest);
     if (at + 1 < this.words().length) void this.start(at + 1);
     else this.state.set('finished');
   }
@@ -175,9 +178,22 @@ export class RecitePage implements OnInit, OnDestroy {
     return this.heard()[index]?.level;
   }
 
-  setStrict(on: boolean): void {
-    this.strict.set(on);
-    localStorage.setItem(STRICT, on ? 'on' : 'off');
+  /** Red: stopped the recitation, now or earlier in this go. */
+  isMistake(index: number): boolean {
+    return this.levelOf(index) === 'likely' || index in this.missed();
+  }
+
+  /** What went wrong, in plain words. */
+  reason(w: HeardWord): string {
+    const notes = w.notes ?? [];
+    if (notes[0]?.startsWith('skipped')) return 'You skipped this.';
+    if (!notes.length) return w.level === 'likely' ? 'This did not sound right.' : 'Not sure about this word.';
+    return notes.length > 2 ? 'I heard something else here.' : notes.join('; ');
+  }
+
+  /** Tap a word in the list: scroll the text to it. */
+  showWord(index: number): void {
+    this.text()?.nativeElement.querySelector(`[data-word="${index}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
 
   /** Memorize: is this word on screen yet? */
@@ -224,7 +240,7 @@ export class RecitePage implements OnInit, OnDestroy {
     this.goTo(word);
     const mic = (this.mic = new Microphone());
     // Both at once: the checker may still be waking up while the person answers the microphone question.
-    const [opened, started] = await Promise.allSettled([mic.open(), this.api.start(this.surah(), word, this.strict())]);
+    const [opened, started] = await Promise.allSettled([mic.open(), this.api.start(this.surah(), word, true)]);
     if (this.mic !== mic) {
       mic.close(); // stopped, or left the page, meanwhile
       return;
@@ -278,6 +294,8 @@ export class RecitePage implements OnInit, OnDestroy {
     this.goTo(answer.done);
     // Memorize: keep the word they missed on screen, so they see what it should have been.
     if (answer.state !== 'finished') this.hints.update((h) => new Set([...h, answer.done]));
+    const stopped = this.heard()[answer.done];
+    if (answer.state === 'mistake' && stopped) this.missed.update((m) => ({ ...m, [answer.done]: stopped }));
   }
 
   /** Stops sending; the microphone itself is closed by the caller. */

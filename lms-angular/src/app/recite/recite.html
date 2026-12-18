@@ -1,10 +1,9 @@
 <section class="mx-auto w-full max-w-3xl px-4 pb-24 pt-5 sm:px-6 sm:pt-8 lg:pb-8">
   <header class="mb-4">
-    <p class="text-xs font-semibold uppercase tracking-wider text-primary-600">Deen</p>
-    <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-4xl">{{ memorize() ? 'Memorize' : 'Recite & check' }}</h1>
+    <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-4xl">{{ memorize() ? 'Memorize' : 'Recite & check' }}</h1>
     <p class="mt-2 text-sm text-muted">
-      @if (memorize()) { Choose a surah and recite it from memory. The words appear as you recite and it buzzes at a mistake. Stuck? Tap Hint. }
-      @else { Press Recite and read on. It follows every word and buzzes at a mistake. }
+      @if (memorize()) { Pick a surah and recite from memory. Words appear as you go. Stuck? Tap Hint. }
+      @else { Pick a surah, tap Recite and read aloud. It stops you at a mistake. }
     </p>
   </header>
 
@@ -25,14 +24,6 @@
     </select>
   </div>
 
-  <div class="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3 py-2 text-sm text-ink">
-    <span>Stop me at</span>
-    <span class="flex overflow-hidden rounded-xl border border-line">
-      <button type="button" [disabled]="running()" (click)="setStrict(true)" class="px-3 py-1.5" [class.bg-primary-600]="strict()" [class.text-white]="strict()">Any doubt</button>
-      <button type="button" [disabled]="running()" (click)="setStrict(false)" class="px-3 py-1.5" [class.bg-primary-600]="!strict()" [class.text-white]="!strict()">Clear mistakes</button>
-    </span>
-  </div>
-
   <div #text dir="rtl" lang="ar" class="rounded-2xl border border-line bg-surface px-3 py-5 text-center font-ar text-[1.9rem] leading-[2.15] text-ink sm:px-6 sm:text-[2.2rem]">
     @if (loading()) {
       <p dir="ltr" lang="en" role="status" class="py-10 font-sans text-sm text-muted">Loading the surah…</p>
@@ -42,27 +33,37 @@
         <span [attr.data-word]="w.index" [attr.title]="heard()[w.index]?.notes?.join('; ') || null" class="rounded-lg px-1 transition-colors"
           [class.text-transparent]="!shown(w.index)" [class.select-none]="!shown(w.index)"
           [class.opacity-60]="memorize() && hints().has(w.index) && !levelOf(w.index)"
-          [class.bg-amber-100]="levelOf(w.index) === 'maybe'" [class.dark:bg-amber-900/50]="levelOf(w.index) === 'maybe'"
-          [class.border-b-2]="levelOf(w.index) === 'maybe' || levelOf(w.index) === 'tip'" [class.border-dotted]="levelOf(w.index) === 'tip'"
-          [class.border-amber-500]="levelOf(w.index) === 'maybe' || levelOf(w.index) === 'tip'"
+          [class.bg-amber-100]="!isMistake(w.index) && (levelOf(w.index) === 'maybe' || levelOf(w.index) === 'tip')"
+          [class.dark:bg-amber-900/50]="!isMistake(w.index) && (levelOf(w.index) === 'maybe' || levelOf(w.index) === 'tip')"
           [class.bg-rose-600]="levelOf(w.index) === 'likely'" [class.text-white]="levelOf(w.index) === 'likely'"
-          [class.bg-primary-200]="running() && w.index === current() && levelOf(w.index) !== 'likely'"
-          [class.dark:bg-primary-800]="running() && w.index === current() && levelOf(w.index) !== 'likely'">@if (w.parts && shown(w.index) && levelOf(w.index) !== 'likely') {@for (p of w.parts; track $index) {<span [class]="p.rule ? 'tj-' + p.rule : ''">{{ p.text }}</span>}} @else {{{ w.text }}}</span>&ngsp;
+          [class.text-rose-600]="isMistake(w.index) && levelOf(w.index) !== 'likely'" [class.dark:text-rose-400]="isMistake(w.index) && levelOf(w.index) !== 'likely'"
+          [class.bg-rose-50]="isMistake(w.index) && levelOf(w.index) !== 'likely'" [class.dark:bg-rose-950/60]="isMistake(w.index) && levelOf(w.index) !== 'likely'"
+          [class.bg-primary-200]="running() && w.index === current() && !isMistake(w.index)"
+          [class.dark:bg-primary-800]="running() && w.index === current() && !isMistake(w.index)">@if (w.parts && shown(w.index) && !isMistake(w.index)) {@for (p of w.parts; track $index) {<span [class]="p.rule ? 'tj-' + p.rule : ''">{{ p.text }}</span>}} @else {{{ w.text }}}</span>&ngsp;
       }
       <span class="whitespace-nowrap text-[0.6em] text-primary-600" [class.invisible]="!ayahShown(a)">﴿{{ a.number.toLocaleString('ar-EG') }}﴾</span>&ngsp;
     }
   </div>
 
-  @if (toCheck().length) {
-    <details class="mt-3 rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-ink-soft" [open]="state() === 'finished'">
-      <summary class="cursor-pointer font-semibold text-ink">To check with your teacher ({{ toCheck().length }})</summary>
-      <ul class="mt-2 space-y-2">
-        @for (w of toCheck(); track w.index) {
-          <li><span dir="rtl" lang="ar" class="font-ar text-xl text-ink">{{ w.word }}</span>
-            <span class="text-muted"> ayah {{ words()[w.index].ayah }}</span>: {{ w.notes.join('; ') }}</li>
+  @if (mistakes().length) {
+    <div class="mt-3 rounded-2xl border border-line bg-surface p-4">
+      <h2 class="flex items-center gap-2 font-semibold text-ink">Your mistakes <span class="rounded-full bg-rose-600 px-2 py-0.5 text-xs text-white">{{ mistakes().length }}</span></h2>
+      <p class="mt-1 flex gap-4 text-xs text-muted">
+        <span class="flex items-center gap-1.5"><span class="size-3 rounded bg-rose-600"></span>Mistake</span>
+        <span class="flex items-center gap-1.5"><span class="size-3 rounded bg-amber-300"></span>Not sure, check with your teacher</span>
+      </p>
+      <ul class="mt-2 divide-y divide-line">
+        @for (w of mistakes(); track w.index) {
+          <li>
+            <button type="button" (click)="showWord(w.index)" class="flex w-full items-center gap-3 py-2.5 text-start">
+              <span dir="rtl" lang="ar" class="font-ar min-w-16 rounded-lg px-2 text-center text-2xl"
+                [class]="isMistake(w.index) ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400' : 'bg-amber-100 text-ink dark:bg-amber-900/50'">{{ w.word }}</span>
+              <span class="min-w-0 flex-1 text-sm text-ink-soft"><span class="font-semibold text-ink">Ayah {{ words()[w.index].ayah }}</span><br>{{ reason(w) }}</span>
+            </button>
+          </li>
         }
       </ul>
-    </details>
+    </div>
   }
 
   <!-- Sticks above the phone tab bar, so the button and the result are always in reach. -->
@@ -79,7 +80,7 @@
             <span class="relative size-4 rounded-full bg-accent-600"></span>
           </span>
           <p class="min-w-0 flex-1 text-sm text-ink"><strong role="status">Listening…</strong><br><span class="text-muted">Ayah {{ currentAyah() }} of {{ ayat().length }}</span>
-            @if (doubts()) { <span class="font-semibold text-amber-600 dark:text-amber-400"> · {{ doubts() }} to check</span> }</p>
+            @if (mistakes().length) { <span class="font-semibold text-rose-600 dark:text-rose-400"> · {{ mistakes().length }} {{ mistakes().length === 1 ? 'mistake' : 'mistakes' }}</span> }</p>
           @if (memorize()) {
             <button type="button" (click)="hint()" class="min-h-12 rounded-xl border border-primary-400 px-4 text-sm font-semibold text-primary-700 dark:text-primary-300">Hint</button>
           }
@@ -90,10 +91,12 @@
           <button type="button" (click)="stop()" class="min-h-12 rounded-xl border border-line px-6 text-sm font-semibold text-ink">Cancel</button>
         }
         @case ('mistake') {
-          <div role="alert" class="w-full">
-            <p class="text-sm font-bold text-rose-600 dark:text-rose-400">Mistake in ayah {{ currentAyah() }}</p>
-            <p class="mt-1 text-sm text-ink"><span dir="rtl" lang="ar" class="font-ar text-3xl leading-relaxed">{{ mistake()?.word }}</span>
-              <span class="ms-2">{{ (mistake()?.notes?.length ?? 0) > 2 ? 'I heard something else here.' : mistake()?.notes?.join('; ') }}</span></p>
+          <div role="alert" class="flex w-full items-center gap-3">
+            <span dir="rtl" lang="ar" class="font-ar shrink-0 rounded-xl bg-rose-600 px-3 text-4xl leading-[1.6] text-white">{{ mistake()?.word }}</span>
+            <span class="min-w-0">
+              <span class="block text-base font-bold text-rose-600 dark:text-rose-400">Mistake · ayah {{ currentAyah() }}</span>
+              @if (mistake(); as m) { <span class="block text-sm text-ink">{{ reason(m) }}</span> }
+            </span>
           </div>
           <button type="button" (click)="goOn()" class="min-h-12 flex-1 rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white transition hover:bg-primary-700">Try again</button>
           <button type="button" (click)="listen()" class="min-h-12 flex-1 rounded-xl border border-line px-4 text-sm font-semibold text-ink transition hover:border-line-strong">{{ playing() ? '■ Stop' : '▶ Hear it' }}</button>
@@ -110,7 +113,7 @@
         @default {
           <p role="status" class="min-w-0 flex-1 text-sm text-ink">
             @switch (state()) {
-              @case ('finished') { <strong class="text-accent-600 dark:text-accent-300">Finished, al-hamdu lillah.</strong> {{ toCheck().length ? toCheck().length + ' to check above.' : 'No mistakes heard.' }} }
+              @case ('finished') { <strong class="text-accent-600 dark:text-accent-300">Finished, al-hamdu lillah.</strong> {{ mistakes().length ? mistakes().length + (mistakes().length === 1 ? ' mistake' : ' mistakes') + ', listed below the text.' : 'No mistakes heard.' }} }
               @case ('failed') { {{ message() }} }
               @case ('stopped') { Stopped at ayah {{ currentAyah() }}. }
               @default { <span class="text-muted">From ayah {{ fromAyah() }}</span> }
@@ -133,7 +136,6 @@
   </div>
 
   <p class="mt-4 text-center text-xs text-muted">
-    A practice aid: it can be wrong and does not replace a teacher. Your voice is checked on our server and is not saved.
-    Amber words are ones to check with your teacher; the list under the text says why. Recitation by Al-Husary from everyayah.com; checking by HisnLabs Tajweed v2.
+    A practice aid: it can be wrong and does not replace a teacher. Your voice is not saved.
   </p>
 </section>

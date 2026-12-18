@@ -51,6 +51,6 @@
   track();
   addEventListener('hashchange', track);
   const s = document.createElement('script');
-  s.src = 'app.js?v=lms1';
+  s.src = 'app.js?v=lms2';
   document.body.appendChild(s);
 })();

@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { deenBase } from './app-chrome';
 import { FeatureIcon } from './feature-icon';
+import { renewAzanFromSavedPlace } from './prayer-times';
 
 /** Short, well-known ayat; one a day. */
 const VERSES: [string, string, string][] = [
@@ -67,6 +68,10 @@ export interface Feature { id: string; label: string; link: string; tone: 'gold'
   `,
 })
 export class MobileHome {
+  constructor() {
+    renewAzanFromSavedPlace();
+  }
+
   private readonly auth = inject(AuthService);
   readonly verse = VERSES[Math.floor(Date.now() / 86_400_000) % VERSES.length];
   readonly qaidaPage = () => Number(localStorage.getItem('qaida-page')) || 0;

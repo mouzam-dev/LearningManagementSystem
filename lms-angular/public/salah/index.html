@@ -55,6 +55,13 @@ main { max-width: 720px; margin: 0 auto; padding: 14px 16px 90px; }
 .ch .t b { display: block; font-weight: 600; }
 .ch .t small { color: var(--muted); font-size: .78rem; }
 .stars { color: var(--gold2); letter-spacing: 2px; font-size: .9rem; white-space: nowrap; }
+.ch .pic { position: relative; flex: none; width: 64px; height: 64px; }
+.ch .pic img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; border: 2px solid var(--gold); }
+.ch .pic .n { position: absolute; bottom: -6px; inset-inline-start: -6px; width: 28px; height: 28px; font-size: .8rem; }
+.ch.done .t b::after { content: ' ✓'; color: var(--ok); }
+.resume { display: block; width: 100%; margin-top: 14px; padding: 10px; border: 0; border-radius: 12px;
+          background: var(--gold); color: var(--green); font-weight: 700; line-height: 1.9; }
+.roman .resume { font-family: 'Poppins', sans-serif; line-height: 1.5; }
 
 /* steps inside a chapter */
 .steps { display: flex; gap: 6px; margin-bottom: 14px; }
@@ -177,7 +184,7 @@ figure img, .qimg { max-width: 100%; max-height: 340px; border-radius: 14px; bac
 <body>
 <div class="bar">
   <a class="iconbtn site" href="/" aria-label="Back to Daura-e-Ilmiyah Shariyah" title="Back to site">
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
   </a>
   <button class="iconbtn menu" id="menu" aria-label="Menu" aria-controls="side" aria-expanded="false">☰</button>
   <button class="iconbtn" data-nav="#home" id="home" aria-label="Home">⌂</button>
@@ -195,14 +202,14 @@ figure img, .qimg { max-width: 100%; max-height: 340px; border-radius: 14px; bac
 <script>
 const B = window.BOOK, $ = s => document.querySelector(s);
 const T = {
-  ur: { app: 'نبی ﷺ کی نماز', sub: 'تکبیر سے سلام تک، تصویروں کے ساتھ', progress: 'آپ کی پیش رفت', read: 'پڑھیں',
+  ur: { begin: 'پڑھنا شروع کریں', cont: 'جاری رکھیں', app: 'نبی ﷺ کی نماز', sub: 'تکبیر سے سلام تک، تصویروں کے ساتھ', progress: 'آپ کی پیش رفت', read: 'پڑھیں',
         learn: 'اہم باتیں', quiz: 'کوئز', lessons: 'اس باب کی اہم باتیں', practice: 'عملی مشق — اپنی نماز میں',
         start: 'کوئز شروع کریں', next: 'آگے', toLearn: 'اہم باتیں دیکھیں', correct: 'درست!', wrong: 'غلط',
         answerIs: 'صحیح جواب:', seePage: 'کتاب میں دیکھیں', of: 'از', score: 'آپ کا اسکور', retry: 'دوبارہ کوشش',
         nextCh: 'اگلا باب', home: 'تمام ابواب', pages: 'صفحات', noquiz: 'اس حصے میں کوئز نہیں', finish: 'ختم',
         backQuiz: 'کوئز پر واپس', mash: ['دوبارہ پڑھ کر کوشش کریں', 'اچھی کوشش!', 'بہت خوب!', 'ماشاء اللہ! مکمل'],
         disc: 'یہ ترجمہ اور کوئز AI کی مدد سے بنائے گئے ہیں اور ابھی کسی عالم نے ان کا جائزہ نہیں لیا۔' },
-  roman: { app: 'Nabi ﷺ ki Namaz', sub: 'Takbeer se salam tak, tasveeron ke sath', progress: 'Aap ki progress', read: 'Parhein',
+  roman: { begin: 'Parhna shuru karein', cont: 'Jaari rakhein', app: 'Nabi ﷺ ki Namaz', sub: 'Takbeer se salam tak, tasveeron ke sath', progress: 'Aap ki progress', read: 'Parhein',
         learn: 'Ahem baatein', quiz: 'Quiz', lessons: 'Is baab ki ahem baatein', practice: 'Amali mashq — apni namaz mein',
         start: 'Quiz shuru karein', next: 'Aage', toLearn: 'Ahem baatein dekhein', correct: 'Durust!', wrong: 'Ghalat',
         answerIs: 'Sahih jawab:', seePage: 'Kitab mein dekhein', of: 'of', score: 'Aap ka score', retry: 'Dobara koshish',
@@ -226,6 +233,8 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const digits = s => lang === 'ur' ? String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]) : String(s).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 // escape, then re-enable only the tags the translators were allowed to use
 const inline = s => esc(s).replace(/&lt;(\/?)(red|ar|b|i)&gt;/g, (m, c, tag) => c ? '</span>' : `<span class="${tag}">`).replace(/\n/g, '<br>');
+// Photos in img/ are named by book page (p23_...), so each chapter finds its own by its pages.
+const PICS = ['p18_x961', 'p20_x1039', 'p21_x1071', 'p23_x1146', 'p25_x1209', 'p31_x2017', 'p33_x2079', 'p34_x2115', 'p35_x2154', 'p37_x2243', 'p38_x2277', 'p39_x2313', 'p43_x2408', 'p45_x2480', 'p47_x2566', 'p52_x2603'].map(f => f + '.jpg');
 const img = f => `<img src="img/${esc(f.replace('.png', '.jpg'))}" alt="" loading="lazy">`;
 
 function block(b) {
@@ -274,6 +283,7 @@ function render() {
 function side() {
   const sc = scores(), quizCh = B.chapters.filter(c => c.quiz && B.quizzes[c.id]), done = quizCh.filter(c => sc[c.id]).length;
   const pct = quizCh.length ? Math.round(done / quizCh.length * 100) : 0;
+  const next = quizCh.find(c => !sc[c.id]) || B.chapters[0];
   $('#side').innerHTML = `<div class="prog">${t('progress')}: ${digits(done)} / ${digits(quizCh.length)}
       <div class="meter"><i style="width:${pct}%"></i></div></div>
     <button class="sn" data-nav="#home" ${state.screen === 'home' ? 'aria-current="page"' : ''}><span class="n">⌂</span><span class="t">${t('home')}</span></button>
@@ -290,14 +300,17 @@ function home() {
   const sc = scores(), quizCh = B.chapters.filter(c => c.quiz && B.quizzes[c.id]);
   const done = quizCh.filter(c => sc[c.id]).length;
   const pct = quizCh.length ? Math.round(done / quizCh.length * 100) : 0;
+  const next = quizCh.find(c => !sc[c.id]) || B.chapters[0];
   const photos = ['p23_x1146', 'p31_x2017', 'p35_x2154', 'p43_x2408'].map(f => img(f + '.jpg')).join('');
   $('#view').innerHTML = `
     <section class="hero"><h2>${t('app')}</h2><div>${t('sub')}</div><div class="photos">${photos}</div>
       <div style="font-size:.85rem">${t('progress')}: ${digits(done)} / ${digits(quizCh.length)}</div>
-      <div class="meter" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></section>
+      <div class="meter" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+      <button class="resume" data-nav="#ch${next.id}-read">▶ ${t(done ? 'cont' : 'begin')}: ${esc(L(next))}</button></section>
     <div class="chapters">${B.chapters.map(c => {
       const s = sc[c.id], np = c.pages[1] - c.pages[0] + 1;
-      return `<button class="ch ${s ? 'done' : ''}" data-nav="#ch${c.id}-read"><span class="n">${digits(c.id)}</span>
+      const pic = PICS.find(f => +f.slice(1, 3) >= c.pages[0] && +f.slice(1, 3) <= c.pages[1]);
+      return `<button class="ch ${s ? 'done' : ''}" data-nav="#ch${c.id}-read">${pic ? `<span class="pic">${img(pic)}<span class="n">${digits(c.id)}</span></span>` : `<span class="n">${digits(c.id)}</span>`}
         <span class="t"><b>${esc(L(c))}</b><small>${digits(np)} ${t('pages')}</small></span>
         ${c.quiz ? `<span class="stars" aria-label="${s ? s.stars : 0}/3">${starStr(s ? s.stars : 0)}</span>` : ''}</button>`;
     }).join('')}</div>

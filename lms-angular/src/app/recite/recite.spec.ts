@@ -52,7 +52,7 @@ describe('RecitePage', () => {
 
     await answer({ state: 'mistake', done: 1, words: [{ index: 1, word: 'b', level: 'likely', notes: ['wrong vowel'] }] });
     expect(buzz).toHaveBeenCalledTimes(1);
-    expect(page.nativeElement.textContent).toContain('Mistake in ayah 1');
+    expect(page.nativeElement.textContent).toContain('Mistake · ayah 1');
     await wait(350);
     http.expectNone((r) => r.url.endsWith('/recite/feed')); // no longer listening
 

@@ -296,11 +296,12 @@ function playAll() {
 let ctx = {};  // what the current page is: { tab, title, back, book, unitId, lessonN }
 function chrome() {
   const back = $('#backBtn');
-  back.hidden = !ctx.back; back.href = ctx.back || '#/'; back.innerHTML = ic('back');
-  $('#topTitle').innerHTML = ctx.title || '';
+  // One Back button: up a level, and from the Arabic home back to the site.
+  back.hidden = !ctx.back && !window.LMS; back.href = ctx.back || window.LMS?.home || '#/'; back.innerHTML = ic('back');
+  $('#topTitle').innerHTML = ctx.title || t('Learn Arabic', 'تعلَّمِ العربية');
   const tabs = [
-    ['home', t('Home', 'الرئيسية'), '#/'],
-    ['learn', t('Learn', 'تعلَّم'), `#/b/${ctx.book || store.get('book', 1)}`],
+    ['home', t('Today', 'اليوم'), '#/'],
+    ['learn', t('Books', 'الكتب'), `#/b/${ctx.book || store.get('book', 1)}`],
     ['words', t('Words', 'الكلمات'), '#/words'],
     ['search', t('Search', 'بحث'), '#/search/'],
   ];
