@@ -159,7 +159,6 @@ function applyLang() {
   $('.skip').textContent = t('Skip to content', 'انتقل إلى المحتوى');
   $('#backBtn').ariaLabel = t('Back', 'رجوع');
   $('.topsearch .sr').textContent = t('Search', 'بحث');
-  $('.brand.mobile-only').ariaLabel = t('Home', 'الرئيسية');
   $('#side').ariaLabel = $('#tabbar').ariaLabel = t('Main navigation', 'القائمة الرئيسية');
 }
 function setMode(m) {
