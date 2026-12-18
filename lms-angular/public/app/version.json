@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5",
+  "versionCode": 7,
+  "versionName": "1.5.1",
   "apk": "/app/Daura-e-Ilmiyah.apk",
-  "notes": "Azan at prayer times, clearer Recite & check mistakes, new Duas and Salah design, simpler Learn Arabic."
+  "notes": "Fixes: Learn Arabic opens again, and the Salah book no longer freezes on Android."
 }
