@@ -174,6 +174,33 @@ public class LibrarySearchService(ApplicationDbContext db)
         return new LibraryResults("", true, quranTotal, hadithTotal, quran, hadith);
     }
 
+    /// <summary>
+    /// The verse a line of heard speech is reciting, or null. Live translate sends what the phone's
+    /// speech recogniser wrote down; most of the heard words must appear in the verse. Words are
+    /// compared by consonant skeleton, since Uthmani spelling (السمٰوٰت) and plain Arabic (السماوات) differ.
+    /// </summary>
+    public async Task<QuranHit?> MatchAyahAsync(string heard, CancellationToken ct)
+    {
+        var words = Skeletons(heard).Take(14).ToList();
+        if (words.Count < 4) return null;
+        var hits = (await SearchAsync(string.Join(' ', Word.Matches(heard).Select(m => m.Value).Take(14)), "quran", null, 20, 0, 0, ct)).Quran;
+        return BestAyah(words, hits);
+    }
+
+    /// <summary>The hit containing at least 70% of the heard words (best share wins), else null.</summary>
+    public static QuranHit? BestAyah(IReadOnlyList<string> heard, IEnumerable<QuranHit> hits) =>
+        hits.Select(h => (h, share: heard.Count(Skeletons(h.TextAr).ToHashSet().Contains) / (double)heard.Count))
+            .Where(x => x.share >= 0.7)
+            .OrderByDescending(x => x.share)
+            .Select(x => x.h)
+            .FirstOrDefault();
+
+    private static readonly Regex Weak = new(@"[اويءأإآٱىؤئ]", RegexOptions.Compiled);
+
+    /// <summary>Arabic words with harakat and the weak letters (alif, waw, ya, hamza) removed.</summary>
+    public static IEnumerable<string> Skeletons(string s) =>
+        Word.Matches(NormalizeArabic(s)).Select(m => Weak.Replace(m.Value, "")).Where(w => w.Length > 1);
+
     private static string Shorten(string s, int max) => s.Length <= max ? s : s[..max].TrimEnd() + "…";
 
     private sealed class QuranRow

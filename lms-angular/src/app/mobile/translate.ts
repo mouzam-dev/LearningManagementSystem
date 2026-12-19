@@ -1,6 +1,9 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, OnDestroy, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
 import { isNativeApp, nativePlugin } from '../core/native';
+import { environment } from '../../environments/environment';
 
 interface Lang { code: string; speech?: string; label: string; rtl?: boolean }
 
@@ -20,7 +23,23 @@ const TO: Lang[] = [
   { code: 'ar', label: 'العربية', rtl: true },
 ];
 
-interface Line { heard: string; text: string }
+interface Line { heard: string; text: string; ayah?: string }
+interface AyahHit { surah: number; ayah: number; surahName: string; textEn: string; textUr: string }
+
+/** Pieces shorter than this are joined to the next one, so a sentence cut at a pause is translated whole. */
+const SHORT = 10;
+const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
+const SALLA = /صل[ىي] الله عليه وسلم/;
+
+/** The on-device translator's habits fixed for religious speech. */
+export function fixTerms(text: string, heard: string, to: string): string {
+  if (to === 'en') {
+    text = text.replace(/\bAllaah\b/g, 'Allah').replace(/\bGod's\b/g, "Allah's").replace(/\bGod\b/g, 'Allah');
+    if (SALLA.test(heard)) text = text.replace(/,?\s*\(?(may allah bless him and (grant|give) him peace|peace (and blessings )?(of allah )?be upon him|pbuh)\)?/gi, ' ﷺ');
+  }
+  if (to === 'ur') text = text.replace(/خدا/g, 'اللہ');
+  return text;
+}
 interface Listener { remove(): Promise<void> }
 
 /**
@@ -63,6 +82,7 @@ interface Listener { remove(): Promise<void> }
         }
         @for (l of lines(); track $index) {
           <div class="border-b border-line py-3 last:border-0">
+            @if (l.ayah) { <span class="mb-1 inline-block rounded-full bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-700 dark:bg-primary-900/40 dark:text-primary-300">Qur'an {{ l.ayah }}</span> }
             <p class="text-sm text-muted" [attr.dir]="from().rtl || from().code === 'ar' ? 'rtl' : null" [class.font-ar]="from().code === 'ar'">{{ l.heard }}</p>
             <p class="mt-1 text-base leading-relaxed text-ink" [attr.dir]="to().rtl ? 'rtl' : null" [class.font-ar]="to().code === 'ar'">{{ l.text }}</p>
           </div>
@@ -86,7 +106,7 @@ interface Listener { remove(): Promise<void> }
           <p class="text-sm text-muted">{{ on() ? 'Listening… tap to stop' : status() && lines().length ? status() : 'Tap to start' }}</p>
           @if (lines().length && !on()) { <button type="button" (click)="lines.set([])" class="text-sm font-semibold text-primary-700 dark:text-primary-300">Clear</button> }
         </div>
-        <p class="mt-4 text-center text-xs text-subtle">Listens through the microphone. Machine translation can be wrong, especially for the Qur'an and religious terms.</p>
+        <p class="mt-4 text-center text-xs text-subtle">Listens through the microphone. Ayat of the Qur'an are shown with their published translation (Urdu and English). Other speech is machine translated and can be wrong.</p>
       }
     </div>
   `,
@@ -113,6 +133,7 @@ export class TranslatePage implements OnDestroy {
   private watchdog: ReturnType<typeof setInterval> | undefined;
   private commitTimer: ReturnType<typeof setTimeout> | undefined;
 
+  private readonly http = inject(HttpClient);
   private get speech() { return nativePlugin('SpeechRecognition'); }
   private get translator() { return nativePlugin('Translation'); }
 
@@ -201,17 +222,42 @@ export class TranslatePage implements OnDestroy {
     const line = this.live();
     if (line.heard) {
       this.live.set({ heard: '', text: '' });
-      const i = this.lines().length;
-      this.lines.update((l) => [...l, line]);
-      // Make sure the kept line has the translation of its final words.
-      void this.translate(line.heard).then((t) => this.lines.update((l) => l.map((x, j) => (j === i ? { ...x, text: t } : x))));
+      const prev = this.lines().at(-1);
+      if (prev && !prev.ayah && words(prev.heard) < SHORT) {
+        // The last piece was cut short by a pause: this is the rest of its sentence.
+        const merged = { heard: `${prev.heard} ${line.heard}`, text: `${prev.text} ${line.text}` };
+        this.lines.update((l) => [...l.slice(0, -1), merged]);
+        void this.finish(this.lines().length - 1, merged.heard);
+      } else {
+        this.lines.update((l) => [...l, line]);
+        void this.finish(this.lines().length - 1, line.heard);
+      }
     }
     if (this.on()) void this.listen();
+  }
+
+  /** Final translation of a kept line: the published translation if it is an ayah, else the machine one. */
+  private async finish(i: number, heard: string): Promise<void> {
+    const to = this.to().code;
+    const hit = this.from().code === 'ar' && (to === 'ur' || to === 'en') ? await this.findAyah(heard) : null;
+    const done: Line = hit
+      ? { heard, text: to === 'ur' ? hit.textUr : hit.textEn, ayah: `${hit.surah}:${hit.ayah}` }
+      : { heard, text: await this.translate(heard) };
+    // A later piece may have been joined to this line meanwhile: that one's result wins.
+    this.lines.update((l) => l.map((x, j) => (j === i && x.heard === heard ? done : x)));
+  }
+
+  private async findAyah(text: string): Promise<AyahHit | null> {
+    try {
+      return await firstValueFrom(this.http.get<AyahHit | null>(`${environment.apiUrl}/library/ayah`, { params: { text } }));
+    } catch {
+      return null; // offline or busy: the machine translation stands
+    }
   }
 
   private async translate(text: string): Promise<string> {
     if (this.from().code === this.to().code) return text;
     const r = await this.translator.translate({ text, sourceLanguage: this.from().code, targetLanguage: this.to().code });
-    return r.text as string;
+    return fixTerms(r.text as string, text, this.to().code);
   }
 }

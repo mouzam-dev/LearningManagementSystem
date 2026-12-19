@@ -27,6 +27,19 @@ public class LibraryController(LibrarySearchService search, LibraryAiService ai)
         return Ok(await search.SearchAsync(q, scope, collection, size, size, (page - 1) * size, ct));
     }
 
+    /// <summary>
+    /// Live translate: the Qur'an verse a heard khutbah line is reciting, so the app can show its real
+    /// translation. 204 when the line is not an ayah. Own limit: a mosque's phones share one address.
+    /// </summary>
+    [HttpGet("ayah")]
+    [EnableRateLimiting("ayah-match")]
+    public async Task<ActionResult<QuranHit>> Ayah([FromQuery] string text, CancellationToken ct = default)
+    {
+        text = (text ?? "").Trim();
+        if (text.Length is < 2 or > 400) return ValidationProblem(Problem("text", "Send 2 to 400 characters."));
+        return await search.MatchAyahAsync(text, ct) is { } hit ? Ok(hit) : NoContent();
+    }
+
     /// <summary>AI (Claude) answer citing only our own verses and hadith. Local only: 404 unless switched on.</summary>
     [HttpGet("ask")]
     public async Task<ActionResult<AiResult>> Ask([FromQuery] string q, CancellationToken ct = default)
