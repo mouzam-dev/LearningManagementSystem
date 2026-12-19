@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "1.5.1",
+  "versionCode": 8,
+  "versionName": "1.5.2",
   "apk": "/app/Daura-e-Ilmiyah.apk",
-  "notes": "Fixes: Learn Arabic opens again, and the Salah book no longer freezes on Android."
+  "notes": "Live translate shows the real translation of Qur'an ayat recited in a khutbah. Learn Arabic opens again, and the Salah book no longer freezes."
 }
