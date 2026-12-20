@@ -58,6 +58,7 @@
 		770F8599FCAC3DE685564D07 /* QaidaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98EC795E5B6C8324542EF948 /* QaidaView.swift */; };
 		77C6F283B263E12EF6997075 /* 23.webp in Resources */ = {isa = PBXBuildFile; fileRef = AC1C81B35651AD6079798CA9 /* 23.webp */; };
 		790A41EB5B2E45CBC2B4F603 /* p47_x2566.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 601B2891F762DC8D11A331A5 /* p47_x2566.jpg */; };
+		7AFE970E9E97DBA68421B728 /* SettingsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF2D0FA4A0F771027BCA05F3 /* SettingsViews.swift */; };
 		7B1B590F894DA399548C17A3 /* WdPBC6Vn9xw.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 4E9257A93200E574D30BBC87 /* WdPBC6Vn9xw.m4a */; };
 		7D5771F46A4386032F3C13EF /* 31.webp in Resources */ = {isa = PBXBuildFile; fileRef = F7D175A5659143AEB23D39E9 /* 31.webp */; };
 		7F2D4CD7038A2BCDE8C59637 /* 5s-uBzaC3p8.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 3A4433901017C38B00E7FF69 /* 5s-uBzaC3p8.m4a */; };
@@ -206,6 +207,7 @@
 		D82DD646F2C7BDDBDDAB71FD /* cJx-262shTA.m4a */ = {isa = PBXFileReference; path = "cJx-262shTA.m4a"; sourceTree = "<group>"; };
 		D9E9B9459BD0C669BC9A40BE /* p39_x2313.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p39_x2313.jpg; sourceTree = "<group>"; };
 		DCAB6AA9D2D22B76C4685971 /* 07.webp */ = {isa = PBXFileReference; path = 07.webp; sourceTree = "<group>"; };
+		DF2D0FA4A0F771027BCA05F3 /* SettingsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViews.swift; sourceTree = "<group>"; };
 		E03F7467E92A5A03A8AB782F /* PrayerCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerCalculator.swift; sourceTree = "<group>"; };
 		E1C9A8F61655F8C17208BD4F /* DauraApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DauraApp.swift; sourceTree = "<group>"; };
 		E257CC3EFB2A3286B2681D9A /* 25.webp */ = {isa = PBXFileReference; path = 25.webp; sourceTree = "<group>"; };
@@ -294,6 +296,7 @@
 				98EC795E5B6C8324542EF948 /* QaidaView.swift */,
 				CC7224CA3497C47495EF4BF2 /* QuranViews.swift */,
 				8D3C14F153E346E8EBAD711E /* ReciteView.swift */,
+				DF2D0FA4A0F771027BCA05F3 /* SettingsViews.swift */,
 				40F209D80FBC261780D74691 /* Theme.swift */,
 				2E3944D14CB98B5BA25F1303 /* TranslateView.swift */,
 				B63BAA76F843E744B3855BD5 /* Resources */,
@@ -557,6 +560,7 @@
 				770F8599FCAC3DE685564D07 /* QaidaView.swift in Sources */,
 				670443A705FC6DC14B175764 /* QuranViews.swift in Sources */,
 				EB78874936D5160828002C61 /* ReciteView.swift in Sources */,
+				7AFE970E9E97DBA68421B728 /* SettingsViews.swift in Sources */,
 				2723FBFB7CEA40D19378F519 /* Theme.swift in Sources */,
 				ACEA2BE9EF7856279254EE9F /* TranslateView.swift in Sources */,
 			);

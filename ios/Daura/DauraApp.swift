@@ -3,18 +3,20 @@ import SwiftUI
 @main
 struct DauraApp: App {
     @State private var model = AppModel()
+    @AppStorage("appearance") private var appearance = Appearance.system.rawValue
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(model)
                 .tint(Palette.gold)
+                .preferredColorScheme(Appearance(rawValue: appearance)?.colorScheme)
         }
     }
 }
 
 enum AppTab: Hashable {
-    case home, quran, learn, prayer, translate
+    case home, quran, learn, translate, settings
 }
 
 struct RootView: View {
@@ -32,12 +34,12 @@ struct RootView: View {
             NavigationStack { LearnHubView() }
                 .tabItem { Label("Learn", systemImage: "graduationcap") }
                 .tag(AppTab.learn)
-            NavigationStack { PrayerHubView() }
-                .tabItem { Label("Prayer", systemImage: "moon.stars") }
-                .tag(AppTab.prayer)
             NavigationStack { TranslateView() }
                 .tabItem { Label("Translate", systemImage: "character.bubble") }
                 .tag(AppTab.translate)
+            NavigationStack { SettingsView() }
+                .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(AppTab.settings)
         }
         .task {
             if model.location == nil { model.locate() }
