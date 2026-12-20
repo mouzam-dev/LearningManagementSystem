@@ -904,7 +904,7 @@ final class QaidaVoiceCoach: NSObject {
             var frames: [AVAudioPCMBuffer] = []
             let utterance = AVSpeechUtterance(string: phrase)
             utterance.voice = Self.maleAsianVoice()
-            utterance.rate = 0.60
+            utterance.rate = 0.55
             utterance.pitchMultiplier = 1.18
             utterance.volume = 1.0
             synthesizer.write(utterance) { buffer in
