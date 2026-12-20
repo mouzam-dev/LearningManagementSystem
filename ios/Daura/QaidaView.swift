@@ -51,12 +51,6 @@ struct QaidaView: View {
                 .padding(.vertical, 8)
             }
 
-            if player.waiting {
-                Text("Loading the recitation…")
-                    .font(.caption)
-                    .foregroundStyle(Palette.muted)
-            }
-
             if let error {
                 Text(error).font(.footnote).foregroundStyle(.red).padding(.horizontal)
             }
