@@ -349,8 +349,6 @@ private struct QaidaPlaybackSheet: View {
     @Binding var speed: Double
     @Binding var letterDelay: Double
 
-    private let delays: [(String, Double)] = [("None", 0), ("Short", 0.4), ("Medium", 0.8), ("Long", 1.2)]
-
     var body: some View {
         NavigationStack {
             Form {
@@ -362,12 +360,15 @@ private struct QaidaPlaybackSheet: View {
                     .pickerStyle(.segmented)
                 }
                 Section("Pause between letters") {
-                    Picker("Pause between letters", selection: $letterDelay) {
-                        ForEach(delays, id: \.1) { delay in
-                            Text(delay.0).tag(delay.1)
-                        }
+                    HStack {
+                        Text(letterDelay == 0 ? "None" : String(format: "%.1f s", letterDelay))
+                            .foregroundStyle(Palette.ink)
+                            .monospacedDigit()
+                        Spacer()
                     }
-                    .pickerStyle(.segmented)
+                    Slider(value: $letterDelay, in: 0...2, step: 0.1)
+                        .accessibilityLabel("Pause between letters")
+                        .accessibilityValue(letterDelay == 0 ? "None" : String(format: "%.1f seconds", letterDelay))
                 }
             }
             .navigationTitle("Playback")
