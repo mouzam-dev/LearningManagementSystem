@@ -42,7 +42,7 @@ struct SettingsView: View {
                         Text(option.title).tag(option.rawValue)
                     }
                 }
-                .pickerStyle(.inline)
+                .pickerStyle(.segmented)
                 .labelsHidden()
             }
 
