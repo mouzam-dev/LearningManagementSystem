@@ -191,30 +191,30 @@ private struct QaidaPageCanvas: View {
             .scaledToFit()
             .overlay {
                 GeometryReader { geo in
-                    ZStack(alignment: .topLeading) {
+                    ZStack {
                         ForEach(marks) { mark in
                             ForEach(Array(mark.boxes.enumerated()), id: \.offset) { _, box in
                                 let rect = frame(box, in: geo.size, image: CGSize(width: width, height: height))
                                 RoundedRectangle(cornerRadius: 4)
                                     .fill(active == mark ? Color.yellow.opacity(0.45) : Color.clear)
                                     .frame(width: rect.width, height: rect.height)
-                                    .offset(x: rect.minX, y: rect.minY)
+                                    .position(x: rect.midX, y: rect.midY)
                                     .allowsHitTesting(false)
                                     .accessibilityLabel("Listen: \(mark.label)")
                                     .accessibilityAddTraits(.isButton)
                                     .accessibilityAction { onTap(mark) }
                             }
                         }
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .highPriorityGesture(
+                                SpatialTapGesture().onEnded { value in
+                                    if let mark = mark(at: value.location, in: geo.size, image: CGSize(width: width, height: height)) {
+                                        onTap(mark)
+                                    }
+                                }
+                            )
                     }
-                    .frame(width: geo.size.width, height: geo.size.height)
-                    .contentShape(Rectangle())
-                    .highPriorityGesture(
-                        SpatialTapGesture().onEnded { value in
-                            if let mark = mark(at: value.location, in: geo.size, image: CGSize(width: width, height: height)) {
-                                onTap(mark)
-                            }
-                        }
-                    )
                 }
             }
     }
