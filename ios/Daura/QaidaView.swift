@@ -1,4 +1,5 @@
 import AVFoundation
+import Speech
 import SwiftUI
 import UIKit
 
@@ -24,9 +25,12 @@ struct QaidaView: View {
     @Environment(AppModel.self) private var model
     @AppStorage("qaida-speed") private var speed = 1.0
     @AppStorage("qaida-letter-delay") private var letterDelay = 0.0
+    @AppStorage("qaida-recite-along") private var reciteAlong = false
     @State private var page = 0
     @State private var active: QaidaMark?
     @State private var player = QaidaPlayer()
+    @State private var listener = QaidaReciteListener()
+    @State private var awaitingRecite = false
     @State private var error: String?
     @State private var forward = true
     @State private var showLessons = false
@@ -66,28 +70,35 @@ struct QaidaView: View {
 
     private var pageMarks: [QaidaMark] { marks.filter { $0.page == page } }
     private var lesson: QaidaLesson? { lessons.last { $0.page <= page } }
-    private var listening: Bool { player.playing || player.waiting || gap != nil }
+    private var sessionActive: Bool { player.playing || player.waiting || gap != nil || awaitingRecite }
+    // The player calls back from a closure made when the screen opens, so read the latest settings here.
+    private var currentSpeed: Double {
+        let stored = UserDefaults.standard.double(forKey: "qaida-speed")
+        return stored == 0 ? 1 : stored
+    }
+    private var currentDelay: Double { UserDefaults.standard.double(forKey: "qaida-letter-delay") }
+    private var reciteAlongOn: Bool { UserDefaults.standard.bool(forKey: "qaida-recite-along") }
 
     var body: some View {
         VStack(spacing: 0) {
             if !pageMarks.isEmpty {
                 HStack(spacing: 12) {
-                    Text(active?.label ?? "Tap a letter to hear it")
+                    Text(awaitingRecite ? "Your turn — recite this letter" : (active?.label ?? "Tap a letter to hear it"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                     Spacer()
                     Button {
-                        if listening { stop() } else { playPage() }
+                        if sessionActive { stop() } else { playPage() }
                     } label: {
-                        Image(systemName: listening ? "stop.fill" : "play.fill")
+                        Image(systemName: sessionActive ? "stop.fill" : "play.fill")
                             .font(.body.weight(.semibold))
                             .foregroundStyle(.white)
                             .frame(width: 36, height: 36)
                             .background(Palette.gold)
                             .clipShape(Circle())
                     }
-                    .accessibilityLabel(listening ? "Stop" : "Play page")
+                    .accessibilityLabel(sessionActive ? "Stop" : "Play page")
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 8)
@@ -99,7 +110,7 @@ struct QaidaView: View {
 
             ScrollView {
                 if let image = pageImage(page) {
-                    QaidaPageCanvas(image: image, marks: pageMarks, active: active) { mark in
+                    QaidaPageCanvas(image: image, marks: pageMarks, active: active, listening: awaitingRecite) { mark in
                         play(mark)
                     }
                     .padding(.horizontal, 8)
@@ -164,8 +175,8 @@ struct QaidaView: View {
             }
         }
         .sheet(isPresented: $showPlayback) {
-            QaidaPlaybackSheet(speed: $speed, letterDelay: $letterDelay)
-                .presentationDetents([.medium])
+            QaidaPlaybackSheet(speed: $speed, letterDelay: $letterDelay, reciteAlong: $reciteAlong)
+                .presentationDetents([.large])
         }
         .onAppear {
             if speed < 0.75 { speed = 0.75 }
@@ -185,6 +196,7 @@ struct QaidaView: View {
         }
         .onDisappear {
             gap?.cancel()
+            listener.stop()
             player.close()
         }
     }
@@ -217,8 +229,10 @@ struct QaidaView: View {
         error = nil
         gap?.cancel()
         gap = nil
+        listener.stop()
+        awaitingRecite = false
         active = mark
-        player.play(video: mark.video, start: mark.start, rate: speed, followPage: true)
+        player.play(video: mark.video, start: mark.start, rate: currentSpeed, followPage: true)
     }
 
     private func playPage() {
@@ -229,26 +243,33 @@ struct QaidaView: View {
     private func stop() {
         gap?.cancel()
         gap = nil
+        listener.stop()
+        awaitingRecite = false
         active = nil
         player.followPage = false
         player.pause()
     }
 
     private func tick(_ time: Double) {
-        guard let current = active, time.isFinite, gap == nil else { return }
+        guard let current = active, time.isFinite, gap == nil, !awaitingRecite else { return }
         // Right after a tap the player can still report the previous position.
         if player.seeking {
             if time < current.start - 0.35 || time >= current.end { return }
             player.seeking = false
         }
-        if player.followPage, letterDelay <= 0 {
+        if reciteAlongOn {
+            if time + 0.05 < current.end { return }
+            beginListen(after: current)
+            return
+        }
+        if player.followPage, currentDelay <= 0 {
             var current = current
             while let index = pageMarks.firstIndex(of: current), pageMarks.indices.contains(index + 1) {
                 let next = pageMarks[index + 1]
                 if next.video != current.video {
                     if time + 0.05 < current.end { return }
                     active = next
-                    player.play(video: next.video, start: next.start, rate: speed, followPage: true)
+                    player.play(video: next.video, start: next.start, rate: currentSpeed, followPage: true)
                     return
                 }
                 if time + 0.05 < next.start { return }
@@ -269,18 +290,62 @@ struct QaidaView: View {
         waitThenPlay(pageMarks[index + 1], after: current)
     }
 
+    private func beginListen(after current: QaidaMark) {
+        player.pause()
+        player.followPage = true
+        active = current
+        awaitingRecite = true
+        gap?.cancel()
+        gap = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            guard !Task.isCancelled, awaitingRecite else { return }
+            let allowed = await listener.request()
+            guard !Task.isCancelled, awaitingRecite else { return }
+            guard allowed else {
+                error = "Allow the microphone and speech recognition to recite along."
+                stop()
+                return
+            }
+            listener.start {
+                guard awaitingRecite else { return }
+                finishListen(after: current)
+            } onError: { message in
+                error = message
+                stop()
+            }
+            gap = nil
+        }
+    }
+
+    private func finishListen(after current: QaidaMark) {
+        listener.stop()
+        awaitingRecite = false
+        guard player.followPage,
+              let index = pageMarks.firstIndex(of: current),
+              pageMarks.indices.contains(index + 1) else {
+            stop()
+            return
+        }
+        let next = pageMarks[index + 1]
+        if currentDelay > 0 {
+            waitThenPlay(next, after: current)
+        } else {
+            play(next)
+        }
+    }
+
     private func waitThenPlay(_ next: QaidaMark, after current: QaidaMark) {
         player.pause()
         player.followPage = true
         active = current
         gap?.cancel()
         gap = Task { @MainActor in
-            let nanos = UInt64(max(0, letterDelay) * 1_000_000_000)
+            let nanos = UInt64(max(0, currentDelay) * 1_000_000_000)
             if nanos > 0 { try? await Task.sleep(nanoseconds: nanos) }
             guard !Task.isCancelled, player.followPage else { return }
             gap = nil
             active = next
-            player.play(video: next.video, start: next.start, rate: speed, followPage: true)
+            player.play(video: next.video, start: next.start, rate: currentSpeed, followPage: true)
         }
     }
 
@@ -348,6 +413,7 @@ private struct QaidaLessonsSheet: View {
 private struct QaidaPlaybackSheet: View {
     @Binding var speed: Double
     @Binding var letterDelay: Double
+    @Binding var reciteAlong: Bool
 
     var body: some View {
         NavigationStack {
@@ -370,6 +436,11 @@ private struct QaidaPlaybackSheet: View {
                         .accessibilityLabel("Pause between letters")
                         .accessibilityValue(letterDelay == 0 ? "None" : String(format: "%.1f seconds", letterDelay))
                 }
+                Section {
+                    Toggle("Recite along", isOn: $reciteAlong)
+                } footer: {
+                    Text("After each letter plays, Daura listens for your recitation, then plays the next letter.")
+                }
             }
             .navigationTitle("Playback")
             .navigationBarTitleDisplayMode(.inline)
@@ -388,6 +459,7 @@ private struct QaidaPageCanvas: View {
     let image: UIImage
     let marks: [QaidaMark]
     let active: QaidaMark?
+    var listening: Bool
     var onTap: (QaidaMark) -> Void
 
     var body: some View {
@@ -412,6 +484,18 @@ private struct QaidaPageCanvas: View {
                                     .accessibilityAddTraits(.isButton)
                                     .accessibilityAction { onTap(mark) }
                             }
+                        }
+                        if listening, let active, let box = active.boxes.first {
+                            let rect = frame(box, in: geo.size, image: CGSize(width: width, height: height))
+                            Image(systemName: "mic.fill")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.white)
+                                .padding(6)
+                                .background(Palette.goldDeep)
+                                .clipShape(Circle())
+                                .position(x: rect.midX, y: max(14, rect.minY - 12))
+                                .allowsHitTesting(false)
+                                .accessibilityLabel("Listening")
                         }
                         Color.clear
                             .contentShape(Rectangle())
@@ -485,6 +569,8 @@ final class QaidaPlayer {
     }
 
     func play(video: String, start: Double, rate: Double, followPage: Bool) {
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+        try? AVAudioSession.sharedInstance().setActive(true)
         self.followPage = followPage
         self.rate = rate
         waiting = true
@@ -597,5 +683,124 @@ final class QaidaPlayer {
     private static func url(for video: String) -> URL? {
         Bundle.main.url(forResource: video, withExtension: "m4a", subdirectory: "qaida-audio")
             ?? Bundle.main.url(forResource: video, withExtension: "m4a")
+    }
+}
+
+/// Listens for the learner to recite the current letter, then calls back once.
+final class QaidaReciteListener {
+    private let engine = AVAudioEngine()
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var task: SFSpeechRecognitionTask?
+    private var heardSpeech = false
+    private var speechStarted: Date?
+    private var quietSince: Date?
+    private var finished = false
+    private var onHeard: (() -> Void)?
+
+    func request() async -> Bool {
+        let speech = await withCheckedContinuation { continuation in
+            SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0 == .authorized) }
+        }
+        let mic = await AVAudioApplication.requestRecordPermission()
+        return speech && mic
+    }
+
+    func start(onHeard: @escaping () -> Void, onError: @escaping (String) -> Void) {
+        stop()
+        self.onHeard = onHeard
+        heardSpeech = false
+        speechStarted = nil
+        quietSince = nil
+        finished = false
+
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetooth])
+            try session.setActive(true, options: .notifyOthersOnDeactivation)
+        } catch {
+            onError("The microphone could not start.")
+            return
+        }
+
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            onError("The microphone could not start.")
+            return
+        }
+
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.shouldReportPartialResults = true
+        self.request = request
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+            request.append(buffer)
+            self?.noteLevel(buffer)
+        }
+        engine.prepare()
+        do {
+            try engine.start()
+        } catch {
+            onError("The microphone could not start.")
+            return
+        }
+
+        let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "ar-SA"))
+            ?? SFSpeechRecognizer(locale: Locale(identifier: "ar"))
+        guard let recognizer, recognizer.isAvailable else { return }
+        task = recognizer.recognitionTask(with: request) { [weak self] result, _ in
+            guard let result, !result.bestTranscription.formattedString.isEmpty else { return }
+            DispatchQueue.main.async { self?.markSpeech() }
+        }
+    }
+
+    func stop() {
+        finished = true
+        onHeard = nil
+        if engine.isRunning {
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+        }
+        request?.endAudio()
+        task?.cancel()
+        request = nil
+        task = nil
+    }
+
+    private func noteLevel(_ buffer: AVAudioPCMBuffer) {
+        guard let channel = buffer.floatChannelData?[0] else { return }
+        let count = Int(buffer.frameLength)
+        guard count > 0 else { return }
+        var sum: Float = 0
+        for index in 0..<count {
+            let sample = channel[index]
+            sum += sample * sample
+        }
+        let rms = sqrt(sum / Float(count))
+        DispatchQueue.main.async { [weak self] in
+            self?.consider(level: rms)
+        }
+    }
+
+    private func markSpeech() {
+        guard !finished else { return }
+        heardSpeech = true
+        if speechStarted == nil { speechStarted = Date() }
+        quietSince = nil
+    }
+
+    private func consider(level: Float) {
+        guard !finished else { return }
+        if level > 0.045 {
+            markSpeech()
+            return
+        }
+        guard heardSpeech, let speechStarted, Date().timeIntervalSince(speechStarted) > 0.35 else { return }
+        if quietSince == nil { quietSince = Date() }
+        if let quietSince, Date().timeIntervalSince(quietSince) > 0.7 {
+            finished = true
+            let callback = onHeard
+            onHeard = nil
+            callback?()
+        }
     }
 }
