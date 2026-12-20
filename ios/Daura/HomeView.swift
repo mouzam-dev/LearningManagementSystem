@@ -51,6 +51,8 @@ struct HomeView: View {
     @AppStorage("today.layout") private var layout = TodayLayout()
     @AppStorage(PrayerCardSize.key) private var prayerSize = PrayerCardSize.big
     @State private var showCustomize = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var isWide: Bool { sizeClass == .regular }
 
     /// Refreshed when the day changes, so the date and verse stay right if the app is left open.
     @State private var today = Date()
@@ -97,8 +99,12 @@ struct HomeView: View {
                     .foregroundStyle(Palette.muted)
                     .padding(.top, -6)
 
-                ForEach(widgets) { widget in
-                    widgetView(widget)
+                if isWide {
+                    wideWidgets
+                } else {
+                    ForEach(widgets) { widget in
+                        widgetView(widget)
+                    }
                 }
 
                 Button { showCustomize = true } label: {
@@ -109,13 +115,17 @@ struct HomeView: View {
                 .buttonStyle(.bordered)
                 .tint(Palette.green)
                 .padding(.top, 8)
+                .frame(maxWidth: isWide ? 360 : nil)
+                .frame(maxWidth: isWide ? .infinity : nil)
             }
-            .padding(.horizontal)
+            .padding(.horizontal, isWide ? 28 : nil)
             .padding(.bottom, 24)
+            .frame(maxWidth: isWide ? 1180 : nil)
+            .frame(maxWidth: isWide ? .infinity : nil)
         }
         .scrollPosition($scroll)
         .animation(.snappy, value: audio.state == .idle)
-        .dauraScreen()
+        .dauraScreen(readable: false)
         .navigationTitle("Today")
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in today = Date() }
         .onChange(of: scenePhase, initial: true) { _, phase in
@@ -177,7 +187,7 @@ struct HomeView: View {
         case .shortcuts:
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(title: "Shortcuts")
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 14) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: isWide ? 8 : 4), spacing: 14) {
                     ForEach(shortcuts) { shortcut in
                         NavigationLink { destination(shortcut.target) } label: {
                             VStack(spacing: 7) {
@@ -201,6 +211,46 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(title: "Verse of the day")
                 verseCard
+            }
+        }
+    }
+
+    /// A row of Today on a wide iPad screen: one widget across the whole width, or two side by side.
+    private struct WideRow: Identifiable {
+        var widgets: [TodayWidget]
+        var id: String { widgets.map(\.rawValue).joined(separator: "+") }
+    }
+
+    /// On iPad, Today's widgets in their chosen order, two to a row. Shortcuts take a row of their own.
+    private var wideRows: [WideRow] {
+        var rows: [WideRow] = []
+        var pending: TodayWidget?
+        for widget in widgets {
+            if widget == .shortcuts {
+                if let waiting = pending { rows.append(WideRow(widgets: [waiting])); pending = nil }
+                rows.append(WideRow(widgets: [widget]))
+            } else if let waiting = pending {
+                rows.append(WideRow(widgets: [waiting, widget]))
+                pending = nil
+            } else {
+                pending = widget
+            }
+        }
+        if let waiting = pending { rows.append(WideRow(widgets: [waiting])) }
+        return rows
+    }
+
+    private var wideWidgets: some View {
+        ForEach(wideRows) { row in
+            HStack(alignment: .top, spacing: 16) {
+                ForEach(row.widgets) { widget in
+                    widgetView(widget)
+                        .frame(maxWidth: .infinity, alignment: .top)
+                }
+                // A lone widget keeps the width of a column, except Shortcuts, which runs across.
+                if row.widgets.count == 1 && row.widgets[0] != .shortcuts {
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                }
             }
         }
     }

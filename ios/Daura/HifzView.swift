@@ -366,6 +366,7 @@ struct HifzView: View {
         .padding(.horizontal, 20)
         .padding(.top, 12)
         .padding(.bottom, 8)
+        .readableBar()
         .frame(maxWidth: .infinity)
         .background(alignment: .top) { Rectangle().fill(.bar).ignoresSafeArea() }
         .sensoryFeedback(.impact(weight: .medium), trigger: phase)

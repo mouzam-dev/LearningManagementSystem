@@ -54,16 +54,62 @@ enum Palette {
 // MARK: - Screen and list backgrounds
 
 struct ScreenBackground: ViewModifier {
+    var readable = true
+
     func body(content: Content) -> some View {
         content
             .scrollContentBackground(.hidden)
             .background(Palette.canvas.ignoresSafeArea())
+            .modifier(ReadableWidth(enabled: readable))
+    }
+}
+
+/// On a wide iPad window, keeps a screen's lists and text to a comfortable column in the middle by widening the
+/// margins of its scroll views. On iPhone, and in narrow iPad windows, it leaves the margins as they were.
+struct ReadableWidth: ViewModifier {
+    var enabled = true
+    var maxWidth: CGFloat = 760
+    /// The margins to keep when the column is not narrowed; nil for the system's own.
+    var fallback: CGFloat?
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var width: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .contentMargins(.horizontal, margin, for: .scrollContent)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    private var margin: CGFloat? {
+        guard enabled, sizeClass == .regular, width > maxWidth + 48 else { return fallback }
+        return ((width - maxWidth) / 2).rounded()
+    }
+}
+
+/// Keeps a bar along a screen's edge (players, controls) from stretching across a wide iPad window.
+struct ReadableBar: ViewModifier {
+    var maxWidth: CGFloat = 720
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: sizeClass == .regular ? maxWidth : nil)
+            .frame(maxWidth: sizeClass == .regular ? .infinity : nil)
     }
 }
 
 extension View {
-    /// Paper background behind a screen. Lists and forms drop their own grey so it shows through.
-    func dauraScreen() -> some View { modifier(ScreenBackground()) }
+    /// Paper background behind a screen. Lists and forms drop their own grey so it shows through. On a wide iPad
+    /// window the content keeps to a readable column unless `readable` is false.
+    func dauraScreen(readable: Bool = true) -> some View { modifier(ScreenBackground(readable: readable)) }
+
+    /// A readable column for one scroll view, with `fallback` margins where it is not narrowed.
+    func readableWidth(_ maxWidth: CGFloat = 760, fallback: CGFloat? = nil) -> some View {
+        modifier(ReadableWidth(maxWidth: maxWidth, fallback: fallback))
+    }
+
+    /// A bar that keeps to `maxWidth` on a wide iPad window.
+    func readableBar(_ maxWidth: CGFloat = 720) -> some View { modifier(ReadableBar(maxWidth: maxWidth)) }
 
     /// A rounded card on the canvas.
     func card(padding: CGFloat = 16, radius: CGFloat = 22) -> some View {

@@ -28,6 +28,7 @@
 		31E13E9E5C36486B28BC47E1 /* 35.webp in Resources */ = {isa = PBXBuildFile; fileRef = 42099336DF674D2BEFFB726C /* 35.webp */; };
 		340C095799C52EA50727C01B /* 19.webp in Resources */ = {isa = PBXBuildFile; fileRef = 99DEFAA4879B482F97962A60 /* 19.webp */; };
 		342A547DEA7E4E1780A61211 /* HifzView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D89260F5FA12BADD779C4763 /* HifzView.swift */; };
+		ABFA2583AA0378DF55934F9B /* PadViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1806477405BCCECFE5A3E0F5 /* PadViews.swift */; };
 		34DA072AE1EAE1F3F6799985 /* translator-35.jpg in Resources */ = {isa = PBXBuildFile; fileRef = CADAAA04AB599FEA2B55E486 /* translator-35.jpg */; };
 		3F9518E5647B3226FCA76363 /* QaidaAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC8BB9C679B964F05CB5C5D /* QaidaAudio.swift */; };
 		4206E089769DDE70566E0656 /* MadinahFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85B294177A6E7E98AA092E84 /* MadinahFont.swift */; };
@@ -242,6 +243,7 @@
 		D4296549CA142F829722FF23 /* p25_x1209.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p25_x1209.jpg; sourceTree = "<group>"; };
 		D511E0D8829DDCD65B98C8AA /* 14.webp */ = {isa = PBXFileReference; path = 14.webp; sourceTree = "<group>"; };
 		D89260F5FA12BADD779C4763 /* HifzView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HifzView.swift; sourceTree = "<group>"; };
+		1806477405BCCECFE5A3E0F5 /* PadViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadViews.swift; sourceTree = "<group>"; };
 		D9E9B9459BD0C669BC9A40BE /* p39_x2313.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p39_x2313.jpg; sourceTree = "<group>"; };
 		DCAB6AA9D2D22B76C4685971 /* 07.webp */ = {isa = PBXFileReference; path = 07.webp; sourceTree = "<group>"; };
 		DF2D0FA4A0F771027BCA05F3 /* SettingsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViews.swift; sourceTree = "<group>"; };
@@ -361,6 +363,7 @@
 				A66B02FE04774EE17AB104B8 /* Download.swift */,
 				C33B825B835820F44A09AEBF /* FlowingViews.swift */,
 				D89260F5FA12BADD779C4763 /* HifzView.swift */,
+				1806477405BCCECFE5A3E0F5 /* PadViews.swift */,
 				A9B3E225BBFE4F5DD104F9ED /* HomeView.swift */,
 				A5ED2D3666542DCEF5C9B1E8 /* Info.plist */,
 				04D6BF3100D5A73528EACED5 /* LearnViews.swift */,
@@ -668,6 +671,7 @@
 				8490D5B26B3982D6CE703587 /* Download.swift in Sources */,
 				73FEFF247C6D37A98586016F /* FlowingViews.swift in Sources */,
 				342A547DEA7E4E1780A61211 /* HifzView.swift in Sources */,
+				ABFA2583AA0378DF55934F9B /* PadViews.swift in Sources */,
 				478FCC2F8858E6CF03DAF554 /* HomeView.swift in Sources */,
 				A6EAEED17CCAC1583752E705 /* LearnViews.swift in Sources */,
 				4206E089769DDE70566E0656 /* MadinahFont.swift in Sources */,
@@ -799,7 +803,7 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -818,9 +822,9 @@
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Daura uses the microphone so you can recite and so live translate can hear the khutbah.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Daura turns speech into text for live translate and recitation.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UIRequiresFullScreen = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDefault;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -853,9 +857,9 @@
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Daura uses the microphone so you can recite and so live translate can hear the khutbah.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Daura turns speech into text for live translate and recitation.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UIRequiresFullScreen = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDefault;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -947,7 +951,7 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};

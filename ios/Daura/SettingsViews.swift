@@ -35,6 +35,8 @@ struct SettingsView: View {
     @State private var checking = false
     @State private var showUpdate = false
     @State private var showAccount = false
+    /// Off where Settings is a page of its own (the iPad sidebar) rather than a sheet.
+    var showsDone = true
 
     private var versionText: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
@@ -159,8 +161,10 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done") { dismiss() }
+            if showsDone {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
             }
         }
         .sheet(isPresented: $showAccount) { AccountView() }

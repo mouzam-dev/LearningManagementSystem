@@ -111,6 +111,7 @@ struct QaidaView: View {
                     }
                     .padding(.horizontal, 8)
                     .padding(.bottom, 12)
+                    .readableBar(760) // on iPad, a page the size of the printed book rather than the screen
                     .id(page)
                     .transition(.asymmetric(
                         insertion: .move(edge: forward ? .leading : .trailing).combined(with: .opacity),
@@ -331,6 +332,7 @@ struct QaidaView: View {
         .padding(.horizontal, 16)
         .padding(.top, 10)
         .padding(.bottom, 6)
+        .readableBar()
         .background(Palette.card.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { Divider() }
     }

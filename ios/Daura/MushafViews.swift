@@ -284,6 +284,9 @@ struct MushafReaderView: View {
     @AppStorage("mushaf.ayahBookmarks") private var ayahBookmarksRaw = ""
 
     private let startSurah: Int?
+    /// The reader's size, to set two pages side by side on a wide iPad screen.
+    @State private var readerSize = CGSize.zero
+    @Environment(\.horizontalSizeClass) private var sizeClass
     private var model: MushafModel { .shared }
     private var audio: MushafAudio { .shared }
     private var follower: MushafReciteFollower { .shared }
@@ -309,6 +312,22 @@ struct MushafReaderView: View {
     private var ayahBookmarks: [Int] { ayahBookmarksRaw.split(separator: ",").compactMap { Int($0) }.sorted() }
     private var current: Int { page ?? savedPage }
 
+    /// A wide iPad screen shows two pages at once, like the open printed mushaf: the odd page on the right.
+    private var isSpread: Bool {
+        sizeClass == .regular && readerSize.width > readerSize.height && readerSize.width >= 700
+    }
+
+    /// The spread on screen, as `page` is the page: spread 1 is pages 1 and 2.
+    private var spreadPosition: Binding<Int?> {
+        Binding(
+            get: { (current + 1) / 2 },
+            set: { spread in
+                guard let spread, spread != (current + 1) / 2 else { return }
+                page = spread * 2 - 1
+            }
+        )
+    }
+
     var body: some View {
         Group {
             if let text = model.text, let layout = model.layouts[kind] {
@@ -320,7 +339,7 @@ struct MushafReaderView: View {
                 LoadingState(text: "Opening the mushaf…")
             }
         }
-        .dauraScreen()
+        .dauraScreen(readable: false)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
@@ -385,33 +404,14 @@ struct MushafReaderView: View {
     }
 
     private func pages(text: MushafText, layout: MushafLayout) -> some View {
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: 0) {
-                ForEach(1...layout.pages, id: \.self) { number in
-                    MushafPageView(kind: kind, page: number, text: text, layout: layout,
-                                   highlight: highlight ?? activeWord.map { text.verseIndex(forWord: $0) },
-                                   activeWord: activeWord,
-                                   bookmarkedVerses: Set(ayahBookmarks),
-                                   pageBookmarked: bookmarks.contains(number),
-                                   onAction: { handle($0, text: text) }) { word in
-                        let verse = text.verseIndex(forWord: word)
-                        if audio.state == .playing || audio.state == .paused {
-                            Task { await audio.play(fromVerse: verse, text: text) }
-                        } else if follower.active {
-                            Task { await follower.start(from: text.verseFirst[verse], text: text) }
-                        } else {
-                            withAnimation(.snappy) { highlight = highlight == verse ? nil : verse }
-                        }
-                    }
-                    .containerRelativeFrame(.horizontal)
-                    .id(number)
-                }
+        Group {
+            if isSpread {
+                spreads(text: text, layout: layout)
+            } else {
+                singlePages(text: text, layout: layout)
             }
-            .scrollTargetLayout()
         }
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: $page)
-        .scrollIndicators(.hidden)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { readerSize = $0 }
         // Arabic order: page 1 sits on the right and the next page comes in from the left.
         .environment(\.layoutDirection, .rightToLeft)
         .safeAreaInset(edge: .bottom) {
@@ -423,7 +423,77 @@ struct MushafReaderView: View {
                 TranslationCard(text: text)
                 MushafControls(text: text, startVerse: startVerse(text: text, layout: layout))
             }
+            .readableBar()
             .padding(.bottom, 4)
+        }
+    }
+
+    private func singlePages(text: MushafText, layout: MushafLayout) -> some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(1...layout.pages, id: \.self) { number in
+                    pageView(number, text: text, layout: layout)
+                        .containerRelativeFrame(.horizontal)
+                        .id(number)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $page)
+        .scrollIndicators(.hidden)
+    }
+
+    /// Two pages side by side, each in the printed page's shape, turned a spread at a time.
+    private func spreads(text: MushafText, layout: MushafLayout) -> some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(1...max(1, (layout.pages + 1) / 2), id: \.self) { spread in
+                    HStack(spacing: 0) {
+                        // In this right-to-left row the first page is on the right.
+                        ForEach([spread * 2 - 1, spread * 2].filter { $0 <= layout.pages }, id: \.self) { number in
+                            pageView(number, text: text, layout: layout)
+                                .aspectRatio(0.68, contentMode: .fit)
+                        }
+                    }
+                    .overlay {
+                        // The fold between the pages.
+                        LinearGradient(colors: [.black.opacity(0), .black.opacity(0.1), .black.opacity(0)],
+                                       startPoint: .leading, endPoint: .trailing)
+                            .frame(width: 36)
+                            .allowsHitTesting(false)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .shadow(color: .black.opacity(0.12), radius: 14, y: 4)
+                    .padding(.vertical, 12)
+                    .padding(.horizontal, 24)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .containerRelativeFrame(.horizontal)
+                    .id(spread)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: spreadPosition)
+        .scrollIndicators(.hidden)
+    }
+
+    private func pageView(_ number: Int, text: MushafText, layout: MushafLayout) -> MushafPageView {
+        MushafPageView(kind: kind, page: number, text: text, layout: layout,
+                       highlight: highlight ?? activeWord.map { text.verseIndex(forWord: $0) },
+                       activeWord: activeWord,
+                       bookmarkedVerses: Set(ayahBookmarks),
+                       pageBookmarked: bookmarks.contains(number),
+                       onAction: { handle($0, text: text) }) { word in
+            let verse = text.verseIndex(forWord: word)
+            if audio.state == .playing || audio.state == .paused {
+                Task { await audio.play(fromVerse: verse, text: text) }
+            } else if follower.active {
+                Task { await follower.start(from: text.verseFirst[verse], text: text) }
+            } else {
+                withAnimation(.snappy) { highlight = highlight == verse ? nil : verse }
+            }
         }
     }
 
@@ -432,11 +502,18 @@ struct MushafReaderView: View {
             if let text = model.text, let layout = model.layouts[kind] {
                 let verse = text.verseIndex(forWord: layout.firstWord(onPage: current))
                 Text(text.chapter(text.verseSurah[verse])?.name ?? kind.title).font(.headline)
-                Text("Page \(current) of \(layout.pages)").font(.caption2).foregroundStyle(Palette.muted)
+                Text(pageCaption(layout)).font(.caption2).foregroundStyle(Palette.muted)
             } else {
                 Text(kind.title).font(.headline)
             }
         }
+    }
+
+    private func pageCaption(_ layout: MushafLayout) -> String {
+        guard isSpread else { return "Page \(current) of \(layout.pages)" }
+        let first = (current + 1) / 2 * 2 - 1
+        let last = min(first + 1, layout.pages)
+        return first == last ? "Page \(first) of \(layout.pages)" : "Pages \(first)–\(last) of \(layout.pages)"
     }
 
     private func ayahBar(text: MushafText, verse: Int) -> some View {

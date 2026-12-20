@@ -102,7 +102,7 @@ struct QuranListView: View {
     }
 }
 
-private struct SurahRow: View {
+struct SurahRow: View {
     let chapter: QuranChapterDTO
 
     var body: some View {

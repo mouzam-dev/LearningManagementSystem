@@ -267,6 +267,7 @@ struct ReciteView: View {
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 16)
+        .readableBar()
         .frame(maxWidth: .infinity)
         .background(alignment: .top) {
             Rectangle().fill(.bar).ignoresSafeArea()
@@ -333,6 +334,7 @@ struct ReciteView: View {
         }
         .padding(.top, 14)
         .padding(.bottom, 4)
+        .readableBar()
         .frame(maxWidth: .infinity)
         .background(alignment: .top) {
             Rectangle().fill(.bar).ignoresSafeArea()

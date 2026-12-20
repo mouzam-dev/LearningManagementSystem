@@ -273,11 +273,12 @@ struct FlowingReaderView: View {
             }
             .scrollTargetLayout()
         }
-        .contentMargins(.horizontal, 16, for: .scrollContent) // as padding, keeping the place would shift the page sideways
+        .readableWidth(fallback: 16) // margins, not padding: keeping the place would shift the page sideways
         .scrollPosition(id: $topAyah, anchor: .top)
         .safeAreaInset(edge: .bottom) {
             MushafControls(text: text, startVerse: startVerse(text: text),
                            translation: showTranslation ? translation : 0)
+                .readableBar()
                 .padding(.bottom, 4)
         }
     }

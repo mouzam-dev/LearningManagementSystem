@@ -9,7 +9,7 @@ settings:
   base:
     DEVELOPMENT_TEAM: KMW97A6XG2
     CODE_SIGN_STYLE: Automatic
-    TARGETED_DEVICE_FAMILY: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
     SWIFT_VERSION: "5.0"
     IPHONEOS_DEPLOYMENT_TARGET: "18.0"
     MARKETING_VERSION: "1.0.0"
@@ -50,8 +50,9 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Daura
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_UIRequiresFullScreen: YES
+        # iPhone stays portrait. iPad turns every way and runs in Split View, Slide Over and Stage Manager.
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleDefault
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Daura uses your location for prayer times, the Qibla, and nearby mosques.
         INFOPLIST_KEY_NSMicrophoneUsageDescription: Daura uses the microphone so you can recite and so live translate can hear the khutbah.

@@ -211,6 +211,7 @@ struct TranslateView: View {
         .padding(.horizontal)
         .padding(.top, 4)
         .padding(.bottom, 10)
+        .readableBar()
         .background(.bar)
     }
 
@@ -465,6 +466,7 @@ struct TranslateView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
         }
+        .readableBar()
         .frame(maxWidth: .infinity)
         .padding(.bottom, 8)
         .background(.bar)

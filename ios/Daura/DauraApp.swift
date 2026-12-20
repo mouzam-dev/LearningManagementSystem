@@ -22,8 +22,24 @@ enum AppTab: Hashable {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @SceneStorage("tab") private var tab: AppTab = .today
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
+        Group {
+            // A full iPad window gets the sidebar; the iPhone, and an iPad window too narrow for it, keep the tabs.
+            if sizeClass == .regular {
+                PadRootView()
+            } else {
+                tabs
+            }
+        }
+        .task {
+            if model.location == nil { model.locate() }
+            await model.renewAzan()
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: $tab) {
             Tab("Today", systemImage: "sun.horizon", value: AppTab.today) {
                 NavigationStack { HomeView(tab: $tab) }
@@ -42,10 +58,6 @@ struct RootView: View {
             }
         }
         .modifier(MinimizingTabBar())
-        .task {
-            if model.location == nil { model.locate() }
-            await model.renewAzan()
-        }
     }
 }
 
