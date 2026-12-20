@@ -215,7 +215,7 @@ struct QaidaView: View {
         }
         .overlay {
             if awaitingRecite, let active {
-                QaidaListeningPopup(letter: active.label, prompt: listenPrompt, onStop: stop)
+                QaidaListeningPopup(letter: active.label, prompt: listenPrompt, onClose: closeListening)
             }
         }
         .onDisappear {
@@ -265,6 +265,23 @@ struct QaidaView: View {
     private func playPage() {
         guard let first = pageMarks.first else { return }
         play(first)
+    }
+
+    private func closeListening() {
+        guard awaitingRecite, let current = active else { return }
+        gap?.cancel()
+        gap = nil
+        coach.stop()
+        listener.stop()
+        awaitingRecite = false
+        listenPrompt = "Listening…"
+        player.followPage = true
+        guard let index = pageMarks.firstIndex(of: current),
+              pageMarks.indices.contains(index + 1) else {
+            stop()
+            return
+        }
+        play(pageMarks[index + 1])
     }
 
     private func stop() {
@@ -485,7 +502,7 @@ private struct QaidaLessonsSheet: View {
 private struct QaidaListeningPopup: View {
     let letter: String
     var prompt: String
-    var onStop: () -> Void
+    var onClose: () -> Void
     @State private var pulse = false
 
     private var displayLetter: String {
@@ -531,7 +548,7 @@ private struct QaidaListeningPopup: View {
                 Text(prompt)
                     .font(.headline)
                     .foregroundStyle(Palette.ink)
-                Button("Stop", action: onStop)
+                Button("Close", action: onClose)
                     .font(.body.weight(.semibold))
             }
             .padding(.horizontal, 28)
