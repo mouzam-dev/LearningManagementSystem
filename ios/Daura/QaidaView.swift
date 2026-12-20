@@ -124,7 +124,7 @@ struct QaidaView: View {
     private func play(_ mark: QaidaMark) {
         error = nil
         active = mark
-        player.play(video: mark.video, start: mark.start, rate: speed, followPage: false)
+        player.play(video: mark.video, start: mark.start, rate: speed, followPage: true)
     }
 
     private func playPage() {
@@ -152,14 +152,23 @@ struct QaidaView: View {
             if time < current.start - 0.35 || time >= current.end { return }
             player.seeking = false
         }
-        if time + 0.05 < current.end { return }
-        if player.followPage, let index = pageMarks.firstIndex(of: current), pageMarks.indices.contains(index + 1) {
-            let next = pageMarks[index + 1]
-            active = next
-            player.play(video: next.video, start: next.start, rate: speed, followPage: true)
-        } else {
-            stop()
+        if player.followPage {
+            var current = current
+            while let index = pageMarks.firstIndex(of: current), pageMarks.indices.contains(index + 1) {
+                let next = pageMarks[index + 1]
+                if next.video != current.video {
+                    if time + 0.05 < current.end { return }
+                    active = next
+                    player.play(video: next.video, start: next.start, rate: speed, followPage: true)
+                    return
+                }
+                if time + 0.05 < next.start { return }
+                active = next
+                current = next
+            }
         }
+        if time + 0.05 < current.end { return }
+        stop()
     }
 
     private func pageImage(_ page: Int) -> UIImage? {
