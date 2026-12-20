@@ -4,5 +4,11 @@
   "webDir": "www",
   "android": {
     "backgroundColor": "#ffffff"
+  },
+  "ios": {
+    "backgroundColor": "#ffffff",
+    "contentInset": "automatic",
+    "preferredContentMode": "mobile",
+    "scheme": "Daura-e-Ilmiyah"
   }
 }

@@ -3,12 +3,14 @@ import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { environment } from '../../../environments/environment';
-import { nativePlugin } from '../native';
+import { nativePlatform, nativePlugin } from '../native';
 
 /**
- * Phone push notifications (Android app only). After sign-in the app asks for permission,
+ * Phone push notifications (native apps). After sign-in the app asks for permission,
  * gets an FCM token from the device and stores it against the user (POST /api/devices);
  * the server then pushes every in-app notification to that phone. Tapping one opens the page.
+ * The plugin is left out of the current Android and iPhone builds until Firebase is set up,
+ * so this is a no-op until then.
  */
 @Injectable({ providedIn: 'root' })
 export class PushService {
@@ -30,7 +32,8 @@ export class PushService {
       await push.removeAllListeners();
       await push.addListener('registration', (t: { value: string }) => {
         this.token = t.value;
-        this.http.post(this.base, { token: t.value, platform: 'android' }).subscribe({ error: () => {} });
+        const platform = nativePlatform() === 'ios' ? 'ios' : 'android';
+        this.http.post(this.base, { token: t.value, platform }).subscribe({ error: () => {} });
       });
       await push.addListener('pushNotificationActionPerformed', (a: { notification: { data?: { path?: string } } }) => {
         const path = a.notification.data?.path;
