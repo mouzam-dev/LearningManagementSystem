@@ -5,7 +5,7 @@ struct LearnHubView: View {
     var body: some View {
         List {
             NavigationLink { QaidaView() } label: {
-                hubRow("Noorani Qaida", "27 lessons, page by page", "textformat")
+                hubRow("Noorani Qaida", "Tap any letter to hear it", "textformat")
             }
             NavigationLink { ReciteView(memorize: true) } label: {
                 hubRow("Memorize the Qur'an", "Recite from memory. Sign in to check.", "eye")
@@ -36,74 +36,6 @@ struct LearnHubView: View {
             }
         }
         .padding(.vertical, 4)
-    }
-}
-
-struct QaidaView: View {
-    @Environment(AppModel.self) private var model
-    @State private var page = 0
-
-    private let lessons: [(Int, String, Int)] = [
-        (1, "Single letters", 1), (2, "Joined letters", 3), (3, "Harakat", 7), (4, "Letters of madd", 10),
-        (5, "Letters of leen", 16), (6, "Practice", 18), (7, "Tanween", 19), (8, "Tanween and noon sakin", 20),
-        (9, "Izhar", 21), (10, "Ikhfa", 22), (11, "Jazm", 23), (12, "Practice: sukoon", 24), (13, "Tashdeed", 25),
-        (14, "Rules of raa", 26), (15, "Qamari and shamsi", 27), (16, "Name of Allah", 27), (17, "Rules of waqf", 28),
-        (18, "Tashdeed after tashdeed", 29), (19, "Madd", 29), (20, "Tashdeed after madd", 30), (21, "Huroof muqattaat", 30),
-        (22, "Meem sakin", 31), (23, "Iqlab", 32), (24, "Idgham", 33), (25, "Rasm ul khatt", 35),
-        (26, "Signs of waqf", 37), (27, "Applying all the rules", 38),
-    ]
-
-    var body: some View {
-        VStack(spacing: 0) {
-            if let image = pageImage(page) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.white)
-            } else {
-                ContentUnavailableView("Page missing", systemImage: "photo")
-            }
-            HStack {
-                Button("Previous") { setPage(page - 1) }.disabled(page == 0)
-                Spacer()
-                VStack {
-                    Text(page == 0 ? "Cover" : (lessons.last { $0.2 <= page }?.1 ?? "Qaida"))
-                        .font(.caption.weight(.semibold))
-                    Text("Page \(page) of 39").font(.caption2).foregroundStyle(Palette.muted)
-                }
-                Spacer()
-                Button("Next") { setPage(page + 1) }.disabled(page == 39)
-            }
-            .padding()
-            .background(Palette.card)
-        }
-        .navigationTitle("Noorani Qaida")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu("Lessons") {
-                    Button("Cover") { setPage(0) }
-                    ForEach(lessons, id: \.0) { lesson in
-                        Button("\(lesson.0). \(lesson.1)") { setPage(lesson.2) }
-                    }
-                }
-            }
-        }
-        .onAppear { page = min(39, max(0, model.qaidaPage)) }
-    }
-
-    private func setPage(_ value: Int) {
-        page = min(39, max(0, value))
-        model.rememberQaida(page)
-    }
-
-    private func pageImage(_ page: Int) -> UIImage? {
-        let name = String(format: "%02d", page)
-        let url = Bundle.main.url(forResource: name, withExtension: "webp", subdirectory: "qaida")
-            ?? Bundle.main.url(forResource: name, withExtension: "webp")
-        guard let url, let data = try? Data(contentsOf: url) else { return nil }
-        return UIImage(data: data)
     }
 }
 
