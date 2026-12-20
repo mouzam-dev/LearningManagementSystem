@@ -1,0 +1,657 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0A397B9716DB06EA67661D5A /* p47_x2567.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 9D75268669580C19B90FE6B0 /* p47_x2567.jpg */; };
+		0F25A570EEE9672416772B1F /* 10.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2243246ACC13951F22B8B029 /* 10.webp */; };
+		1433C44A7624030028BC4076 /* 13.webp in Resources */ = {isa = PBXBuildFile; fileRef = E4EEFCDD03AC1D335EA8F374 /* 13.webp */; };
+		1735DD21ACFBF8E3CAED8F27 /* 22.webp in Resources */ = {isa = PBXBuildFile; fileRef = 089A95D4ACD83968A7A9F7E7 /* 22.webp */; };
+		1A7C1022EF70515BBA61241C /* 07.webp in Resources */ = {isa = PBXBuildFile; fileRef = DCAB6AA9D2D22B76C4685971 /* 07.webp */; };
+		1F8F2612D819569E5B409029 /* 04.webp in Resources */ = {isa = PBXBuildFile; fileRef = 3C2E3A64064E07D867389CAC /* 04.webp */; };
+		21F87280E1D0FC8A2D300FF9 /* p34_x2115.jpg in Resources */ = {isa = PBXBuildFile; fileRef = C1EB4B3DC79AB49F08579DEE /* p34_x2115.jpg */; };
+		2723FBFB7CEA40D19378F519 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40F209D80FBC261780D74691 /* Theme.swift */; };
+		28A1077645721AE648FCA1BC /* p31_x2017.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 591D23D486AE131AA27FD1B9 /* p31_x2017.jpg */; };
+		31E13E9E5C36486B28BC47E1 /* 35.webp in Resources */ = {isa = PBXBuildFile; fileRef = 42099336DF674D2BEFFB726C /* 35.webp */; };
+		340C095799C52EA50727C01B /* 19.webp in Resources */ = {isa = PBXBuildFile; fileRef = 99DEFAA4879B482F97962A60 /* 19.webp */; };
+		47183D50500EBA8A65651AEC /* p38_x2277.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 638F0E501742F288DD678F28 /* p38_x2277.jpg */; };
+		478FCC2F8858E6CF03DAF554 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9B3E225BBFE4F5DD104F9ED /* HomeView.swift */; };
+		4854F09AB56BF6FB4B9502C9 /* 26.webp in Resources */ = {isa = PBXBuildFile; fileRef = D34D45CFDFCD22436FAFC277 /* 26.webp */; };
+		4CD1E3FCA438CA8BED0FA38A /* 14.webp in Resources */ = {isa = PBXBuildFile; fileRef = D511E0D8829DDCD65B98C8AA /* 14.webp */; };
+		4D6AD573946F7399F3737423 /* p47_x2569.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 959CDADB9920B946AECB9212 /* p47_x2569.jpg */; };
+		5002B2F1547A32A35E529FCF /* p09_x759.jpg in Resources */ = {isa = PBXBuildFile; fileRef = E9CDE00CA5B0212AEE561886 /* p09_x759.jpg */; };
+		51C4C8445B38D82C9F0BC4F4 /* 24.webp in Resources */ = {isa = PBXBuildFile; fileRef = 52B19DE42DBB8917D7544F97 /* 24.webp */; };
+		530A369FC6F4A0F72223DCA5 /* salah.json in Resources */ = {isa = PBXBuildFile; fileRef = BFA0E64F625CABFDAB27F7B7 /* salah.json */; };
+		544F0357D2DBE5FC544B9D4D /* p52_x2603.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 6883D95276361916BCD0AD20 /* p52_x2603.jpg */; };
+		5BB17BB08EE6B9152B8B2834 /* 06.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2D3A5E72966FAB34B6D38613 /* 06.webp */; };
+		6118E131942286DB326EE9B2 /* 18.webp in Resources */ = {isa = PBXBuildFile; fileRef = 528E06ACB3F5307F2D14D7D3 /* 18.webp */; };
+		6215D5FD296E62EF727A6869 /* p20_x1039.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 5557A371570749A88087CCD4 /* p20_x1039.jpg */; };
+		646E7D75121A3C2DFABF7713 /* API.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A615832B4D396DE4BC3EE02 /* API.swift */; };
+		6492C8995D0B62EF71072D85 /* AccountViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CBAAF64F3D9B75C04A946DE /* AccountViews.swift */; };
+		64FE0C13271C590F1EFE2810 /* 25.webp in Resources */ = {isa = PBXBuildFile; fileRef = E257CC3EFB2A3286B2681D9A /* 25.webp */; };
+		670443A705FC6DC14B175764 /* QuranViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC7224CA3497C47495EF4BF2 /* QuranViews.swift */; };
+		6A99D495FE7E33BEC0257584 /* 12.webp in Resources */ = {isa = PBXBuildFile; fileRef = 46C64DFFC4F632909A4E1019 /* 12.webp */; };
+		708612CCECEE33291912A897 /* p23_x1146.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 3EBADA295B4A87769EB37C76 /* p23_x1146.jpg */; };
+		73D045FCA7F456BDBEB4745F /* 02.webp in Resources */ = {isa = PBXBuildFile; fileRef = CEF0225F16D6125582C4E6AF /* 02.webp */; };
+		7455BBB686DB9D159983215D /* 28.webp in Resources */ = {isa = PBXBuildFile; fileRef = B94DD33E8BD1D1CD85767DC7 /* 28.webp */; };
+		763182C98A7FD7D39A27171A /* 29.webp in Resources */ = {isa = PBXBuildFile; fileRef = 30723FA92DF5FC30BA325132 /* 29.webp */; };
+		77C6F283B263E12EF6997075 /* 23.webp in Resources */ = {isa = PBXBuildFile; fileRef = AC1C81B35651AD6079798CA9 /* 23.webp */; };
+		790A41EB5B2E45CBC2B4F603 /* p47_x2566.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 601B2891F762DC8D11A331A5 /* p47_x2566.jpg */; };
+		7D5771F46A4386032F3C13EF /* 31.webp in Resources */ = {isa = PBXBuildFile; fileRef = F7D175A5659143AEB23D39E9 /* 31.webp */; };
+		8036E486090412928F68A0BE /* p39_x2313.jpg in Resources */ = {isa = PBXBuildFile; fileRef = D9E9B9459BD0C669BC9A40BE /* p39_x2313.jpg */; };
+		84566F5EC687CAE9FDA9005F /* 30.webp in Resources */ = {isa = PBXBuildFile; fileRef = 26F0ECE370723C50908D3DDF /* 30.webp */; };
+		882907A255C3CAFA4C07C3BA /* 00.webp in Resources */ = {isa = PBXBuildFile; fileRef = C49C0A0E7F8BBE50575EFBDC /* 00.webp */; };
+		88F7B33D49EB29A26A3CD2F0 /* p47_x2568.jpg in Resources */ = {isa = PBXBuildFile; fileRef = BC041D4B8AC7A51C1B1984E0 /* p47_x2568.jpg */; };
+		8C72012D9C8D917739A7A895 /* 16.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2AC220474316D00EED56DA68 /* 16.webp */; };
+		9224819983DF93B218171012 /* duas.json in Resources */ = {isa = PBXBuildFile; fileRef = 26DC99170AB94E8B9B0D4CE8 /* duas.json */; };
+		93B74DFAB7432B371BF7D216 /* 33.webp in Resources */ = {isa = PBXBuildFile; fileRef = E5D6804411995829ACB7AF7F /* 33.webp */; };
+		96535A9EDCAD07CABD50803B /* 27.webp in Resources */ = {isa = PBXBuildFile; fileRef = E50CF44CBAD586F4E6B7460B /* 27.webp */; };
+		99063ACAA7E8B3C7B8C4A8B6 /* 36.webp in Resources */ = {isa = PBXBuildFile; fileRef = 8EE7FE129ADD179CB15A0A2F /* 36.webp */; };
+		9AAE5526973E0A0C766CE162 /* 11.webp in Resources */ = {isa = PBXBuildFile; fileRef = 6CAABB55D4B9B634C20C51AC /* 11.webp */; };
+		A6EAEED17CCAC1583752E705 /* LearnViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04D6BF3100D5A73528EACED5 /* LearnViews.swift */; };
+		AC2A7CF303D29DEA7CDA17A6 /* p37_x2243.jpg in Resources */ = {isa = PBXBuildFile; fileRef = AFF22EF40F7244FF64D89DAE /* p37_x2243.jpg */; };
+		AC852DACD3E324BAA49CCE66 /* p33_x2079.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 680C0014C7ADDF95DC2EC0C4 /* p33_x2079.jpg */; };
+		ACEA2BE9EF7856279254EE9F /* TranslateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E3944D14CB98B5BA25F1303 /* TranslateView.swift */; };
+		AFC5EF3EEDA6DC0146D37157 /* 17.webp in Resources */ = {isa = PBXBuildFile; fileRef = 8BD7460288BF68BEF85C513F /* 17.webp */; };
+		AFD580F42611D7F301AC1B68 /* 08.webp in Resources */ = {isa = PBXBuildFile; fileRef = EFA81DDE2DC715BB9F7CF0E9 /* 08.webp */; };
+		B4CF7856C71ECBAD9ADC4AC4 /* p35_x2154.jpg in Resources */ = {isa = PBXBuildFile; fileRef = AC73634BA0029378B2C35A0F /* p35_x2154.jpg */; };
+		B54CBCA50015BD859FCE4757 /* p47_x2570.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 122F2BF8CD428DF437FD7A17 /* p47_x2570.jpg */; };
+		B735DC2656B13D84C3178BB7 /* 15.webp in Resources */ = {isa = PBXBuildFile; fileRef = 1B65CD5F451A50611C615A88 /* 15.webp */; };
+		BF1E85CEE8DA4830FADE745E /* 37.webp in Resources */ = {isa = PBXBuildFile; fileRef = 6848D4498B8F2F8698638438 /* 37.webp */; };
+		C2CF0B70C71436E39A0AE0F0 /* 03.webp in Resources */ = {isa = PBXBuildFile; fileRef = 8E4D26B066B1B156AAB3136C /* 03.webp */; };
+		C5DA6BCD775DE68A3D57AB47 /* PrayerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC105355B8BD301FA11A1F62 /* PrayerViews.swift */; };
+		D01F22E3CF685068B2A9625C /* p21_x1071.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1BA3085110BEBC434B6FBE29 /* p21_x1071.jpg */; };
+		D15B6D4A74B676D4406F140B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8413A79C7F428D7657F0EB25 /* Assets.xcassets */; };
+		D38345FD4832D6504428F991 /* 39.webp in Resources */ = {isa = PBXBuildFile; fileRef = 020669901C294C43860D65D7 /* 39.webp */; };
+		D609262A60E46AA98A3C12ED /* p43_x2408.jpg in Resources */ = {isa = PBXBuildFile; fileRef = EE5B1980F1D57A5145A3648B /* p43_x2408.jpg */; };
+		D6FCD86A738D91B274A0178E /* 20.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2FD10234D37EBB15E0200EAB /* 20.webp */; };
+		DB34FC26FF82FCB23CE461A5 /* 32.webp in Resources */ = {isa = PBXBuildFile; fileRef = F7D1E8DF1B2AEAA39EA2DEBF /* 32.webp */; };
+		E2684638E066E906AAF64A16 /* PrayerCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03F7467E92A5A03A8AB782F /* PrayerCalculator.swift */; };
+		E42734E0A04660A6BEAE7428 /* 38.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2F4454EB1F1AD1C4B20DFF9E /* 38.webp */; };
+		E49EB3DCFA50A3A11D27A87E /* 09.webp in Resources */ = {isa = PBXBuildFile; fileRef = C36960325E2A7808F403FE46 /* 09.webp */; };
+		E931FE9C2913B0E3925773AE /* 34.webp in Resources */ = {isa = PBXBuildFile; fileRef = 1B3FE6E1D43416F6E41CF245 /* 34.webp */; };
+		EB4FCEAEE914311CC8AE99D2 /* 05.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2B572164C033F111AC866DCC /* 05.webp */; };
+		EB78874936D5160828002C61 /* ReciteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D3C14F153E346E8EBAD711E /* ReciteView.swift */; };
+		EC52847FFFF1CC00A5599001 /* p18_x961.jpg in Resources */ = {isa = PBXBuildFile; fileRef = C30849959746635C80EA50D9 /* p18_x961.jpg */; };
+		EFFCF3BABE78AC5A6C8D4FBD /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FAEEE47B620C9F14EFE0549 /* AppModel.swift */; };
+		F18FEB94763A2D126C560CC9 /* 21.webp in Resources */ = {isa = PBXBuildFile; fileRef = E3189AF288F6261E19289290 /* 21.webp */; };
+		F49FF7C3C54A7E1D1325CEB0 /* 01.webp in Resources */ = {isa = PBXBuildFile; fileRef = A5152AAA8DBE55A9BB41313A /* 01.webp */; };
+		F4C16F7197D51C76E2ECE8CC /* DauraApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1C9A8F61655F8C17208BD4F /* DauraApp.swift */; };
+		F8B43098575E0E413C594D9D /* p45_x2480.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 5CC01FBD65DA86473AB069E3 /* p45_x2480.jpg */; };
+		FAEE729FC4EC8F59BB39AB4D /* p25_x1209.jpg in Resources */ = {isa = PBXBuildFile; fileRef = D4296549CA142F829722FF23 /* p25_x1209.jpg */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		020669901C294C43860D65D7 /* 39.webp */ = {isa = PBXFileReference; path = 39.webp; sourceTree = "<group>"; };
+		04D6BF3100D5A73528EACED5 /* LearnViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearnViews.swift; sourceTree = "<group>"; };
+		089A95D4ACD83968A7A9F7E7 /* 22.webp */ = {isa = PBXFileReference; path = 22.webp; sourceTree = "<group>"; };
+		0A615832B4D396DE4BC3EE02 /* API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
+		0FAEEE47B620C9F14EFE0549 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		122F2BF8CD428DF437FD7A17 /* p47_x2570.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p47_x2570.jpg; sourceTree = "<group>"; };
+		1B3FE6E1D43416F6E41CF245 /* 34.webp */ = {isa = PBXFileReference; path = 34.webp; sourceTree = "<group>"; };
+		1B65CD5F451A50611C615A88 /* 15.webp */ = {isa = PBXFileReference; path = 15.webp; sourceTree = "<group>"; };
+		1BA3085110BEBC434B6FBE29 /* p21_x1071.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p21_x1071.jpg; sourceTree = "<group>"; };
+		2243246ACC13951F22B8B029 /* 10.webp */ = {isa = PBXFileReference; path = 10.webp; sourceTree = "<group>"; };
+		26DC99170AB94E8B9B0D4CE8 /* duas.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = duas.json; sourceTree = "<group>"; };
+		26F0ECE370723C50908D3DDF /* 30.webp */ = {isa = PBXFileReference; path = 30.webp; sourceTree = "<group>"; };
+		2AC220474316D00EED56DA68 /* 16.webp */ = {isa = PBXFileReference; path = 16.webp; sourceTree = "<group>"; };
+		2B572164C033F111AC866DCC /* 05.webp */ = {isa = PBXFileReference; path = 05.webp; sourceTree = "<group>"; };
+		2CBAAF64F3D9B75C04A946DE /* AccountViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountViews.swift; sourceTree = "<group>"; };
+		2D3A5E72966FAB34B6D38613 /* 06.webp */ = {isa = PBXFileReference; path = 06.webp; sourceTree = "<group>"; };
+		2E3944D14CB98B5BA25F1303 /* TranslateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslateView.swift; sourceTree = "<group>"; };
+		2F4454EB1F1AD1C4B20DFF9E /* 38.webp */ = {isa = PBXFileReference; path = 38.webp; sourceTree = "<group>"; };
+		2FD10234D37EBB15E0200EAB /* 20.webp */ = {isa = PBXFileReference; path = 20.webp; sourceTree = "<group>"; };
+		30723FA92DF5FC30BA325132 /* 29.webp */ = {isa = PBXFileReference; path = 29.webp; sourceTree = "<group>"; };
+		3C2E3A64064E07D867389CAC /* 04.webp */ = {isa = PBXFileReference; path = 04.webp; sourceTree = "<group>"; };
+		3EBADA295B4A87769EB37C76 /* p23_x1146.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p23_x1146.jpg; sourceTree = "<group>"; };
+		40F209D80FBC261780D74691 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		42099336DF674D2BEFFB726C /* 35.webp */ = {isa = PBXFileReference; path = 35.webp; sourceTree = "<group>"; };
+		46C64DFFC4F632909A4E1019 /* 12.webp */ = {isa = PBXFileReference; path = 12.webp; sourceTree = "<group>"; };
+		528E06ACB3F5307F2D14D7D3 /* 18.webp */ = {isa = PBXFileReference; path = 18.webp; sourceTree = "<group>"; };
+		52B19DE42DBB8917D7544F97 /* 24.webp */ = {isa = PBXFileReference; path = 24.webp; sourceTree = "<group>"; };
+		5557A371570749A88087CCD4 /* p20_x1039.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p20_x1039.jpg; sourceTree = "<group>"; };
+		562DA76D36861DD586FD9335 /* Daura.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Daura.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		591D23D486AE131AA27FD1B9 /* p31_x2017.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p31_x2017.jpg; sourceTree = "<group>"; };
+		5CC01FBD65DA86473AB069E3 /* p45_x2480.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p45_x2480.jpg; sourceTree = "<group>"; };
+		601B2891F762DC8D11A331A5 /* p47_x2566.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p47_x2566.jpg; sourceTree = "<group>"; };
+		638F0E501742F288DD678F28 /* p38_x2277.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p38_x2277.jpg; sourceTree = "<group>"; };
+		680C0014C7ADDF95DC2EC0C4 /* p33_x2079.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p33_x2079.jpg; sourceTree = "<group>"; };
+		6848D4498B8F2F8698638438 /* 37.webp */ = {isa = PBXFileReference; path = 37.webp; sourceTree = "<group>"; };
+		6883D95276361916BCD0AD20 /* p52_x2603.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p52_x2603.jpg; sourceTree = "<group>"; };
+		6CAABB55D4B9B634C20C51AC /* 11.webp */ = {isa = PBXFileReference; path = 11.webp; sourceTree = "<group>"; };
+		8413A79C7F428D7657F0EB25 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		8BD7460288BF68BEF85C513F /* 17.webp */ = {isa = PBXFileReference; path = 17.webp; sourceTree = "<group>"; };
+		8D3C14F153E346E8EBAD711E /* ReciteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReciteView.swift; sourceTree = "<group>"; };
+		8E4D26B066B1B156AAB3136C /* 03.webp */ = {isa = PBXFileReference; path = 03.webp; sourceTree = "<group>"; };
+		8EE7FE129ADD179CB15A0A2F /* 36.webp */ = {isa = PBXFileReference; path = 36.webp; sourceTree = "<group>"; };
+		959CDADB9920B946AECB9212 /* p47_x2569.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p47_x2569.jpg; sourceTree = "<group>"; };
+		99DEFAA4879B482F97962A60 /* 19.webp */ = {isa = PBXFileReference; path = 19.webp; sourceTree = "<group>"; };
+		9D75268669580C19B90FE6B0 /* p47_x2567.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p47_x2567.jpg; sourceTree = "<group>"; };
+		A5152AAA8DBE55A9BB41313A /* 01.webp */ = {isa = PBXFileReference; path = 01.webp; sourceTree = "<group>"; };
+		A9B3E225BBFE4F5DD104F9ED /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		AC1C81B35651AD6079798CA9 /* 23.webp */ = {isa = PBXFileReference; path = 23.webp; sourceTree = "<group>"; };
+		AC73634BA0029378B2C35A0F /* p35_x2154.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p35_x2154.jpg; sourceTree = "<group>"; };
+		AFF22EF40F7244FF64D89DAE /* p37_x2243.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p37_x2243.jpg; sourceTree = "<group>"; };
+		B94DD33E8BD1D1CD85767DC7 /* 28.webp */ = {isa = PBXFileReference; path = 28.webp; sourceTree = "<group>"; };
+		BC041D4B8AC7A51C1B1984E0 /* p47_x2568.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p47_x2568.jpg; sourceTree = "<group>"; };
+		BFA0E64F625CABFDAB27F7B7 /* salah.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = salah.json; sourceTree = "<group>"; };
+		C1EB4B3DC79AB49F08579DEE /* p34_x2115.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p34_x2115.jpg; sourceTree = "<group>"; };
+		C30849959746635C80EA50D9 /* p18_x961.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p18_x961.jpg; sourceTree = "<group>"; };
+		C36960325E2A7808F403FE46 /* 09.webp */ = {isa = PBXFileReference; path = 09.webp; sourceTree = "<group>"; };
+		C49C0A0E7F8BBE50575EFBDC /* 00.webp */ = {isa = PBXFileReference; path = 00.webp; sourceTree = "<group>"; };
+		CC7224CA3497C47495EF4BF2 /* QuranViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranViews.swift; sourceTree = "<group>"; };
+		CEF0225F16D6125582C4E6AF /* 02.webp */ = {isa = PBXFileReference; path = 02.webp; sourceTree = "<group>"; };
+		D34D45CFDFCD22436FAFC277 /* 26.webp */ = {isa = PBXFileReference; path = 26.webp; sourceTree = "<group>"; };
+		D4296549CA142F829722FF23 /* p25_x1209.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p25_x1209.jpg; sourceTree = "<group>"; };
+		D511E0D8829DDCD65B98C8AA /* 14.webp */ = {isa = PBXFileReference; path = 14.webp; sourceTree = "<group>"; };
+		D9E9B9459BD0C669BC9A40BE /* p39_x2313.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p39_x2313.jpg; sourceTree = "<group>"; };
+		DCAB6AA9D2D22B76C4685971 /* 07.webp */ = {isa = PBXFileReference; path = 07.webp; sourceTree = "<group>"; };
+		E03F7467E92A5A03A8AB782F /* PrayerCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerCalculator.swift; sourceTree = "<group>"; };
+		E1C9A8F61655F8C17208BD4F /* DauraApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DauraApp.swift; sourceTree = "<group>"; };
+		E257CC3EFB2A3286B2681D9A /* 25.webp */ = {isa = PBXFileReference; path = 25.webp; sourceTree = "<group>"; };
+		E3189AF288F6261E19289290 /* 21.webp */ = {isa = PBXFileReference; path = 21.webp; sourceTree = "<group>"; };
+		E4EEFCDD03AC1D335EA8F374 /* 13.webp */ = {isa = PBXFileReference; path = 13.webp; sourceTree = "<group>"; };
+		E50CF44CBAD586F4E6B7460B /* 27.webp */ = {isa = PBXFileReference; path = 27.webp; sourceTree = "<group>"; };
+		E5D6804411995829ACB7AF7F /* 33.webp */ = {isa = PBXFileReference; path = 33.webp; sourceTree = "<group>"; };
+		E9CDE00CA5B0212AEE561886 /* p09_x759.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p09_x759.jpg; sourceTree = "<group>"; };
+		EE5B1980F1D57A5145A3648B /* p43_x2408.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p43_x2408.jpg; sourceTree = "<group>"; };
+		EFA81DDE2DC715BB9F7CF0E9 /* 08.webp */ = {isa = PBXFileReference; path = 08.webp; sourceTree = "<group>"; };
+		F7D175A5659143AEB23D39E9 /* 31.webp */ = {isa = PBXFileReference; path = 31.webp; sourceTree = "<group>"; };
+		F7D1E8DF1B2AEAA39EA2DEBF /* 32.webp */ = {isa = PBXFileReference; path = 32.webp; sourceTree = "<group>"; };
+		FC105355B8BD301FA11A1F62 /* PrayerViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerViews.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		28E8057D2A03F8AF57F4DAF6 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				562DA76D36861DD586FD9335 /* Daura.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		42B9CA033E988BB78A456755 /* qaida */ = {
+			isa = PBXGroup;
+			children = (
+				C49C0A0E7F8BBE50575EFBDC /* 00.webp */,
+				A5152AAA8DBE55A9BB41313A /* 01.webp */,
+				CEF0225F16D6125582C4E6AF /* 02.webp */,
+				8E4D26B066B1B156AAB3136C /* 03.webp */,
+				3C2E3A64064E07D867389CAC /* 04.webp */,
+				2B572164C033F111AC866DCC /* 05.webp */,
+				2D3A5E72966FAB34B6D38613 /* 06.webp */,
+				DCAB6AA9D2D22B76C4685971 /* 07.webp */,
+				EFA81DDE2DC715BB9F7CF0E9 /* 08.webp */,
+				C36960325E2A7808F403FE46 /* 09.webp */,
+				2243246ACC13951F22B8B029 /* 10.webp */,
+				6CAABB55D4B9B634C20C51AC /* 11.webp */,
+				46C64DFFC4F632909A4E1019 /* 12.webp */,
+				E4EEFCDD03AC1D335EA8F374 /* 13.webp */,
+				D511E0D8829DDCD65B98C8AA /* 14.webp */,
+				1B65CD5F451A50611C615A88 /* 15.webp */,
+				2AC220474316D00EED56DA68 /* 16.webp */,
+				8BD7460288BF68BEF85C513F /* 17.webp */,
+				528E06ACB3F5307F2D14D7D3 /* 18.webp */,
+				99DEFAA4879B482F97962A60 /* 19.webp */,
+				2FD10234D37EBB15E0200EAB /* 20.webp */,
+				E3189AF288F6261E19289290 /* 21.webp */,
+				089A95D4ACD83968A7A9F7E7 /* 22.webp */,
+				AC1C81B35651AD6079798CA9 /* 23.webp */,
+				52B19DE42DBB8917D7544F97 /* 24.webp */,
+				E257CC3EFB2A3286B2681D9A /* 25.webp */,
+				D34D45CFDFCD22436FAFC277 /* 26.webp */,
+				E50CF44CBAD586F4E6B7460B /* 27.webp */,
+				B94DD33E8BD1D1CD85767DC7 /* 28.webp */,
+				30723FA92DF5FC30BA325132 /* 29.webp */,
+				26F0ECE370723C50908D3DDF /* 30.webp */,
+				F7D175A5659143AEB23D39E9 /* 31.webp */,
+				F7D1E8DF1B2AEAA39EA2DEBF /* 32.webp */,
+				E5D6804411995829ACB7AF7F /* 33.webp */,
+				1B3FE6E1D43416F6E41CF245 /* 34.webp */,
+				42099336DF674D2BEFFB726C /* 35.webp */,
+				8EE7FE129ADD179CB15A0A2F /* 36.webp */,
+				6848D4498B8F2F8698638438 /* 37.webp */,
+				2F4454EB1F1AD1C4B20DFF9E /* 38.webp */,
+				020669901C294C43860D65D7 /* 39.webp */,
+			);
+			path = qaida;
+			sourceTree = "<group>";
+		};
+		58C3E4A776541CFA94D908B1 /* Daura */ = {
+			isa = PBXGroup;
+			children = (
+				2CBAAF64F3D9B75C04A946DE /* AccountViews.swift */,
+				0A615832B4D396DE4BC3EE02 /* API.swift */,
+				0FAEEE47B620C9F14EFE0549 /* AppModel.swift */,
+				8413A79C7F428D7657F0EB25 /* Assets.xcassets */,
+				E1C9A8F61655F8C17208BD4F /* DauraApp.swift */,
+				A9B3E225BBFE4F5DD104F9ED /* HomeView.swift */,
+				04D6BF3100D5A73528EACED5 /* LearnViews.swift */,
+				E03F7467E92A5A03A8AB782F /* PrayerCalculator.swift */,
+				FC105355B8BD301FA11A1F62 /* PrayerViews.swift */,
+				CC7224CA3497C47495EF4BF2 /* QuranViews.swift */,
+				8D3C14F153E346E8EBAD711E /* ReciteView.swift */,
+				40F209D80FBC261780D74691 /* Theme.swift */,
+				2E3944D14CB98B5BA25F1303 /* TranslateView.swift */,
+				B63BAA76F843E744B3855BD5 /* Resources */,
+			);
+			path = Daura;
+			sourceTree = "<group>";
+		};
+		5B1A3849C68B6FAEFC50BC21 /* salah */ = {
+			isa = PBXGroup;
+			children = (
+				E9CDE00CA5B0212AEE561886 /* p09_x759.jpg */,
+				C30849959746635C80EA50D9 /* p18_x961.jpg */,
+				5557A371570749A88087CCD4 /* p20_x1039.jpg */,
+				1BA3085110BEBC434B6FBE29 /* p21_x1071.jpg */,
+				3EBADA295B4A87769EB37C76 /* p23_x1146.jpg */,
+				D4296549CA142F829722FF23 /* p25_x1209.jpg */,
+				591D23D486AE131AA27FD1B9 /* p31_x2017.jpg */,
+				680C0014C7ADDF95DC2EC0C4 /* p33_x2079.jpg */,
+				C1EB4B3DC79AB49F08579DEE /* p34_x2115.jpg */,
+				AC73634BA0029378B2C35A0F /* p35_x2154.jpg */,
+				AFF22EF40F7244FF64D89DAE /* p37_x2243.jpg */,
+				638F0E501742F288DD678F28 /* p38_x2277.jpg */,
+				D9E9B9459BD0C669BC9A40BE /* p39_x2313.jpg */,
+				EE5B1980F1D57A5145A3648B /* p43_x2408.jpg */,
+				5CC01FBD65DA86473AB069E3 /* p45_x2480.jpg */,
+				601B2891F762DC8D11A331A5 /* p47_x2566.jpg */,
+				9D75268669580C19B90FE6B0 /* p47_x2567.jpg */,
+				BC041D4B8AC7A51C1B1984E0 /* p47_x2568.jpg */,
+				959CDADB9920B946AECB9212 /* p47_x2569.jpg */,
+				122F2BF8CD428DF437FD7A17 /* p47_x2570.jpg */,
+				6883D95276361916BCD0AD20 /* p52_x2603.jpg */,
+			);
+			path = salah;
+			sourceTree = "<group>";
+		};
+		B63BAA76F843E744B3855BD5 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				26DC99170AB94E8B9B0D4CE8 /* duas.json */,
+				BFA0E64F625CABFDAB27F7B7 /* salah.json */,
+				42B9CA033E988BB78A456755 /* qaida */,
+				5B1A3849C68B6FAEFC50BC21 /* salah */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		BBEF8A8A62BC28A75301EE07 = {
+			isa = PBXGroup;
+			children = (
+				58C3E4A776541CFA94D908B1 /* Daura */,
+				28E8057D2A03F8AF57F4DAF6 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		F4893289F9A74551A6AD1512 /* Daura */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3676528253B726137B959F08 /* Build configuration list for PBXNativeTarget "Daura" */;
+			buildPhases = (
+				8902D49BDD06D7E23926C0D0 /* Sources */,
+				EF86608CAFAF5FB367369FAE /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Daura;
+			packageProductDependencies = (
+			);
+			productName = Daura;
+			productReference = 562DA76D36861DD586FD9335 /* Daura.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		089FEC5826D064F2FC86F9E9 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					F4893289F9A74551A6AD1512 = {
+						DevelopmentTeam = KMW97A6XG2;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = CE173F138A82CAB78B90A1F9 /* Build configuration list for PBXProject "Daura" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = BBEF8A8A62BC28A75301EE07;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 28E8057D2A03F8AF57F4DAF6 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F4893289F9A74551A6AD1512 /* Daura */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		EF86608CAFAF5FB367369FAE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				882907A255C3CAFA4C07C3BA /* 00.webp in Resources */,
+				F49FF7C3C54A7E1D1325CEB0 /* 01.webp in Resources */,
+				73D045FCA7F456BDBEB4745F /* 02.webp in Resources */,
+				C2CF0B70C71436E39A0AE0F0 /* 03.webp in Resources */,
+				1F8F2612D819569E5B409029 /* 04.webp in Resources */,
+				EB4FCEAEE914311CC8AE99D2 /* 05.webp in Resources */,
+				5BB17BB08EE6B9152B8B2834 /* 06.webp in Resources */,
+				1A7C1022EF70515BBA61241C /* 07.webp in Resources */,
+				AFD580F42611D7F301AC1B68 /* 08.webp in Resources */,
+				E49EB3DCFA50A3A11D27A87E /* 09.webp in Resources */,
+				0F25A570EEE9672416772B1F /* 10.webp in Resources */,
+				9AAE5526973E0A0C766CE162 /* 11.webp in Resources */,
+				6A99D495FE7E33BEC0257584 /* 12.webp in Resources */,
+				1433C44A7624030028BC4076 /* 13.webp in Resources */,
+				4CD1E3FCA438CA8BED0FA38A /* 14.webp in Resources */,
+				B735DC2656B13D84C3178BB7 /* 15.webp in Resources */,
+				8C72012D9C8D917739A7A895 /* 16.webp in Resources */,
+				AFC5EF3EEDA6DC0146D37157 /* 17.webp in Resources */,
+				6118E131942286DB326EE9B2 /* 18.webp in Resources */,
+				340C095799C52EA50727C01B /* 19.webp in Resources */,
+				D6FCD86A738D91B274A0178E /* 20.webp in Resources */,
+				F18FEB94763A2D126C560CC9 /* 21.webp in Resources */,
+				1735DD21ACFBF8E3CAED8F27 /* 22.webp in Resources */,
+				77C6F283B263E12EF6997075 /* 23.webp in Resources */,
+				51C4C8445B38D82C9F0BC4F4 /* 24.webp in Resources */,
+				64FE0C13271C590F1EFE2810 /* 25.webp in Resources */,
+				4854F09AB56BF6FB4B9502C9 /* 26.webp in Resources */,
+				96535A9EDCAD07CABD50803B /* 27.webp in Resources */,
+				7455BBB686DB9D159983215D /* 28.webp in Resources */,
+				763182C98A7FD7D39A27171A /* 29.webp in Resources */,
+				84566F5EC687CAE9FDA9005F /* 30.webp in Resources */,
+				7D5771F46A4386032F3C13EF /* 31.webp in Resources */,
+				DB34FC26FF82FCB23CE461A5 /* 32.webp in Resources */,
+				93B74DFAB7432B371BF7D216 /* 33.webp in Resources */,
+				E931FE9C2913B0E3925773AE /* 34.webp in Resources */,
+				31E13E9E5C36486B28BC47E1 /* 35.webp in Resources */,
+				99063ACAA7E8B3C7B8C4A8B6 /* 36.webp in Resources */,
+				BF1E85CEE8DA4830FADE745E /* 37.webp in Resources */,
+				E42734E0A04660A6BEAE7428 /* 38.webp in Resources */,
+				D38345FD4832D6504428F991 /* 39.webp in Resources */,
+				D15B6D4A74B676D4406F140B /* Assets.xcassets in Resources */,
+				9224819983DF93B218171012 /* duas.json in Resources */,
+				5002B2F1547A32A35E529FCF /* p09_x759.jpg in Resources */,
+				EC52847FFFF1CC00A5599001 /* p18_x961.jpg in Resources */,
+				6215D5FD296E62EF727A6869 /* p20_x1039.jpg in Resources */,
+				D01F22E3CF685068B2A9625C /* p21_x1071.jpg in Resources */,
+				708612CCECEE33291912A897 /* p23_x1146.jpg in Resources */,
+				FAEE729FC4EC8F59BB39AB4D /* p25_x1209.jpg in Resources */,
+				28A1077645721AE648FCA1BC /* p31_x2017.jpg in Resources */,
+				AC852DACD3E324BAA49CCE66 /* p33_x2079.jpg in Resources */,
+				21F87280E1D0FC8A2D300FF9 /* p34_x2115.jpg in Resources */,
+				B4CF7856C71ECBAD9ADC4AC4 /* p35_x2154.jpg in Resources */,
+				AC2A7CF303D29DEA7CDA17A6 /* p37_x2243.jpg in Resources */,
+				47183D50500EBA8A65651AEC /* p38_x2277.jpg in Resources */,
+				8036E486090412928F68A0BE /* p39_x2313.jpg in Resources */,
+				D609262A60E46AA98A3C12ED /* p43_x2408.jpg in Resources */,
+				F8B43098575E0E413C594D9D /* p45_x2480.jpg in Resources */,
+				790A41EB5B2E45CBC2B4F603 /* p47_x2566.jpg in Resources */,
+				0A397B9716DB06EA67661D5A /* p47_x2567.jpg in Resources */,
+				88F7B33D49EB29A26A3CD2F0 /* p47_x2568.jpg in Resources */,
+				4D6AD573946F7399F3737423 /* p47_x2569.jpg in Resources */,
+				B54CBCA50015BD859FCE4757 /* p47_x2570.jpg in Resources */,
+				544F0357D2DBE5FC544B9D4D /* p52_x2603.jpg in Resources */,
+				530A369FC6F4A0F72223DCA5 /* salah.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		8902D49BDD06D7E23926C0D0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				646E7D75121A3C2DFABF7713 /* API.swift in Sources */,
+				6492C8995D0B62EF71072D85 /* AccountViews.swift in Sources */,
+				EFFCF3BABE78AC5A6C8D4FBD /* AppModel.swift in Sources */,
+				F4C16F7197D51C76E2ECE8CC /* DauraApp.swift in Sources */,
+				478FCC2F8858E6CF03DAF554 /* HomeView.swift in Sources */,
+				A6EAEED17CCAC1583752E705 /* LearnViews.swift in Sources */,
+				E2684638E066E906AAF64A16 /* PrayerCalculator.swift in Sources */,
+				C5DA6BCD775DE68A3D57AB47 /* PrayerViews.swift in Sources */,
+				670443A705FC6DC14B175764 /* QuranViews.swift in Sources */,
+				EB78874936D5160828002C61 /* ReciteView.swift in Sources */,
+				2723FBFB7CEA40D19378F519 /* Theme.swift in Sources */,
+				ACEA2BE9EF7856279254EE9F /* TranslateView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		346495E539109DD05C1E92AF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = KMW97A6XG2;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		5D09377D8797E7C57AA90CDD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Daura;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Daura uses your location for prayer times, the Qibla, and nearby mosques.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Daura uses the microphone so you can recite and so live translate can hear the khutbah.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Daura turns speech into text for live translate and recitation.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.mujassir.daura;
+				PRODUCT_NAME = Daura;
+				SDKROOT = iphoneos;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6C83045C71FD08B04BAEABF4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Daura;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Daura uses your location for prayer times, the Qibla, and nearby mosques.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Daura uses the microphone so you can recite and so live translate can hear the khutbah.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Daura turns speech into text for live translate and recitation.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.mujassir.daura;
+				PRODUCT_NAME = Daura;
+				SDKROOT = iphoneos;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		829496DA791E4B60723F7396 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = KMW97A6XG2;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3676528253B726137B959F08 /* Build configuration list for PBXNativeTarget "Daura" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5D09377D8797E7C57AA90CDD /* Debug */,
+				6C83045C71FD08B04BAEABF4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CE173F138A82CAB78B90A1F9 /* Build configuration list for PBXProject "Daura" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				346495E539109DD05C1E92AF /* Debug */,
+				829496DA791E4B60723F7396 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 089FEC5826D064F2FC86F9E9 /* Project object */;
+}
