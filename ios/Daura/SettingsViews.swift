@@ -37,13 +37,30 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("Appearance") {
-                Picker("Appearance", selection: $appearance) {
+                HStack(spacing: 4) {
                     ForEach(Appearance.allCases) { option in
-                        Text(option.title).tag(option.rawValue)
+                        let selected = appearance == option.rawValue
+                        Button {
+                            appearance = option.rawValue
+                        } label: {
+                            Text(option.title)
+                                .font(.body.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 48)
+                                .foregroundStyle(selected ? Palette.ink : Palette.muted)
+                                .background(selected ? Palette.card : Color.clear)
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .contentShape(Capsule())
+                        .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                .padding(4)
+                .background(Palette.line)
+                .clipShape(Capsule())
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                .listRowBackground(Color.clear)
             }
 
             Section {
