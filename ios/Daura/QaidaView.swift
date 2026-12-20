@@ -809,19 +809,37 @@ final class QaidaPlayer {
 }
 
 /// Speaks short coaching lines for Recite along.
-final class QaidaVoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
+final class QaidaVoiceCoach: NSObject {
     private let synthesizer = AVSpeechSynthesizer()
+    private let engine = AVAudioEngine()
+    private let player = AVAudioPlayerNode()
+    private let eq = AVAudioUnitEQ(numberOfBands: 3)
     private var continuation: CheckedContinuation<Void, Never>?
+    private var speakID = 0
+    private var graphFormat: AVAudioFormat?
 
     override init() {
         super.init()
-        synthesizer.delegate = self
+        engine.attach(player)
+        engine.attach(eq)
+        let highPass = eq.bands[0]
+        highPass.filterType = .highPass
+        highPass.frequency = 240
+        highPass.bypass = false
+        let bass = eq.bands[1]
+        bass.filterType = .lowShelf
+        bass.frequency = 180
+        bass.gain = -18
+        bass.bypass = false
+        let presence = eq.bands[2]
+        presence.filterType = .parametric
+        presence.frequency = 3400
+        presence.bandwidth = 1.1
+        presence.gain = 4
+        presence.bypass = false
     }
 
-    private var speakID = 0
-
     /// Male Indian English voice for the spoken coaching lines.
-    /// Prefer the fuller compact or enhanced voice. The super-compact copy sounds thin.
     private static func maleAsianVoice() -> AVSpeechSynthesisVoice? {
         let voices = AVSpeechSynthesisVoice.speechVoices()
         let preferredNames = ["Rishi", "Aman"]
@@ -854,48 +872,112 @@ final class QaidaVoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
     func speak(_ phrase: String) async {
         speakID += 1
         let id = speakID
-        if synthesizer.isSpeaking {
-            synthesizer.stopSpeaking(at: .immediate)
-        }
+        haltPlayback()
         finish()
         let session = AVAudioSession.sharedInstance()
-        // Listening leaves the session in measurement mode, which makes speech sound thin.
         try? session.setActive(false, options: .notifyOthersOnDeactivation)
         try? session.setCategory(.playback, mode: .default, options: [])
         try? session.setActive(true)
-        try? await Task.sleep(nanoseconds: 120_000_000)
+        try? await Task.sleep(nanoseconds: 80_000_000)
         guard speakID == id else { return }
+        let buffers = await render(phrase)
+        guard speakID == id, let first = buffers.first else { return }
         await withCheckedContinuation { continuation in
             self.continuation = continuation
-            let utterance = AVSpeechUtterance(string: phrase)
-            utterance.voice = Self.maleAsianVoice()
-            utterance.rate = 0.47
-            utterance.pitchMultiplier = 1.0
-            utterance.volume = 1.0
-            synthesizer.speak(utterance)
+            play(buffers, format: first.format, id: id)
         }
-        if speakID != id { return }
     }
 
     func stop() {
         speakID += 1
+        haltPlayback()
+        finish()
+    }
+
+    private func render(_ phrase: String) async -> [AVAudioPCMBuffer] {
+        await withCheckedContinuation { continuation in
+            var frames: [AVAudioPCMBuffer] = []
+            let utterance = AVSpeechUtterance(string: phrase)
+            utterance.voice = Self.maleAsianVoice()
+            utterance.rate = 0.50
+            utterance.pitchMultiplier = 1.18
+            utterance.volume = 1.0
+            synthesizer.write(utterance) { buffer in
+                guard let pcm = buffer as? AVAudioPCMBuffer else { return }
+                if pcm.frameLength == 0 {
+                    continuation.resume(returning: frames)
+                    return
+                }
+                if let copy = Self.copy(pcm) {
+                    frames.append(copy)
+                }
+            }
+        }
+    }
+
+    private func play(_ buffers: [AVAudioPCMBuffer], format: AVAudioFormat, id: Int) {
+        do {
+            if graphFormat != format {
+                engine.stop()
+                engine.disconnectNodeOutput(player)
+                engine.disconnectNodeOutput(eq)
+                engine.connect(player, to: eq, format: format)
+                engine.connect(eq, to: engine.mainMixerNode, format: format)
+                graphFormat = format
+            }
+            if !engine.isRunning {
+                try engine.start()
+            }
+            player.stop()
+            for (index, buffer) in buffers.enumerated() {
+                let last = index == buffers.count - 1
+                player.scheduleBuffer(buffer) { [weak self] in
+                    guard last else { return }
+                    DispatchQueue.main.async {
+                        guard let self, self.speakID == id else { return }
+                        self.player.stop()
+                        self.engine.stop()
+                        self.finish()
+                    }
+                }
+            }
+            player.play()
+        } catch {
+            finish()
+        }
+    }
+
+    private func haltPlayback() {
         if synthesizer.isSpeaking {
             synthesizer.stopSpeaking(at: .immediate)
         }
-        finish()
-    }
-
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        finish()
-    }
-
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        finish()
+        player.stop()
+        if engine.isRunning {
+            engine.stop()
+        }
     }
 
     private func finish() {
         continuation?.resume()
         continuation = nil
+    }
+
+    private static func copy(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        guard let copy = AVAudioPCMBuffer(pcmFormat: buffer.format, frameCapacity: buffer.frameLength) else { return nil }
+        copy.frameLength = buffer.frameLength
+        let channels = Int(buffer.format.channelCount)
+        if let source = buffer.floatChannelData, let destination = copy.floatChannelData {
+            for channel in 0..<channels {
+                destination[channel].update(from: source[channel], count: Int(buffer.frameLength))
+            }
+        } else if let source = buffer.int16ChannelData, let destination = copy.int16ChannelData {
+            for channel in 0..<channels {
+                destination[channel].update(from: source[channel], count: Int(buffer.frameLength))
+            }
+        } else {
+            return nil
+        }
+        return copy
     }
 }
 
