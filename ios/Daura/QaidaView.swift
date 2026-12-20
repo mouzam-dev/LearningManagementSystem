@@ -12,40 +12,82 @@ struct QaidaMark: Decodable, Identifiable, Hashable {
     var id: String { "\(page)-\(start)-\(label)" }
 }
 
+struct QaidaLesson: Identifiable {
+    var number: Int
+    var english: String
+    var arabic: String
+    var page: Int
+    var id: Int { number }
+}
+
 struct QaidaView: View {
     @Environment(AppModel.self) private var model
+    @AppStorage("qaida-speed") private var speed = 1.0
+    @AppStorage("qaida-letter-delay") private var letterDelay = 0.0
     @State private var page = 0
     @State private var active: QaidaMark?
     @State private var player = QaidaPlayer()
-    @State private var speed = 1.0
     @State private var error: String?
+    @State private var forward = true
+    @State private var showLessons = false
+    @State private var showPlayback = false
+    @State private var gap: Task<Void, Never>?
 
     private let marks: [QaidaMark] = Bundle.main.decode("qaida-marks.json")
-    private let lessons: [(Int, String, Int)] = [
-        (1, "Single letters", 1), (2, "Joined letters", 3), (3, "Harakat", 7), (4, "Letters of madd", 10),
-        (5, "Letters of leen", 16), (6, "Practice", 18), (7, "Tanween", 19), (8, "Tanween and noon sakin", 20),
-        (9, "Izhar", 21), (10, "Ikhfa", 22), (11, "Jazm", 23), (12, "Practice: sukoon", 24), (13, "Tashdeed", 25),
-        (14, "Rules of raa", 26), (15, "Qamari and shamsi", 27), (16, "Name of Allah", 27), (17, "Rules of waqf", 28),
-        (18, "Tashdeed after tashdeed", 29), (19, "Madd", 29), (20, "Tashdeed after madd", 30), (21, "Huroof muqattaat", 30),
-        (22, "Meem sakin", 31), (23, "Iqlab", 32), (24, "Idgham", 33), (25, "Rasm ul khatt", 35),
-        (26, "Signs of waqf", 37), (27, "Applying all the rules", 38),
+    private let lessons: [QaidaLesson] = [
+        QaidaLesson(number: 1, english: "Single letters", arabic: "الحروف المفردة", page: 1),
+        QaidaLesson(number: 2, english: "Joined letters", arabic: "الحروف المركبة", page: 3),
+        QaidaLesson(number: 3, english: "Harakat", arabic: "الحركات", page: 7),
+        QaidaLesson(number: 4, english: "Letters of madd", arabic: "حروف المد", page: 10),
+        QaidaLesson(number: 5, english: "Letters of leen", arabic: "حروف اللين", page: 16),
+        QaidaLesson(number: 6, english: "Practice", arabic: "التمرين", page: 18),
+        QaidaLesson(number: 7, english: "Tanween", arabic: "التنوين", page: 19),
+        QaidaLesson(number: 8, english: "Tanween and noon sakin", arabic: "التنوين والنون الساكنة", page: 20),
+        QaidaLesson(number: 9, english: "Izhar", arabic: "الإظهار", page: 21),
+        QaidaLesson(number: 10, english: "Ikhfa", arabic: "الإخفاء", page: 22),
+        QaidaLesson(number: 11, english: "Jazm", arabic: "الجزم", page: 23),
+        QaidaLesson(number: 12, english: "Practice: sukoon", arabic: "تمرين السكون", page: 24),
+        QaidaLesson(number: 13, english: "Tashdeed", arabic: "التشديد", page: 25),
+        QaidaLesson(number: 14, english: "Rules of raa", arabic: "أحكام الراء", page: 26),
+        QaidaLesson(number: 15, english: "Qamari and shamsi", arabic: "القمرية والشمسية", page: 27),
+        QaidaLesson(number: 16, english: "Name of Allah", arabic: "لفظ الجلالة", page: 27),
+        QaidaLesson(number: 17, english: "Rules of waqf", arabic: "أحكام الوقف", page: 28),
+        QaidaLesson(number: 18, english: "Tashdeed after tashdeed", arabic: "التشديد بعد التشديد", page: 29),
+        QaidaLesson(number: 19, english: "Madd", arabic: "المد", page: 29),
+        QaidaLesson(number: 20, english: "Tashdeed after madd", arabic: "التشديد بعد المد", page: 30),
+        QaidaLesson(number: 21, english: "Huroof muqattaat", arabic: "الحروف المقطعة", page: 30),
+        QaidaLesson(number: 22, english: "Meem sakin", arabic: "الميم الساكنة", page: 31),
+        QaidaLesson(number: 23, english: "Iqlab", arabic: "الإقلاب", page: 32),
+        QaidaLesson(number: 24, english: "Idgham", arabic: "الإدغام", page: 33),
+        QaidaLesson(number: 25, english: "Rasm ul khatt", arabic: "رسم الخط", page: 35),
+        QaidaLesson(number: 26, english: "Signs of waqf", arabic: "علامات الوقف", page: 37),
+        QaidaLesson(number: 27, english: "Applying all the rules", arabic: "تطبيق الأحكام", page: 38),
     ]
 
     private var pageMarks: [QaidaMark] { marks.filter { $0.page == page } }
+    private var lesson: QaidaLesson? { lessons.last { $0.page <= page } }
+    private var listening: Bool { player.playing || player.waiting || gap != nil }
 
     var body: some View {
         VStack(spacing: 0) {
             if !pageMarks.isEmpty {
-                HStack {
-                    Text(active?.label ?? "Tap any letter or word")
+                HStack(spacing: 12) {
+                    Text(active?.label ?? "Tap a letter to hear it")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Palette.ink)
+                        .lineLimit(1)
                     Spacer()
-                    if player.playing || player.waiting {
-                        Button("Stop") { stop() }
-                    } else {
-                        Button("Play page") { playPage() }
+                    Button {
+                        if listening { stop() } else { playPage() }
+                    } label: {
+                        Image(systemName: listening ? "stop.fill" : "play.fill")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 36, height: 36)
+                            .background(Palette.gold)
+                            .clipShape(Circle())
                     }
+                    .accessibilityLabel(listening ? "Stop" : "Play page")
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 8)
@@ -62,45 +104,71 @@ struct QaidaView: View {
                     }
                     .padding(.horizontal, 8)
                     .padding(.bottom, 12)
+                    .id(page)
+                    .transition(.asymmetric(
+                        insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity),
+                        removal: .move(edge: forward ? .leading : .trailing).combined(with: .opacity)
+                    ))
                 } else {
                     ContentUnavailableView("Page missing", systemImage: "photo")
                 }
             }
+            .clipped()
 
-            HStack {
-                Button("Previous") { setPage(page - 1) }.disabled(page == 0)
-                Spacer()
-                VStack {
-                    Text(page == 0 ? "Cover" : (lessons.last { $0.2 <= page }?.1 ?? "Qaida"))
-                        .font(.caption.weight(.semibold))
-                    Text("Page \(page) of 39").font(.caption2).foregroundStyle(Palette.muted)
+            HStack(spacing: 16) {
+                pageButton("chevron.backward", label: "Previous page", enabled: page > 0) {
+                    setPage(page - 1)
                 }
                 Spacer()
-                Button("Next") { setPage(page + 1) }.disabled(page == 39)
+                VStack(spacing: 2) {
+                    Text(page == 0 ? "الغلاف" : (lesson?.arabic ?? "القاعدة"))
+                        .font(.custom("Geeza Pro", size: 20))
+                        .foregroundStyle(Palette.ink)
+                        .environment(\.layoutDirection, .rightToLeft)
+                    Text(page == 0 ? "Cover" : (lesson?.english ?? "Qaida"))
+                        .font(.caption)
+                        .foregroundStyle(Palette.muted)
+                    Text("Page \(page) of 39")
+                        .font(.caption2)
+                        .foregroundStyle(Palette.muted)
+                }
+                Spacer()
+                pageButton("chevron.forward", label: "Next page", enabled: page < 39) {
+                    setPage(page + 1)
+                }
             }
-            .padding()
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
             .background(Palette.card)
         }
         .navigationTitle("Noorani Qaida")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("Lessons") {
-                    Button("Cover") { setPage(0) }
-                    ForEach(lessons, id: \.0) { lesson in
-                        Button("\(lesson.0). \(lesson.1)") { setPage(lesson.2) }
-                    }
+                Button { showLessons = true } label: {
+                    Image(systemName: "list.bullet")
                 }
+                .accessibilityLabel("Lessons")
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("Speed") {
-                    Button("1×") { setSpeed(1) }
-                    Button("0.75×") { setSpeed(0.75) }
-                    Button("0.5×") { setSpeed(0.5) }
+                Button { showPlayback = true } label: {
+                    Image(systemName: "slider.horizontal.3")
                 }
+                .accessibilityLabel("Playback")
             }
         }
+        .sheet(isPresented: $showLessons) {
+            QaidaLessonsSheet(lessons: lessons, page: page) { chosen in
+                setPage(chosen)
+                showLessons = false
+            }
+        }
+        .sheet(isPresented: $showPlayback) {
+            QaidaPlaybackSheet(speed: $speed, letterDelay: $letterDelay)
+                .presentationDetents([.medium])
+        }
         .onAppear {
+            if speed < 0.75 { speed = 0.75 }
             page = min(39, max(0, model.qaidaPage))
             player.onTime = { time in tick(time) }
             player.onError = {
@@ -112,47 +180,68 @@ struct QaidaView: View {
         .onChange(of: page) { _, _ in
             player.preload(videos: Set(pageMarks.map(\.video)))
         }
-        .onDisappear { player.close() }
+        .onChange(of: speed) { _, value in
+            player.setRate(value)
+        }
+        .onDisappear {
+            gap?.cancel()
+            player.close()
+        }
+    }
+
+    private func pageButton(_ symbol: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(enabled ? Palette.goldDeep : Palette.muted)
+                .frame(width: 48, height: 48)
+                .background(Palette.gold.opacity(enabled ? 0.16 : 0.06))
+                .clipShape(Circle())
+        }
+        .disabled(!enabled)
+        .accessibilityLabel(label)
     }
 
     private func setPage(_ value: Int) {
-        page = min(39, max(0, value))
-        model.rememberQaida(page)
+        let next = min(39, max(0, value))
+        guard next != page else { return }
+        forward = next > page
         stop()
+        withAnimation(.easeInOut(duration: 0.32)) {
+            page = next
+        }
+        model.rememberQaida(page)
     }
 
     private func play(_ mark: QaidaMark) {
         error = nil
+        gap?.cancel()
+        gap = nil
         active = mark
         player.play(video: mark.video, start: mark.start, rate: speed, followPage: true)
     }
 
     private func playPage() {
         guard let first = pageMarks.first else { return }
-        error = nil
-        active = first
-        player.play(video: first.video, start: first.start, rate: speed, followPage: true)
+        play(first)
     }
 
     private func stop() {
+        gap?.cancel()
+        gap = nil
         active = nil
         player.followPage = false
         player.pause()
     }
 
-    private func setSpeed(_ value: Double) {
-        speed = value
-        player.setRate(value)
-    }
-
     private func tick(_ time: Double) {
-        guard let current = active, time.isFinite else { return }
+        guard let current = active, time.isFinite, gap == nil else { return }
         // Right after a tap the player can still report the previous position.
         if player.seeking {
             if time < current.start - 0.35 || time >= current.end { return }
             player.seeking = false
         }
-        if player.followPage {
+        if player.followPage, letterDelay <= 0 {
             var current = current
             while let index = pageMarks.firstIndex(of: current), pageMarks.indices.contains(index + 1) {
                 let next = pageMarks[index + 1]
@@ -166,9 +255,33 @@ struct QaidaView: View {
                 active = next
                 current = next
             }
+            if time + 0.05 < current.end { return }
+            stop()
+            return
         }
         if time + 0.05 < current.end { return }
-        stop()
+        guard player.followPage,
+              let index = pageMarks.firstIndex(of: current),
+              pageMarks.indices.contains(index + 1) else {
+            stop()
+            return
+        }
+        waitThenPlay(pageMarks[index + 1], after: current)
+    }
+
+    private func waitThenPlay(_ next: QaidaMark, after current: QaidaMark) {
+        player.pause()
+        player.followPage = true
+        active = current
+        gap?.cancel()
+        gap = Task { @MainActor in
+            let nanos = UInt64(max(0, letterDelay) * 1_000_000_000)
+            if nanos > 0 { try? await Task.sleep(nanoseconds: nanos) }
+            guard !Task.isCancelled, player.followPage else { return }
+            gap = nil
+            active = next
+            player.play(video: next.video, start: next.start, rate: speed, followPage: true)
+        }
     }
 
     private func pageImage(_ page: Int) -> UIImage? {
@@ -178,6 +291,96 @@ struct QaidaView: View {
         guard let url, let data = try? Data(contentsOf: url) else { return nil }
         return UIImage(data: data)
     }
+}
+
+private struct QaidaLessonsSheet: View {
+    let lessons: [QaidaLesson]
+    let page: Int
+    var onChoose: (Int) -> Void
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Button { onChoose(0) } label: {
+                    lessonRow(arabic: "الغلاف", english: "Cover", selected: page == 0)
+                }
+                ForEach(lessons) { lesson in
+                    Button { onChoose(lesson.page) } label: {
+                        lessonRow(
+                            arabic: "\(lesson.arabic)",
+                            english: "\(lesson.number). \(lesson.english)",
+                            selected: lessons.last { $0.page <= page }?.number == lesson.number
+                        )
+                    }
+                }
+            }
+            .navigationTitle("Lessons")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { onChoose(page) }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func lessonRow(arabic: String, english: String, selected: Bool) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(arabic)
+                    .font(.custom("Geeza Pro", size: 22))
+                    .foregroundStyle(Palette.ink)
+                    .environment(\.layoutDirection, .rightToLeft)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                Text(english)
+                    .font(.caption)
+                    .foregroundStyle(Palette.muted)
+            }
+            if selected {
+                Image(systemName: "checkmark")
+                    .foregroundStyle(Palette.gold)
+            }
+        }
+    }
+}
+
+private struct QaidaPlaybackSheet: View {
+    @Binding var speed: Double
+    @Binding var letterDelay: Double
+
+    private let delays: [(String, Double)] = [("None", 0), ("Short", 0.4), ("Medium", 0.8), ("Long", 1.2)]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Speed") {
+                    Picker("Speed", selection: $speed) {
+                        Text("Normal").tag(1.0)
+                        Text("Slower").tag(0.75)
+                    }
+                    .pickerStyle(.segmented)
+                }
+                Section("Pause between letters") {
+                    Picker("Pause between letters", selection: $letterDelay) {
+                        ForEach(delays, id: \.1) { delay in
+                            Text(delay.0).tag(delay.1)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+            }
+            .navigationTitle("Playback")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+
+    @Environment(\.dismiss) private var dismiss
 }
 
 private struct QaidaPageCanvas: View {
