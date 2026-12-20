@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
 import { filter } from 'rxjs/operators';
 
-import { SITE_URL, isNativeApp, nativePlugin, openExternal } from '../core/native';
+import { SITE_URL, nativePlatform, nativePlugin, openExternal } from '../core/native';
 
 /** /app/version.json - bump versionCode there after publishing a new APK. */
 interface AppVersion {
@@ -16,6 +16,7 @@ interface AppVersion {
  * Bottom toast for two kinds of update:
  *  - site: the service worker has a newer build ready -> Refresh.
  *  - app: the Android app is older than /app/version.json -> Download the new APK.
+ *    The iPhone app is updated through the App Store, so this check is Android-only.
  */
 @Component({
   selector: 'app-update-banner',
@@ -49,7 +50,7 @@ export class AppUpdateBanner {
       // A cache the worker can't recover from: only a full reload fixes it.
       this.sw.unrecoverable.subscribe(() => this.reload());
     }
-    if (isNativeApp()) void this.checkApk();
+    if (nativePlatform() === 'android') void this.checkApk();
   }
 
   reload(): void {

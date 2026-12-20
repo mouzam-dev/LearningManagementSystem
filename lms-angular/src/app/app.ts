@@ -169,7 +169,7 @@ export class App implements OnDestroy {
       if (signedIn && !this.notificationsActive) {
         this.notifications.startPolling();
         this.notificationsActive = true;
-        void this.push.register(); // Android app only; no-op in the browser
+        void this.push.register(); // native apps only; no-op in the browser
       } else if (!signedIn && this.notificationsActive) {
         this.notifications.stopPolling();
         this.notifications.reset();

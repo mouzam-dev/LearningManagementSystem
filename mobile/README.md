@@ -1,8 +1,32 @@
-# Android app
+# Mobile apps
 
-A thin Android shell (Capacitor) that opens the live site, https://duare-shariye.fly.dev, full-screen
-with the app icon and splash. Site changes reach the app on the next deploy - rebuild only to change
-the icon, name, version or URL. `www/offline.html` shows when the phone has no internet.
+Capacitor shells for Daura-e-Ilmiyah Shariyah. The apps carry the site's pages; data comes from
+the live API at https://duare-shariye.fly.dev. Rebuild when the icon, name, version, plugins or
+bundled pages change. `www/offline.html` shows when a remote load fails.
+
+## iPhone app
+
+The iPhone project lives in `ios/` (Swift Package Manager, iOS 15+). Bundle id
+`org.dauraeilmiyah.shariyah`, same as Android. Version `1.5.2` (build 8) matches the current
+Android app.
+
+```bash
+cd mobile
+npm install
+npm --prefix ../lms-angular install
+npm run web
+npx cap sync ios
+npx cap open ios          # then Run in Xcode, or:
+xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+  -destination 'id=<device-udid>' -allowProvisioningUpdates build
+```
+
+Unlock the phone before launching from the Mac. First install from this Mac may ask you to
+trust the developer certificate under Settings → General → VPN & Device Management.
+
+The iPhone build does not use the Android APK update banner. Live translate, speech and prayer
+notifications use the same Capacitor plugins as Android, with microphone and speech permission
+prompts on first use.
 
 ## Build the APK (Windows)
 
@@ -15,7 +39,7 @@ npm install
 npm run apk     # -> android/app/build/outputs/apk/release/app-release.apk
 ```
 
-## Releasing a new version
+## Releasing a new Android version
 
 1. Bump `versionCode` (+1) and `versionName` in `android/app/build.gradle`, then `npm run apk`.
 2. Copy `android/app/build/outputs/apk/release/app-release.apk` to
@@ -24,12 +48,12 @@ npm run apk     # -> android/app/build/outputs/apk/release/app-release.apk
 3. Deploy the site. Phones running an older app see a "New app version" banner with a Download
    button; the APK is always at https://duare-shariye.fly.dev/app/Daura-e-Ilmiyah.apk.
 
-## What the app adds over the website
+## What the apps add over the website
 
-- Downloads (certificate PDF, CSV exports) open the Android share sheet: save, print, WhatsApp.
-- Jitsi live classes open in a Chrome tab (camera and microphone work there).
-- "Save for offline" on the Qur'an and hadith pages (service worker, also works on the website).
-- Update banner (above). Push notifications once Firebase is set up (below).
+- Downloads (certificate PDF, CSV exports) open the system share sheet: save, print, WhatsApp.
+- Live classes open in an in-app browser tab (camera and microphone work there).
+- Live translate, speech recognition, and prayer-time notifications, when those plugins are present.
+- Android update banner (above). Push notifications once Firebase is set up (below).
 
 ## Push notifications (Firebase)
 

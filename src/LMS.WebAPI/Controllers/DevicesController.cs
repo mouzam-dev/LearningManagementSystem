@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace LMS.WebAPI.Controllers;
 
-/// <summary>Push-notification tokens for the signed-in user's phones (Android app).</summary>
+/// <summary>Push-notification tokens for the signed-in user's phones (Android and iPhone apps).</summary>
 [ApiController]
 [Authorize]
 [Route("api/devices")]
