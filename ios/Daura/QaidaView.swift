@@ -215,7 +215,14 @@ struct QaidaView: View {
         }
         .overlay {
             if awaitingRecite, let active {
-                QaidaListeningPopup(letter: active.label, prompt: listenPrompt, heard: heardRecitation, onClose: closeListening)
+                QaidaListeningPopup(
+                    letter: active.label,
+                    pageImage: pageImage(active.page),
+                    boxes: active.boxes,
+                    prompt: listenPrompt,
+                    heard: heardRecitation,
+                    onClose: closeListening
+                )
             }
         }
         .onDisappear {
@@ -544,13 +551,21 @@ private struct QaidaLessonsSheet: View {
 
 private struct QaidaListeningPopup: View {
     let letter: String
+    var pageImage: UIImage?
+    var boxes: [[Double]]
     var prompt: String
     var heard: Bool
     var onClose: () -> Void
     @State private var pulse = false
 
-    private var displayLetter: String {
-        letter.lowercased().hasPrefix("lesson ") ? "Recite" : letter
+    /// Pages 1–2 name each letter in Arabic. Later pages only store "lesson N, part M", so the popup shows the highlighted crop instead.
+    private var showsArabicLabel: Bool {
+        letter.unicodeScalars.contains { (0x0600...0x06FF).contains($0.value) }
+    }
+
+    private var glyphs: [UIImage] {
+        guard let pageImage else { return [] }
+        return boxes.compactMap { QaidaGlyph.crop(pageImage, box: $0) }
     }
 
     var body: some View {
@@ -558,13 +573,32 @@ private struct QaidaListeningPopup: View {
             Color.black.opacity(0.45)
                 .ignoresSafeArea()
             VStack(spacing: 22) {
-                Text(displayLetter)
-                    .font(.custom("Geeza Pro", size: displayLetter.count > 12 ? 32 : (displayLetter.count > 4 ? 48 : 96)))
-                    .foregroundStyle(Palette.ink)
-                    .multilineTextAlignment(.center)
-                    .minimumScaleFactor(0.5)
+                if showsArabicLabel {
+                    Text(letter)
+                        .font(.custom("Geeza Pro", size: letter.count > 12 ? 32 : (letter.count > 4 ? 48 : 96)))
+                        .foregroundStyle(Palette.ink)
+                        .multilineTextAlignment(.center)
+                        .minimumScaleFactor(0.5)
+                        .environment(\.layoutDirection, .rightToLeft)
+                        .frame(maxWidth: .infinity)
+                } else if !glyphs.isEmpty {
+                    VStack(spacing: 8) {
+                        ForEach(Array(glyphs.enumerated()), id: \.offset) { _, glyph in
+                            Image(uiImage: glyph)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(maxWidth: .infinity, maxHeight: glyphs.count > 1 ? 72 : 132)
+                        }
+                    }
                     .environment(\.layoutDirection, .rightToLeft)
-                    .frame(maxWidth: .infinity)
+                    .accessibilityLabel("Highlighted letter")
+                } else {
+                    Text(letter)
+                        .font(.headline)
+                        .foregroundStyle(Palette.ink)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                }
                 ZStack {
                     if heard {
                         Image(systemName: "hand.thumbsup.fill")
@@ -611,8 +645,26 @@ private struct QaidaListeningPopup: View {
             .padding(24)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Listening for \(displayLetter)")
+        .accessibilityLabel(showsArabicLabel ? "Listening for \(letter)" : "Listening for the highlighted letter")
         .onAppear { pulse = true }
+    }
+}
+
+private enum QaidaGlyph {
+    /// Mark boxes are measured on the 1200×1738 page image.
+    static func crop(_ image: UIImage, box: [Double]) -> UIImage? {
+        guard box.count == 4, let cg = image.cgImage else { return nil }
+        let scaleX = CGFloat(cg.width) / 1200
+        let scaleY = CGFloat(cg.height) / 1738
+        var rect = CGRect(
+            x: box[0] * scaleX,
+            y: box[1] * scaleY,
+            width: (box[2] - box[0]) * scaleX,
+            height: (box[3] - box[1]) * scaleY
+        ).integral
+        rect = rect.intersection(CGRect(x: 0, y: 0, width: CGFloat(cg.width), height: CGFloat(cg.height)))
+        guard rect.width > 1, rect.height > 1, let cut = cg.cropping(to: rect) else { return nil }
+        return UIImage(cgImage: cut, scale: image.scale, orientation: image.imageOrientation)
     }
 }
 
