@@ -114,7 +114,7 @@ struct QaidaView: View {
 
             ScrollView {
                 if let image = pageImage(page) {
-                    QaidaPageCanvas(image: image, marks: pageMarks, active: active, listening: awaitingRecite) { mark in
+                    QaidaPageCanvas(image: image, marks: pageMarks, active: active) { mark in
                         play(mark)
                     }
                     .padding(.horizontal, 8)
@@ -198,6 +198,11 @@ struct QaidaView: View {
         }
         .onChange(of: speed) { _, value in
             player.setRate(value)
+        }
+        .overlay {
+            if awaitingRecite, let active {
+                QaidaListeningPopup(letter: active.label, onStop: stop)
+            }
         }
         .onDisappear {
             gap?.cancel()
@@ -411,6 +416,71 @@ private struct QaidaLessonsSheet: View {
     }
 }
 
+private struct QaidaListeningPopup: View {
+    let letter: String
+    var onStop: () -> Void
+    @State private var pulse = false
+
+    private var displayLetter: String {
+        letter.hasPrefix("lesson ") ? "Recite" : letter
+    }
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.45)
+                .ignoresSafeArea()
+            VStack(spacing: 22) {
+                Text(displayLetter)
+                    .font(.custom("Geeza Pro", size: displayLetter.count > 12 ? 32 : (displayLetter.count > 4 ? 48 : 96)))
+                    .foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.5)
+                    .environment(\.layoutDirection, .rightToLeft)
+                    .frame(maxWidth: .infinity)
+                ZStack {
+                    ForEach(0..<3, id: \.self) { ring in
+                        Circle()
+                            .stroke(Palette.gold.opacity(0.55), lineWidth: 3)
+                            .frame(width: 92, height: 92)
+                            .scaleEffect(pulse ? 1.85 : 0.85)
+                            .opacity(pulse ? 0 : 0.7)
+                            .animation(
+                                .easeOut(duration: 1.5)
+                                    .repeatForever(autoreverses: false)
+                                    .delay(Double(ring) * 0.4),
+                                value: pulse
+                            )
+                    }
+                    Image(systemName: "mic.fill")
+                        .font(.system(size: 34, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 84, height: 84)
+                        .background(Palette.gold)
+                        .clipShape(Circle())
+                        .scaleEffect(pulse ? 1.06 : 0.96)
+                        .animation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: pulse)
+                }
+                .frame(height: 170)
+                Text("Listening…")
+                    .font(.headline)
+                    .foregroundStyle(Palette.ink)
+                Button("Stop", action: onStop)
+                    .font(.body.weight(.semibold))
+            }
+            .padding(.horizontal, 28)
+            .padding(.vertical, 32)
+            .frame(maxWidth: 320)
+            .background(Palette.card)
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .shadow(color: .black.opacity(0.18), radius: 24, y: 8)
+            .padding(24)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Listening for \(displayLetter)")
+        .onAppear { pulse = true }
+    }
+}
+
 private struct QaidaPlaybackSheet: View {
     @Binding var speed: Double
     @Binding var letterDelay: Double
@@ -461,7 +531,6 @@ private struct QaidaPageCanvas: View {
     let image: UIImage
     let marks: [QaidaMark]
     let active: QaidaMark?
-    var listening: Bool
     var onTap: (QaidaMark) -> Void
 
     var body: some View {
@@ -486,18 +555,6 @@ private struct QaidaPageCanvas: View {
                                     .accessibilityAddTraits(.isButton)
                                     .accessibilityAction { onTap(mark) }
                             }
-                        }
-                        if listening, let active, let box = active.boxes.first {
-                            let rect = frame(box, in: geo.size, image: CGSize(width: width, height: height))
-                            Image(systemName: "mic.fill")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(.white)
-                                .padding(6)
-                                .background(Palette.goldDeep)
-                                .clipShape(Circle())
-                                .position(x: rect.midX, y: max(14, rect.minY - 12))
-                                .allowsHitTesting(false)
-                                .accessibilityLabel("Listening")
                         }
                         Color.clear
                             .contentShape(Rectangle())
