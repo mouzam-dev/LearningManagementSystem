@@ -851,6 +851,21 @@ final class QaidaVoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
 
     private var speakID = 0
 
+    /// Male Indian English voice for the spoken coaching lines.
+    private static func maleAsianVoice() -> AVSpeechSynthesisVoice? {
+        let voices = AVSpeechSynthesisVoice.speechVoices()
+        let preferredNames = ["Rishi", "Aman"]
+        for name in preferredNames {
+            let matches = voices.filter { $0.name == name && $0.gender == .male }
+            if let best = matches.max(by: { $0.quality.rawValue < $1.quality.rawValue }) {
+                return best
+            }
+        }
+        let maleIndian = voices.filter { $0.language.lowercased().hasPrefix("en-in") && $0.gender == .male }
+        return maleIndian.max(by: { $0.quality.rawValue < $1.quality.rawValue })
+            ?? AVSpeechSynthesisVoice(language: "en-IN")
+    }
+
     func speak(_ phrase: String) async {
         speakID += 1
         let id = speakID
@@ -863,7 +878,7 @@ final class QaidaVoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
         await withCheckedContinuation { continuation in
             self.continuation = continuation
             let utterance = AVSpeechUtterance(string: phrase)
-            utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+            utterance.voice = Self.maleAsianVoice()
             utterance.rate = AVSpeechUtteranceDefaultSpeechRate
             synthesizer.speak(utterance)
         }
