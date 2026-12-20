@@ -266,18 +266,23 @@ struct QaidaView: View {
     private func closeListening() {
         guard awaitingRecite, let current = active else { return }
         gap?.cancel()
-        gap = nil
         coach.stop()
         listener.stop()
         awaitingRecite = false
         listenPrompt = "Listening…"
         player.followPage = true
-        guard let index = pageMarks.firstIndex(of: current),
-              pageMarks.indices.contains(index + 1) else {
-            stop()
-            return
+        active = current
+        gap = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            guard !Task.isCancelled, player.followPage else { return }
+            gap = nil
+            guard let index = pageMarks.firstIndex(of: current),
+                  pageMarks.indices.contains(index + 1) else {
+                stop()
+                return
+            }
+            play(pageMarks[index + 1])
         }
-        play(pageMarks[index + 1])
     }
 
     private func stop() {
