@@ -52,16 +52,10 @@ struct QaidaView: View {
                 .padding(.vertical, 8)
             }
 
-            if player.showing {
-                QaidaPlayerView(player: player)
-                    .frame(height: 180)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .padding(.horizontal)
-                if player.waiting {
-                    Text("Loading the recitation…")
-                        .font(.caption)
-                        .foregroundStyle(Palette.muted)
-                }
+            if player.waiting {
+                Text("Loading the recitation…")
+                    .font(.caption)
+                    .foregroundStyle(Palette.muted)
             }
 
             if let error {
@@ -122,6 +116,14 @@ struct QaidaView: View {
             }
         }
         .onDisappear { player.close() }
+        .background {
+            // YouTube will not play unless its player is in the view tree, so it stays here unseen.
+            QaidaPlayerView(player: player)
+                .frame(width: 2, height: 2)
+                .opacity(0.01)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 
     private func setPage(_ value: Int) {
