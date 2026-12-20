@@ -821,18 +821,34 @@ final class QaidaVoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
     private var speakID = 0
 
     /// Male Indian English voice for the spoken coaching lines.
+    /// Prefer the fuller compact or enhanced voice. The super-compact copy sounds thin.
     private static func maleAsianVoice() -> AVSpeechSynthesisVoice? {
         let voices = AVSpeechSynthesisVoice.speechVoices()
         let preferredNames = ["Rishi", "Aman"]
         for name in preferredNames {
-            let matches = voices.filter { $0.name == name && $0.gender == .male }
-            if let best = matches.max(by: { $0.quality.rawValue < $1.quality.rawValue }) {
+            let matches = voices.filter {
+                $0.name == name && $0.gender == .male && !$0.identifier.contains("super-compact")
+            }
+            if let best = matches.max(by: { voiceScore($0) < voiceScore($1) }) {
                 return best
             }
         }
-        let maleIndian = voices.filter { $0.language.lowercased().hasPrefix("en-in") && $0.gender == .male }
-        return maleIndian.max(by: { $0.quality.rawValue < $1.quality.rawValue })
+        let maleIndian = voices.filter {
+            $0.language.lowercased().hasPrefix("en-in")
+                && $0.gender == .male
+                && !$0.identifier.contains("super-compact")
+        }
+        return maleIndian.max(by: { voiceScore($0) < voiceScore($1) })
+            ?? AVSpeechSynthesisVoice(identifier: "com.apple.voice.compact.en-IN.Rishi")
             ?? AVSpeechSynthesisVoice(language: "en-IN")
+    }
+
+    private static func voiceScore(_ voice: AVSpeechSynthesisVoice) -> Int {
+        var score = voice.quality.rawValue * 10
+        if voice.identifier.contains("premium") { score += 3 }
+        else if voice.identifier.contains("enhanced") { score += 2 }
+        else if voice.identifier.contains("compact") { score += 1 }
+        return score
     }
 
     func speak(_ phrase: String) async {
@@ -842,13 +858,20 @@ final class QaidaVoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
             synthesizer.stopSpeaking(at: .immediate)
         }
         finish()
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-        try? AVAudioSession.sharedInstance().setActive(true)
+        let session = AVAudioSession.sharedInstance()
+        // Listening leaves the session in measurement mode, which makes speech sound thin.
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        try? session.setCategory(.playback, mode: .default, options: [])
+        try? session.setActive(true)
+        try? await Task.sleep(nanoseconds: 120_000_000)
+        guard speakID == id else { return }
         await withCheckedContinuation { continuation in
             self.continuation = continuation
             let utterance = AVSpeechUtterance(string: phrase)
             utterance.voice = Self.maleAsianVoice()
-            utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+            utterance.rate = 0.47
+            utterance.pitchMultiplier = 1.0
+            utterance.volume = 1.0
             synthesizer.speak(utterance)
         }
         if speakID != id { return }
