@@ -199,7 +199,8 @@ private struct QaidaPageCanvas: View {
                             ForEach(Array(mark.boxes.enumerated()), id: \.offset) { _, box in
                                 let rect = frame(box, in: geo.size, image: CGSize(width: width, height: height))
                                 RoundedRectangle(cornerRadius: 4)
-                                    .fill(active == mark ? Color.yellow.opacity(0.45) : Color.clear)
+                                    .fill(active == mark ? Color(red: 0.99, green: 0.83, blue: 0.30) : Color.clear)
+                                    .blendMode(.multiply)
                                     .frame(width: rect.width, height: rect.height)
                                     .position(x: rect.midX, y: rect.midY)
                                     .allowsHitTesting(false)
