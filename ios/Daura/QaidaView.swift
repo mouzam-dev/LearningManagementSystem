@@ -34,6 +34,7 @@ struct QaidaView: View {
     @State private var coach = QaidaVoiceCoach()
     @State private var awaitingRecite = false
     @State private var heardRecitation = false
+    @State private var recitationStarted = false
     @State private var listenTimeout: Task<Void, Never>?
     @State private var listenPrompt = "Listening…"
     @State private var praiseIndex = 0
@@ -283,6 +284,7 @@ struct QaidaView: View {
         listenTimeout = nil
         awaitingRecite = false
         heardRecitation = false
+        recitationStarted = false
         listenPrompt = "Listening…"
         active = mark
         player.play(video: mark.video, start: mark.start, rate: currentSpeed, followPage: true)
@@ -302,6 +304,7 @@ struct QaidaView: View {
         listenTimeout = nil
         awaitingRecite = false
         heardRecitation = false
+        recitationStarted = false
         listenPrompt = "Listening…"
         player.followPage = true
         active = current
@@ -327,6 +330,7 @@ struct QaidaView: View {
         listenTimeout = nil
         awaitingRecite = false
         heardRecitation = false
+        recitationStarted = false
         listenPrompt = "Listening…"
         active = nil
         player.followPage = false
@@ -379,6 +383,7 @@ struct QaidaView: View {
         active = current
         awaitingRecite = true
         heardRecitation = false
+        recitationStarted = false
         listenPrompt = "Listening…"
         gap?.cancel()
         listenTimeout?.cancel()
@@ -406,8 +411,7 @@ struct QaidaView: View {
         }
         listener.start(onSpeech: {
             guard awaitingRecite else { return }
-            heardRecitation = true
-            listenPrompt = "Good"
+            recitationStarted = true
             listenTimeout?.cancel()
             listenTimeout = nil
         }, onHeard: { _ in
@@ -421,7 +425,7 @@ struct QaidaView: View {
         listenTimeout?.cancel()
         listenTimeout = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 5_000_000_000)
-            guard !Task.isCancelled, awaitingRecite, !heardRecitation else { return }
+            guard !Task.isCancelled, awaitingRecite, !recitationStarted else { return }
             continueAfterSilence(after: current)
         }
     }
@@ -432,6 +436,7 @@ struct QaidaView: View {
         listenTimeout = nil
         awaitingRecite = false
         heardRecitation = false
+        recitationStarted = false
         listenPrompt = "Listening…"
         guard player.followPage,
               let index = pageMarks.firstIndex(of: current),
@@ -454,6 +459,7 @@ struct QaidaView: View {
             guard !Task.isCancelled, player.followPage else { return }
             awaitingRecite = false
             heardRecitation = false
+            recitationStarted = false
             listenPrompt = "Listening…"
             if voiceInstructionsOn {
                 let praise = praiseIndex.isMultiple(of: 2) ? "Very nice." : "You are doing good."
