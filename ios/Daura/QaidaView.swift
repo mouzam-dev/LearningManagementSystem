@@ -1,7 +1,6 @@
 import AVFoundation
 import SwiftUI
 import UIKit
-import WebKit
 
 struct QaidaMark: Decodable, Identifiable, Hashable {
     var video: String
@@ -111,19 +110,15 @@ struct QaidaView: View {
             page = min(39, max(0, model.qaidaPage))
             player.onTime = { time in tick(time) }
             player.onError = {
-                error = "Could not play the audio. Check your connection and try again."
+                error = "This recitation is not on the phone yet."
                 stop()
             }
+            player.preload(videos: Set(pageMarks.map(\.video)))
+        }
+        .onChange(of: page) { _, _ in
+            player.preload(videos: Set(pageMarks.map(\.video)))
         }
         .onDisappear { player.close() }
-        .background {
-            // YouTube will not play unless its player is in the view tree, so it stays here unseen.
-            QaidaPlayerView(player: player)
-                .frame(width: 2, height: 2)
-                .opacity(0.01)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
     }
 
     private func setPage(_ value: Int) {
@@ -157,7 +152,7 @@ struct QaidaView: View {
     }
 
     private func tick(_ time: Double) {
-        guard let current = active else { return }
+        guard let current = active, time.isFinite else { return }
         if time + 0.05 < current.end { return }
         if player.followPage, let index = pageMarks.firstIndex(of: current), pageMarks.indices.contains(index + 1) {
             let next = pageMarks[index + 1]
@@ -225,155 +220,139 @@ private struct QaidaPageCanvas: View {
 }
 
 @Observable
-final class QaidaPlayer: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
+final class QaidaPlayer {
     var playing = false
     var waiting = false
-    var showing = false
     var followPage = false
     var onTime: ((Double) -> Void)?
     var onError: (() -> Void)?
 
-    let webView: WKWebView
-    private var ready = false
-    private var pending: (video: String, start: Double, rate: Double)?
-    private var timer: Timer?
+    private var player: AVPlayer?
     private var currentVideo = ""
+    private var timeObserver: Any?
+    private var statusObserver: NSKeyValueObservation?
+    private var rate = 1.0
+    private var items: [String: AVPlayerItem] = [:]
+    private var playID = 0
 
-    override init() {
-        let config = WKWebViewConfiguration()
-        config.allowsInlineMediaPlayback = true
-        config.mediaTypesRequiringUserActionForPlayback = []
-        let controller = WKUserContentController()
-        config.userContentController = controller
-        webView = WKWebView(frame: .zero, configuration: config)
-        super.init()
-        controller.add(self, name: "qaida")
-        webView.navigationDelegate = self
-        webView.isOpaque = false
-        webView.backgroundColor = .black
-        webView.scrollView.isScrollEnabled = false
+    init() {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
     }
 
-    func play(video: String, start: Double, rate: Double, followPage: Bool) {
-        showing = true
-        waiting = true
-        self.followPage = followPage
-        pending = (video, start, rate)
-        if webView.url == nil {
-            webView.loadHTMLString(Self.page, baseURL: URL(string: "https://www.youtube-nocookie.com"))
-        } else if ready {
-            startPending()
+    func preload(videos: Set<String>) {
+        for video in videos where items[video] == nil {
+            if let url = Self.url(for: video) {
+                items[video] = AVPlayerItem(url: url)
+            }
         }
     }
 
-    func pause() {
-        waiting = false
+    func play(video: String, start: Double, rate: Double, followPage: Bool) {
+        self.followPage = followPage
+        self.rate = rate
+        waiting = true
         playing = false
-        timer?.invalidate()
-        webView.evaluateJavaScript("pauseClip()")
+        playID += 1
+        let id = playID
+        guard let url = Self.url(for: video) else {
+            waiting = false
+            onError?()
+            return
+        }
+        if currentVideo != video || player == nil {
+            removeObserver()
+            statusObserver = nil
+            let item = items[video] ?? AVPlayerItem(url: url)
+            items[video] = item
+            let next = AVPlayer(playerItem: item)
+            next.automaticallyWaitsToMinimizeStalling = false
+            player = next
+            currentVideo = video
+            addObserver()
+        }
+        beginPlayback(id: id, start: start)
+    }
+
+    func pause() {
+        playID += 1
+        statusObserver = nil
+        player?.pause()
+        playing = false
+        waiting = false
     }
 
     func close() {
         pause()
-        showing = false
-        pending = nil
+        removeObserver()
+        player = nil
+        currentVideo = ""
+    }
+
+    private func beginPlayback(id: Int, start: Double) {
+        guard let item = player?.currentItem else {
+            waiting = false
+            onError?()
+            return
+        }
+        if item.status == .failed {
+            waiting = false
+            onError?()
+            return
+        }
+        if item.status != .readyToPlay {
+            statusObserver = item.observe(\.status, options: [.new]) { [weak self] item, _ in
+                DispatchQueue.main.async {
+                    guard let self, self.playID == id else { return }
+                    if item.status == .readyToPlay {
+                        self.statusObserver = nil
+                        self.seekAndPlay(id: id, start: start)
+                    } else if item.status == .failed {
+                        self.statusObserver = nil
+                        self.waiting = false
+                        self.onError?()
+                    }
+                }
+            }
+            return
+        }
+        seekAndPlay(id: id, start: start)
+    }
+
+    private func seekAndPlay(id: Int, start: Double) {
+        let time = CMTime(seconds: start, preferredTimescale: 600)
+        player?.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
+            DispatchQueue.main.async {
+                guard let self, self.playID == id else { return }
+                guard finished else {
+                    self.waiting = false
+                    return
+                }
+                self.player?.playImmediately(atRate: Float(self.rate))
+                self.waiting = false
+                self.playing = true
+            }
+        }
     }
 
     func setRate(_ rate: Double) {
-        webView.evaluateJavaScript("setRate(\(rate))")
+        self.rate = rate
+        if playing { player?.rate = Float(rate) }
     }
 
-    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let body = message.body as? [String: Any], let event = body["event"] as? String else { return }
-        DispatchQueue.main.async {
-            switch event {
-            case "ready":
-                self.ready = true
-                self.startPending()
-            case "playing":
-                self.waiting = false
-                self.playing = true
-                self.startClock()
-            case "paused":
-                self.playing = false
-            case "error":
-                self.onError?()
-            default:
-                break
-            }
+    private func addObserver() {
+        timeObserver = player?.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.05, preferredTimescale: 600), queue: .main) { [weak self] time in
+            self?.onTime?(time.seconds)
         }
     }
 
-    private func startPending() {
-        guard let pending else { return }
-        currentVideo = pending.video
-        let video = pending.video.replacingOccurrences(of: "'", with: "")
-        webView.evaluateJavaScript("playClip('\(video)', \(pending.start), \(pending.rate))")
+    private func removeObserver() {
+        if let timeObserver { player?.removeTimeObserver(timeObserver) }
+        timeObserver = nil
     }
 
-    private func startClock() {
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
-            self?.webView.evaluateJavaScript("currentTime()") { value, _ in
-                let time = (value as? Double) ?? (value as? NSNumber)?.doubleValue
-                if let time { self?.onTime?(time) }
-            }
-        }
+    private static func url(for video: String) -> URL? {
+        Bundle.main.url(forResource: video, withExtension: "m4a", subdirectory: "qaida-audio")
+            ?? Bundle.main.url(forResource: video, withExtension: "m4a")
     }
-
-    private static let page = """
-    <!doctype html>
-    <html>
-    <head>
-      <meta name="viewport" content="width=device-width, initial-scale=1">
-      <style>html,body,#player{margin:0;width:100%;height:100%;background:#000}</style>
-    </head>
-    <body>
-      <div id="player"></div>
-      <script src="https://www.youtube.com/iframe_api"></script>
-      <script>
-        var player;
-        function post(event) { window.webkit.messageHandlers.qaida.postMessage({event: event}); }
-        function onYouTubeIframeAPIReady() {
-          player = new YT.Player('player', {
-            width: '100%',
-            height: '100%',
-            playerVars: { playsinline: 1, controls: 0, rel: 0, modestbranding: 1 },
-            events: {
-              onReady: function() { post('ready'); },
-              onStateChange: function(e) {
-                if (e.data === 1) post('playing');
-                if (e.data === 2 || e.data === 0) post('paused');
-              },
-              onError: function() { post('error'); }
-            }
-          });
-        }
-        function playClip(id, start, rate) {
-          if (!player || !player.loadVideoById) { post('error'); return; }
-          var current = player.getVideoData ? player.getVideoData().video_id : '';
-          if (current === id) {
-            player.seekTo(start, true);
-            player.setPlaybackRate(rate);
-            player.playVideo();
-          } else {
-            player.loadVideoById({ videoId: id, startSeconds: start });
-            player.setPlaybackRate(rate);
-          }
-        }
-        function pauseClip() { if (player && player.pauseVideo) player.pauseVideo(); }
-        function setRate(rate) { if (player && player.setPlaybackRate) player.setPlaybackRate(rate); }
-        function currentTime() { return player && player.getCurrentTime ? player.getCurrentTime() : 0; }
-      </script>
-    </body>
-    </html>
-    """
-}
-
-private struct QaidaPlayerView: UIViewRepresentable {
-    let player: QaidaPlayer
-    func makeUIView(context: Context) -> WKWebView { player.webView }
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
 }
