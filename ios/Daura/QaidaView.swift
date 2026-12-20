@@ -128,18 +128,19 @@ struct QaidaView: View {
                     .padding(.bottom, 12)
                     .id(page)
                     .transition(.asymmetric(
-                        insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity),
-                        removal: .move(edge: forward ? .leading : .trailing).combined(with: .opacity)
+                        insertion: .move(edge: forward ? .leading : .trailing).combined(with: .opacity),
+                        removal: .move(edge: forward ? .trailing : .leading).combined(with: .opacity)
                     ))
                 } else {
                     ContentUnavailableView("Page missing", systemImage: "photo")
                 }
             }
             .clipped()
+            .simultaneousGesture(pageSwipe)
 
             HStack(spacing: 16) {
-                pageButton("chevron.backward", label: "Previous page", enabled: page > 0) {
-                    setPage(page - 1)
+                pageButton("chevron.left", label: "Next page", enabled: page < 39) {
+                    setPage(page + 1)
                 }
                 Spacer()
                 VStack(spacing: 2) {
@@ -155,8 +156,8 @@ struct QaidaView: View {
                         .foregroundStyle(Palette.muted)
                 }
                 Spacer()
-                pageButton("chevron.forward", label: "Next page", enabled: page < 39) {
-                    setPage(page + 1)
+                pageButton("chevron.right", label: "Previous page", enabled: page > 0) {
+                    setPage(page - 1)
                 }
             }
             .padding(.horizontal, 16)
@@ -165,6 +166,7 @@ struct QaidaView: View {
         }
         .navigationTitle("Noorani Qaida")
         .navigationBarTitleDisplayMode(.inline)
+        .background(QaidaSwipeBackDisabler())
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showLessons = true } label: {
@@ -236,6 +238,21 @@ struct QaidaView: View {
         }
         .disabled(!enabled)
         .accessibilityLabel(label)
+    }
+
+    /// Arabic books turn forward when the page is dragged to the right.
+    private var pageSwipe: some Gesture {
+        DragGesture(minimumDistance: 40)
+            .onEnded { value in
+                let dx = value.translation.width
+                let dy = value.translation.height
+                guard abs(dx) > abs(dy) * 1.2, abs(dx) > 50 else { return }
+                if dx > 0 {
+                    setPage(page + 1)
+                } else {
+                    setPage(page - 1)
+                }
+            }
     }
 
     private func setPage(_ value: Int) {
@@ -1173,6 +1190,24 @@ final class QaidaReciteListener {
             let heard = transcript
             onHeard = nil
             callback?(heard)
+        }
+    }
+}
+
+/// Lets a rightward page swipe turn the Arabic page instead of leaving the screen.
+private struct QaidaSwipeBackDisabler: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ controller: Controller, context: Context) {}
+
+    final class Controller: UIViewController {
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            navigationController?.interactivePopGestureRecognizer?.isEnabled = false
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            navigationController?.interactivePopGestureRecognizer?.isEnabled = true
         }
     }
 }
