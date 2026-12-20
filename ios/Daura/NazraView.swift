@@ -12,7 +12,7 @@ struct NazraView: View {
 
     var body: some View {
         Group {
-            if fullSurah { ReciteView(memorize: false) } else { AyahLessonView(busy: $busy) }
+            if fullSurah { ReciteView() } else { AyahLessonView(busy: $busy) }
         }
         .safeAreaInset(edge: .top) {
             if !busy || fullSurah {
@@ -269,7 +269,7 @@ private struct AyahLessonView: View {
                 Image(systemName: "checklist").font(.title3).foregroundStyle(Palette.green).frame(width: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Selected ayat").font(.caption).foregroundStyle(Palette.muted)
-                    Text(ticked.isEmpty ? "All \(count)" : Self.ranges(plan)).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink).lineLimit(2)
+                    Text(ticked.isEmpty ? "All \(count)" : AyahPicker.ranges(plan)).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink).lineLimit(2)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Color(uiColor: .tertiaryLabel))
@@ -279,15 +279,6 @@ private struct AyahLessonView: View {
         .buttonStyle(.plain)
         .disabled(count < 2)
         .accessibilityHint("Choose which ayat to practise")
-    }
-
-    /// 1, 2, 3, 7 as "1–3, 7".
-    private static func ranges(_ ayat: [Int]) -> String {
-        var parts: [ClosedRange<Int>] = []
-        for ayah in ayat {
-            if let last = parts.last, last.upperBound == ayah - 1 { parts[parts.count - 1] = last.lowerBound...ayah } else { parts.append(ayah...ayah) }
-        }
-        return parts.map { $0.count == 1 ? "\($0.lowerBound)" : "\($0.lowerBound)–\($0.upperBound)" }.joined(separator: ", ")
     }
 
     /// A choice covers the screen, so a running lesson waits for it.
@@ -339,7 +330,7 @@ private struct AyahLessonView: View {
             } else if sounds == nil {
                 ProgressView().padding(40)
             } else {
-                FlowWords(words: spelled(ayah), base: 0, number: ayah, heard: heard, hidden: false, passed: 0, marked: nil,
+                FlowWords(words: spelled(ayah), base: 0, number: ayah, heard: heard, marked: nil,
                           recited: chosen.map { $0.attempt == nil ? $0.word : nil } ?? recited, large: true)
                     .equatable()
                     .id("ayah")
@@ -408,13 +399,8 @@ private struct AyahLessonView: View {
 
     private var toImprove: Int { words(ayah).indices.filter { heard[$0]?.level != .ok }.count }
 
-    /// The ayah in the Indo-Pak spelling when that font is chosen.
     private func spelled(_ ayah: Int) -> [String] {
-        let words = words(ayah)
-        guard ArabicFont.resolve(arabicFont) == .indopak, let text = MushafModel.shared.text,
-              let verse = text.verseIndex(surah: surah, ayah: ayah) else { return words }
-        let own = text.verseWords(verse).dropLast()
-        return own.count == words.count ? Array(own) : words
+        MushafModel.shared.spelled(words(ayah), surah: surah, ayah: ayah, font: arabicFont)
     }
 
     /// The word the reciter is saying.
@@ -515,7 +501,7 @@ private struct AyahLessonView: View {
                 }
             }
             .frame(minHeight: 32)
-            FlowWords(words: spelled(attempt.ayah), base: 0, number: attempt.ayah, heard: attempt.heard, hidden: false, passed: 0, marked: nil,
+            FlowWords(words: spelled(attempt.ayah), base: 0, number: attempt.ayah, heard: attempt.heard, marked: nil,
                       recited: chosen.flatMap { $0.attempt == attempt.id ? $0.word : nil })
                 .equatable()
                 .environment(\.openURL, tap(attempt: attempt))
@@ -620,19 +606,19 @@ private struct AyahLessonView: View {
             }
             if phase != .setup { stage }
             if !speech.ready {
-                download
+                SpeechDownload()
             } else if running {
                 HStack(spacing: 10) {
-                    button("Stop", "stop.fill", .red) { stop() }
-                    button("Pause", "pause.fill", Palette.green) { pause() }
+                    LessonButton("Stop", "stop.fill", .red) { stop() }
+                    LessonButton("Pause", "pause.fill", Palette.green) { pause() }
                 }
             } else if phase == .paused {
                 HStack(spacing: 10) {
-                    button("Stop", "stop.fill", .red) { stop() }
-                    button("Continue", "play.fill", Palette.green) { resume() }
+                    LessonButton("Stop", "stop.fill", .red) { stop() }
+                    LessonButton("Continue", "play.fill", Palette.green) { resume() }
                 }
             } else {
-                button("Start", "play.fill", Palette.green) { start() }
+                LessonButton("Start", "play.fill", Palette.green) { start() }
                     .disabled(sounds == nil)
             }
         }
@@ -642,37 +628,6 @@ private struct AyahLessonView: View {
         .frame(maxWidth: .infinity)
         .background(alignment: .top) { Rectangle().fill(.bar).ignoresSafeArea() }
         .sensoryFeedback(.impact(weight: .medium), trigger: phase)
-    }
-
-    private func button(_ title: String, _ symbol: String, _ color: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol)
-                .font(.headline)
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .background(color.gradient, in: Capsule())
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// In place of Start until the speech model is on the phone.
-    private var download: some View {
-        VStack(spacing: 10) {
-            if let progress = speech.progress {
-                ProgressView(value: progress) {
-                    Text("Downloading the speech checker… \(Int(progress * 100))%").font(.caption.monospacedDigit()).foregroundStyle(Palette.muted)
-                }
-                .tint(Palette.green)
-            } else {
-                Text(speech.error ?? "To check your recitation, Daura needs its speech checker. It is downloaded once, and your voice never leaves your iPhone.")
-                    .font(.footnote)
-                    .foregroundStyle(speech.error == nil ? Palette.muted : .red)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                button(speech.error == nil ? "Download (41 MB)" : "Try Again", "arrow.down.circle.fill", Palette.green) { speech.download() }
-            }
-        }
     }
 
     // MARK: Loading
@@ -941,7 +896,7 @@ private struct Silence {
 }
 
 /// The surah's ayat with checkboxes, to choose which ones to practise.
-private struct AyahPicker: View {
+struct AyahPicker: View {
     let ayat: [String]
     let ayah: Int
     @State private var ticked: Set<Int>
@@ -954,6 +909,15 @@ private struct AyahPicker: View {
         self.ayah = ayah
         self.choose = choose
         _ticked = State(initialValue: ticked.isEmpty ? Set(1...ayat.count) : ticked)
+    }
+
+    /// 1, 2, 3, 7 as "1–3, 7".
+    static func ranges(_ ayat: [Int]) -> String {
+        var parts: [ClosedRange<Int>] = []
+        for ayah in ayat {
+            if let last = parts.last, last.upperBound == ayah - 1 { parts[parts.count - 1] = last.lowerBound...ayah } else { parts.append(ayah...ayah) }
+        }
+        return parts.map { $0.count == 1 ? "\($0.lowerBound)" : "\($0.lowerBound)–\($0.upperBound)" }.joined(separator: ", ")
     }
 
     private var all: Bool { ticked.count == ayat.count }
@@ -1034,8 +998,64 @@ private struct AyahPicker: View {
     }
 }
 
+/// A wide button at the bottom of a lesson.
+struct LessonButton: View {
+    let title: String, symbol: String, color: Color
+    let action: () -> Void
+
+    init(_ title: String, _ symbol: String, _ color: Color, action: @escaping () -> Void) {
+        (self.title, self.symbol, self.color, self.action) = (title, symbol, color, action)
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .padding(.horizontal, 8)
+                .background(color.gradient, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// In place of Start until the speech model is on the phone.
+struct SpeechDownload: View {
+    private var speech: ReciteModel { .shared }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            if let progress = speech.progress {
+                ProgressView(value: progress) {
+                    Text("Downloading the speech checker… \(Int(progress * 100))%").font(.caption.monospacedDigit()).foregroundStyle(Palette.muted)
+                }
+                .tint(Palette.green)
+            } else {
+                Text(speech.error ?? "To check your recitation, Daura needs its speech checker. It is downloaded once, and your voice never leaves your iPhone.")
+                    .font(.footnote)
+                    .foregroundStyle(speech.error == nil ? Palette.muted : .red)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                LessonButton(speech.error == nil ? "Download (41 MB)" : "Try Again", "arrow.down.circle.fill", Palette.green) { speech.download() }
+            }
+        }
+    }
+}
+
+extension MushafModel {
+    /// An ayah's words in the Indo-Pak spelling when that font is chosen. One ayah (37:130) counts its words differently there.
+    func spelled(_ words: [String], surah: Int, ayah: Int, font: String) -> [String] {
+        guard ArabicFont.resolve(font) == .indopak, let text, let verse = text.verseIndex(surah: surah, ayah: ayah) else { return words }
+        let own = text.verseWords(verse).dropLast()
+        return own.count == words.count ? Array(own) : words
+    }
+}
+
 /// An open microphone: rings and bars that move with the student's voice.
-private struct LiveMicrophone: View {
+struct LiveMicrophone: View {
     let session: ReciteSession
     let on: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

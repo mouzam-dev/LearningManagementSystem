@@ -3,8 +3,8 @@ import ReciteEngine
 import SwiftUI
 import UIKit
 
+/// Nazra Quran, Full Surah: the whole surah from its words, stopping at mistakes.
 struct ReciteView: View {
-    var memorize: Bool
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
     @State private var chapters: [MushafChapter] = []
     @State private var surah = UserDefaults.standard.integer(forKey: "recite.lastSurah")
@@ -15,8 +15,6 @@ struct ReciteView: View {
     @State private var starting = false
     /// The word to go on from: the one that stopped the recitation, or the next one to be judged.
     @State private var place = 0
-    /// Words before this have been passed. Memorize shows them even if the checker gave no mark for one.
-    @State private var passed = 0
     @State private var stoppedAtMistake = false
     /// Changes whenever reciting starts or stops, so late answers from an earlier go are ignored.
     @State private var go = 0
@@ -54,7 +52,7 @@ struct ReciteView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Button { showSurahs = true } label: {
                     HStack(spacing: 12) {
-                        IconTile(symbol: memorize ? "brain.head.profile.fill" : "mic.fill", tint: memorize ? .purple : .red, size: 40)
+                        IconTile(symbol: "mic.fill", tint: .red, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Surah").font(.caption).foregroundStyle(Palette.muted)
                             Text(chapter.map { "\($0.id). \($0.name)" } ?? "Choose a surah")
@@ -103,9 +101,8 @@ struct ReciteView: View {
                         let base = ayat.prefix(ayahIndex).reduce(0) { $0 + $1.count }
                         // Each ayah is given only what concerns it, so a new mark redraws one ayah, not the surah.
                         let own = base..<(base + words.count)
-                        FlowWords(words: spelled(words, ayah: ayahIndex + 1), base: base, number: ayahIndex + 1,
-                                  heard: own.reduce(into: [:]) { $0[$1] = heard[$1] }, hidden: memorize,
-                                  passed: min(max(passed, own.lowerBound), own.upperBound),
+                        FlowWords(words: MushafModel.shared.spelled(words, surah: surah, ayah: ayahIndex + 1, font: arabicFont), base: base, number: ayahIndex + 1,
+                                  heard: own.reduce(into: [:]) { $0[$1] = heard[$1] },
                                   marked: !running && place > 0 && own.contains(place) ? place : nil,
                                   recited: recitedWord.flatMap { own.contains($0) ? $0 : nil })
                             .equatable()
@@ -120,13 +117,13 @@ struct ReciteView: View {
                         .frame(maxWidth: .infinity)
                 }
 
-                Legend(memorize: memorize)
+                Legend()
             }
             .padding(.horizontal)
             .padding(.bottom, 24)
         }
         .dauraScreen()
-        .navigationTitle(memorize ? "Practice Hifz" : "Nazra Quran")
+        .navigationTitle("Nazra Quran")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .safeAreaInset(edge: .bottom) {
@@ -360,21 +357,12 @@ struct ReciteView: View {
         }
     }
 
-    /// The ayah in the Indo-Pak spelling when that font is chosen. One ayah (37:130) counts its words differently there.
-    private func spelled(_ words: [String], ayah: Int) -> [String] {
-        guard ArabicFont.resolve(arabicFont) == .indopak, let text = MushafModel.shared.text,
-              let verse = text.verseIndex(surah: surah, ayah: ayah) else { return words }
-        let own = text.verseWords(verse).dropLast()
-        return own.count == words.count ? Array(own) : words
-    }
-
     /// Clears the marks, ready to recite from the first word.
     private func startOver() {
         heard = [:]
         place = 0
-        passed = 0
         stoppedAtMistake = false
-        status = memorize ? "The words stay hidden until you recite them." : "Tap the microphone, then recite."
+        status = "Tap the microphone, then recite."
     }
 
     /// The checker was wrong about the marked word: count it as correct and go on after it.
@@ -382,7 +370,6 @@ struct ReciteView: View {
         guard let word = heard[place] else { return }
         heard[place] = Follower.Word(index: word.index, level: .ok, notes: [])
         stoppedAtMistake = false
-        passed = place + 1
         if place + 1 < totalWords {
             place += 1
             Task { await start(from: place) }
@@ -413,13 +400,12 @@ struct ReciteView: View {
             return
         }
         do {
-            let id = try await RecitationChecker.shared.begin(sounds, from: word, keepGoing: memorize)
+            let id = try await RecitationChecker.shared.begin(sounds, from: word, keepGoing: false)
             guard mine == go else { return } // left the screen meanwhile
             stopListening() // the checker would hear the reciter too
             audio.pause()
             try session.start()
             heard = heard.filter { $0.key < word }
-            passed = word
             stoppedAtMistake = false
             starting = false
             running = true
@@ -456,7 +442,6 @@ struct ReciteView: View {
     private func show(_ result: Follower.Answer) {
         for word in result.words { heard[word.index] = word }
         place = min(result.done, max(0, totalWords - 1))
-        passed = result.done
         switch result.state {
         case .mistake:
             halt()
@@ -534,13 +519,11 @@ struct SurahPicker: View {
 }
 
 private struct Legend: View {
-    let memorize: Bool
-
     var body: some View {
         HStack(spacing: 16) {
             item("Correct", Palette.green)
             item("Can be improved", Palette.goldDeep)
-            item(memorize ? "Mistake or missed" : "Mistake", .red)
+            item("Mistake", .red)
         }
         .font(.caption)
         .foregroundStyle(Palette.muted)
@@ -561,8 +544,6 @@ struct FlowWords: View, Equatable {
     let base: Int
     let number: Int
     let heard: [Int: Follower.Word]
-    let hidden: Bool
-    let passed: Int
     /// The word to go on from, underlined while stopped.
     let marked: Int?
     /// The word the reciter is saying.
@@ -584,29 +565,25 @@ struct FlowWords: View, Equatable {
     }
 
     nonisolated static func == (a: FlowWords, b: FlowWords) -> Bool {
-        a.words == b.words && a.base == b.base && a.number == b.number && a.heard == b.heard && a.hidden == b.hidden
-            && a.passed == b.passed && a.marked == b.marked && a.recited == b.recited && a.large == b.large
+        a.words == b.words && a.base == b.base && a.number == b.number && a.heard == b.heard
+            && a.marked == b.marked && a.recited == b.recited && a.large == b.large
     }
 
     private var attributed: AttributedString {
-        // Right-to-left mark: a fully hidden ayah has no Arabic letters to set its direction.
-        var result = AttributedString("\u{200F}")
+        var result = AttributedString("\u{200F}") // right to left
         let face = ArabicFont.resolve(arabicFont)
         for (offset, word) in words.enumerated() {
             let index = base + offset
-            let shown = !hidden || index < passed || heard[index] != nil
-            var piece = shown ? face.styled(word + " ", size: size) : AttributedString("◌ ")
-            if !shown { piece.font = .system(size: size) } // blank in the Qur'an fonts
+            var piece = face.styled(word + " ", size: size)
             if let mark = heard[index] {
                 switch mark.level {
                 case .ok: piece.foregroundColor = Palette.green
                 case .tip, .maybe: piece.foregroundColor = Palette.goldDeep
                 case .likely: piece.foregroundColor = .red
                 }
-            } else if hidden {
-                piece.foregroundColor = .secondary
+            } else {
+                piece.foregroundColor = Palette.ink
             }
-            if piece.foregroundColor == nil { piece.foregroundColor = Palette.ink }
             if index == marked { piece.underlineStyle = .single }
             if index == recited { piece.backgroundColor = Palette.gold.opacity(0.3) }
             piece.link = URL(string: "daura-word:/\(index)") // tapping plays the ayah, or in a lesson the word

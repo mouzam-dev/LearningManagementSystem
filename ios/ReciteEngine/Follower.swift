@@ -47,6 +47,8 @@ public final class Follower {
     private static let sure = 8        // how well the first sounds must fit before the recitation has begun
     private static let lost = 0.5      // share of sounds that may differ before we say we cannot follow
 
+    private static let leaping = 1.0   // how many sounds must fit better before an ayah counts as left out
+
     private typealias Part = (a: Int, b: Int)
     private let ear: Ear, passage: Passage, strict: Bool, keepGoing: Bool
     private let before: Int
@@ -57,6 +59,7 @@ public final class Follower {
     private var origins: [(at: Int, real: Int)] = [(0, 0)]
     private var given = 0
     private var suspect: Int?
+    private var leap: Int?
     private var misses = 0
     private var begun: Bool
     private var missed: Set<Int> = [] // words left out, when keeping going
@@ -200,6 +203,14 @@ public final class Follower {
         var judged: [Word] = [], doubt: Int?
         for k in ref.spans.indices {
             let span = ref.spans[k], index = ref.index[k]
+            if keepGoing, index > done, k > 0, ref.index[k - 1] + 1 == done { // went on with a later ayah
+                guard k == ref.spans.count - 1 ? quiet : h.sounds.count - place[span.e] >= Self.after else { break }
+                guard leap == index else { // heard once: make sure with a little more audio
+                    leap = index
+                    return (.listening, judged)
+                }
+                return (.listening, judged + jump(to: Place(word: index, heard: min(place[span.s], h.times.count - 1)), h))
+            }
             // Already judged, or said again later: judge the last time.
             let again = index != done && missed.contains(index)
             if index != done && !again || ref.index[(k + 1)...].contains(index) { continue }
@@ -237,6 +248,14 @@ public final class Follower {
         }
         suspect = doubt
         if done == passage.count { return (.finished, judged) }
+        if keepGoing, quiet, done < parts.last!.b {
+            // They have stopped, and the last words do not fit: no more sound may come to prove that some were left out.
+            if let gap = gap(parts, short, differ) {
+                let found = Place(word: gap.q, heard: starts(of: h.sounds)[min(gap.heard, short.count - 1)])
+                return (.listening, judged.filter { $0.index < gap.p } + jump(to: found, h, from: gap.p))
+            }
+            if let found = locate(h, unlessAt: done) { return (.listening, judged + jump(to: found, h, from: lastSaid(before: found, h, upTo: done))) }
+        }
         trim(ref, place, h, reached: parts.last!.b)
         return (.listening, judged)
     }
@@ -244,6 +263,7 @@ public final class Follower {
     /// Which words were recited so far, with stops and repeats, and the share of sounds that differ.
     private func align(_ heard: [Sound], _ pauses: [Int]) -> ([Part], Double) {
         let limit = min(passage.count, starts.max()! + heard.count / 3 + 3)
+        let order = keepGoing ? passage.stops.sorted() : []
         var text: [Sound] = []
 
         func cost(_ parts: [Part]) -> Double {
@@ -254,7 +274,8 @@ public final class Follower {
                     // Going back: the nearest place with these words. Stopping at the end of an ayah is usual;
                     // elsewhere we need to hear the silence, or 3 sounds must prove it.
                     let k = parts[n - 1].b
-                    if part.a < k { penalty += 3 + 0.1 * Double(k - part.a) }
+                    if part.a > k { penalty += Self.leaping + 0.3 * Double(order.filter { k < $0 && $0 < part.a }.count) }
+                    else if part.a < k { penalty += 3 + 0.1 * Double(k - part.a) }
                     else if passage.stops.contains(k) { penalty -= 1 }
                     else { penalty += pauses.contains { abs(length - $0) <= 4 } ? 0.5 : 3 }
                 }
@@ -277,8 +298,11 @@ public final class Follower {
             for i in best.indices {
                 let (a, b) = best[i], last = i == best.count - 1
                 for k in (a + 1)..<(b + 1) {
-                    for j in max(0, k - Self.back)...k {
-                        for end in last ? Array((j + 1)..<max(j + 1, limit + 1)) : [b] where j < end {
+                    // At the end of an ayah they may also go on with a later one, having forgotten what comes between.
+                    let later = passage.stops.contains(k) && k > passage.intro ? order.filter { k < $0 && $0 < passage.count }.prefix(3) : []
+                    for j in Array(max(0, k - Self.back)...k) + later {
+                        let reach = j > k ? min(passage.count, j + heard.count / 3 + 3) : limit
+                        for end in last ? Array((j + 1)..<max(j + 1, reach + 1)) : [b] where j < end {
                             var option = best
                             option[i] = (a, k)
                             option.insert((j, end), at: i + 1)
@@ -420,6 +444,7 @@ public final class Follower {
         at = place.word
         misses = 0
         suspect = nil
+        leap = nil
         let first = first ?? done
         guard place.word > first else { return [] }
         done = max(done, place.word)

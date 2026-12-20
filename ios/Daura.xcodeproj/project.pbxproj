@@ -27,6 +27,7 @@
 		30C08E8F67817EAB0F5CA210 /* libReciteEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = E38469343F76FE73C9391DCB /* libReciteEngine.a */; };
 		31E13E9E5C36486B28BC47E1 /* 35.webp in Resources */ = {isa = PBXBuildFile; fileRef = 42099336DF674D2BEFFB726C /* 35.webp */; };
 		340C095799C52EA50727C01B /* 19.webp in Resources */ = {isa = PBXBuildFile; fileRef = 99DEFAA4879B482F97962A60 /* 19.webp */; };
+		342A547DEA7E4E1780A61211 /* HifzView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D89260F5FA12BADD779C4763 /* HifzView.swift */; };
 		34DA072AE1EAE1F3F6799985 /* translator-35.jpg in Resources */ = {isa = PBXBuildFile; fileRef = CADAAA04AB599FEA2B55E486 /* translator-35.jpg */; };
 		3F9518E5647B3226FCA76363 /* QaidaAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC8BB9C679B964F05CB5C5D /* QaidaAudio.swift */; };
 		4206E089769DDE70566E0656 /* MadinahFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85B294177A6E7E98AA092E84 /* MadinahFont.swift */; };
@@ -240,6 +241,7 @@
 		D34D45CFDFCD22436FAFC277 /* 26.webp */ = {isa = PBXFileReference; path = 26.webp; sourceTree = "<group>"; };
 		D4296549CA142F829722FF23 /* p25_x1209.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p25_x1209.jpg; sourceTree = "<group>"; };
 		D511E0D8829DDCD65B98C8AA /* 14.webp */ = {isa = PBXFileReference; path = 14.webp; sourceTree = "<group>"; };
+		D89260F5FA12BADD779C4763 /* HifzView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HifzView.swift; sourceTree = "<group>"; };
 		D9E9B9459BD0C669BC9A40BE /* p39_x2313.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p39_x2313.jpg; sourceTree = "<group>"; };
 		DCAB6AA9D2D22B76C4685971 /* 07.webp */ = {isa = PBXFileReference; path = 07.webp; sourceTree = "<group>"; };
 		DF2D0FA4A0F771027BCA05F3 /* SettingsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViews.swift; sourceTree = "<group>"; };
@@ -358,6 +360,7 @@
 				E1C9A8F61655F8C17208BD4F /* DauraApp.swift */,
 				A66B02FE04774EE17AB104B8 /* Download.swift */,
 				C33B825B835820F44A09AEBF /* FlowingViews.swift */,
+				D89260F5FA12BADD779C4763 /* HifzView.swift */,
 				A9B3E225BBFE4F5DD104F9ED /* HomeView.swift */,
 				A5ED2D3666542DCEF5C9B1E8 /* Info.plist */,
 				04D6BF3100D5A73528EACED5 /* LearnViews.swift */,
@@ -664,6 +667,7 @@
 				F4C16F7197D51C76E2ECE8CC /* DauraApp.swift in Sources */,
 				8490D5B26B3982D6CE703587 /* Download.swift in Sources */,
 				73FEFF247C6D37A98586016F /* FlowingViews.swift in Sources */,
+				342A547DEA7E4E1780A61211 /* HifzView.swift in Sources */,
 				478FCC2F8858E6CF03DAF554 /* HomeView.swift in Sources */,
 				A6EAEED17CCAC1583752E705 /* LearnViews.swift in Sources */,
 				4206E089769DDE70566E0656 /* MadinahFont.swift in Sources */,

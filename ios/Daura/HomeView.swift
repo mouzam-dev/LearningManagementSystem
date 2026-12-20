@@ -261,7 +261,7 @@ struct HomeView: View {
         case .mosques: MosquesView()
         case .salah: SalahView()
         case .recite: NazraView()
-        case .memorize: ReciteView(memorize: true)
+        case .memorize: HifzView()
         case .hadith: HadithCollectionsView()
         case .search: LibrarySearchView()
         }

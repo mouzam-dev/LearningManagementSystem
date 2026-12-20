@@ -107,16 +107,19 @@ public struct SurahSounds: Sendable {
         isBasmala = file.isBasmala.map { $0 == 1 }
     }
 
-    /// One ayah by itself, counted from 1, to be recited alone. Its words are counted from 0.
-    public func only(_ ayah: Int) -> SurahSounds {
-        let place = ayah - 1, first = ayat[..<place].reduce(0) { $0 + $1.count }
-        var one = self
-        one.ayat = [ayat[place]]
-        one.forms = Array(forms[first..<(first + ayat[place].count)])
-        one.joins = [joins[place]]
-        one.isBasmala = [isBasmala[place]]
-        return one
+    /// Some ayat by themselves, counted from 1, to be recited one after the other. Their words are counted from 0.
+    public func only(_ chosen: [Int]) -> SurahSounds {
+        var starts = [0]
+        for words in ayat { starts.append(starts[starts.count - 1] + words.count) }
+        var some = self
+        some.ayat = chosen.map { ayat[$0 - 1] }
+        some.forms = chosen.flatMap { forms[starts[$0 - 1]..<starts[$0]] }
+        some.joins = chosen.map { joins[$0 - 1] }
+        some.isBasmala = chosen.map { isBasmala[$0 - 1] }
+        return some
     }
+
+    public func only(_ ayah: Int) -> SurahSounds { only([ayah]) }
 }
 
 /// The words a recitation from one ayah on may hold: the isti'adha, the basmala, then the surah from that ayah.

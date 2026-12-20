@@ -35,7 +35,7 @@ struct LearnHubView: View {
                 NavigationLink { NazraView() } label: {
                     FeatureRow(title: "Nazra Quran", urdu: NazraView.urdu, subtitle: "Practice Tilawat: listen, repeat and improve", symbol: "mic.fill", tint: .red)
                 }
-                NavigationLink { ReciteView(memorize: true) } label: {
+                NavigationLink { HifzView() } label: {
                     FeatureRow(title: "Practice Hifz", subtitle: "Recite from memory and check each word", symbol: "brain.head.profile.fill", tint: .purple)
                 }
             }
