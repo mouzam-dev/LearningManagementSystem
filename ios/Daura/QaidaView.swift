@@ -33,6 +33,8 @@ struct QaidaView: View {
     @State private var listener = QaidaReciteListener()
     @State private var coach = QaidaVoiceCoach()
     @State private var awaitingRecite = false
+    @State private var heardRecitation = false
+    @State private var listenTimeout: Task<Void, Never>?
     @State private var listenPrompt = "Listening…"
     @State private var praiseIndex = 0
     @State private var error: String?
@@ -211,11 +213,12 @@ struct QaidaView: View {
         }
         .overlay {
             if awaitingRecite, let active {
-                QaidaListeningPopup(letter: active.label, prompt: listenPrompt, onClose: closeListening)
+                QaidaListeningPopup(letter: active.label, prompt: listenPrompt, heard: heardRecitation, onClose: closeListening)
             }
         }
         .onDisappear {
             gap?.cancel()
+            listenTimeout?.cancel()
             coach.stop()
             listener.stop()
             player.close()
@@ -252,7 +255,10 @@ struct QaidaView: View {
         gap = nil
         coach.stop()
         listener.stop()
+        listenTimeout?.cancel()
+        listenTimeout = nil
         awaitingRecite = false
+        heardRecitation = false
         listenPrompt = "Listening…"
         active = mark
         player.play(video: mark.video, start: mark.start, rate: currentSpeed, followPage: true)
@@ -268,7 +274,10 @@ struct QaidaView: View {
         gap?.cancel()
         coach.stop()
         listener.stop()
+        listenTimeout?.cancel()
+        listenTimeout = nil
         awaitingRecite = false
+        heardRecitation = false
         listenPrompt = "Listening…"
         player.followPage = true
         active = current
@@ -290,7 +299,10 @@ struct QaidaView: View {
         gap = nil
         coach.stop()
         listener.stop()
+        listenTimeout?.cancel()
+        listenTimeout = nil
         awaitingRecite = false
+        heardRecitation = false
         listenPrompt = "Listening…"
         active = nil
         player.followPage = false
@@ -342,8 +354,11 @@ struct QaidaView: View {
         player.followPage = true
         active = current
         awaitingRecite = true
+        heardRecitation = false
         listenPrompt = "Listening…"
         gap?.cancel()
+        listenTimeout?.cancel()
+        listenTimeout = nil
         gap = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 350_000_000)
             guard !Task.isCancelled, awaitingRecite else { return }
@@ -365,21 +380,56 @@ struct QaidaView: View {
             stop()
             return
         }
-        listener.start { transcript in
+        listener.start(onSpeech: {
+            guard awaitingRecite else { return }
+            heardRecitation = true
+            listenPrompt = "Good"
+            listenTimeout?.cancel()
+            listenTimeout = nil
+        }, onHeard: { _ in
             guard awaitingRecite else { return }
             finishListen(after: current)
-        } onError: { message in
+        }, onError: { message in
             error = message
             stop()
-        }
+        })
         gap = nil
+        listenTimeout?.cancel()
+        listenTimeout = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            guard !Task.isCancelled, awaitingRecite, !heardRecitation else { return }
+            continueAfterSilence(after: current)
+        }
+    }
+
+    private func continueAfterSilence(after current: QaidaMark) {
+        listener.stop()
+        listenTimeout?.cancel()
+        listenTimeout = nil
+        awaitingRecite = false
+        heardRecitation = false
+        listenPrompt = "Listening…"
+        guard player.followPage,
+              let index = pageMarks.firstIndex(of: current),
+              pageMarks.indices.contains(index + 1) else {
+            stop()
+            return
+        }
+        play(pageMarks[index + 1])
     }
 
     private func finishListen(after current: QaidaMark) {
         listener.stop()
+        listenTimeout?.cancel()
+        listenTimeout = nil
         gap?.cancel()
         gap = Task { @MainActor in
+            heardRecitation = true
+            listenPrompt = "Good"
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            guard !Task.isCancelled, player.followPage else { return }
             awaitingRecite = false
+            heardRecitation = false
             listenPrompt = "Listening…"
             if voiceInstructionsOn {
                 let praise = praiseIndex.isMultiple(of: 2) ? "Very nice." : "You are doing good."
@@ -478,6 +528,7 @@ private struct QaidaLessonsSheet: View {
 private struct QaidaListeningPopup: View {
     let letter: String
     var prompt: String
+    var heard: Bool
     var onClose: () -> Void
     @State private var pulse = false
 
@@ -498,27 +549,34 @@ private struct QaidaListeningPopup: View {
                     .environment(\.layoutDirection, .rightToLeft)
                     .frame(maxWidth: .infinity)
                 ZStack {
-                    ForEach(0..<3, id: \.self) { ring in
-                        Circle()
-                            .stroke(Palette.gold.opacity(0.55), lineWidth: 3)
-                            .frame(width: 92, height: 92)
-                            .scaleEffect(pulse ? 1.85 : 0.85)
-                            .opacity(pulse ? 0 : 0.7)
-                            .animation(
-                                .easeOut(duration: 1.5)
-                                    .repeatForever(autoreverses: false)
-                                    .delay(Double(ring) * 0.4),
-                                value: pulse
-                            )
+                    if heard {
+                        Image(systemName: "hand.thumbsup.fill")
+                            .font(.system(size: 64, weight: .semibold))
+                            .foregroundStyle(Color.green)
+                            .accessibilityLabel("Heard")
+                    } else {
+                        ForEach(0..<3, id: \.self) { ring in
+                            Circle()
+                                .stroke(Palette.gold.opacity(0.55), lineWidth: 3)
+                                .frame(width: 92, height: 92)
+                                .scaleEffect(pulse ? 1.85 : 0.85)
+                                .opacity(pulse ? 0 : 0.7)
+                                .animation(
+                                    .easeOut(duration: 1.5)
+                                        .repeatForever(autoreverses: false)
+                                        .delay(Double(ring) * 0.4),
+                                    value: pulse
+                                )
+                        }
+                        Image(systemName: "mic.fill")
+                            .font(.system(size: 34, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 84, height: 84)
+                            .background(Palette.gold)
+                            .clipShape(Circle())
+                            .scaleEffect(pulse ? 1.06 : 0.96)
+                            .animation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: pulse)
                     }
-                    Image(systemName: "mic.fill")
-                        .font(.system(size: 34, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 84, height: 84)
-                        .background(Palette.gold)
-                        .clipShape(Circle())
-                        .scaleEffect(pulse ? 1.06 : 0.96)
-                        .animation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: pulse)
                 }
                 .frame(height: 170)
                 Text(prompt)
@@ -997,6 +1055,7 @@ final class QaidaReciteListener {
     private var finished = false
     private var transcript = ""
     private var onHeard: ((String) -> Void)?
+    private var onSpeech: (() -> Void)?
 
     func request() async -> Bool {
         let speech = await withCheckedContinuation { continuation in
@@ -1006,8 +1065,9 @@ final class QaidaReciteListener {
         return speech && mic
     }
 
-    func start(onHeard: @escaping (String) -> Void, onError: @escaping (String) -> Void) {
+    func start(onSpeech: @escaping () -> Void, onHeard: @escaping (String) -> Void, onError: @escaping (String) -> Void) {
         stop()
+        self.onSpeech = onSpeech
         self.onHeard = onHeard
         heardSpeech = false
         speechStarted = nil
@@ -1063,6 +1123,7 @@ final class QaidaReciteListener {
     func stop() {
         finished = true
         onHeard = nil
+        onSpeech = nil
         if engine.isRunning {
             engine.inputNode.removeTap(onBus: 0)
             engine.stop()
@@ -1090,10 +1151,12 @@ final class QaidaReciteListener {
 
     private func markSpeech(_ text: String? = nil) {
         guard !finished else { return }
+        let first = !heardSpeech
         heardSpeech = true
         if let text, !text.isEmpty { transcript = text }
         if speechStarted == nil { speechStarted = Date() }
         quietSince = nil
+        if first { onSpeech?() }
     }
 
     private func consider(level: Float) {
