@@ -76,7 +76,11 @@ struct QaidaView: View {
         let stored = UserDefaults.standard.double(forKey: "qaida-speed")
         return stored == 0 ? 1 : stored
     }
-    private var currentDelay: Double { UserDefaults.standard.double(forKey: "qaida-letter-delay") }
+    private var currentDelay: Double { Self.snapDelay(UserDefaults.standard.double(forKey: "qaida-letter-delay")) }
+
+    private static func snapDelay(_ value: Double) -> Double {
+        [0.0, 1.0, 2.5, 5.0].min { abs($0 - value) < abs($1 - value) } ?? 0
+    }
     private var reciteAlongOn: Bool { UserDefaults.standard.bool(forKey: "qaida-recite-along") }
 
     var body: some View {
@@ -180,6 +184,7 @@ struct QaidaView: View {
         }
         .onAppear {
             if speed < 0.75 { speed = 0.75 }
+            letterDelay = Self.snapDelay(letterDelay)
             page = min(39, max(0, model.qaidaPage))
             player.onTime = { time in tick(time) }
             player.onError = {
@@ -327,11 +332,7 @@ struct QaidaView: View {
             return
         }
         let next = pageMarks[index + 1]
-        if currentDelay > 0 {
-            waitThenPlay(next, after: current)
-        } else {
-            play(next)
-        }
+        play(next)
     }
 
     private func waitThenPlay(_ next: QaidaMark, after current: QaidaMark) {
@@ -425,21 +426,22 @@ private struct QaidaPlaybackSheet: View {
                     }
                     .pickerStyle(.segmented)
                 }
-                Section("Pause between letters") {
-                    HStack {
-                        Text(letterDelay == 0 ? "None" : String(format: "%.1f s", letterDelay))
-                            .foregroundStyle(Palette.ink)
-                            .monospacedDigit()
-                        Spacer()
-                    }
-                    Slider(value: $letterDelay, in: 0...2, step: 0.1)
-                        .accessibilityLabel("Pause between letters")
-                        .accessibilityValue(letterDelay == 0 ? "None" : String(format: "%.1f seconds", letterDelay))
-                }
                 Section {
                     Toggle("Recite along", isOn: $reciteAlong)
                 } footer: {
                     Text("After each letter plays, Daura listens for your recitation, then plays the next letter.")
+                }
+                if !reciteAlong {
+                    Section("Pause between letters") {
+                        Picker("Pause between letters", selection: $letterDelay) {
+                            Text("None - no pause").tag(0.0)
+                            Text("Small - 1 sec").tag(1.0)
+                            Text("Medium - 2.5 sec").tag(2.5)
+                            Text("Long - 5 sec").tag(5.0)
+                        }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
+                    }
                 }
             }
             .navigationTitle("Playback")
