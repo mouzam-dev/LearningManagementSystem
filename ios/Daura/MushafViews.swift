@@ -9,10 +9,44 @@ import UIKit
 enum MushafKind: String, CaseIterable, Identifiable {
     case fifteen = "15"
     case sixteen = "16"
+    case madinah = "madinah"
 
     var id: String { rawValue }
-    var title: String { self == .fifteen ? "15-Line Mushaf" : "16-Line Mushaf" }
-    var detail: String { self == .fifteen ? "Indo-Pak · Qudratullah · 610 pages" : "Indo-Pak · Taj Company · 548 pages" }
+
+    var title: String {
+        switch self {
+        case .fifteen: "15-Line Mushaf"
+        case .sixteen: "16-Line Mushaf"
+        case .madinah: "Madinah Mushaf"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .fifteen: "Indo-Pak · Qudratullah · 610 pages"
+        case .sixteen: "Indo-Pak · Taj Company · 548 pages"
+        case .madinah: "Uthmani · King Fahd Complex · 604 pages"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .fifteen: "book.closed.fill"
+        case .sixteen: "books.vertical.fill"
+        case .madinah: "book.pages.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .fifteen: Palette.green
+        case .sixteen: Palette.goldDeep
+        case .madinah: Color(red: 0.16, green: 0.42, blue: 0.52)
+        }
+    }
+
+    /// The Indo-Pak mushafs are set in the app's Indo-Pak font; the Madinah one in its own lettering.
+    var isIndoPak: Bool { self != .madinah }
     var resource: String { "mushaf-\(rawValue)" }
     var pageKey: String { "mushaf.\(rawValue).page" }
     var bookmarksKey: String { "mushaf.\(rawValue).bookmarks" }
@@ -166,6 +200,30 @@ final class MushafText {
     }
 }
 
+/// The Madinah Mushaf's words, numbered like `MushafText`'s, so ayat, bookmarks, search and recitation work the same:
+/// each in the King Fahd Complex's Hafs spelling, and as drawn by its page's own font (QPC V2).
+final class MadinahWords {
+    static let fontName = "KFGQPCHAFSUthmanicScript-Regula"
+    let hafs: [String]
+    let glyphs: [String]
+
+    private struct File: Decodable {
+        let hafs: [String]
+        let glyphs: [String]
+    }
+
+    init?() {
+        guard let url = Bundle.main.url(forResource: "mushaf-madinah-words", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let file = try? JSONDecoder().decode(File.self, from: data) else { return nil }
+        hafs = file.hafs
+        glyphs = file.glyphs
+    }
+
+    func hafs(_ id: Int) -> String { hafs.indices.contains(id - 1) ? hafs[id - 1] : "" }
+    func glyph(_ id: Int) -> String { glyphs.indices.contains(id - 1) ? glyphs[id - 1] : "" }
+}
+
 /// One mushaf's pages: which lines each page has and which words each line holds.
 final class MushafLayout {
     let pages: Int
@@ -226,6 +284,7 @@ final class MushafModel {
 
     var text: MushafText?
     var layouts: [MushafKind: MushafLayout] = [:]
+    var madinah: MadinahWords?
     var failed = false
     @ObservationIgnored private var sizes: [String: CGFloat] = [:]
     @ObservationIgnored private var searchIndex: [String]?
@@ -237,20 +296,27 @@ final class MushafModel {
     func load(_ kind: MushafKind) async {
         MushafFont.register()
         await loadText()
+        // The words before the layout: the pages show as soon as the layout is there.
+        if kind == .madinah, madinah == nil { madinah = await Task.detached { MadinahWords() }.value }
         if layouts[kind] == nil { layouts[kind] = await Task.detached { MushafLayout(kind) }.value }
-        failed = text == nil || layouts[kind] == nil
+        failed = text == nil || layouts[kind] == nil || (kind == .madinah && madinah == nil)
     }
 
     /// One font size per page: the largest at which the page's widest line still fits.
     func fontSize(_ kind: MushafKind, page: Int, width: CGFloat, lineHeight: CGFloat) -> CGFloat {
-        let key = "\(kind.rawValue)-\(page)-\(Int(width))-\(Int(lineHeight))"
+        // A Madinah page is measured in its own font once that is downloaded, which then draws 8% larger.
+        let pageFont = kind.isIndoPak ? nil : MadinahFont.shared.uiFont(page: page, size: 20)
+        let key = "\(kind.rawValue)-\(page)-\(Int(width))-\(Int(lineHeight))-\(pageFont != nil)"
         if let size = sizes[key] { return size }
-        guard let text, let layout = layouts[kind], let font = UIFont(name: MushafFont.name, size: 20) else { return 18 }
+        _ = ArabicFont.available // registers the Madinah font
+        let fontName = kind.isIndoPak ? MushafFont.name : MadinahWords.fontName
+        guard let text, let layout = layouts[kind], let font = pageFont ?? UIFont(name: fontName, size: 20) else { return 18 }
         var widest: CGFloat = 1
         for line in layout.lines[page - 1] where line.kind == .ayah && line.first > 0 {
             var lineWidth: CGFloat = 0
             for id in line.first...line.last {
-                lineWidth += (text.word(id) as NSString).size(withAttributes: [.font: font]).width
+                let word = kind.isIndoPak ? text.word(id) : pageFont != nil ? madinah?.glyph(id) ?? "" : madinah?.hafs(id) ?? ""
+                lineWidth += (word as NSString).size(withAttributes: [.font: font]).width * (pageFont != nil ? 1.08 : 1)
             }
             lineWidth += CGFloat(line.last - line.first) * 20 * 0.18
             widest = max(widest, lineWidth)
@@ -278,6 +344,7 @@ struct MushafReaderView: View {
     @State private var highlight: Int?
     @State private var showIndex = false
     @State private var showSearch = false
+    @State private var practice: QuranPractice?
     @AppStorage private var savedPage: Int
     @AppStorage private var bookmarksRaw: String
     /// Bookmarked ayat, shared by both mushafs since they hold the same ayat.
@@ -286,6 +353,8 @@ struct MushafReaderView: View {
     private let startSurah: Int?
     /// The reader's size, to set two pages side by side on a wide iPad screen.
     @State private var readerSize = CGSize.zero
+    /// When the pager last appeared or was rebuilt: until it has scrolled to the page, it reports the first one.
+    @State private var pagerShown = Date.distantPast
     @Environment(\.horizontalSizeClass) private var sizeClass
     private var model: MushafModel { .shared }
     private var audio: MushafAudio { .shared }
@@ -322,11 +391,28 @@ struct MushafReaderView: View {
         Binding(
             get: { (current + 1) / 2 },
             set: { spread in
-                guard let spread, spread != (current + 1) / 2 else { return }
+                let now = (current + 1) / 2
+                // A swipe turns one spread. A bigger jump comes from the window changing width mid-turn
+                // (the sidebar, Split View, Stage Manager), which would lose the reader's place.
+                guard let spread, spread != now, abs(spread - now) == 1, Date().timeIntervalSince(pagerShown) > 0.6 else { return }
                 page = spread * 2 - 1
             }
         )
     }
+
+    /// The page on screen in single pages; like `spreadPosition`, it only takes one page at a time from a swipe.
+    private var pagePosition: Binding<Int?> {
+        Binding(
+            get: { current },
+            set: { value in
+                guard let value, value != current, abs(value - current) == 1, Date().timeIntervalSince(pagerShown) > 0.6 else { return }
+                page = value
+            }
+        )
+    }
+
+    /// Rebuilds the pages when the reader's width changes, so they open again at the page being read.
+    private var widthKey: Int { Int(readerSize.width.rounded()) }
 
     var body: some View {
         Group {
@@ -345,8 +431,7 @@ struct MushafReaderView: View {
         .toolbar {
             ToolbarItem(placement: .principal) { titleView }
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button { showSearch = true } label: { Image(systemName: "magnifyingglass") }
-                    .accessibilityLabel("Search the mushaf")
+                QuranMoreMenu(searchTitle: "Search the Mushaf", surah: currentSurah, search: { showSearch = true }, open: { practice = $0 })
                 Button { showIndex = true } label: { Image(systemName: "list.bullet") }
                     .accessibilityLabel("Surahs, juz and bookmarks")
                 Button { toggleBookmark() } label: {
@@ -356,6 +441,7 @@ struct MushafReaderView: View {
                 .sensoryFeedback(.selection, trigger: bookmarksRaw + ayahBookmarksRaw)
             }
         }
+        .navigationDestination(item: $practice) { $0.screen }
         .sheet(isPresented: $showIndex) {
             if let text = model.text, let layout = model.layouts[kind] {
                 MushafIndexSheet(kind: kind, text: text, layout: layout, bookmarks: bookmarks,
@@ -429,6 +515,7 @@ struct MushafReaderView: View {
     }
 
     private func singlePages(text: MushafText, layout: MushafLayout) -> some View {
+        ScrollViewReader { proxy in
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(1...layout.pages, id: \.self) { number in
@@ -440,12 +527,26 @@ struct MushafReaderView: View {
             .scrollTargetLayout()
         }
         .scrollTargetBehavior(.paging)
-        .scrollPosition(id: $page)
+        .scrollPosition(id: pagePosition)
         .scrollIndicators(.hidden)
+        .onAppear { settle(proxy, at: current) }
+        }
+        .id(widthKey)
+    }
+
+    /// A new pager can open at its first page instead of the one asked for: so it is taken there once it is on
+    /// screen, and what it reports meanwhile is ignored.
+    private func settle(_ proxy: ScrollViewProxy, at target: Int) {
+        pagerShown = Date()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(60))
+            proxy.scrollTo(target)
+        }
     }
 
     /// Two pages side by side, each in the printed page's shape, turned a spread at a time.
     private func spreads(text: MushafText, layout: MushafLayout) -> some View {
+        ScrollViewReader { proxy in
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(1...max(1, (layout.pages + 1) / 2), id: \.self) { spread in
@@ -477,6 +578,9 @@ struct MushafReaderView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: spreadPosition)
         .scrollIndicators(.hidden)
+        .onAppear { settle(proxy, at: (current + 1) / 2) }
+        }
+        .id(widthKey)
     }
 
     private func pageView(_ number: Int, text: MushafText, layout: MushafLayout) -> MushafPageView {
@@ -495,6 +599,12 @@ struct MushafReaderView: View {
                 withAnimation(.snappy) { highlight = highlight == verse ? nil : verse }
             }
         }
+    }
+
+    /// The surah at the top of the page in view.
+    private var currentSurah: Int? {
+        guard let text = model.text, let layout = model.layouts[kind] else { return nil }
+        return text.verseSurah[text.verseIndex(forWord: layout.firstWord(onPage: current))]
     }
 
     private var titleView: some View {
@@ -616,6 +726,20 @@ struct MushafPageView: View {
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .background(Palette.card)
+        // Not tied to the view: a page rebuilt mid-download would cancel it, and the page would keep the stand-in font.
+        .task(id: page) { if !kind.isIndoPak { Task { await MadinahFont.shared.load(page) } } }
+    }
+
+    /// One word: in the Indo-Pak font, or in the Madinah page's own font once it is downloaded, the Madinah font till then.
+    private func word(_ id: Int, size: CGFloat) -> Text {
+        if kind.isIndoPak {
+            return Text(text.word(id)).font(.custom(MushafFont.name, fixedSize: size))
+        }
+        let words = MushafModel.shared.madinah
+        if let font = MadinahFont.shared.font(page: page, size: size * 1.08), let glyph = words?.glyph(id), !glyph.isEmpty {
+            return Text(glyph).font(font)
+        }
+        return Text(words?.hafs(id) ?? "").font(.custom(MadinahWords.fontName, fixedSize: size))
     }
 
     private var pageHeader: some View {
@@ -675,8 +799,8 @@ struct MushafPageView: View {
             .frame(height: box)
             .padding(.horizontal, 4)
         case .basmallah:
-            Text("بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ")
-                .font(.custom(MushafFont.name, size: size))
+            Text(kind.isIndoPak ? "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ" : "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ")
+                .font(.custom(kind.isIndoPak ? MushafFont.name : MadinahWords.fontName, size: size))
                 .foregroundStyle(Palette.ink)
                 .frame(maxWidth: .infinity)
         case .ayah:
@@ -714,8 +838,7 @@ struct MushafPageView: View {
                 let verse = text.verseIndex(forWord: id)
                 // A bookmarked ayah shows its number circle in gold.
                 let marked = bookmarkedVerses.contains(verse) && id == lastWord(of: verse)
-                Text(text.word(id))
-                    .font(.custom(MushafFont.name, fixedSize: size))
+                word(id, size: size)
                     .foregroundStyle(marked ? Palette.goldDeep : Palette.ink)
                     .fontWeight(marked ? .bold : nil)
                     .lineLimit(1)
@@ -806,7 +929,7 @@ struct MushafControls: View {
                                     Image(systemName: audio.playingOffline ? "iphone" : "wifi")
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(audio.playingOffline ? Palette.green : Palette.muted)
-                                        .accessibilityLabel(audio.playingOffline ? "Playing from iPhone" : "Streaming")
+                                        .accessibilityLabel(audio.playingOffline ? "Playing from \(Device.name)" : "Streaming")
                                 }
                                 Text(audio.state == .idle ? "From \(text.reference(startVerse))" : audio.reciter.arabic)
                                     .font(audio.state == .idle ? .caption : ArabicFont.resolve(arabicFont).font(size: 14))
@@ -970,7 +1093,9 @@ struct MushafIndexSheet: View {
                 }
                 Section {
                 } footer: {
-                    Text("Page layouts and Indo-Pak text from the Quranic Universal Library (qul.tarteel.ai).")
+                    Text(kind.isIndoPak
+                         ? "Page layouts and Indo-Pak text from the Quranic Universal Library (qul.tarteel.ai)."
+                         : "The King Fahd Complex's Madinah Mushaf, with its page layout and lettering from Quran.com.")
                 }
             }
             .listStyle(.insetGrouped)

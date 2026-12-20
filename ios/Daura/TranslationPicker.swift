@@ -15,7 +15,13 @@ struct QuranTranslation: Identifiable, Hashable {
     /// The recording of this translation, if there is one.
     var voice: TranslationVoice? { TranslationVoice.all.first { $0.textID == id } }
     /// Its name at QuranEnc.com, when it comes from there.
-    var quranEncKey: String? { id == 9001 ? "tamil_omar_brief" : nil }
+    var quranEncKey: String? { Self.quranEncKeys[id] }
+
+    private static let quranEncKeys: [Int: String] = [
+        9001: "tamil_omar_brief", 9002: "english_rwwad", 9003: "french_rashid", 9004: "portuguese_nasr",
+        9005: "persian_ih", 9006: "dutch_center", 9007: "sinhalese_mahir", 9008: "vietnamese_rwwad",
+        9009: "somali_yacob", 9010: "tagalog_rwwad", 9011: "azeri_musayev",
+    ]
 
     /// The translator's name as their translation's readers write it; nil where it is the same.
     var nativeTranslator: String? { Self.nativeNames[id] }
@@ -91,6 +97,7 @@ struct QuranTranslation: Identifiable, Hashable {
     static let languages: [Language] = [
         .init("English", "English", "en", [
             (20, "Saheeh International"),
+            (9002, "Rowwad Translation Center"),
             (203, "Al-Hilali & Khan"),
             (84, "Mufti Taqi Usmani"),
             (85, "M. A. S. Abdel Haleem"),
@@ -144,6 +151,7 @@ struct QuranTranslation: Identifiable, Hashable {
             (108, "Ahl al-Hadith Society of Nepal"),
         ]),
         .init("Sinhala", "සිංහල", "si", [
+            (9007, "Rowwad Translation Center"),
             (228, "Ruwwad Center"),
         ]),
         .init("Sindhi", "سنڌي", "sd", [
@@ -153,6 +161,7 @@ struct QuranTranslation: Identifiable, Hashable {
             (118, "Zakaria Abulsalam"),
         ]),
         .init("Persian", "فارسی", "fa", [
+            (9005, "Rowwad Translation Center"),
             (135, "IslamHouse"),
             (29, "Hussein Taji Kal Dari"),
         ]),
@@ -164,6 +173,7 @@ struct QuranTranslation: Identifiable, Hashable {
             (87, "Sadiq and Sani"),
         ]),
         .init("Azerbaijani", "Azərbaycanca", "az", [
+            (9011, "Alikhan Musayev, revised"),
             (75, "Alikhan Musayev"),
         ]),
         .init("Bosnian", "Bosanski", "bs", [
@@ -182,16 +192,19 @@ struct QuranTranslation: Identifiable, Hashable {
             (86, "Office of the President, Maldives"),
         ]),
         .init("Dutch", "Nederlands", "nl", [
+            (9006, "Dutch Islamic Center"),
             (235, "Malak Faris Abdalsalaam"),
             (144, "Sofian S. Siregar"),
         ]),
         .init("Filipino", "Filipino", "fil", [
+            (9010, "Rowwad Translation Center"),
             (211, "Dar Al-Salam Center"),
         ]),
         .init("Finnish", "Suomi", "fi", [
             (30, "Finnish Translation"),
         ]),
         .init("French", "Français", "fr", [
+            (9003, "Rashid Maash"),
             (31, "Muhammad Hamidullah"),
             (136, "Montada Islamic Foundation"),
         ]),
@@ -239,6 +252,7 @@ struct QuranTranslation: Identifiable, Hashable {
             (42, "Józef Bielawski"),
         ]),
         .init("Portuguese", "Português", "pt", [
+            (9004, "Helmi Nasr, revised"),
             (103, "Helmi Nasr"),
             (43, "Samir El-Hayek"),
         ]),
@@ -250,6 +264,7 @@ struct QuranTranslation: Identifiable, Hashable {
             (45, "Elmir Kuliev"),
         ]),
         .init("Somali", "Soomaali", "so", [
+            (9009, "Abdullah Hasan Yaqoub"),
             (46, "Mahmud Muhammad Abduh"),
         ]),
         .init("Spanish", "Español", "es", [
@@ -285,6 +300,7 @@ struct QuranTranslation: Identifiable, Hashable {
             (55, "Muhammad Sodik Muhammad Yusuf (Latin)"),
         ]),
         .init("Vietnamese", "Tiếng Việt", "vi", [
+            (9008, "Rowwad Translation Center"),
             (220, "Ruwwad Center"),
         ]),
         .init("Yoruba", "Yorùbá", "yo", [
@@ -373,6 +389,21 @@ struct TranslationPickerSheet: View {
 
     var body: some View {
         NavigationStack {
+            Group {
+                if Device.isPad {
+                    TranslationGrid(selection: selection, choose: choose)
+                } else {
+                    list
+                }
+            }
+            .navigationTitle("Translation")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
+        }
+        .pickerPresentation()
+    }
+
+    private var list: some View {
             List {
                 if query.isEmpty {
                     Section {
@@ -405,14 +436,8 @@ struct TranslationPickerSheet: View {
             .listStyle(.insetGrouped)
             .dauraScreen()
             .overlay { if results.isEmpty { ContentUnavailableView.search(text: query) } }
-            .navigationTitle("Translation")
-            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Language or translator")
             .autocorrectionDisabled()
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
     }
 
     private var arabicOnly: some View {
@@ -473,6 +498,9 @@ struct TranslationPickerSheet: View {
                             .fixedSize()
                         }
                     }
+                    if let voice = translation.voice {
+                        Text(voice.credit).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+                    }
                 }
                 Spacer(minLength: 4)
                 if selected { tick }
@@ -482,7 +510,7 @@ struct TranslationPickerSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(translation.translator), \(translation.language)\(translation.voice == nil ? "" : ", with audio")")
+        .accessibilityLabel("\(translation.translator), \(translation.language)\(translation.voice.map { ", \($0.credit)" } ?? "")")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 

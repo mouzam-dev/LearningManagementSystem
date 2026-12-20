@@ -67,7 +67,8 @@ private struct AyahLessonView: View {
     @AppStorage("recite.lastSurah") private var surah = 1
     @AppStorage("lesson.reciter") private var reciterID = 12 // Al-Husary's slow recitation for students
     /// How often to practise each ayah before the next one; 0 to stay on it.
-    @AppStorage("lesson.times") private var times = 3
+    /// How many times each ayah is recited; a new key, so everyone starts at the new default of once.
+    @AppStorage("lesson.repeat") private var times = 1
     @AppStorage("lesson.speed") private var speed = 1.0
     @AppStorage("quran.translation") private var translationID = 20
     @AppStorage("quran.showTranslation") private var showTranslation = true
@@ -159,6 +160,7 @@ private struct AyahLessonView: View {
         ScrollView {
             VStack(spacing: 14) {
                 if phase == .setup { place }
+                if !running, !attempts.isEmpty { summary }
                 lesson
                 if phase == .setup { settings.card(padding: 14) }
                 if !attempts.isEmpty { history }
@@ -182,6 +184,7 @@ private struct AyahLessonView: View {
             .onChange(of: speed) { audio.speed = Float(speed) }
             .onChange(of: reciterID) { pausedIn = .listening } // hear the new one first
             .onChange(of: scenePhase) { if scenePhase == .background, running { pause() } }
+            .onReceive(MicrophoneTrouble.publisher) { _ in if running { pause() } }
             .onDisappear {
                 stop()
                 busy = false
@@ -377,7 +380,7 @@ private struct AyahLessonView: View {
             .accessibilityHidden(true)
             Text(stageTitle)
                 .font(.headline)
-                .foregroundStyle(phase == .reciting && hearing ? .red : phase == .paused ? Palette.muted : phase == .marked && !allCorrect ? Palette.goldDeep : Palette.green)
+                .foregroundStyle(phase == .reciting && hearing ? Palette.goldDeep : phase == .paused ? Palette.muted : phase == .marked && !allCorrect ? Palette.goldDeep : Palette.green)
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.updatesFrequently)
             Text(times == 0 ? "Time \(round)" : "Time \(min(round, times)) of \(times)")
@@ -438,12 +441,10 @@ private struct AyahLessonView: View {
             }
             setting("Repeat") {
                 Picker("Repeat", selection: $times) {
-                    ForEach([1, 3, 5, 10], id: \.self) { Text("\($0)×").tag($0) }
-                    Image(systemName: "infinity").accessibilityLabel("Until I stop").tag(0)
+                    ForEach([1, 2, 3, 5], id: \.self) { Text($0 == 1 ? "1 time" : "\($0) times").tag($0) }
                 }
             }
-            Text(times == 0 ? "You stay on this ayah until you stop."
-                 : times == 1 ? "You recite each ayah once, then the next one begins."
+            Text(times == 1 ? "You recite each ayah once, then the next one begins."
                  : "You recite each ayah \(times) times, then the next one begins.")
                 .font(.caption)
                 .foregroundStyle(Palette.muted)
@@ -477,6 +478,69 @@ private struct AyahLessonView: View {
                 .font(.caption)
                 .foregroundStyle(Palette.muted)
         }
+    }
+
+    /// Ayat whose last attempt had a word that was not right.
+    private var weak: [Int] {
+        var last: [Int: Attempt] = [:]
+        for attempt in attempts { last[attempt.ayah] = attempt }
+        return last.values.filter { $0.correct < words($0.ayah).count }.map(\.ayah).sorted()
+    }
+
+    /// The lesson so far: shown when it stops.
+    private var summary: some View {
+        let weak = weak
+        return PracticeSummaryCard(
+            report: report(sound: false), share: { report(sound: true) },
+            hasRecording: attempts.contains { $0.recording != nil },
+            again: weak.isEmpty ? nil : (weak.count == 1 ? "Practise Ayah \(weak[0]) Again" : "Practise These \(weak.count) Ayat Again", {
+                // The earlier attempts stay, so the report shows how these ayat came along.
+                choose(Set(weak))
+                open(weak[0])
+                start()
+            }))
+        .transition(.opacity)
+    }
+
+    /// Every attempt, oldest first, with its words marked, to share.
+    private func report(sound withSound: Bool = true) -> PracticeReport {
+        let practised = Set(attempts.map(\.ayah)).sorted()
+        let words = attempts.reduce(0) { $0 + self.words($1.ayah).count }
+        let right = attempts.reduce(0) { $0 + $1.correct }
+        let perfect = attempts.count { $0.correct == self.words($0.ayah).count }
+        var sound = Data()
+        for attempt in attempts where withSound {
+            guard let recording = attempt.recording else { continue }
+            let times = attempt.heard.values.compactMap(\.time)
+            let from = max(0, (times.map(\.lowerBound).min() ?? 0) - 0.3), to = (times.map(\.upperBound).max() ?? 0) + 0.6
+            let start = min(recording.sound.count, Int(from * 16000) * 2), end = min(recording.sound.count, Int(to * 16000) * 2)
+            guard end > start else { continue }
+            sound += recording.sound.subdata(in: start..<end) + Data(count: 16000) // half a second between attempts
+        }
+        let share = words == 0 ? 0 : Double(right) / Double(words)
+        var lines = ["\(right) of \(words) words correct",
+                     "\(attempts.count) \(attempts.count == 1 ? "attempt" : "attempts"), \(perfect) without a mistake"]
+        // How the ayat recited more than once came along, from the first try to the last.
+        for number in practised {
+            let tries = attempts.filter { $0.ayah == number }
+            guard tries.count > 1, let first = tries.first, let last = tries.last, last.correct > first.correct else { continue }
+            let all = self.words(number).count
+            lines.append("Ayah \(number): \(first.correct) → \(last.correct) of \(all) correct")
+        }
+        return PracticeReport(
+            title: "Nazra Quran", surah: chapter?.name ?? "Surah \(surah)",
+            ayat: "\(practised.count == 1 ? "Ayah" : "Ayat") \(AyahPicker.ranges(practised))",
+            score: share.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down)), ratio: share,
+            headline: right == words ? "Masha'Allah! All correct" : share >= 0.9 ? "Very good" : share >= 0.6 ? "Good, keep going" : "Keep practising",
+            lines: Array(lines.prefix(5)),
+            tallies: [.init(count: attempts.reduce(0) { $0 + $1.heard.values.count { $0.level == .ok } }, title: "correct", color: Palette.green),
+                      .init(count: attempts.reduce(0) { $0 + $1.heard.values.count { $0.level == .tip || $0.level == .maybe } }, title: "to improve", color: Palette.goldDeep),
+                      .init(count: attempts.reduce(0) { $0 + $1.heard.values.count { $0.level == .likely } }, title: "missed", color: .red)],
+            rows: attempts.map { attempt in
+                .init(id: attempt.id, number: attempt.ayah, note: "Ayah \(attempt.ayah) · Attempt \(attempt.number)",
+                      words: spelled(attempt.ayah), levels: attempt.heard.mapValues(\.level))
+            },
+            recording: sound.isEmpty ? nil : Recording(sound: sound))
     }
 
     private func row(_ attempt: Attempt) -> some View {
@@ -823,7 +887,7 @@ private struct AyahLessonView: View {
             unheard += 1
             guard unheard < 3 else {
                 stop()
-                problem = "Your recitation was not heard. Move closer to your iPhone, then tap Start."
+                problem = "Your recitation was not heard. Move closer to your \(Device.name), then tap Start."
                 return
             }
             message = "Not heard. Listen once more."
@@ -1035,7 +1099,7 @@ struct SpeechDownload: View {
                 }
                 .tint(Palette.green)
             } else {
-                Text(speech.error ?? "To check your recitation, Daura needs its speech checker. It is downloaded once, and your voice never leaves your iPhone.")
+                Text(speech.error ?? "To check your recitation, Daura needs its speech checker. It is downloaded once, and your voice never leaves your \(Device.name).")
                     .font(.footnote)
                     .foregroundStyle(speech.error == nil ? Palette.muted : .red)
                     .multilineTextAlignment(.center)
@@ -1071,7 +1135,7 @@ struct LiveMicrophone: View {
                 ZStack {
                     ring(0.12, scale: 1 + breath + now * 0.32)
                     ring(0.2, scale: 1 + breath / 2 + now * 0.16)
-                    Circle().fill((on ? Color.red : Color(uiColor: .systemGray)).gradient)
+                    Circle().fill((on ? Palette.gold : Color(uiColor: .systemGray)).gradient)
                     Image(systemName: "mic.fill").font(.system(size: 28, weight: .semibold)).foregroundStyle(.white)
                 }
                 .frame(width: 68, height: 68)
@@ -1082,7 +1146,7 @@ struct LiveMicrophone: View {
     }
 
     private func ring(_ opacity: Double, scale: Double) -> some View {
-        Circle().fill(Color.red.opacity(on ? opacity : 0)).scaleEffect(scale)
+        Circle().fill(Palette.gold.opacity(on ? opacity : 0)).scaleEffect(scale)
     }
 
     /// The last second of the voice, newest next to the microphone.
@@ -1090,7 +1154,7 @@ struct LiveMicrophone: View {
         let padded = Array(repeating: 0, count: max(0, 12 - levels.count)) + levels.suffix(12)
         return HStack(spacing: 4) {
             ForEach(padded.indices, id: \.self) { index in
-                Capsule().fill(Color.red.opacity(0.25 + 0.6 * Double(index) / 12)).frame(width: 4, height: 5 + 45 * padded[index])
+                Capsule().fill(Palette.gold.opacity(0.25 + 0.6 * Double(index) / 12)).frame(width: 4, height: 5 + 45 * padded[index])
             }
         }
         .frame(height: 50)

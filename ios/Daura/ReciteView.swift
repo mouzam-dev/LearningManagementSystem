@@ -5,6 +5,7 @@ import UIKit
 
 /// Nazra Quran, Full Surah: the whole surah from its words, stopping at mistakes.
 struct ReciteView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
     @State private var chapters: [MushafChapter] = []
     @State private var surah = UserDefaults.standard.integer(forKey: "recite.lastSurah")
@@ -16,6 +17,8 @@ struct ReciteView: View {
     /// The word to go on from: the one that stopped the recitation, or the next one to be judged.
     @State private var place = 0
     @State private var stoppedAtMistake = false
+    /// Stopped part-way, by Pause or at a mistake: Continue goes on from the place.
+    @State private var paused = false
     /// Changes whenever reciting starts or stops, so late answers from an earlier go are ignored.
     @State private var go = 0
     @State private var showSurahs = false
@@ -24,6 +27,12 @@ struct ReciteView: View {
     @State private var showReciters = false
     /// The reciter is playing because of this screen.
     @State private var listening = false
+    /// What the student recited, one piece for each time the microphone was opened.
+    @State private var recordings: [Recording] = []
+    /// The recitation was finished or stopped: time for the report.
+    @State private var ended = false
+    /// How often it stopped at a mistake.
+    @State private var stops = 0
 
     private var speech: ReciteModel { .shared }
     private var audio: MushafAudio { .shared }
@@ -36,6 +45,14 @@ struct ReciteView: View {
             page.onChange(of: focus) { _, focus in
                 guard let focus else { return }
                 withAnimation(.easeInOut(duration: 0.5)) { scroll.scrollTo(focus.ayah - 1, anchor: focus.anchor) }
+            }
+            .onChange(of: ended) { _, ended in
+                guard ended else { return }
+                // After the card is on the page, or there is nothing to scroll to yet.
+                Task {
+                    try? await Task.sleep(for: .milliseconds(150))
+                    withAnimation(.easeInOut(duration: 0.4)) { scroll.scrollTo("report", anchor: .top) }
+                }
             }
         }
     }
@@ -74,6 +91,13 @@ struct ReciteView: View {
                 .accessibilityHint("Choose which surah to recite")
 
                 if !ayat.isEmpty { reciterBar }
+
+                if ended, !running, !heard.isEmpty {
+                    PracticeSummaryCard(report: report(sound: false), share: { report(sound: true) },
+                                        hasRecording: recordings.contains { !$0.sound.isEmpty })
+                        .id("report")
+                        .transition(.opacity)
+                }
 
                 if !heard.isEmpty && totalWords > 0 {
                     ProgressView(value: Double(heard.count), total: Double(totalWords)) {
@@ -159,6 +183,8 @@ struct ReciteView: View {
         .onChange(of: audio.state) { _, state in
             if state == .idle { listening = false }
         }
+        .onChange(of: scenePhase) { if scenePhase == .background, running { pause() } }
+        .onReceive(MicrophoneTrouble.publisher) { _ in if running { pause() } }
         .onDisappear {
             halt()
             stopListening()
@@ -250,7 +276,7 @@ struct ReciteView: View {
                     .foregroundStyle(Palette.muted)
                 ProgressView(value: progress).tint(Palette.green)
             } else {
-                Text(speech.error ?? "To check your recitation, Daura needs its speech checker. It is downloaded once and then works without internet. Your voice never leaves your iPhone.")
+                Text(speech.error ?? "To check your recitation, Daura needs its speech checker. It is downloaded once and then works without internet. Your voice never leaves your \(Device.name).")
                     .font(.subheadline)
                     .foregroundStyle(speech.error == nil ? Palette.muted : .red)
                     .multilineTextAlignment(.center)
@@ -274,71 +300,95 @@ struct ReciteView: View {
         }
     }
 
+    /// The same pattern as Ayah by Ayah: Start, then Stop and Pause while reciting, Stop and Continue while paused.
     private var controls: some View {
-        VStack(spacing: 12) {
-            Text(status)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(Palette.muted)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
-                .contentTransition(.opacity)
-                .animation(.default, value: status)
-            if !running && place > 0 {
+        VStack(spacing: 10) {
+            if running || starting || paused {
+                stage
+            } else {
+                Text(status)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(ended ? Palette.green : Palette.muted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if paused && stoppedAtMistake {
+                Button("It Was Right", systemImage: "checkmark") { acceptWord() }
+                    .font(.subheadline.weight(.semibold))
+                    .buttonStyle(.bordered)
+                    .tint(Palette.green)
+            }
+            if running || starting {
                 HStack(spacing: 10) {
-                    Button("Start Over", systemImage: "arrow.counterclockwise") { startOver() }
-                    if stoppedAtMistake {
-                        Button("It Was Right", systemImage: "checkmark") { acceptWord() }
-                    }
+                    LessonButton("Stop", "stop.fill", .red) { stop() }
+                    LessonButton("Pause", "pause.fill", Palette.green) { pause() }
                 }
-                .font(.subheadline.weight(.semibold))
-                .buttonStyle(.bordered)
-                .tint(Palette.green)
                 .disabled(starting)
-            }
-            Button {
-                if running {
-                    halt()
-                    status = place > 0 ? "Stopped. Tap the microphone to go on." : "Stopped."
-                } else {
-                    Task { await start(from: place) }
+            } else if paused {
+                HStack(spacing: 10) {
+                    LessonButton("Stop", "stop.fill", .red) { stop() }
+                    LessonButton("Continue", "play.fill", Palette.green) { Task { await start(from: place) } }
                 }
-            } label: {
-                ZStack {
-                    if running {
-                        Circle()
-                            .fill(Color.red.opacity(0.18))
-                            .frame(width: 96, height: 96)
-                            .phaseAnimator([false, true]) { view, phase in
-                                view.scaleEffect(phase ? 1.12 : 0.92)
-                            } animation: { _ in .easeInOut(duration: 0.9) }
-                    }
-                    Circle()
-                        .fill(running ? Color.red.gradient : Palette.green.gradient)
-                        .frame(width: 74, height: 74)
-                        .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
-                    if starting {
-                        ProgressView().tint(.white)
-                    } else {
-                        Image(systemName: running ? "stop.fill" : "mic.fill")
-                            .font(.system(size: 28, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .contentTransition(.symbolEffect(.replace))
-                    }
+            } else {
+                LessonButton(ended ? "Start Again" : "Start", ended ? "arrow.counterclockwise" : "play.fill", Palette.green) {
+                    startOver()
+                    Task { await start(from: 0) }
                 }
-                .frame(width: 100, height: 100)
+                .disabled(ayat.isEmpty)
             }
-            .buttonStyle(.plain)
-            .disabled(starting || (ayat.isEmpty && !running))
-            .sensoryFeedback(.impact(weight: .medium), trigger: running)
-            .accessibilityLabel(running ? "Stop reciting" : place > 0 ? "Continue reciting" : "Start reciting")
         }
-        .padding(.top, 14)
-        .padding(.bottom, 4)
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
         .readableBar()
         .frame(maxWidth: .infinity)
-        .background(alignment: .top) {
-            Rectangle().fill(.bar).ignoresSafeArea()
+        .background(alignment: .top) { Rectangle().fill(.bar).ignoresSafeArea() }
+        .sensoryFeedback(.impact(weight: .medium), trigger: running)
+    }
+
+    /// A microphone that moves with the student's voice, or why it is paused.
+    private var stage: some View {
+        VStack(spacing: 6) {
+            ZStack {
+                if running || starting {
+                    LiveMicrophone(session: session, on: running)
+                } else {
+                    Image(systemName: stoppedAtMistake ? "arrow.counterclockwise" : "pause.fill")
+                        .font(.system(size: 28, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 68, height: 68)
+                        .background((stoppedAtMistake ? Palette.goldDeep : Color(uiColor: .systemGray)).gradient, in: Circle())
+                }
+            }
+            .frame(height: 92)
+            .frame(maxWidth: .infinity)
+            .accessibilityHidden(true)
+            Text(running || starting ? (starting ? "Getting ready…" : status) : status)
+                .font(.headline)
+                .foregroundStyle(running ? Palette.goldDeep : stoppedAtMistake ? Palette.goldDeep : Palette.muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(.opacity)
+                .animation(.default, value: status)
+                .accessibilityAddTraits(.updatesFrequently)
         }
+    }
+
+    /// Stops for now; Continue goes on from the same word.
+    private func pause() {
+        halt()
+        paused = true
+        stoppedAtMistake = false
+        status = "Paused"
+    }
+
+    /// Ends the recitation and shows how it went.
+    private func stop() {
+        halt()
+        paused = false
+        stoppedAtMistake = false
+        ended = !heard.isEmpty
+        status = heard.isEmpty ? "Tap Start, then recite." : "Stopped. Your report is above."
     }
 
     private func loadAyat() async {
@@ -362,9 +412,13 @@ struct ReciteView: View {
     /// Clears the marks, ready to recite from the first word.
     private func startOver() {
         heard = [:]
+        recordings = []
+        ended = false
+        stops = 0
         place = 0
         stoppedAtMistake = false
-        status = "Tap the microphone, then recite."
+        paused = false
+        status = "Tap Start, then recite."
     }
 
     /// The checker was wrong about the marked word: count it as correct and go on after it.
@@ -377,6 +431,8 @@ struct ReciteView: View {
             Task { await start(from: place) }
         } else {
             place = 0
+            paused = false
+            ended = true
             status = "Surah finished. Masha'Allah!"
         }
     }
@@ -384,7 +440,12 @@ struct ReciteView: View {
     /// Stops listening. The place is kept, so reciting can go on from there.
     private func halt() {
         go += 1
-        if running { UIApplication.shared.isIdleTimerDisabled = false }
+        if running {
+            UIApplication.shared.isIdleTimerDisabled = false
+            recordings.append(session.recording)
+            // Up to 20 minutes can be heard again, in about 40 MB.
+            for old in recordings.indices where recordings[old...].reduce(0, { $0 + $1.sound.count }) > 32000 * 1200 { recordings[old] = Recording() }
+        }
         running = false
         starting = false
         session.stop()
@@ -398,6 +459,7 @@ struct ReciteView: View {
         guard await AVAudioApplication.requestRecordPermission() else {
             guard mine == go else { return }
             starting = false
+            paused = place > 0
             status = "Microphone access is off. Allow it in Settings."
             return
         }
@@ -406,9 +468,12 @@ struct ReciteView: View {
             guard mine == go else { return } // left the screen meanwhile
             stopListening() // the checker would hear the reciter too
             audio.pause()
+            session.keeps = true
             try session.start()
+            ended = false
             heard = heard.filter { $0.key < word }
             stoppedAtMistake = false
+            paused = false
             starting = false
             running = true
             UIApplication.shared.isIdleTimerDisabled = true // nobody touches the screen while reciting
@@ -417,6 +482,7 @@ struct ReciteView: View {
         } catch {
             guard mine == go else { return }
             halt()
+            paused = place > 0
             status = error.localizedDescription
         }
     }
@@ -436,7 +502,8 @@ struct ReciteView: View {
             } catch {
                 guard mine == go else { return }
                 halt()
-                status = error.localizedDescription
+                paused = place > 0
+            status = error.localizedDescription
             }
         }
     }
@@ -447,19 +514,63 @@ struct ReciteView: View {
         switch result.state {
         case .mistake:
             halt()
+            stops += 1
+            paused = true
             stoppedAtMistake = heard[place] != nil
-            status = "Check the marked word, then tap the microphone to go on from it."
+            status = "Check the marked word, then tap Continue to go on from it."
         case .lost:
             halt()
-            status = place > 0 ? "The checker lost its place. Tap the microphone and go on from the marked word."
-                : "The checker could not follow. Tap the microphone and start again."
+            paused = true
+            status = place > 0 ? "The checker lost its place. Tap Continue and go on from the marked word."
+                : "The checker could not follow. Tap Continue and start again."
         case .finished:
             halt()
+            paused = false
+            ended = true
             place = 0
             status = "Surah finished. Masha'Allah!"
         case .listening:
             status = result.begun ? "Listening…" : "Waiting for you to begin…"
         }
+    }
+}
+
+extension ReciteView {
+    /// The surah as far as it was recited, with its words marked.
+    func report(sound withSound: Bool) -> PracticeReport {
+        let last = heard.keys.max() ?? 0
+        var rows: [PracticeReport.Ayah] = []
+        var base = 0
+        for (index, words) in ayat.enumerated() where base <= last {
+            let levels = words.indices.reduce(into: [Int: Follower.Level]()) { if let word = heard[base + $1] { $0[$1] = word.level } }
+            rows.append(.init(id: index, number: index + 1,
+                              words: MushafModel.shared.spelled(words, surah: surah, ayah: index + 1, font: arabicFont), levels: levels))
+            base += words.count
+        }
+        let checked = heard.count, right = heard.values.count { $0.level == .ok }
+        let share = checked == 0 ? 0 : Double(right) / Double(checked)
+        let complete = last + 1 >= totalWords
+        var lines = ["\(right) of \(checked) words correct"]
+        if !complete { lines.append("Recited up to ayah \(rows.count) of \(ayat.count)") }
+        if stops > 0 { lines.append(stops == 1 ? "Stopped once at a mistake" : "Stopped \(stops) times at a mistake") }
+        var sound = Data()
+        for recording in recordings where withSound && !recording.sound.isEmpty {
+            sound += recording.sound + Data(count: 16000) // half a second between parts
+        }
+        let count = { (levels: Set<Follower.Level>) in heard.values.count { levels.contains($0.level) } }
+        return PracticeReport(
+            title: "Nazra Quran", surah: chapter?.name ?? "Surah \(surah)",
+            ayat: rows.count == 1 ? "Ayah 1" : "Ayat 1–\(rows.count)",
+            score: share.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down)), ratio: share,
+            headline: complete ? (right == checked ? "Masha'Allah! Surah complete" : share >= 0.9 ? "Surah complete, very good"
+                                  : share >= 0.6 ? "Surah complete, keep going" : "Surah complete, keep practising")
+                : share >= 0.9 ? "Very good so far" : share >= 0.6 ? "Good, keep going" : "Keep practising",
+            lines: lines,
+            tallies: [.init(count: count([.ok]), title: "correct", color: Palette.green),
+                      .init(count: count([.tip, .maybe]), title: "to improve", color: Palette.goldDeep),
+                      .init(count: count([.likely]), title: "missed", color: .red)],
+            rows: rows,
+            recording: sound.isEmpty ? nil : Recording(sound: sound))
     }
 }
 

@@ -281,15 +281,17 @@ struct OfflineRecitationsView: View {
 
     var body: some View {
         List {
-            Section("Translations") {
-                ForEach(TranslationVoice.all) { row($0.reciter) }
+            Section("Reciters") {
+                ForEach(MushafReciter.all) { row($0) }
             }
             Section {
-                ForEach(MushafReciter.all) { row($0) }
+                ForEach(TranslationVoice.all) { voice in
+                    row(voice.reciter, detail: voice.reader.isEmpty ? "Recording from \(voice.source)" : "Translation by \(voice.title)")
+                }
             } header: {
-                Text("Reciters")
+                Text("Translations")
             } footer: {
-                Text("Downloaded surahs play without a connection; everything else streams. Turn a translation on with the speech bubble beside the reciter. Using \(format(store.bytesOnDisk())) on this iPhone.")
+                Text("Downloaded surahs play without a connection; everything else streams. Turn a translation on with the speech bubble beside the reciter. Using \(format(store.bytesOnDisk())) on this \(Device.name).")
             }
         }
         .listStyle(.insetGrouped)
@@ -297,12 +299,16 @@ struct OfflineRecitationsView: View {
         .navigationTitle("Offline Recitations")
     }
 
-    private func row(_ reciter: MushafReciter) -> some View {
+    /// A reciter, or a recording of a translation with whose translation it is.
+    private func row(_ reciter: MushafReciter, detail: String? = nil) -> some View {
         NavigationLink { ReciterDownloadsView(reciter: reciter) } label: {
             HStack(spacing: 14) {
                 ReciterAvatar(reciter: reciter, size: 44)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(reciter.name).font(.body.weight(.medium)).foregroundStyle(Palette.ink).lineLimit(1)
+                    if let detail {
+                        Text(detail).font(.subheadline).foregroundStyle(Palette.green).lineLimit(1)
+                    }
                     Text(summary(reciter)).font(.footnote).foregroundStyle(Palette.muted)
                 }
                 Spacer(minLength: 4)

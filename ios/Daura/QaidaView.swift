@@ -356,7 +356,7 @@ struct QaidaView: View {
             stop()
             return
         }
-        guard let next = ((page + 1)...39).first(where: { number in marks.contains { $0.page == number } }) else {
+        guard let next = ((page + 1)..<40).first(where: { number in marks.contains { $0.page == number } }) else {
             stop()
             return
         }
@@ -1618,6 +1618,18 @@ final class QaidaVoiceCoach: NSObject {
     private func render(_ phrase: String) async -> [AVAudioPCMBuffer] {
         await withCheckedContinuation { continuation in
             var frames: [AVAudioPCMBuffer] = []
+            // Answers once: when the speech is rendered, or after a few seconds if no voice answers.
+            let lock = NSLock()
+            var answered = false
+            func answer() {
+                lock.lock()
+                let first = !answered
+                answered = true
+                let result = frames
+                lock.unlock()
+                if first { continuation.resume(returning: result) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { answer() }
             let utterance = AVSpeechUtterance(string: phrase)
             utterance.voice = Self.maleAsianVoice()
             utterance.rate = 0.55
@@ -1626,11 +1638,13 @@ final class QaidaVoiceCoach: NSObject {
             synthesizer.write(utterance) { buffer in
                 guard let pcm = buffer as? AVAudioPCMBuffer else { return }
                 if pcm.frameLength == 0 {
-                    continuation.resume(returning: frames)
+                    answer()
                     return
                 }
                 if let copy = Self.copy(pcm) {
+                    lock.lock()
                     frames.append(copy)
+                    lock.unlock()
                 }
             }
         }

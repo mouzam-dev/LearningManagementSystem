@@ -121,12 +121,12 @@ struct WordPanel: View {
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
 
     var body: some View {
-        let word = min(chosen ?? 0, words.count - 1), own = hasOwn(word), mark = colors[word]
+        let word = max(0, min(chosen ?? 0, words.count - 1)), own = hasOwn(word), mark = colors[word]
         VStack(spacing: 16) {
             HStack {
                 step("chevron.left", "Next word", to: word + 1) // Arabic goes on to the left
                 VStack(spacing: 4) {
-                    Text(ArabicFont.resolve(arabicFont).styled(words[word], size: 46))
+                    Text(ArabicFont.resolve(arabicFont).styled(words.indices.contains(word) ? words[word] : "", size: 46))
                         .font(ArabicFont.resolve(arabicFont).font(size: 46))
                         .foregroundStyle(mark?.color ?? Palette.ink)
                         .lineLimit(1)

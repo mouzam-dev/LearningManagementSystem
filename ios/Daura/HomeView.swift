@@ -36,7 +36,7 @@ private enum VerseOpening {
 
 /// One shortcut on the Today screen.
 private struct Shortcut: Identifiable {
-    enum Target { case qibla, duas, mosques, salah, recite, memorize, hadith, search }
+    enum Target { case qibla, duas, salah, recite, memorize, search }
     var target: Target
     var title: String
     var symbol: String
@@ -66,7 +66,7 @@ struct HomeView: View {
     private var verse: Verse { dailyVerse(on: today) }
 
     private var widgets: [TodayWidget] {
-        let visible = layout.visible(isStudent: model.user?.role == "Student", qaidaStarted: model.qaidaStarted)
+        let visible = layout.visible(qaidaStarted: model.qaidaStarted)
         guard verseLeads, visible.contains(.verse) else { return visible }
         return [.verse] + visible.filter { $0 != .verse }
     }
@@ -83,17 +83,15 @@ struct HomeView: View {
     private let shortcuts: [Shortcut] = [
         Shortcut(target: .qibla, title: "Qibla", symbol: "location.north.line.fill", tint: Palette.green),
         Shortcut(target: .duas, title: "Duas", symbol: "hands.and.sparkles.fill", tint: .teal),
-        Shortcut(target: .mosques, title: "Mosques", symbol: "building.columns.fill", tint: .indigo),
         Shortcut(target: .salah, title: "Salah", symbol: "figure.stand", tint: .orange),
         Shortcut(target: .recite, title: "Nazra", symbol: "mic.fill", tint: .red),
         Shortcut(target: .memorize, title: "Hifz", symbol: "brain.head.profile.fill", tint: .purple),
-        Shortcut(target: .hadith, title: "Hadith", symbol: "text.book.closed.fill", tint: .brown),
         Shortcut(target: .search, title: "Search", symbol: "magnifyingglass", tint: .gray),
     ]
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: isWide ? 20 : 16) {
                 Text(dateLine)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Palette.muted)
@@ -110,20 +108,23 @@ struct HomeView: View {
                 Button { showCustomize = true } label: {
                     Label("Customize Today", systemImage: "slider.horizontal.3")
                         .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 11)
+                        .background(Palette.green.opacity(0.12), in: Capsule())
                 }
-                .buttonStyle(.bordered)
-                .tint(Palette.green)
-                .padding(.top, 8)
-                .frame(maxWidth: isWide ? 360 : nil)
-                .frame(maxWidth: isWide ? .infinity : nil)
+                .buttonStyle(.plain)
+                .foregroundStyle(Palette.green)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 4)
             }
             .padding(.horizontal, isWide ? 28 : nil)
             .padding(.bottom, 24)
-            .frame(maxWidth: isWide ? 1180 : nil)
+            // One column keeps to a phone-like width in the middle; two columns spread out to a limit.
+            .frame(maxWidth: isWide ? (columns == 2 ? 1180 : 680) : nil)
             .frame(maxWidth: isWide ? .infinity : nil)
         }
         .scrollPosition($scroll)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .animation(.snappy, value: audio.state == .idle)
         .dauraScreen(readable: false)
         .navigationTitle("Today")
@@ -134,15 +135,8 @@ struct HomeView: View {
             noteOpening()
         }
         .onChange(of: tab) { noteOpening() }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { showCustomize = true } label: { Image(systemName: "slider.horizontal.3") }
-                    .accessibilityLabel("Customize Today")
-            }
-            ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
-        }
         .sheet(isPresented: $showCustomize) {
-            TodayCustomizeSheet(layout: $layout, prayerSize: $prayerSize, isStudent: model.user?.role == "Student")
+            TodayCustomizeSheet(layout: $layout, prayerSize: $prayerSize)
         }
     }
 
@@ -176,18 +170,10 @@ struct HomeView: View {
         case .qaida:
             NavigationLink { QaidaView() } label: { qaidaCard }
                 .buttonStyle(.plain)
-        case .courses:
-            NavigationLink { MyCoursesView() } label: {
-                FeatureRow(title: "My courses", subtitle: "Pick up your lessons", symbol: "graduationcap.fill", tint: .blue)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .trailing) { Chevron() }
-                    .card(padding: 14)
-            }
-            .buttonStyle(.plain)
         case .shortcuts:
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(title: "Shortcuts")
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: isWide ? 8 : 4), spacing: 14) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns == 1 && isWide && width >= 640 ? 8 : 4), spacing: 14) {
                     ForEach(shortcuts) { shortcut in
                         NavigationLink { destination(shortcut.target) } label: {
                             VStack(spacing: 7) {
@@ -215,42 +201,47 @@ struct HomeView: View {
         }
     }
 
-    /// A row of Today on a wide iPad screen: one widget across the whole width, or two side by side.
-    private struct WideRow: Identifiable {
-        var widgets: [TodayWidget]
-        var id: String { widgets.map(\.rawValue).joined(separator: "+") }
+    /// The width of the screen beside the sidebar, to choose between one column and two on iPad.
+    @State private var width: CGFloat = 0
+
+    /// Two columns once each has room for the cards' text (Maghrib, a reciter's name) on one line.
+    private var columns: Int { isWide && width >= 880 ? 2 : 1 }
+
+
+    /// Roughly how tall each widget is, to keep two columns even.
+    private func weight(_ widget: TodayWidget) -> Double {
+        switch widget {
+        case .prayer: prayerSize == .big ? 4.2 : prayerSize == .medium ? 3 : 1.6
+        case .verse: 2.4
+        case .tracker: 2.2
+        case .quran: 1.8
+        case .qaida: 1.1
+        case .shortcuts: 2.6
+        }
     }
 
-    /// On iPad, Today's widgets in their chosen order, two to a row. Shortcuts take a row of their own.
-    private var wideRows: [WideRow] {
-        var rows: [WideRow] = []
-        var pending: TodayWidget?
+    /// On iPad, Today's widgets in their chosen order, each into the shorter column, like a masonry wall.
+    /// Shortcuts is a half-width card of two rows there, so it stacks with the others.
+    private var wideColumns: [[TodayWidget]] {
+        var stacks: [[TodayWidget]] = Array(repeating: [], count: columns)
+        var heights = Array(repeating: 0.0, count: columns)
         for widget in widgets {
-            if widget == .shortcuts {
-                if let waiting = pending { rows.append(WideRow(widgets: [waiting])); pending = nil }
-                rows.append(WideRow(widgets: [widget]))
-            } else if let waiting = pending {
-                rows.append(WideRow(widgets: [waiting, widget]))
-                pending = nil
-            } else {
-                pending = widget
-            }
+            let shortest = heights.indices.min { heights[$0] < heights[$1] }!
+            stacks[shortest].append(widget)
+            heights[shortest] += weight(widget) + 0.4
         }
-        if let waiting = pending { rows.append(WideRow(widgets: [waiting])) }
-        return rows
+        return stacks
     }
 
     private var wideWidgets: some View {
-        ForEach(wideRows) { row in
-            HStack(alignment: .top, spacing: 16) {
-                ForEach(row.widgets) { widget in
-                    widgetView(widget)
-                        .frame(maxWidth: .infinity, alignment: .top)
+        HStack(alignment: .top, spacing: 20) {
+            ForEach(wideColumns.indices, id: \.self) { column in
+                VStack(alignment: .leading, spacing: 20) {
+                    ForEach(wideColumns[column]) { widget in
+                        widgetView(widget)
+                    }
                 }
-                // A lone widget keeps the width of a column, except Shortcuts, which runs across.
-                if row.widgets.count == 1 && row.widgets[0] != .shortcuts {
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
-                }
+                .frame(maxWidth: .infinity, alignment: .top)
             }
         }
     }
@@ -308,11 +299,9 @@ struct HomeView: View {
         switch target {
         case .qibla: QiblaView()
         case .duas: DuasView()
-        case .mosques: MosquesView()
         case .salah: SalahView()
         case .recite: NazraView()
         case .memorize: HifzView()
-        case .hadith: HadithCollectionsView()
         case .search: LibrarySearchView()
         }
     }
@@ -612,7 +601,7 @@ private struct QuranResumeCard: View {
             let ayah = max(1, defaults.integer(forKey: "flowing.ayah"))
             return "\(model.text?.chapter(surah)?.name ?? "Surah \(surah)") \(surah):\(ayah)"
         }
-        return "Flowing text or the 15- and 16-line mushaf"
+        return "By surah, or page by page in a mushaf"
     }
 
     var body: some View {
@@ -748,7 +737,7 @@ private struct NowPlayingCard: View {
 // MARK: - Customizable widgets
 
 enum TodayWidget: String, CaseIterable, Identifiable {
-    case prayer, tracker, quran, qaida, courses, shortcuts, verse
+    case prayer, tracker, quran, qaida, shortcuts, verse
 
     var id: String { rawValue }
 
@@ -758,7 +747,6 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .tracker: "Prayer Tracker"
         case .quran: "Qur'an"
         case .qaida: "Noorani Qaida"
-        case .courses: "My Courses"
         case .shortcuts: "Shortcuts"
         case .verse: "Verse of the Day"
         }
@@ -770,8 +758,7 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .tracker: "Tick off the five prayers and keep a streak"
         case .quran: "Now playing, and continue reading or listening"
         case .qaida: "Pick up your lesson. Shows once you've opened the Qaida."
-        case .courses: "Your school courses"
-        case .shortcuts: "Qibla, duas, mosques and more"
+        case .shortcuts: "Qibla, duas, Nazra, Hifz and more"
         case .verse: "A new ayah each day. Comes first when you open Today for the first time that day."
         }
     }
@@ -782,7 +769,6 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .tracker: "checkmark.circle.fill"
         case .quran: "book.fill"
         case .qaida: "character.book.closed.fill"
-        case .courses: "graduationcap.fill"
         case .shortcuts: "square.grid.2x2.fill"
         case .verse: "quote.opening"
         }
@@ -794,14 +780,10 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .tracker: .teal
         case .quran: Palette.green
         case .qaida: Palette.goldDeep
-        case .courses: .blue
         case .shortcuts: .indigo
         case .verse: Palette.gold
         }
     }
-
-    /// My Courses only applies to signed-in students.
-    func applies(isStudent: Bool) -> Bool { self != .courses || isStudent }
 }
 
 /// How much the prayer card on Today shows.
@@ -865,8 +847,8 @@ struct TodayLayout: RawRepresentable, Equatable {
         order.map { hidden.contains($0) ? "-\($0.rawValue)" : $0.rawValue }.joined(separator: ",")
     }
 
-    func visible(isStudent: Bool, qaidaStarted: Bool) -> [TodayWidget] {
-        order.filter { !hidden.contains($0) && $0.applies(isStudent: isStudent) && (qaidaStarted || $0 != .qaida) }
+    func visible(qaidaStarted: Bool) -> [TodayWidget] {
+        order.filter { !hidden.contains($0) && (qaidaStarted || $0 != .qaida) }
     }
 }
 
@@ -874,14 +856,13 @@ struct TodayLayout: RawRepresentable, Equatable {
 private struct TodayCustomizeSheet: View {
     @Binding var layout: TodayLayout
     @Binding var prayerSize: PrayerCardSize
-    let isStudent: Bool
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(layout.order.filter { $0.applies(isStudent: isStudent) }) { widget in
+                    ForEach(layout.order) { widget in
                         HStack(spacing: 14) {
                             IconTile(symbol: widget.symbol, tint: widget.tint, size: 34)
                             VStack(alignment: .leading, spacing: 2) {
@@ -931,9 +912,6 @@ private struct TodayCustomizeSheet: View {
     }
 
     private func move(from source: IndexSet, to destination: Int) {
-        // Move within the widgets shown here, then keep any that don't apply (My Courses) at the end.
-        var shown = layout.order.filter { $0.applies(isStudent: isStudent) }
-        shown.move(fromOffsets: source, toOffset: destination)
-        layout.order = shown + layout.order.filter { !$0.applies(isStudent: isStudent) }
+        layout.order.move(fromOffsets: source, toOffset: destination)
     }
 }

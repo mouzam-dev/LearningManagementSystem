@@ -70,6 +70,21 @@ struct ReciterPickerSheet: View {
 
     var body: some View {
         NavigationStack {
+            Group {
+                if Device.isPad {
+                    ReciterGrid(selection: $selection) { dismiss() }
+                } else {
+                    list
+                }
+            }
+            .navigationTitle("Reciter")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
+        }
+        .pickerPresentation()
+    }
+
+    private var list: some View {
             List {
                 Section {
                     ForEach(MushafReciter.all) { reciter in
@@ -81,12 +96,6 @@ struct ReciterPickerSheet: View {
             }
             .listStyle(.insetGrouped)
             .dauraScreen()
-            .navigationTitle("Reciter")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
     }
 
     private func row(_ reciter: MushafReciter) -> some View {
@@ -184,6 +193,8 @@ final class MushafAudio {
     @ObservationIgnored private var stretch: Int?
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var endObserver: NSObjectProtocol?
+    @ObservationIgnored private var failObserver: NSObjectProtocol?
+    @ObservationIgnored private var itemStatus: NSKeyValueObservation?
     @ObservationIgnored private var cache: [String: Chapter] = [:]
     @ObservationIgnored private var current: Chapter?
     @ObservationIgnored private var surah = 0
@@ -308,6 +319,7 @@ final class MushafAudio {
         timeObserver = nil
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
+        dropFailureWatch()
         player = nil
         dropClip()
         lesson = nil
@@ -347,6 +359,14 @@ final class MushafAudio {
         endObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.arabicEnded() }
         }
+        // Without a connection the recitation cannot load: stop and say so, rather than "play" in silence.
+        failObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.playbackFailed(item) }
+        }
+        itemStatus = item.observe(\.status, options: [.new]) { [weak self] item, _ in
+            guard item.status == .failed else { return }
+            Task { @MainActor in self?.playbackFailed(item) }
+        }
         if let stretch { limit(to: stretch) }
         player.play()
         state = .playing
@@ -356,12 +376,26 @@ final class MushafAudio {
         loadArtwork()
     }
 
+    private func dropFailureWatch() {
+        if let failObserver { NotificationCenter.default.removeObserver(failObserver) }
+        failObserver = nil
+        itemStatus?.invalidate()
+        itemStatus = nil
+    }
+
+    private func playbackFailed(_ item: AVPlayerItem) {
+        guard player?.currentItem === item else { return }
+        stop()
+        error = "The recitation could not play. Check your connection."
+    }
+
     private func stopPlayerOnly() {
         player?.pause()
         if let timeObserver { player?.removeTimeObserver(timeObserver) }
         timeObserver = nil
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
+        dropFailureWatch()
         player = nil
         dropClip()
     }

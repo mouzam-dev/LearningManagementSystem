@@ -16,7 +16,7 @@ struct DauraApp: App {
 }
 
 enum AppTab: Hashable {
-    case today, quran, learn, prayer, translate
+    case today, quran, learn, prayer, settings
 }
 
 struct RootView: View {
@@ -53,8 +53,8 @@ struct RootView: View {
             Tab("Prayer", systemImage: "moon.stars", value: AppTab.prayer) {
                 NavigationStack { PrayerTimesView() }
             }
-            Tab("Translate", systemImage: "waveform", value: AppTab.translate) {
-                NavigationStack { TranslateView() }
+            Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
+                NavigationStack { SettingsView(showsDone: false) }
             }
         }
         .modifier(MinimizingTabBar())
@@ -68,7 +68,7 @@ extension AppTab: RawRepresentable {
         case "quran": self = .quran
         case "learn": self = .learn
         case "prayer": self = .prayer
-        case "translate": self = .translate
+        case "settings": self = .settings
         default: return nil
         }
     }
@@ -79,7 +79,7 @@ extension AppTab: RawRepresentable {
         case .quran: "quran"
         case .learn: "learn"
         case .prayer: "prayer"
-        case .translate: "translate"
+        case .settings: "settings"
         }
     }
 }
@@ -91,30 +91,6 @@ private struct MinimizingTabBar: ViewModifier {
             content.tabBarMinimizeBehavior(.onScrollDown)
         } else {
             content
-        }
-    }
-}
-
-/// The account button every tab's root screen shows at the top right. It opens Settings, where signing in is optional.
-struct ProfileButton: View {
-    @Environment(AppModel.self) private var model
-    @State private var showSettings = false
-
-    var body: some View {
-        Button { showSettings = true } label: {
-            if let user = model.user {
-                Text(String(user.firstName.prefix(1)) + String(user.lastName.prefix(1)))
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
-                    .background(Palette.green.gradient, in: Circle())
-            } else {
-                Image(systemName: "person.crop.circle")
-            }
-        }
-        .accessibilityLabel("Settings and account")
-        .sheet(isPresented: $showSettings) {
-            NavigationStack { SettingsView() }
         }
     }
 }

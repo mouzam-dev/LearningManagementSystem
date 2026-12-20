@@ -148,6 +148,7 @@ struct FlowingReaderView: View {
     @State private var highlight: Int?
     @State private var showIndex = false
     @State private var showSearch = false
+    @State private var practice: QuranPractice?
     @State private var showSizer = false
     @State private var showTranslations = false
     @State private var sizerTimer: Task<Void, Never>?
@@ -183,7 +184,7 @@ struct FlowingReaderView: View {
                 LoadingState(text: "Opening the Qur'an…")
             }
         }
-        .dauraScreen()
+        .dauraScreen(readable: false) // the whole width
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .toolbar { toolbar }
@@ -214,6 +215,7 @@ struct FlowingReaderView: View {
                 }
             }
         }
+        .navigationDestination(item: $practice) { $0.screen }
         .navigationDestination(item: $mushaf) { kind in
             MushafReaderView(kind: kind, startSurah: surah)
         }
@@ -273,7 +275,8 @@ struct FlowingReaderView: View {
             }
             .scrollTargetLayout()
         }
-        .readableWidth(fallback: 16) // margins, not padding: keeping the place would shift the page sideways
+        // The whole width, as the reader asked for; margins, not padding: keeping the place would shift the page sideways.
+        .contentMargins(.horizontal, Device.isPad ? 32 : 16, for: .scrollContent)
         .scrollPosition(id: $topAyah, anchor: .top)
         .safeAreaInset(edge: .bottom) {
             MushafControls(text: text, startVerse: startVerse(text: text),
@@ -449,8 +452,7 @@ struct FlowingReaderView: View {
             }
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
-            Button { showSearch = true } label: { Image(systemName: "magnifyingglass") }
-                .accessibilityLabel("Search the Qur'an")
+            QuranMoreMenu(searchTitle: "Search the Qur'an", surah: surah, search: { showSearch = true }, open: { practice = $0 })
             Button { showIndex = true } label: { Image(systemName: "list.bullet") }
                 .accessibilityLabel("Surahs, juz and bookmarks")
             Menu {
@@ -474,7 +476,7 @@ struct FlowingReaderView: View {
                 Section("Open in Mushaf") {
                     ForEach(MushafKind.allCases) { kind in
                         Button { mushaf = kind } label: {
-                            Label(kind.title, systemImage: kind == .fifteen ? "book.closed" : "books.vertical")
+                            Label(kind.title, systemImage: kind.symbol)
                         }
                     }
                 }

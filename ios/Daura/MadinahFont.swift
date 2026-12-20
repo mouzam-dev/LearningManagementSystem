@@ -22,6 +22,11 @@ final class MadinahFont {
         pages[page].map { Font(CTFontCreateWithFontDescriptor($0, size, nil)) }
     }
 
+    /// The page's font for measuring, once it is downloaded.
+    func uiFont(page: Int, size: CGFloat) -> UIFont? {
+        pages[page].map { CTFontCreateWithFontDescriptor($0, size, nil) as UIFont }
+    }
+
     func load(_ page: Int) async {
         guard pages[page] == nil, (1...604).contains(page), loading.insert(page).inserted else { return }
         defer { loading.remove(page) }

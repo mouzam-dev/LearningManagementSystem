@@ -68,6 +68,7 @@ struct HifzView: View {
             .onChange(of: audio.state) { audioChanged() }
             .onChange(of: phase) { UIApplication.shared.isIdleTimerDisabled = phase == .reciting } // nobody touches the screen then
             .onChange(of: scenePhase) { if scenePhase == .background, phase == .reciting { pause() } }
+            .onReceive(MicrophoneTrouble.publisher) { _ in if phase == .reciting { pause() } }
             .onDisappear {
                 halt()
                 stopListening()
@@ -336,22 +337,29 @@ struct HifzView: View {
             case _ where !speech.ready:
                 SpeechDownload()
             case .setup:
-                LessonButton("Start Reciting", "mic.fill", Palette.green) { start() }.disabled(ayat.isEmpty)
+                LessonButton("Start", "play.fill", Palette.green) { start() }.disabled(ayat.isEmpty)
             case .reciting:
                 LiveMicrophone(session: session, on: hearing).frame(height: 84).accessibilityHidden(true)
                 Text(!hearing ? "Get ready…" : stuck && prompt != .all ? "Stuck? Tap Hint for the next word." : passed == 0 ? "Recite from memory" : "Listening to you…")
                     .font(.headline)
-                    .foregroundStyle(stuck ? Palette.goldDeep : .red)
+                    .foregroundStyle(Palette.goldDeep)
                 HStack(spacing: 10) {
-                    LessonButton("Done", "checkmark", Color(uiColor: .systemGray)) { finish() }
+                    LessonButton("Stop", "stop.fill", .red) { finish() }
                     if prompt != .all { LessonButton("Hint", "lightbulb.fill", Palette.goldDeep) { hint() } }
                     LessonButton("Pause", "pause.fill", Palette.green) { pause() }
                 }
             case .paused:
+                Image(systemName: "pause.fill")
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 68, height: 68)
+                    .background(Color(uiColor: .systemGray).gradient, in: Circle())
+                    .frame(height: 84)
+                    .accessibilityHidden(true)
                 Text("Paused").font(.headline).foregroundStyle(Palette.muted)
                 HStack(spacing: 10) {
-                    LessonButton("Done", "checkmark", Color(uiColor: .systemGray)) { finish() }
-                    LessonButton("Continue", "mic.fill", Palette.green) { recite(from: min(passed, total - 1)) }
+                    LessonButton("Stop", "stop.fill", .red) { finish() }
+                    LessonButton("Continue", "play.fill", Palette.green) { recite(from: min(passed, total - 1)) }
                 }
             case .done:
                 HStack(spacing: 10) {
@@ -386,45 +394,53 @@ struct HifzView: View {
     }
 
     private var result: some View {
-        let share = asked == 0 ? 0 : Double(remembered) / Double(asked)
-        return VStack(spacing: 14) {
+        // A word that was nearly right counts as half, so the score matches the colours below it.
+        let polish = heard.count { ($0.value.level == .maybe || $0.value.level == .tip) && !hints.contains($0.key) }
+        let share = asked == 0 ? 0 : (Double(remembered) - Double(polish) / 2) / Double(asked)
+        return Group {
             if asked == 0 {
-                Text("Nothing was heard").font(.headline)
-                Text("Move closer to your iPhone and try again.").font(.subheadline).foregroundStyle(Palette.muted)
+                VStack(spacing: 6) {
+                    Text("Nothing was heard").font(.headline)
+                    Text("Move closer to your \(Device.name) and try again.").font(.subheadline).foregroundStyle(Palette.muted)
+                }
+                .frame(maxWidth: .infinity)
+                .card(padding: 16)
             } else {
-                HStack(spacing: 18) {
-                    ZStack {
-                        Circle().stroke(Palette.green.opacity(0.15), lineWidth: 9)
-                        Circle().trim(from: 0, to: share).stroke(Palette.green, style: StrokeStyle(lineWidth: 9, lineCap: .round)).rotationEffect(.degrees(-90))
-                        Text(share.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down))).font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(Palette.ink)
-                    }
-                    .frame(width: 84, height: 84)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(weak.isEmpty ? (passed >= total ? "Masha'Allah! All remembered" : "Masha'Allah! So far, all remembered") : share >= 0.9 ? "Very good" : share >= 0.6 ? "Good, keep going" : "Keep practising")
-                            .font(.headline).foregroundStyle(Palette.ink)
-                        Text("\(remembered) of \(asked) words from memory").font(.subheadline).foregroundStyle(Palette.muted)
-                        if !hints.isEmpty { Text(hints.count == 1 ? "1 hint" : "\(hints.count) hints").font(.subheadline).foregroundStyle(Palette.goldDeep) }
-                    }
-                    Spacer(minLength: 0)
-                }
-                .accessibilityElement(children: .combine)
-                Divider()
-                HStack(spacing: 14) {
-                    tally(count(.ok), "correct", Palette.green)
-                    tally(count(.tip) + count(.maybe), "to improve", Palette.goldDeep)
-                    tally(count(.likely), "missed", .red)
-                }
-                .font(.caption.weight(.medium).monospacedDigit())
-                if !weak.isEmpty {
-                    Label("\(weak.count == 1 ? "Go over ayah" : "Go over ayat") \(AyahPicker.ranges(weak))", systemImage: "target")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Palette.goldDeep)
-                        .multilineTextAlignment(.center)
-                }
+                PracticeSummaryCard(report: report(share: share, sound: false), share: { report(share: share, sound: true) },
+                                    hasRecording: recordings.contains { !$0.sound.isEmpty })
             }
         }
-        .frame(maxWidth: .infinity)
-        .card(padding: 16)
+    }
+
+    /// The result and every ayah recited, with its words marked, to share.
+    private func report(share: Double, sound withSound: Bool) -> PracticeReport {
+        let lastWord = (heard.keys.max() ?? 0)
+        let rows = plan.indices.filter { starts.indices.contains($0) && starts[$0] <= lastWord }.map { index in
+            let first = starts[index], words = ayat[index]
+            var levels: [Int: Follower.Level] = [:]
+            for i in words.indices {
+                if hints.contains(first + i) { levels[i] = .tip } else if let word = heard[first + i] { levels[i] = word.level }
+            }
+            return PracticeReport.Ayah(id: index, number: plan[index], words: spelled(words, plan[index]), levels: levels)
+        }
+        var lines = ["\(remembered) of \(asked) words from memory"]
+        if !hints.isEmpty { lines.append(hints.count == 1 ? "1 hint asked for" : "\(hints.count) hints asked for") }
+        if !weak.isEmpty { lines.append("\(weak.count == 1 ? "Go over ayah" : "Go over ayat") \(AyahPicker.ranges(weak))") }
+        var sound = Data()
+        for recording in recordings where withSound && !recording.sound.isEmpty {
+            sound += recording.sound + Data(count: 32000 / 2) // half a second between parts
+        }
+        return PracticeReport(
+            title: "Practice Hifz", surah: chapter?.name ?? "Surah \(surah)", ayat: ayatTitle,
+            score: share.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down)), ratio: share,
+            headline: weak.isEmpty && share >= 1 ? (passed >= total ? "Masha'Allah! All remembered" : "Masha'Allah! So far, all remembered")
+                : weak.isEmpty ? "Masha'Allah! Remembered, with words to polish" : share >= 0.9 ? "Very good" : share >= 0.6 ? "Good, keep going" : "Keep practising",
+            lines: lines,
+            tallies: [.init(count: count(.ok), title: "correct", color: Palette.green),
+                      .init(count: count(.tip) + count(.maybe), title: "to improve", color: Palette.goldDeep),
+                      .init(count: count(.likely), title: "missed", color: .red)],
+            rows: rows,
+            recording: sound.isEmpty ? nil : Recording(sound: sound))
     }
 
     // MARK: One word
@@ -726,7 +742,7 @@ private struct CoveredAyah: View, Equatable {
 }
 
 /// Words in lines, from the leading side.
-private struct WordFlow: Layout {
+struct WordFlow: Layout {
     let spacing: CGFloat, lineSpacing: CGFloat
 
     func makeCache(subviews: Subviews) -> [CGSize] { subviews.map { $0.sizeThatFits(.unspecified) } }

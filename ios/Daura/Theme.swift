@@ -72,17 +72,34 @@ struct ReadableWidth: ViewModifier {
     /// The margins to keep when the column is not narrowed; nil for the system's own.
     var fallback: CGFloat?
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var width: CGFloat = 0
+    /// The screen's width and the part of it under the sidebar or another bar.
+    @State private var frame = Frame()
+
+    private struct Frame: Equatable {
+        var width: CGFloat = 0
+        var leading: CGFloat = 0
+        var trailing: CGFloat = 0
+    }
 
     func body(content: Content) -> some View {
         content
-            .contentMargins(.horizontal, margin, for: .scrollContent)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .contentMargins(.horizontal, narrowing == nil ? fallback : nil, for: .scrollContent)
+            // Padding the safe area adds to it on both sides; a list's own leading margin gives way to the sidebar.
+            .safeAreaPadding(.horizontal, narrowing ?? 0)
+            .onGeometryChange(for: Frame.self) {
+                // The sidebar's width is reported as a safe area even when the screen sits beside it rather than
+                // under it, so only the part the screen actually reaches under counts.
+                Frame(width: $0.size.width,
+                      leading: max(0, $0.safeAreaInsets.leading - $0.frame(in: .global).minX),
+                      trailing: $0.safeAreaInsets.trailing)
+            } action: { frame = $0 }
     }
 
-    private var margin: CGFloat? {
-        guard enabled, sizeClass == .regular, width > maxWidth + 48 else { return fallback }
-        return ((width - maxWidth) / 2).rounded()
+    /// How much to add on each side of the free width to keep the column to `maxWidth`, or nil to leave the margins.
+    private var narrowing: CGFloat? {
+        let free = frame.width - frame.leading - frame.trailing
+        guard enabled, sizeClass == .regular, free > maxWidth + 48 else { return nil }
+        return ((free - maxWidth) / 2).rounded()
     }
 }
 
@@ -96,6 +113,12 @@ struct ReadableBar: ViewModifier {
             .frame(maxWidth: sizeClass == .regular ? maxWidth : nil)
             .frame(maxWidth: sizeClass == .regular ? .infinity : nil)
     }
+}
+
+/// What this device is called in the app's text, so an iPad isn't called an iPhone.
+enum Device {
+    static let isPad = UIDevice.current.userInterfaceIdiom == .pad
+    static let name = isPad ? "iPad" : "iPhone"
 }
 
 extension View {
@@ -291,7 +314,7 @@ enum ArabicFont: String, CaseIterable, Identifiable {
         case .geeza: "Clear and traditional"
         case .nile: "Rounded and open"
         case .damascus: "Modern and light"
-        case .system: "iPhone's own Arabic font"
+        case .system: "\(Device.name)'s own Arabic font"
         }
     }
 
@@ -517,4 +540,33 @@ func stripHTML(_ html: String) -> String {
         .replacingOccurrences(of: "\n", with: " ")
         .replacingOccurrences(of: "  +", with: " ", options: .regularExpression)
         .trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
+/// Opens Daura's page in the Settings app, where a permission that was turned off can be turned on again.
+struct OpenSettingsButton: View {
+    var body: some View {
+        Button("Open Settings") {
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        }
+    }
+}
+
+/// Tells the user why the Prayer Reminders switch went back off: notifications are not allowed for Daura.
+private struct RemindersBlockedAlert: ViewModifier {
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content.alert("Notifications are off", isPresented: Binding(get: { model.remindersBlocked }, set: { model.remindersBlocked = $0 })) {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+            Button("Not Now", role: .cancel) {}
+        } message: {
+            Text("Prayer reminders need notifications. Allow notifications for Daura in Settings, then turn reminders on.")
+        }
+    }
+}
+
+extension View {
+    func remindersBlockedAlert() -> some View { modifier(RemindersBlockedAlert()) }
 }

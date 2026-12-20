@@ -1,4 +1,4 @@
-Speech model for Practice Tilawat
+Speech model for Nazra Quran and Practice Hifz
 
 Daura checks recitations with HisnLabs Tajweed v2 (https://huggingface.co/HisnLabs/tajweed-v2),
 which is based on tarteel-ai/whisper-base-ar-quran (https://huggingface.co/tarteel-ai/whisper-base-ar-quran).

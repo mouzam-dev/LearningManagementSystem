@@ -160,7 +160,7 @@ struct PrayerHistoryView: View {
                 } header: {
                     Text("Last two weeks")
                 } footer: {
-                    Text("Left to right: Fajr, Dhuhr, Asr, Maghrib, Isha. Use the menu to mark a day as excused, such as for a period or illness. It keeps your streak. Your prayers are saved only on this iPhone.")
+                    Text("Left to right: Fajr, Dhuhr, Asr, Maghrib, Isha. Use the menu to mark a day as excused, such as for a period or illness. It keeps your streak. Your prayers are saved only on this \(Device.name).")
                 }
             }
         }

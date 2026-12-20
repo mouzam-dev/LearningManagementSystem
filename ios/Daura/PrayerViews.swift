@@ -47,6 +47,7 @@ struct PrayerTimesView: View {
                 Section {
                     Label(error, systemImage: "location.slash")
                     Button("Try Again") { model.locate() }
+                    if model.locationDenied { OpenSettingsButton() }
                 }
             }
 
@@ -118,15 +119,6 @@ struct PrayerTimesView: View {
                 NavigationLink { QiblaView() } label: {
                     FeatureRow(title: "Qibla", subtitle: "Face the Kaaba", symbol: "location.north.line.fill", tint: Palette.green)
                 }
-                NavigationLink { MosquesView() } label: {
-                    FeatureRow(title: "Mosques & Dawa centres", subtitle: "Nearby, with directions", symbol: "building.columns.fill", tint: .indigo)
-                }
-                NavigationLink { DuasView() } label: {
-                    FeatureRow(title: "Duas", subtitle: "Daily supplications with meaning", symbol: "hands.and.sparkles.fill", tint: .teal)
-                }
-                NavigationLink { SalahView() } label: {
-                    FeatureRow(title: "Learn Salah", subtitle: "The prayer step by step", symbol: "figure.stand", tint: .orange)
-                }
             }
 
             Section {
@@ -134,16 +126,14 @@ struct PrayerTimesView: View {
                     Label("Update Location", systemImage: "location")
                 }
             } footer: {
-                Text("Umm al-Qura method, worked out on this iPhone from \(model.placeName). Your local mosque may differ by a few minutes.")
+                Text("Umm al-Qura method, worked out on this \(Device.name) from \(model.placeName == "Your location" ? "your location" : model.placeName). Your local mosque may differ by a few minutes.")
             }
         }
         .listStyle(.insetGrouped)
         .dauraScreen()
         .navigationTitle("Prayer")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
-        }
         .onAppear { if model.location == nil { model.locate() } }
+        .remindersBlockedAlert()
         .refreshable { model.locate() }
         .task {
             while !Task.isCancelled {
@@ -167,6 +157,7 @@ struct QiblaView: View {
                     Text(error)
                 } actions: {
                     Button("Try Again") { model.locate() }.buttonStyle(.borderedProminent)
+                    if model.locationDenied { OpenSettingsButton() }
                 }
             } else if let location = model.location {
                 let bearing = Geo.qibla(lat: location.coordinate.latitude, lng: location.coordinate.longitude)
@@ -202,7 +193,7 @@ struct QiblaView: View {
                     stat("Kaaba", String(format: "%.0f km", Geo.distanceKm(location.coordinate.latitude, location.coordinate.longitude, Geo.kaaba.lat, Geo.kaaba.lng)))
                 }
                 .card(padding: 14)
-                Text("Hold your iPhone flat, away from metal and magnets.")
+                Text("Hold your \(Device.name) flat, away from metal and magnets.")
                     .font(.footnote)
                     .foregroundStyle(Palette.muted)
             } else {
@@ -407,179 +398,6 @@ struct Dua: Decodable, Identifiable {
     var source: String
     var times: String?
     var id: String { title }
-}
-
-struct MosquesView: View {
-    @Environment(AppModel.self) private var model
-    @State private var mosques: [MosquePin] = []
-    @State private var dawa: [DawaPlace] = []
-    @State private var error: String?
-    @State private var loading = false
-    @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
-
-    var body: some View {
-        List {
-            Section {
-                Map(position: $camera) {
-                    UserAnnotation()
-                    ForEach(mosques.prefix(40)) { mosque in
-                        Marker(mosque.name, systemImage: "building.columns.fill", coordinate: CLLocationCoordinate2D(latitude: mosque.lat, longitude: mosque.lng))
-                            .tint(Palette.green)
-                    }
-                    ForEach(dawa) { place in
-                        Marker(place.name, systemImage: "book.fill", coordinate: CLLocationCoordinate2D(latitude: place.lat, longitude: place.lng))
-                            .tint(Palette.gold)
-                    }
-                }
-                .frame(height: 240)
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            }
-
-            if let error {
-                Section { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Palette.muted) }
-            }
-
-            Section("Mosques") {
-                if mosques.isEmpty && !loading && error == nil {
-                    Text("No mosques found within 8 km.").foregroundStyle(Palette.muted)
-                }
-                ForEach(mosques) { mosque in
-                    placeRow(name: mosque.name, detail: distance(mosque.km), symbol: "building.columns.fill", tint: Palette.green) {
-                        openMaps(name: mosque.name, lat: mosque.lat, lng: mosque.lng)
-                    }
-                }
-            }
-            Section("Dawa centres") {
-                if dawa.isEmpty {
-                    Text("No Dawa centres found for this area.").foregroundStyle(Palette.muted)
-                }
-                ForEach(dawa) { place in
-                    placeRow(name: place.name, detail: place.address, symbol: "book.fill", tint: Palette.gold) {
-                        openMaps(name: place.name, lat: place.lat, lng: place.lng)
-                    }
-                }
-            }
-        }
-        .listStyle(.insetGrouped)
-        .dauraScreen()
-        .navigationTitle("Mosques & Dawa")
-        .navigationBarTitleDisplayMode(.inline)
-        .overlay { if loading && mosques.isEmpty { ProgressView() } }
-        .task { await load() }
-        .refreshable { await load() }
-    }
-
-    private func placeRow(name: String, detail: String, symbol: String, tint: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                IconTile(symbol: symbol, tint: tint, size: 32)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(name).foregroundStyle(Palette.ink)
-                    Text(detail).font(.footnote).foregroundStyle(Palette.muted)
-                }
-                Spacer()
-                Image(systemName: "arrow.triangle.turn.up.right.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(tint)
-            }
-        }
-        .accessibilityHint("Opens directions in Maps")
-    }
-
-    private func distance(_ km: Double) -> String {
-        Measurement(value: km, unit: UnitLength.kilometers).formatted(.measurement(width: .abbreviated, usage: .road, numberFormatStyle: .number.precision(.fractionLength(1))))
-    }
-
-    private func load() async {
-        if model.location == nil { model.locate() }
-        guard let location = model.location else {
-            error = "Allow location to find nearby mosques."
-            return
-        }
-        loading = true
-        defer { loading = false }
-        do {
-            mosques = try await MosqueSearch.nearby(lat: location.coordinate.latitude, lng: location.coordinate.longitude)
-            dawa = (try? await APIClient().get(API.url("places/dawa", query: [
-                "lat": String(location.coordinate.latitude),
-                "lng": String(location.coordinate.longitude),
-            ]))) ?? []
-            error = nil
-        } catch {
-            self.error = "Nearby mosques could not be loaded. Try again in a moment."
-        }
-    }
-
-    private func openMaps(name: String, lat: Double, lng: Double) {
-        let item = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lng)))
-        item.name = name
-        item.openInMaps()
-    }
-}
-
-struct MosquePin: Identifiable {
-    var id: String
-    var name: String
-    var lat: Double
-    var lng: Double
-    var km: Double
-}
-
-enum MosqueSearch {
-    static func nearby(lat: Double, lng: Double) async throws -> [MosquePin] {
-        let query = "[out:json][timeout:20];nwr[\"amenity\"=\"place_of_worship\"][\"religion\"=\"muslim\"](around:8000,\(lat),\(lng));out center 60;"
-        let servers = [
-            "https://overpass-api.de/api/interpreter",
-            "https://overpass.private.coffee/api/interpreter",
-        ]
-        var lastError: Error = APIError.message("No mosque search answered.")
-        for server in servers {
-            do {
-                var request = URLRequest(url: URL(string: server)!)
-                request.httpMethod = "POST"
-                request.timeoutInterval = 12
-                request.httpBody = "data=\(query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query)".data(using: .utf8)
-                request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-                let (data, _) = try await URLSession.shared.data(for: request)
-                let decoded = try JSONDecoder().decode(Overpass.self, from: data)
-                return decoded.elements.compactMap { element in
-                    let pointLat = element.center?.lat ?? element.lat
-                    let pointLng = element.center?.lon ?? element.lon
-                    guard let pointLat, let pointLng else { return nil }
-                    let name = element.tags?["name:en"] ?? element.tags?["name"] ?? "Mosque"
-                    return MosquePin(
-                        id: "\(element.type)/\(element.id)",
-                        name: name,
-                        lat: pointLat,
-                        lng: pointLng,
-                        km: Geo.distanceKm(lat, lng, pointLat, pointLng)
-                    )
-                }
-                .sorted { $0.km < $1.km }
-            } catch {
-                lastError = error
-            }
-        }
-        throw lastError
-    }
-}
-
-private struct Overpass: Decodable {
-    var elements: [Element]
-    struct Element: Decodable {
-        var type: String
-        var id: Int
-        var lat: Double?
-        var lon: Double?
-        var center: Center?
-        var tags: [String: String]?
-    }
-    struct Center: Decodable {
-        var lat: Double
-        var lon: Double
-    }
 }
 
 struct SalahView: View {

@@ -18,31 +18,16 @@ struct QuranListView: View {
         }
     }
 
-    /// Where Flowing Text will open, or what it is when it has not been read yet.
-    private var flowingSubtitle: String {
-        let surah = UserDefaults.standard.integer(forKey: "flowing.surah")
-        let ayah = max(1, UserDefaults.standard.integer(forKey: "flowing.ayah"))
-        guard surah > 0, let chapter = chapters.first(where: { $0.id == surah }) else {
-            return "Ayah by ayah, with translation and your font"
-        }
-        return "Continue from \(chapter.nameSimple) \(surah):\(ayah)"
-    }
-
     var body: some View {
         List {
             if query.isEmpty {
                 Section("Read") {
-                    NavigationLink { FlowingReaderView() } label: {
-                        FeatureRow(title: "Flowing Text", subtitle: flowingSubtitle,
-                                   symbol: "text.alignright", tint: Palette.gold)
-                    }
                     ForEach(MushafKind.allCases) { kind in
                         NavigationLink { MushafReaderView(kind: kind) } label: {
                             let saved = UserDefaults.standard.integer(forKey: kind.pageKey)
                             FeatureRow(title: kind.title,
                                        subtitle: saved > 1 ? "Continue from page \(saved)" : kind.detail,
-                                       symbol: kind == .fifteen ? "book.closed.fill" : "books.vertical.fill",
-                                       tint: kind == .fifteen ? Palette.green : Palette.goldDeep)
+                                       symbol: kind.symbol, tint: kind.tint)
                         }
                     }
                 }
@@ -77,15 +62,6 @@ struct QuranListView: View {
         .dauraScreen()
         .navigationTitle("Qur'an")
         .searchable(text: $query, prompt: "Surah name or number")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink { LibrarySearchView() } label: {
-                    Image(systemName: "text.magnifyingglass")
-                }
-                .accessibilityLabel("Search the Qur'an and hadith")
-            }
-            ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
-        }
         .task { if chapters.isEmpty { await load() } }
         .refreshable { await load() }
     }
@@ -229,9 +205,6 @@ struct LibrarySearchView: View {
     @State private var results: LibraryResults?
     @State private var error: String?
     @State private var searching = false
-    @State private var scope = Scope.all
-
-    enum Scope: String, CaseIterable { case all = "All", quran = "Qur'an", hadith = "Hadith" }
 
     var body: some View {
         List {
@@ -239,7 +212,7 @@ struct LibrarySearchView: View {
                 Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
             }
             if let results {
-                if scope != .hadith && !results.quran.isEmpty {
+                if !results.quran.isEmpty {
                     Section("Qur'an · \(results.quranTotal)") {
                         ForEach(results.quran) { hit in
                             VStack(alignment: .leading, spacing: 8) {
@@ -256,41 +229,20 @@ struct LibrarySearchView: View {
                         }
                     }
                 }
-                if scope != .quran && !results.hadith.isEmpty {
-                    Section("Hadith · \(results.hadithTotal)") {
-                        ForEach(results.hadith) { hit in
-                            VStack(alignment: .leading, spacing: 6) {
-                                HStack {
-                                    Text(hit.collectionTitle).font(.subheadline.weight(.semibold))
-                                    Spacer()
-                                    Badge(text: "#\(hit.hadithNumber)", tint: Palette.goldDeep)
-                                }
-                                Text(stripHTML(hit.snippet.isEmpty ? hit.textEn : hit.snippet))
-                                    .font(.subheadline)
-                                    .foregroundStyle(Palette.muted)
-                            }
-                            .padding(.vertical, 4)
-                            .textSelection(.enabled)
-                        }
-                    }
-                }
             }
         }
         .listStyle(.insetGrouped)
         .dauraScreen()
         .navigationTitle("Search")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Words from the Qur'an or hadith")
-        .searchScopes($scope) {
-            ForEach(Scope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-        }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Words from the Qur'an")
         .onSubmit(of: .search) { Task { await search() } }
         .overlay {
             if searching {
                 ProgressView()
             } else if results == nil && error == nil {
-                ContentUnavailableView("Search the library", systemImage: "text.magnifyingglass", description: Text("Find an ayah or a hadith by its words, in English or Arabic."))
-            } else if let results, results.quran.isEmpty && results.hadith.isEmpty {
+                ContentUnavailableView("Search the Qur'an", systemImage: "text.magnifyingglass", description: Text("Find an ayah by its words, in English or Arabic."))
+            } else if let results, results.quran.isEmpty {
                 ContentUnavailableView.search(text: query)
             }
         }
@@ -301,11 +253,60 @@ struct LibrarySearchView: View {
         guard q.count >= 2 else { return }
         searching = true
         defer { searching = false }
+        let url = API.url("library/search", query: ["q": q, "scope": "quran"])
         do {
-            results = try await APIClient().get(API.url("library/search", query: ["q": q, "scope": "all"]))
+            let found: LibraryResults
+            do {
+                found = try await APIClient().get(url)
+            } catch {
+                // The server can be slow to wake: try once more before showing an error.
+                found = try await APIClient().get(url)
+            }
+            results = found
             error = nil
         } catch {
-            self.error = error.localizedDescription
+            self.error = "Search could not be reached. Check your connection and try again."
         }
+    }
+}
+
+/// Practice screens that can be opened from a Qur'an reader.
+enum QuranPractice: Hashable, Identifiable {
+    case nazra, hifz
+    var id: Self { self }
+
+    @ViewBuilder var screen: some View {
+        switch self {
+        case .nazra: NazraView()
+        case .hifz: HifzView()
+        }
+    }
+}
+
+/// The ⋯ menu at the top of a Qur'an reader: search, and the practice screens.
+struct QuranMoreMenu: View {
+    let searchTitle: String
+    /// The surah being read, which the practice screen opens at.
+    let surah: Int?
+    let search: () -> Void
+    let open: (QuranPractice) -> Void
+
+    private func practise(_ screen: QuranPractice) {
+        // Nazra and Hifz both start from the last surah practised.
+        if let surah, (1...114).contains(surah) { UserDefaults.standard.set(surah, forKey: "recite.lastSurah") }
+        open(screen)
+    }
+
+    var body: some View {
+        Menu {
+            Button(action: search) { Label(searchTitle, systemImage: "magnifyingglass") }
+            Section("Practice") {
+                Button { practise(.nazra) } label: { Label("Nazra Quran", systemImage: "mic.fill") }
+                Button { practise(.hifz) } label: { Label("Practice Hifz", systemImage: "brain.head.profile.fill") }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .accessibilityLabel("More")
     }
 }

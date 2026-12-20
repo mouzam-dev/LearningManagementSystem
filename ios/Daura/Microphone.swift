@@ -1,3 +1,4 @@
+import Combine
 import AVFoundation
 
 /// The microphone, for everything in the app that listens. Used from the main thread.
@@ -42,5 +43,20 @@ final class Microphone {
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         self.engine = nil
+    }
+}
+
+/// A phone call, Siri or an unplugged headset stops the microphone. Screens that listen pause when this fires,
+/// rather than go on saying they are listening.
+enum MicrophoneTrouble {
+    static var publisher: AnyPublisher<Void, Never> {
+        let center = NotificationCenter.default
+        let interrupted = center.publisher(for: AVAudioSession.interruptionNotification)
+            .filter { ($0.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue }
+            .map { _ in () }
+        let unplugged = center.publisher(for: AVAudioSession.routeChangeNotification)
+            .filter { ($0.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt) == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue }
+            .map { _ in () }
+        return interrupted.merge(with: unplugged).receive(on: DispatchQueue.main).eraseToAnyPublisher()
     }
 }
