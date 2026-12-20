@@ -413,7 +413,12 @@ struct QaidaView: View {
             guard awaitingRecite else { return }
             recitationStarted = true
             listenTimeout?.cancel()
-            listenTimeout = nil
+            // If the room never goes quiet, still finish and keep the lesson playing.
+            listenTimeout = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 7_000_000_000)
+                guard !Task.isCancelled, awaitingRecite else { return }
+                finishListen(after: current)
+            }
         }, onHeard: { _ in
             guard awaitingRecite else { return }
             finishListen(after: current)
@@ -456,7 +461,8 @@ struct QaidaView: View {
             heardRecitation = true
             listenPrompt = "Good"
             try? await Task.sleep(nanoseconds: 900_000_000)
-            guard !Task.isCancelled, player.followPage else { return }
+            guard !Task.isCancelled else { return }
+            player.followPage = true
             awaitingRecite = false
             heardRecitation = false
             recitationStarted = false
@@ -465,12 +471,11 @@ struct QaidaView: View {
                 let praise = praiseIndex.isMultiple(of: 2) ? "Very nice." : "You are doing good."
                 praiseIndex += 1
                 await coach.speak(praise)
-                guard !Task.isCancelled, player.followPage else { return }
+                guard !Task.isCancelled else { return }
                 await coach.speak("Next.")
-                guard !Task.isCancelled, player.followPage else { return }
+                guard !Task.isCancelled else { return }
             }
-            guard player.followPage,
-                  let index = pageMarks.firstIndex(of: current),
+            guard let index = pageMarks.firstIndex(of: current),
                   pageMarks.indices.contains(index + 1) else {
                 stop()
                 return
@@ -1207,6 +1212,8 @@ final class QaidaReciteListener {
         task?.cancel()
         request = nil
         task = nil
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+        try? AVAudioSession.sharedInstance().setActive(true)
     }
 
     private func noteLevel(_ buffer: AVAudioPCMBuffer) {
@@ -1236,11 +1243,11 @@ final class QaidaReciteListener {
 
     private func consider(level: Float) {
         guard !finished else { return }
-        if level > 0.045 {
+        if level > 0.06 {
             markSpeech()
             return
         }
-        guard heardSpeech, let speechStarted, Date().timeIntervalSince(speechStarted) > 0.35 else { return }
+        guard level <= 0.05, heardSpeech, let speechStarted, Date().timeIntervalSince(speechStarted) > 0.35 else { return }
         if quietSince == nil { quietSince = Date() }
         if let quietSince, Date().timeIntervalSince(quietSince) > 0.7 {
             finished = true
