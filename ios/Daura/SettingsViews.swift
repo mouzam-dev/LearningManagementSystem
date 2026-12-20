@@ -59,7 +59,8 @@ struct SettingsView: View {
                 .padding(4)
                 .background(Palette.line)
                 .clipShape(Capsule())
-                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                .frame(maxWidth: .infinity)
+                .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                 .listRowBackground(Color.clear)
             }
 
