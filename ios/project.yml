@@ -1,0 +1,75 @@
+name: Daura
+options:
+  bundleIdPrefix: com.mujassir
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+  xcodeVersion: "16.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: KMW97A6XG2
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Daura:
+    type: application
+    platform: iOS
+    sources:
+      - path: Daura
+        excludes:
+          - "**/*.md"
+          - Resources/recite-sounds
+          - Resources/recite-model
+      # Every surah's words and sounds (made by recite/export_ios.py), copied as one folder.
+      - path: Daura/Resources/recite-sounds
+        type: folder
+      # The speech model without its weights, which the app downloads (ReciteModel.swift).
+      - path: Daura/Resources/recite-model
+        type: folder
+    dependencies:
+      - target: ReciteEngine
+    # Keys the generated Info.plist cannot express; Xcode merges them with the INFOPLIST_KEY_ settings below.
+    info:
+      path: Daura/Info.plist
+      properties:
+        UIBackgroundModes:
+          - audio
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mujassir.daura
+        PRODUCT_NAME: Daura
+        GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_KEY_CFBundleDisplayName: Daura
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        # iPhone stays portrait. iPad turns every way and runs in Split View, Slide Over and Stage Manager.
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleDefault
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Daura uses your location for prayer times and the Qibla.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Daura uses the microphone so you can recite and have each word checked.
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Daura turns speech into text to follow your recitation.
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+  # Checks recitations on the phone. Its own target so that it is always optimized: without that it is too slow
+  # to keep up with a reciter, even in debug builds.
+  ReciteEngine:
+    type: library.static
+    platform: iOS
+    sources:
+      - path: ReciteEngine
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mujassir.daura.recite
+        SWIFT_OPTIMIZATION_LEVEL: "-O"
+        SWIFT_COMPILATION_MODE: wholemodule
+        ENABLE_TESTABILITY: NO

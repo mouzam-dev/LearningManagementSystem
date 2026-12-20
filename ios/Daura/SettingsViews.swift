@@ -1,0 +1,332 @@
+import SwiftUI
+
+enum Appearance: String, CaseIterable, Identifiable {
+    case system, light, dark
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .system: "System"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
+    }
+
+    /// Set on the windows, not with preferredColorScheme: a sheet that is already open, like Settings, ignores that.
+    @MainActor func apply() {
+        let style: UIUserInterfaceStyle = switch self {
+        case .system: .unspecified
+        case .light: .light
+        case .dark: .dark
+        }
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.overrideUserInterfaceStyle = style }
+        }
+    }
+}
+
+struct SettingsView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("appearance") private var appearance = Appearance.system.rawValue
+    @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
+    @State private var updateMessage: String?
+    @State private var checking = false
+    @State private var showUpdate = false
+    /// Off where Settings is a page of its own (the iPad sidebar) rather than a sheet.
+    var showsDone = true
+
+    private var versionText: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        return "\(version) (\(build))"
+    }
+
+    var body: some View {
+        Form {
+            Section("Appearance") {
+                Picker("Theme", selection: $appearance) {
+                    ForEach(Appearance.allCases) { option in
+                        Text(option.title).tag(option.rawValue)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .controlSize(.extraLarge) // a taller strip, easier to tap
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+            }
+
+            Section("Qur'an") {
+                NavigationLink {
+                    ArabicFontPicker()
+                } label: {
+                    LabeledContent("Arabic Font", value: ArabicFont.resolve(arabicFont).title)
+                }
+                NavigationLink {
+                    OfflineRecitationsView()
+                } label: {
+                    Label("Offline Recitations", systemImage: "arrow.down.circle")
+                }
+            }
+
+            Section {
+                Toggle(isOn: Binding(
+                    get: { model.azanEnabled },
+                    set: { value in Task { await model.setAzan(value) } }
+                )) {
+                    FeatureRow(title: "Prayer Reminders", subtitle: nil, symbol: "bell.badge.fill", tint: .red)
+                }
+                .tint(Palette.green)
+                Button { model.locate() } label: {
+                    HStack {
+                        FeatureRow(title: "Location", subtitle: nil, symbol: "location.fill", tint: .blue)
+                        Spacer()
+                        Text(model.placeName).foregroundStyle(Palette.muted).lineLimit(1)
+                    }
+                }
+                .accessibilityHint("Updates your location for prayer times")
+            } header: {
+                Text("Prayer")
+            } footer: {
+                if let problem = model.locationError {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(problem).foregroundStyle(.red)
+                        if model.locationDenied { OpenSettingsButton().font(.footnote) }
+                    }
+                } else {
+                    Text("Tap Location to update it for prayer times and the Qibla.")
+                }
+            }
+
+            Section("About") {
+                NavigationLink { WhatsNewView() } label: {
+                    FeatureRow(title: "What’s New", subtitle: nil, symbol: "sparkles", tint: .orange)
+                }
+                NavigationLink { PrivacyView() } label: {
+                    FeatureRow(title: "Privacy", subtitle: nil, symbol: "hand.raised.fill", tint: .blue)
+                }
+                NavigationLink { TermsView() } label: {
+                    FeatureRow(title: "Terms of Service", subtitle: nil, symbol: "doc.text.fill", tint: .gray)
+                }
+                Button {
+                    Task { await checkForUpdates() }
+                } label: {
+                    HStack {
+                        FeatureRow(title: "Check for Updates", subtitle: nil, symbol: "arrow.down.circle.fill", tint: Palette.green)
+                        Spacer()
+                        if checking {
+                            ProgressView()
+                        } else {
+                            Text(versionText).font(.subheadline.monospacedDigit()).foregroundStyle(Palette.muted)
+                        }
+                    }
+                }
+                .disabled(checking)
+            }
+
+            Section {
+                VStack(spacing: 4) {
+                    Text("Daura").font(.footnote.weight(.semibold))
+                    Text("Daura-e-Ilmiyah Shariyah").font(.caption)
+                }
+                .foregroundStyle(Palette.muted)
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+            }
+        }
+        .dauraScreen()
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if showsDone {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .remindersBlockedAlert()
+        .alert("Check for Updates", isPresented: $showUpdate) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(updateMessage ?? "")
+        }
+    }
+
+    private func checkForUpdates() async {
+        checking = true
+        defer {
+            checking = false
+            showUpdate = updateMessage != nil
+        }
+        let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+        guard let url = URL(string: "https://itunes.apple.com/lookup?bundleId=com.mujassir.daura") else {
+            updateMessage = "Could not check for updates."
+            return
+        }
+        do {
+            let (data, _) = try await URLSession.shared.data(from: url)
+            let lookup = try JSONDecoder().decode(StoreLookup.self, from: data)
+            guard let listing = lookup.results.first else {
+                updateMessage = "You are up to date. Daura \(current) is the latest version."
+                return
+            }
+            if listing.version.compare(current, options: .numeric) == .orderedDescending {
+                updateMessage = "Version \(listing.version) is available on the App Store. You have \(current)."
+            } else {
+                updateMessage = "You are up to date. Daura \(current) is the latest version."
+            }
+        } catch {
+            updateMessage = "Could not check for updates. \(error.localizedDescription)"
+        }
+    }
+}
+
+private struct StoreLookup: Decodable {
+    var results: [StoreListing]
+}
+
+private struct StoreListing: Decodable {
+    var version: String
+}
+
+struct WhatsNewView: View {
+    var body: some View {
+        List {
+            Section("Version 1.0.0") {
+                whatsNew("A fresh design", "A Today screen with the next prayer, and a cleaner look on every screen.", "sparkles", .orange)
+                whatsNew("Nazra Quran and Practice Hifz", "Recite and have each word checked, right on your \(Device.name).", "mic.fill", .red)
+                whatsNew("Noorani Qaida", "Tap a letter to hear it. The recitation keeps going until you press Stop.", "textformat", Palette.gold)
+                whatsNew("Qibla compass", "A compass card with the Kaaba marked, and a tap when you face it.", "location.north.line.fill", Palette.green)
+                whatsNew("Appearance", "Choose System, Light or Dark in Settings.", "circle.lefthalf.filled", .gray)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .dauraScreen()
+        .navigationTitle("What’s New")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func whatsNew(_ title: String, _ text: String, _ symbol: String, _ tint: Color) -> some View {
+        FeatureRow(title: title, subtitle: text, symbol: symbol, tint: tint)
+            .padding(.vertical, 4)
+    }
+}
+
+struct PrivacyView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Daura has no accounts, no ads and no analytics. It does not collect or sell your information.")
+                Text("Location is used on this \(Device.name) to work out prayer times and the Qibla. It is not sent to Daura.")
+                Text("In Nazra Quran and Practice Hifz, your recitation is checked on this \(Device.name) and never leaves it. A recording is held in memory for your report, and saved as a temporary file only when you share it.")
+                Text("Recite-along in the Noorani Qaida uses Apple’s speech recognition. Where Arabic is not available on the device, Apple processes the audio under its own privacy policy.")
+                Text("Search sends the words you type to Daura’s server to find matching ayat. They are not kept with anything that identifies you.")
+                Text("Qur’an text, translations, recitations and lesson audio are downloaded from Quran.com, QuranEnc.com, EveryAyah.com and Daura’s own audio server. Like any website, those servers see your internet address when you download.")
+                Text("Your settings, reading place, prayer log and downloads stay on this \(Device.name). You can turn off location, microphone and speech recognition in the Settings app.")
+            }
+            .foregroundStyle(Palette.ink)
+            .padding()
+        }
+        .dauraScreen()
+        .navigationTitle("Privacy")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct TermsView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Daura is for learning to read the Qur’an and for the prayer. Use it for your own study.")
+                Text("Recitations, translations and lesson material belong to their owners. Use them for your own study.")
+                Text("Prayer times, the Qibla, and translations are aids. Check them against a reliable local source when the result matters.")
+                Text("The app is provided as it is. Features can change as Daura is updated.")
+                Divider().padding(.vertical, 6)
+                Credits()
+            }
+            .foregroundStyle(Palette.ink)
+            .padding()
+        }
+        .dauraScreen()
+        .navigationTitle("Terms of Service")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Every Arabic font this iPhone can show, each previewed with the Bismillah.
+struct ArabicFontPicker: View {
+    @AppStorage(ArabicFont.storageKey) private var choice = ArabicFont.standard.rawValue
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(ArabicFont.available) { face in
+                    Button {
+                        choice = face.rawValue
+                    } label: {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(face.title).font(.headline).foregroundStyle(Palette.ink)
+                                    Text(face.detail).font(.footnote).foregroundStyle(Palette.muted)
+                                }
+                                Spacer()
+                                if ArabicFont.resolve(choice) == face {
+                                    Image(systemName: "checkmark").font(.headline).foregroundStyle(Palette.green)
+                                }
+                            }
+                            Text(face.bismillah)
+                                .font(face.font(size: 28))
+                                .foregroundStyle(Palette.ink)
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                                .padding(.vertical, 4)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                    .sensoryFeedback(.selection, trigger: choice)
+                }
+            } footer: {
+                Text("Used for all Arabic text in the app. The 15- and 16-line mushafs always use Indo-Pak, as in print.")
+            }
+        }
+        .navigationTitle("Arabic Font")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Where the app's material comes from, and the licences of the speech model and the Qur'an font, which ask to be
+/// shown with them. At the end of the Terms of Service.
+private struct Credits: View {
+    private let text = ["recite-license", "uthmanic-hafs-license"].compactMap { name in
+        Bundle.main.url(forResource: name, withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+    }.joined(separator: "\n\n————\n\n")
+
+    /// Where the app's Qur'an text, audio and lesson material come from.
+    private static let credits = """
+    Qur’an text and the 15-line and 16-line Indo-Pak page layouts: Quranic Universal Library (qul.tarteel.ai).
+
+    Madinah Mushaf: King Fahd Glorious Quran Printing Complex, with its page layout and lettering from Quran.com.
+
+    Recitations, word timings and reciters’ photos: Quran.com. Ayah recordings: EveryAyah.com.
+
+    Translations: Quran.com and QuranEnc.com. Recorded translations: EveryAyah.com and QuranEnc.com. Translators’ photos are credited on the translations screen.
+
+    Noorani Qaida pages: original by Qamar Apps (qamarapps.com), cover redesigned and some pages removed, licensed under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).
+
+    Prayer times: Umm al-Qura method, calculated on this device.
+    """
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Sources and credits").font(.headline)
+            Text(Self.credits)
+            Divider()
+            Text("Licences").font(.headline)
+            Text(text)
+        }
+        .font(.footnote)
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

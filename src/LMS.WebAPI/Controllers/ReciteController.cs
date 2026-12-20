@@ -7,14 +7,24 @@ namespace LMS.WebAPI.Controllers;
 
 /// <summary>
 /// Recitation checker. The listening is done by the separate service in /recite (Recite:BaseUrl), which only
-/// this API can reach; here people are signed in and their sound is passed on, never stored.
+/// this API can reach; here sound is passed on, never stored. No account is needed: a signed-in person is
+/// told apart by their user id, anyone else by the random id their phone sends in X-Device-Id.
 /// </summary>
 [ApiController]
-[Authorize]
+[AllowAnonymous]
 [Route("api/recite")]
 public class ReciteController(IHttpClientFactory http, ILogger<ReciteController> logger) : ControllerBase
 {
-    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+    /// <summary>Whose recitation this is: the signed-in user, else "guest-" and the phone's id, else null.</summary>
+    private string? UserId
+    {
+        get
+        {
+            var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrEmpty(id)) return id;
+            return Guid.TryParse(Request.Headers["X-Device-Id"].ToString(), out var device) ? $"guest-{device:N}" : null;
+        }
+    }
 
     /// <summary>The words of a surah, one list per ayah, as the checker counts them.</summary>
     [HttpGet("ayat")]
@@ -24,13 +34,20 @@ public class ReciteController(IHttpClientFactory http, ILogger<ReciteController>
     [HttpPost("start")]
     /// <param name="strict">Also stop at doubtful words, not only clear mistakes.</param>
     public Task<IActionResult> Start([FromQuery] int surah, [FromQuery] int word, [FromQuery] bool strict, CancellationToken ct) =>
-        Forward(HttpMethod.Post, $"start?user={UserId}&surah={surah}&word={word}&strict={(strict ? 1 : 0)}", ct);
+        UserId is { } user
+            ? Forward(HttpMethod.Post, $"start?user={user}&surah={surah}&word={word}&strict={(strict ? 1 : 0)}", ct)
+            : Task.FromResult(NoDevice());
 
     /// <summary>The next piece of sound (16 kHz, 16-bit, mono); answers which words were heard and how.</summary>
     [HttpPost("feed")]
     [RequestSizeLimit(30 * 16000 * 2)]
     public Task<IActionResult> Feed([FromQuery] int id, CancellationToken ct) =>
-        Forward(HttpMethod.Post, $"feed?user={UserId}&id={id}", ct);
+        UserId is { } user
+            ? Forward(HttpMethod.Post, $"feed?user={user}&id={id}", ct)
+            : Task.FromResult(NoDevice());
+
+    private IActionResult NoDevice() =>
+        BadRequest(new { message = "Sign in, or send this device's id in X-Device-Id." });
 
     private async Task<IActionResult> Forward(HttpMethod method, string path, CancellationToken ct)
     {
