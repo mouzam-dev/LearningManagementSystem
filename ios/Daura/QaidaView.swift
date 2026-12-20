@@ -1247,19 +1247,45 @@ final class QaidaReciteListener {
 }
 
 /// Lets a rightward page swipe turn the Arabic page instead of leaving the screen.
+/// iOS 26 and later also pops from a horizontal pan anywhere in the content, not only from the edge.
 private struct QaidaSwipeBackDisabler: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> Controller { Controller() }
-    func updateUIViewController(_ controller: Controller, context: Context) {}
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.setPopEnabled(false)
+    }
 
     final class Controller: UIViewController {
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
-            navigationController?.interactivePopGestureRecognizer?.isEnabled = false
+            setPopEnabled(false)
+        }
+
+        override func viewDidLayoutSubviews() {
+            super.viewDidLayoutSubviews()
+            setPopEnabled(false)
         }
 
         override func viewWillDisappear(_ animated: Bool) {
             super.viewWillDisappear(animated)
-            navigationController?.interactivePopGestureRecognizer?.isEnabled = true
+            setPopEnabled(true)
+        }
+
+        func setPopEnabled(_ enabled: Bool) {
+            guard let nav = findNavigationController() else { return }
+            nav.interactivePopGestureRecognizer?.isEnabled = enabled
+            if #available(iOS 26.0, *) {
+                nav.interactiveContentPopGestureRecognizer?.isEnabled = enabled
+            }
+        }
+
+        private func findNavigationController() -> UINavigationController? {
+            var current: UIViewController? = self
+            while let vc = current {
+                if let nav = vc as? UINavigationController { return nav }
+                if let nav = vc.navigationController { return nav }
+                current = vc.parent
+            }
+            return nil
         }
     }
 }
