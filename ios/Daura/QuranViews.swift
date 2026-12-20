@@ -18,35 +18,70 @@ struct QuranListView: View {
         }
     }
 
+    /// Where Flowing Text will open, or what it is when it has not been read yet.
+    private var flowingSubtitle: String {
+        let surah = UserDefaults.standard.integer(forKey: "flowing.surah")
+        let ayah = max(1, UserDefaults.standard.integer(forKey: "flowing.ayah"))
+        guard surah > 0, let chapter = chapters.first(where: { $0.id == surah }) else {
+            return "Ayah by ayah, with translation and your font"
+        }
+        return "Continue from \(chapter.nameSimple) \(surah):\(ayah)"
+    }
+
     var body: some View {
         Group {
-            if loading {
-                ProgressView("Opening the Qur'an…")
-            } else if let error {
-                ContentUnavailableView("Qur'an unavailable", systemImage: "wifi.slash", description: Text(error))
+            if loading && chapters.isEmpty {
+                LoadingState(text: "Opening the Qur'an…")
+            } else if let error, chapters.isEmpty {
+                ContentUnavailableView {
+                    Label("Qur'an unavailable", systemImage: "wifi.slash")
+                } description: {
+                    Text(error)
+                } actions: {
+                    Button("Try Again") { Task { await load() } }
+                        .buttonStyle(.borderedProminent)
+                }
             } else {
-                List(filtered) { chapter in
-                    NavigationLink {
-                        QuranReaderView(chapter: chapter)
-                    } label: {
-                        HStack {
-                            Text("\(chapter.id)")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Palette.goldDeep)
-                                .frame(width: 32)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(chapter.nameSimple).font(.headline)
-                                Text("\(chapter.translatedName) · \(chapter.versesCount) ayat")
-                                    .font(.caption)
-                                    .foregroundStyle(Palette.muted)
+                List {
+                    if query.isEmpty {
+                        Section {
+                            NavigationLink { ReciteView(memorize: false) } label: {
+                                FeatureRow(title: "Recite & check", subtitle: "Recite aloud and see each word marked", symbol: "mic.fill", tint: .red)
                             }
-                            Spacer()
-                            Text(chapter.nameArabic)
-                                .font(.title3)
+                            NavigationLink { ReciteView(memorize: true) } label: {
+                                FeatureRow(title: "Memorize", subtitle: "Words stay hidden until you say them", symbol: "brain.head.profile.fill", tint: .purple)
+                            }
+                        }
+                        Section("Read") {
+                            NavigationLink { FlowingReaderView() } label: {
+                                FeatureRow(title: "Flowing Text", subtitle: flowingSubtitle,
+                                           symbol: "text.alignright", tint: Palette.gold)
+                            }
+                            ForEach(MushafKind.allCases) { kind in
+                                NavigationLink { MushafReaderView(kind: kind) } label: {
+                                    let saved = UserDefaults.standard.integer(forKey: kind.pageKey)
+                                    FeatureRow(title: kind.title,
+                                               subtitle: saved > 1 ? "Continue from page \(saved)" : kind.detail,
+                                               symbol: kind == .fifteen ? "book.closed.fill" : "books.vertical.fill",
+                                               tint: kind == .fifteen ? Palette.green : Palette.goldDeep)
+                                }
+                            }
+                        }
+                    }
+                    Section(query.isEmpty ? "Surahs" : "Results") {
+                        ForEach(filtered) { chapter in
+                            NavigationLink { FlowingReaderView(startSurah: chapter.id) } label: {
+                                SurahRow(chapter: chapter)
+                            }
                         }
                     }
                 }
-                .listStyle(.plain)
+                .listStyle(.insetGrouped)
+                .overlay {
+                    if !query.isEmpty && filtered.isEmpty {
+                        ContentUnavailableView.search(text: query)
+                    }
+                }
             }
         }
         .dauraScreen()
@@ -54,10 +89,15 @@ struct QuranListView: View {
         .searchable(text: $query, prompt: "Surah name or number")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink { LibrarySearchView() } label: { Image(systemName: "magnifyingglass") }
+                NavigationLink { LibrarySearchView() } label: {
+                    Image(systemName: "text.magnifyingglass")
+                }
+                .accessibilityLabel("Search the Qur'an and hadith")
             }
+            ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
         }
-        .task { await load() }
+        .task { if chapters.isEmpty { await load() } }
+        .refreshable { await load() }
     }
 
     private func load() async {
@@ -72,98 +112,125 @@ struct QuranListView: View {
     }
 }
 
-struct QuranReaderView: View {
+private struct SurahRow: View {
     let chapter: QuranChapterDTO
-    @State private var verses: [QuranVerse] = []
-    @State private var error: String?
-    @State private var translation = 20
-    @State private var player: AVPlayer?
-    @State private var playing = false
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 18) {
-                if chapter.id != 1 && chapter.id != 9 {
-                    Text("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ")
-                        .font(.title2)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 8)
-                }
-                if let error {
-                    Text(error).foregroundStyle(.red)
-                }
-                ForEach(verses) { verse in
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text(verse.verseKey)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Palette.goldDeep)
-                            Spacer()
-                        }
-                        Text(verse.arabic)
-                            .font(.system(size: 26))
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                            .multilineTextAlignment(.trailing)
-                            .environment(\.layoutDirection, .rightToLeft)
-                        if translation != 0 {
-                            Text(verse.translation)
-                                .font(.body)
-                                .foregroundStyle(translation == 54 ? Palette.ink : Palette.muted)
-                                .environment(\.layoutDirection, translation == 54 ? .rightToLeft : .leftToRight)
-                        }
-                    }
-                    .padding()
-                    .background(Palette.card)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                }
+        HStack(spacing: 14) {
+            ZStack {
+                GeometricPattern()
+                    .stroke(Palette.gold.opacity(0.55), lineWidth: 1)
+                    .frame(width: 38, height: 38)
+                Text("\(chapter.id)")
+                    .font(.caption.weight(.bold).monospacedDigit())
+                    .foregroundStyle(Palette.goldDeep)
             }
-            .padding()
-        }
-        .dauraScreen()
-        .navigationTitle(chapter.nameSimple)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button("Saheeh International") { translation = 20 }
-                    Button("Al-Hilali & Khan") { translation = 203 }
-                    Button("Junagarhi (Urdu)") { translation = 54 }
-                } label: {
-                    Image(systemName: "textformat")
-                }
+            .frame(width: 40, height: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(chapter.nameSimple).font(.body.weight(.semibold))
+                Text("\(chapter.revelationPlace.capitalized) · \(chapter.versesCount) ayat")
+                    .font(.footnote)
+                    .foregroundStyle(Palette.muted)
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    Task { await toggleAudio() }
-                } label: {
-                    Image(systemName: playing ? "pause.fill" : "play.fill")
-                }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(chapter.nameArabic)
+                    .font(.title3)
+                    .foregroundStyle(Palette.green)
+                Text(chapter.translatedName)
+                    .font(.caption2)
+                    .foregroundStyle(Palette.muted)
+                    .lineLimit(1)
             }
         }
-        .task(id: translation) { await load() }
-        .onDisappear { player?.pause() }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
     }
+}
 
-    private func load() async {
-        do {
-            verses = try await QuranAPI.verses(chapter: chapter.id, translation: translation == 0 ? 20 : translation)
-            error = nil
-        } catch {
-            self.error = error.localizedDescription
-        }
-    }
+/// A vertical slider on the reader's edge: drag up for larger Arabic, down for smaller, and watch the
+/// verses resize as you go.
+struct ArabicSizeSlider: View {
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    var onTouch: () -> Void
+    @State private var dragging = false
 
-    private func toggleAudio() async {
-        if playing {
-            player?.pause()
-            playing = false
-            return
+    private let thumb: CGFloat = 28
+    private var fraction: Double { (value - range.lowerBound) / (range.upperBound - range.lowerBound) }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Text("ع")
+                .font(.system(size: 26, weight: .semibold))
+                .foregroundStyle(Palette.ink)
+            GeometryReader { geo in
+                let travel = geo.size.height - thumb
+                ZStack(alignment: .bottom) {
+                    Capsule()
+                        .fill(Color.primary.opacity(0.12))
+                        .frame(width: 6)
+                    Capsule()
+                        .fill(Palette.gold)
+                        .frame(width: 6, height: thumb / 2 + travel * fraction)
+                    Circle()
+                        .fill(.white)
+                        .frame(width: thumb, height: thumb)
+                        .overlay(Circle().strokeBorder(Palette.gold, lineWidth: 2))
+                        .shadow(color: .black.opacity(0.15), radius: 3, y: 1)
+                        .scaleEffect(dragging ? 1.15 : 1)
+                        .offset(y: -travel * fraction)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .contentShape(Rectangle())
+                .highPriorityGesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { drag in
+                            dragging = true
+                            let position = 1 - min(max((drag.location.y - thumb / 2) / max(travel, 1), 0), 1)
+                            let next = (range.lowerBound + position * (range.upperBound - range.lowerBound)).rounded()
+                            if next != value { value = next }
+                            onTouch()
+                        }
+                        .onEnded { _ in
+                            dragging = false
+                            onTouch()
+                        }
+                )
+            }
+            .frame(width: 44, height: 240)
+            Text("ع")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Palette.ink)
         }
-        if player == nil, let url = try? await QuranAPI.chapterAudio(chapter: chapter.id) {
-            player = AVPlayer(url: url)
+        .padding(.vertical, 16)
+        .frame(width: 58)
+        .glassBackground(in: Capsule())
+        .overlay(alignment: .leading) {
+            if dragging {
+                Text("\(Int(value))")
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Palette.goldDeep, in: Capsule())
+                    .offset(x: -56)
+                    .transition(.opacity)
+            }
         }
-        player?.play()
-        playing = player != nil
+        .animation(.snappy(duration: 0.2), value: dragging)
+        .sensoryFeedback(.selection, trigger: Int(value) / 2)
+        .accessibilityElement()
+        .accessibilityLabel("Arabic text size")
+        .accessibilityValue("\(Int(value)) points")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: value = min(range.upperBound, value + 2)
+            case .decrement: value = max(range.lowerBound, value - 2)
+            default: break
+            }
+            onTouch()
+        }
     }
 }
 
@@ -172,36 +239,71 @@ struct LibrarySearchView: View {
     @State private var results: LibraryResults?
     @State private var error: String?
     @State private var searching = false
+    @State private var scope = Scope.all
+
+    enum Scope: String, CaseIterable { case all = "All", quran = "Qur'an", hadith = "Hadith" }
 
     var body: some View {
         List {
-            if let error { Text(error).foregroundStyle(.red) }
+            if let error {
+                Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+            }
             if let results {
-                Section("Qur'an · \(results.quranTotal)") {
-                    ForEach(results.quran) { hit in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("\(hit.surahName) \(hit.surah):\(hit.ayah)").font(.headline)
-                            Text(hit.textAr).frame(maxWidth: .infinity, alignment: .trailing)
-                            Text(hit.textEn).font(.subheadline).foregroundStyle(Palette.muted)
+                if scope != .hadith && !results.quran.isEmpty {
+                    Section("Qur'an · \(results.quranTotal)") {
+                        ForEach(results.quran) { hit in
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Text(hit.surahName).font(.subheadline.weight(.semibold))
+                                    Spacer()
+                                    Badge(text: "\(hit.surah):\(hit.ayah)", tint: Palette.goldDeep)
+                                }
+                                ArabicVerseText(hit.textAr, size: 20, relativeTo: .body)
+                                Text(hit.textEn).font(.subheadline).foregroundStyle(Palette.muted)
+                            }
+                            .padding(.vertical, 4)
+                            .textSelection(.enabled)
                         }
                     }
                 }
-                Section("Hadith · \(results.hadithTotal)") {
-                    ForEach(results.hadith) { hit in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("\(hit.collectionTitle) \(hit.hadithNumber)").font(.headline)
-                            Text(stripHTML(hit.snippet.isEmpty ? hit.textEn : hit.snippet))
-                                .font(.subheadline)
-                                .foregroundStyle(Palette.muted)
+                if scope != .quran && !results.hadith.isEmpty {
+                    Section("Hadith · \(results.hadithTotal)") {
+                        ForEach(results.hadith) { hit in
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text(hit.collectionTitle).font(.subheadline.weight(.semibold))
+                                    Spacer()
+                                    Badge(text: "#\(hit.hadithNumber)", tint: Palette.goldDeep)
+                                }
+                                Text(stripHTML(hit.snippet.isEmpty ? hit.textEn : hit.snippet))
+                                    .font(.subheadline)
+                                    .foregroundStyle(Palette.muted)
+                            }
+                            .padding(.vertical, 4)
+                            .textSelection(.enabled)
                         }
                     }
                 }
             }
         }
+        .listStyle(.insetGrouped)
+        .dauraScreen()
         .navigationTitle("Search")
-        .searchable(text: $query, prompt: "Qur'an or hadith")
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Words from the Qur'an or hadith")
+        .searchScopes($scope) {
+            ForEach(Scope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        }
         .onSubmit(of: .search) { Task { await search() } }
-        .overlay { if searching { ProgressView() } }
+        .overlay {
+            if searching {
+                ProgressView()
+            } else if results == nil && error == nil {
+                ContentUnavailableView("Search the library", systemImage: "text.magnifyingglass", description: Text("Find an ayah or a hadith by its words, in English or Arabic."))
+            } else if let results, results.quran.isEmpty && results.hadith.isEmpty {
+                ContentUnavailableView.search(text: query)
+            }
+        }
     }
 
     private func search() async {

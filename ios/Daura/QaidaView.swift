@@ -1,5 +1,6 @@
 import AVFoundation
 import Speech
+import CoreImage
 import SwiftUI
 import UIKit
 
@@ -40,7 +41,8 @@ struct QaidaView: View {
     @State private var praiseIndex = 0
     @State private var error: String?
     @State private var forward = true
-    @State private var showLessons = false
+    @State private var showPages = false
+    @State private var showFocus = false
     @State private var showPlayback = false
     @State private var gap: Task<Void, Never>?
 
@@ -93,29 +95,6 @@ struct QaidaView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if !pageMarks.isEmpty {
-                HStack(spacing: 12) {
-                    Text(awaitingRecite ? "Your turn — recite this letter" : (active?.label ?? "Tap a letter to hear it"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Palette.ink)
-                        .lineLimit(1)
-                    Spacer()
-                    Button {
-                        if sessionActive { stop() } else { playPage() }
-                    } label: {
-                        Image(systemName: sessionActive ? "stop.fill" : "play.fill")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 36, height: 36)
-                            .background(Palette.gold)
-                            .clipShape(Circle())
-                    }
-                    .accessibilityLabel(sessionActive ? "Stop" : "Play page")
-                }
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-            }
-
             if let error {
                 Text(error).font(.footnote).foregroundStyle(.red).padding(.horizontal)
             }
@@ -139,41 +118,18 @@ struct QaidaView: View {
             .clipped()
             .simultaneousGesture(pageSwipe)
 
-            HStack(spacing: 16) {
-                pageButton("chevron.left", label: "Next page", enabled: page < 39) {
-                    setPage(page + 1)
-                }
-                Spacer()
-                VStack(spacing: 2) {
-                    Text(page == 0 ? "الغلاف" : (lesson?.arabic ?? "القاعدة"))
-                        .font(.custom("Geeza Pro", size: 20))
-                        .foregroundStyle(Palette.ink)
-                        .environment(\.layoutDirection, .rightToLeft)
-                    Text(page == 0 ? "Cover" : (lesson?.english ?? "Qaida"))
-                        .font(.caption)
-                        .foregroundStyle(Palette.muted)
-                    Text("Page \(page) of 39")
-                        .font(.caption2)
-                        .foregroundStyle(Palette.muted)
-                }
-                Spacer()
-                pageButton("chevron.right", label: "Previous page", enabled: page > 0) {
-                    setPage(page - 1)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(Palette.card)
+            bottomBar
         }
         .navigationTitle("Noorani Qaida")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
         .background(QaidaSwipeBackDisabler())
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { showLessons = true } label: {
+                Button { showPages = true } label: {
                     Image(systemName: "list.bullet")
                 }
-                .accessibilityLabel("Lessons")
+                .accessibilityLabel("Pages and lessons")
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showPlayback = true } label: {
@@ -182,10 +138,10 @@ struct QaidaView: View {
                 .accessibilityLabel("Playback")
             }
         }
-        .sheet(isPresented: $showLessons) {
-            QaidaLessonsSheet(lessons: lessons, page: page) { chosen in
+        .sheet(isPresented: $showPages) {
+            QaidaPagesSheet(lessons: lessons, page: page) { chosen in
                 setPage(chosen)
-                showLessons = false
+                showPages = false
             }
         }
         .sheet(isPresented: $showPlayback) {
@@ -201,6 +157,7 @@ struct QaidaView: View {
             if speed < 0.75 { speed = 0.75 }
             letterDelay = Self.snapDelay(letterDelay)
             page = min(39, max(0, model.qaidaPage))
+            model.markQaidaStarted()
             player.onTime = { time in tick(time) }
             player.onError = {
                 error = "This recitation is not on the phone yet."
@@ -215,7 +172,32 @@ struct QaidaView: View {
             player.setRate(value)
         }
         .overlay {
-            if awaitingRecite, let active {
+            if showFocus {
+                QaidaFocusPlayer(
+                    mark: active ?? pageMarks.first,
+                    pageImage: pageImage(page),
+                    position: (active ?? pageMarks.first).flatMap { pageMarks.firstIndex(of: $0) }.map { $0 + 1 } ?? 0,
+                    total: pageMarks.count,
+                    page: page,
+                    lesson: page == 0 ? "الغلاف" : (lesson?.arabic ?? "القاعدة"),
+                    playing: sessionActive,
+                    listening: awaitingRecite,
+                    heard: heardRecitation,
+                    listenPrompt: listenPrompt,
+                    onSkipListening: closeListening,
+                    error: error,
+                    onPrevious: previousLetter,
+                    onPlayPause: {
+                        if sessionActive { stop() } else if let current = active ?? pageMarks.first { play(current) } else { endOfPage() }
+                    },
+                    onNext: nextLetter,
+                    onClose: { withAnimation(.snappy) { showFocus = false } }
+                )
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            }
+        }
+        .overlay {
+            if awaitingRecite, !showFocus, let active {
                 QaidaListeningPopup(
                     letter: active.label,
                     pageImage: pageImage(active.page),
@@ -246,6 +228,120 @@ struct QaidaView: View {
         }
         .disabled(!enabled)
         .accessibilityLabel(label)
+    }
+
+    private var bottomBar: some View {
+        VStack(spacing: 10) {
+            Button { showPages = true } label: {
+                HStack(spacing: 8) {
+                    VStack(spacing: 1) {
+                        Text(page == 0 ? "الغلاف" : (lesson?.arabic ?? "القاعدة"))
+                            .font(.custom("Geeza Pro", size: 19))
+                            .foregroundStyle(Palette.ink)
+                            .environment(\.layoutDirection, .rightToLeft)
+                        Text("\(page == 0 ? "Cover" : (lesson?.english ?? "Qaida")) · Page \(page) of 39")
+                            .font(.caption)
+                            .foregroundStyle(Palette.muted)
+                    }
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Palette.muted)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+                .background(Palette.gold.opacity(0.10), in: Capsule())
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Page \(page) of 39, \(lesson?.english ?? "Cover")")
+            .accessibilityHint("Shows all pages")
+
+            HStack(spacing: 0) {
+                pageButton("chevron.left", label: "Next page", enabled: page < 39) {
+                    setPage(page + 1)
+                }
+                Spacer()
+                Button {
+                    withAnimation(.snappy) { showFocus = true }
+                    if !sessionActive, let current = active ?? pageMarks.first { play(current) }
+                } label: {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Palette.goldDeep)
+                        .frame(width: 44, height: 44)
+                }
+                .disabled(pageMarks.isEmpty)
+                .accessibilityLabel("Big letter player")
+                Spacer()
+                Button {
+                    if sessionActive { stop() } else { playPage() }
+                } label: {
+                    Image(systemName: sessionActive ? "stop.fill" : "play.fill")
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .contentTransition(.symbolEffect(.replace))
+                        .frame(width: 64, height: 64)
+                        .background(Palette.gold.gradient, in: Circle())
+                        .shadow(color: Palette.gold.opacity(0.35), radius: 8, y: 3)
+                }
+                .disabled(pageMarks.isEmpty)
+                .opacity(pageMarks.isEmpty ? 0.4 : 1)
+                .sensoryFeedback(.impact(weight: .light), trigger: sessionActive)
+                .accessibilityLabel(sessionActive ? "Stop" : "Play page")
+                Spacer()
+                Button {
+                    speed = speed < 1 ? 1 : 0.75
+                } label: {
+                    Text(speed < 1 ? "0.75×" : "1×")
+                        .font(.subheadline.weight(.bold).monospacedDigit())
+                        .foregroundStyle(Palette.goldDeep)
+                        .frame(width: 52, height: 44)
+                }
+                .accessibilityLabel(speed < 1 ? "Speed slower" : "Speed normal")
+                .accessibilityHint("Switches between normal and slower")
+                Spacer()
+                pageButton("chevron.right", label: "Previous page", enabled: page > 0) {
+                    setPage(page - 1)
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+        .padding(.bottom, 6)
+        .background(Palette.card.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    private func previousLetter() {
+        guard let current = active ?? pageMarks.first, let index = pageMarks.firstIndex(of: current) else { return }
+        if index > 0 { play(pageMarks[index - 1]) } else { play(current) }
+    }
+
+    private func nextLetter() {
+        guard let current = active ?? pageMarks.first, let index = pageMarks.firstIndex(of: current) else {
+            endOfPage()
+            return
+        }
+        if pageMarks.indices.contains(index + 1) { play(pageMarks[index + 1]) } else { endOfPage() }
+    }
+
+    /// At the end of a page: in the big player, turn to the next page that has letters and keep going. Otherwise stop.
+    private func endOfPage() {
+        guard showFocus else {
+            stop()
+            return
+        }
+        guard let next = ((page + 1)...39).first(where: { number in marks.contains { $0.page == number } }) else {
+            stop()
+            return
+        }
+        setPage(next)
+        gap = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            guard !Task.isCancelled, showFocus else { return }
+            gap = nil
+            if let first = pageMarks.first { play(first) }
+        }
     }
 
     /// Arabic books turn forward when the page is dragged to the right.
@@ -314,7 +410,7 @@ struct QaidaView: View {
             gap = nil
             guard let index = pageMarks.firstIndex(of: current),
                   pageMarks.indices.contains(index + 1) else {
-                stop()
+                endOfPage()
                 return
             }
             play(pageMarks[index + 1])
@@ -364,14 +460,14 @@ struct QaidaView: View {
                 current = next
             }
             if time + 0.05 < current.end { return }
-            stop()
+            endOfPage()
             return
         }
         if time + 0.05 < current.end { return }
         guard player.followPage,
               let index = pageMarks.firstIndex(of: current),
               pageMarks.indices.contains(index + 1) else {
-            stop()
+            endOfPage()
             return
         }
         waitThenPlay(pageMarks[index + 1], after: current)
@@ -446,7 +542,7 @@ struct QaidaView: View {
         guard player.followPage,
               let index = pageMarks.firstIndex(of: current),
               pageMarks.indices.contains(index + 1) else {
-            stop()
+            endOfPage()
             return
         }
         play(pageMarks[index + 1])
@@ -477,7 +573,7 @@ struct QaidaView: View {
             }
             guard let index = pageMarks.firstIndex(of: current),
                   pageMarks.indices.contains(index + 1) else {
-                stop()
+                endOfPage()
                 return
             }
             play(pageMarks[index + 1])
@@ -499,37 +595,121 @@ struct QaidaView: View {
         }
     }
 
-    private func pageImage(_ page: Int) -> UIImage? {
-        let name = String(format: "%02d", page)
-        let url = Bundle.main.url(forResource: name, withExtension: "webp", subdirectory: "qaida")
-            ?? Bundle.main.url(forResource: name, withExtension: "webp")
-        guard let url, let data = try? Data(contentsOf: url) else { return nil }
-        return UIImage(data: data)
-    }
+    private func pageImage(_ page: Int) -> UIImage? { qaidaPageImage(page) }
 }
 
-private struct QaidaLessonsSheet: View {
+private let qaidaPageCache = NSCache<NSNumber, UIImage>()
+
+/// A Qaida page picture, decoded once and then kept in memory.
+fileprivate func qaidaPageImage(_ page: Int) -> UIImage? {
+    if let cached = qaidaPageCache.object(forKey: page as NSNumber) { return cached }
+    let name = String(format: "%02d", page)
+    let url = Bundle.main.url(forResource: name, withExtension: "webp", subdirectory: "qaida")
+        ?? Bundle.main.url(forResource: name, withExtension: "webp")
+    guard let url, let data = try? Data(contentsOf: url), let image = UIImage(data: data) else { return nil }
+    qaidaPageCache.setObject(image, forKey: page as NSNumber)
+    return image
+}
+
+/// Every page of the Qaida, grouped by lesson, with a thumbnail. Search by page number or lesson name.
+private struct QaidaPagesSheet: View {
     let lessons: [QaidaLesson]
     let page: Int
     var onChoose: (Int) -> Void
+    @State private var query = ""
+
+    private struct Group: Identifiable {
+        var start: Int
+        var pages: [Int]
+        var lessons: [QaidaLesson]
+        var id: Int { start }
+        var english: String { lessons.map(\.english).joined(separator: " · ") }
+        var arabic: String { lessons.map(\.arabic).joined(separator: " · ") }
+        var numbers: String {
+            let n = lessons.map(\.number)
+            guard let first = n.first, let last = n.last else { return "" }
+            return first == last ? "Lesson \(first)" : "Lessons \(first)–\(last)"
+        }
+    }
+
+    private var groups: [Group] {
+        let starts = Array(Set(lessons.map(\.page))).sorted()
+        var result = [Group(start: 0, pages: [0], lessons: [])]
+        for (index, start) in starts.enumerated() {
+            let end = index + 1 < starts.count ? starts[index + 1] - 1 : 39
+            result.append(Group(start: start, pages: Array(start...max(start, end)), lessons: lessons.filter { $0.page == start }))
+        }
+        return result
+    }
+
+    private var filtered: [Group] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return groups }
+        if let number = Int(q) {
+            return groups.compactMap { group in
+                group.pages.contains(number) ? Group(start: group.start, pages: [number], lessons: group.lessons) : nil
+            }
+        }
+        return groups.filter { group in
+            group.english.localizedCaseInsensitiveContains(q) || group.arabic.contains(q) || (group.lessons.isEmpty && "cover".localizedCaseInsensitiveContains(q))
+        }
+    }
 
     var body: some View {
         NavigationStack {
-            List {
-                Button { onChoose(0) } label: {
-                    lessonRow(arabic: "الغلاف", english: "Cover", selected: page == 0)
-                }
-                ForEach(lessons) { lesson in
-                    Button { onChoose(lesson.page) } label: {
-                        lessonRow(
-                            arabic: "\(lesson.arabic)",
-                            english: "\(lesson.number). \(lesson.english)",
-                            selected: lessons.last { $0.page <= page }?.number == lesson.number
-                        )
+            ScrollViewReader { proxy in
+                List {
+                    ForEach(filtered) { group in
+                        Section {
+                            ForEach(group.pages, id: \.self) { number in
+                                Button { onChoose(number) } label: {
+                                    HStack(spacing: 14) {
+                                        QaidaThumbnail(page: number)
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(number == 0 ? "Cover" : "Page \(number)")
+                                                .font(.body.weight(.semibold))
+                                                .foregroundStyle(Palette.ink)
+                                            if !group.lessons.isEmpty {
+                                                Text(group.english).font(.footnote).foregroundStyle(Palette.muted).lineLimit(2)
+                                            }
+                                        }
+                                        Spacer()
+                                        if number == page {
+                                            Image(systemName: "checkmark.circle.fill")
+                                                .font(.title3)
+                                                .foregroundStyle(Palette.gold)
+                                                .accessibilityLabel("Current page")
+                                        }
+                                    }
+                                }
+                                .listRowBackground(number == page ? Palette.gold.opacity(0.10) : Palette.card)
+                                .id(number)
+                            }
+                        } header: {
+                            if group.lessons.isEmpty {
+                                Text("Start")
+                            } else {
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(group.numbers)
+                                    Spacer()
+                                    Text(group.arabic)
+                                        .font(.custom("Geeza Pro", size: 17))
+                                        .textCase(nil)
+                                        .foregroundStyle(Palette.goldDeep)
+                                        .lineLimit(1)
+                                }
+                            }
+                        }
                     }
                 }
+                .listStyle(.insetGrouped)
+                .overlay {
+                    if filtered.isEmpty { ContentUnavailableView.search(text: query) }
+                }
+                .onAppear { proxy.scrollTo(page, anchor: .center) }
             }
-            .navigationTitle("Lessons")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Page number or lesson")
+            .navigationTitle("Pages")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -537,26 +717,252 @@ private struct QaidaLessonsSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
     }
+}
 
-    private func lessonRow(arabic: String, english: String, selected: Bool) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(arabic)
-                    .font(.custom("Geeza Pro", size: 22))
-                    .foregroundStyle(Palette.ink)
-                    .environment(\.layoutDirection, .rightToLeft)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                Text(english)
-                    .font(.caption)
-                    .foregroundStyle(Palette.muted)
-            }
-            if selected {
-                Image(systemName: "checkmark")
-                    .foregroundStyle(Palette.gold)
+/// A small picture of a Qaida page, made off the main thread.
+private struct QaidaThumbnail: View {
+    let page: Int
+    @State private var image: UIImage?
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Palette.line.opacity(0.5))
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
             }
         }
+        .frame(width: 44, height: 62)
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Palette.line))
+        .task(id: page) {
+            image = await Task.detached(priority: .utility) {
+                await qaidaPageImage(page)?.byPreparingThumbnail(ofSize: CGSize(width: 132, height: 186))
+            }.value
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A large view of the letter being recited. It follows playback one letter at a time and turns pages on its own.
+private struct QaidaFocusPlayer: View {
+    let mark: QaidaMark?
+    var pageImage: UIImage?
+    var position: Int
+    var total: Int
+    var page: Int
+    var lesson: String
+    var playing: Bool
+    var listening: Bool
+    var heard: Bool
+    var listenPrompt: String
+    var onSkipListening: () -> Void
+    var error: String?
+    var onPrevious: () -> Void
+    var onPlayPause: () -> Void
+    var onNext: () -> Void
+    var onClose: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.5)
+                .ignoresSafeArea()
+                .onTapGesture {}
+            VStack(spacing: 20) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(lesson)
+                            .font(.custom("Geeza Pro", size: 20))
+                            .foregroundStyle(Palette.ink)
+                            .environment(\.layoutDirection, .rightToLeft)
+                        Text("Page \(page) · \(position) of \(total)")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(Palette.muted)
+                    }
+                    Spacer()
+                    Button(action: onClose) {
+                        Image(systemName: "xmark")
+                            .font(.body.weight(.bold))
+                            .foregroundStyle(Palette.muted)
+                            .frame(width: 34, height: 34)
+                            .background(Palette.line.opacity(0.6), in: Circle())
+                    }
+                    .accessibilityLabel("Close big player")
+                }
+
+                ZStack {
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .fill(.white)
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .strokeBorder(listening ? Palette.green : Palette.gold.opacity(playing ? 0.7 : 0.3), lineWidth: playing || listening ? 3 : 1.5)
+                    if let mark {
+                        QaidaLetterView(letter: mark.label, pageImage: pageImage, boxes: mark.boxes, large: true, onWhite: true)
+                            .padding(20)
+                            .id(mark.id)
+                            .transition(.asymmetric(
+                                insertion: .move(edge: .leading).combined(with: .opacity),
+                                removal: .move(edge: .trailing).combined(with: .opacity)
+                            ))
+                    }
+                }
+                .frame(height: 280)
+                .clipped()
+                .animation(.easeInOut(duration: 0.25), value: mark?.id)
+
+                ProgressView(value: Double(position), total: Double(max(total, 1)))
+                    .tint(Palette.gold)
+
+                if let error {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .multilineTextAlignment(.center)
+                }
+
+                if listening {
+                    VStack(spacing: 14) {
+                        QaidaListeningIndicator(heard: heard, size: 72)
+                            .frame(height: 110)
+                        Text(listenPrompt)
+                            .font(.headline)
+                            .foregroundStyle(Palette.ink)
+                        Button("Skip", action: onSkipListening)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Palette.goldDeep)
+                    }
+                    .transition(.opacity)
+                } else {
+                HStack(spacing: 28) {
+                    // Arabic order: the next letter is to the left.
+                    Button(action: onNext) {
+                        Image(systemName: "chevron.left")
+                            .font(.title2.weight(.semibold))
+                            .frame(width: 56, height: 56)
+                            .background(Palette.gold.opacity(0.16), in: Circle())
+                    }
+                    .accessibilityLabel("Next letter")
+                    Button(action: onPlayPause) {
+                        Image(systemName: playing ? "pause.fill" : "play.fill")
+                            .font(.system(size: 30, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .contentTransition(.symbolEffect(.replace))
+                            .frame(width: 80, height: 80)
+                            .background(Palette.gold.gradient, in: Circle())
+                            .shadow(color: Palette.gold.opacity(0.4), radius: 10, y: 4)
+                    }
+                    .accessibilityLabel(playing ? "Pause" : "Play")
+                    Button(action: onPrevious) {
+                        Image(systemName: "chevron.right")
+                            .font(.title2.weight(.semibold))
+                            .frame(width: 56, height: 56)
+                            .background(Palette.gold.opacity(0.16), in: Circle())
+                    }
+                    .accessibilityLabel("Previous letter")
+                }
+                .foregroundStyle(Palette.goldDeep)
+                .sensoryFeedback(.selection, trigger: mark?.id)
+                .transition(.opacity)
+                }
+            }
+            .animation(.easeInOut(duration: 0.2), value: listening)
+            .padding(24)
+            .frame(maxWidth: 380)
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+            .shadow(color: .black.opacity(0.2), radius: 30, y: 10)
+            .padding(18)
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// The letter in a popup: its Arabic name on the first pages, otherwise the highlighted part of the page.
+private struct QaidaLetterView: View {
+    let letter: String
+    var pageImage: UIImage?
+    var boxes: [[Double]]
+    var large = false
+    /// On the always-white letter card, keep the ink black in dark mode too.
+    var onWhite = false
+
+    private var showsArabicLabel: Bool {
+        letter.unicodeScalars.contains { (0x0600...0x06FF).contains($0.value) }
+    }
+
+    private var glyphs: [UIImage] {
+        guard let pageImage else { return [] }
+        return boxes.compactMap { QaidaGlyph.crop(pageImage, box: $0) }
+    }
+
+    var body: some View {
+        if showsArabicLabel {
+            Text(letter)
+                .font(.custom("Geeza Pro", size: letter.count > 12 ? (large ? 40 : 32) : (letter.count > 4 ? (large ? 64 : 48) : (large ? 140 : 96))))
+                .foregroundStyle(onWhite ? Color.black : Palette.ink)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.4)
+                .environment(\.layoutDirection, .rightToLeft)
+                .frame(maxWidth: .infinity)
+        } else if !glyphs.isEmpty {
+            VStack(spacing: 8) {
+                ForEach(Array(glyphs.enumerated()), id: \.offset) { _, glyph in
+                    Image(uiImage: glyph)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity, maxHeight: glyphs.count > 1 ? (large ? 110 : 72) : (large ? 220 : 132))
+                }
+            }
+            .environment(\.layoutDirection, .rightToLeft)
+            .accessibilityLabel("Highlighted letter")
+        } else {
+            Text(letter)
+                .font(.headline)
+                .foregroundStyle(onWhite ? Color.black : Palette.ink)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// Pulsing rings around a microphone while listening, then a thumbs-up once a recitation is heard.
+private struct QaidaListeningIndicator: View {
+    var heard: Bool
+    var size: CGFloat = 84
+    @State private var pulse = false
+
+    var body: some View {
+        ZStack {
+            if heard {
+                Image(systemName: "hand.thumbsup.fill")
+                    .font(.system(size: size * 0.75, weight: .semibold))
+                    .foregroundStyle(Color.green)
+                    .transition(.scale.combined(with: .opacity))
+                    .accessibilityLabel("Heard")
+            } else {
+                ForEach(0..<3, id: \.self) { ring in
+                    Circle()
+                        .stroke(Palette.gold.opacity(0.55), lineWidth: 3)
+                        .frame(width: size * 1.1, height: size * 1.1)
+                        .scaleEffect(pulse ? 1.7 : 0.85)
+                        .opacity(pulse ? 0 : 0.7)
+                        .animation(
+                            .easeOut(duration: 1.5).repeatForever(autoreverses: false).delay(Double(ring) * 0.4),
+                            value: pulse
+                        )
+                }
+                Image(systemName: "mic.fill")
+                    .font(.system(size: size * 0.4, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: size, height: size)
+                    .background(Palette.gold, in: Circle())
+                    .scaleEffect(pulse ? 1.06 : 0.96)
+                    .animation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: pulse)
+                    .accessibilityLabel("Listening")
+            }
+        }
+        .animation(.spring(duration: 0.35), value: heard)
+        .onAppear { pulse = true }
     }
 }
 
@@ -584,32 +990,7 @@ private struct QaidaListeningPopup: View {
             Color.black.opacity(0.45)
                 .ignoresSafeArea()
             VStack(spacing: 22) {
-                if showsArabicLabel {
-                    Text(letter)
-                        .font(.custom("Geeza Pro", size: letter.count > 12 ? 32 : (letter.count > 4 ? 48 : 96)))
-                        .foregroundStyle(Palette.ink)
-                        .multilineTextAlignment(.center)
-                        .minimumScaleFactor(0.5)
-                        .environment(\.layoutDirection, .rightToLeft)
-                        .frame(maxWidth: .infinity)
-                } else if !glyphs.isEmpty {
-                    VStack(spacing: 8) {
-                        ForEach(Array(glyphs.enumerated()), id: \.offset) { _, glyph in
-                            Image(uiImage: glyph)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(maxWidth: .infinity, maxHeight: glyphs.count > 1 ? 72 : 132)
-                        }
-                    }
-                    .environment(\.layoutDirection, .rightToLeft)
-                    .accessibilityLabel("Highlighted letter")
-                } else {
-                    Text(letter)
-                        .font(.headline)
-                        .foregroundStyle(Palette.ink)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                }
+                QaidaLetterView(letter: letter, pageImage: pageImage, boxes: boxes)
                 ZStack {
                     if heard {
                         Image(systemName: "hand.thumbsup.fill")
@@ -674,8 +1055,136 @@ private enum QaidaGlyph {
             height: (box[3] - box[1]) * scaleY
         ).integral
         rect = rect.intersection(CGRect(x: 0, y: 0, width: CGFloat(cg.width), height: CGFloat(cg.height)))
-        guard rect.width > 1, rect.height > 1, let cut = cg.cropping(to: rect) else { return nil }
-        return UIImage(cgImage: cut, scale: image.scale, orientation: image.imageOrientation)
+        guard rect.width > 1, rect.height > 1 else { return nil }
+        let key = "\(ObjectIdentifier(image).hashValue)-\(rect.minX)-\(rect.minY)-\(rect.width)-\(rect.height)" as NSString
+        if let cached = cache.object(forKey: key) { return cached }
+        guard let cut = cg.cropping(to: rect) else { return nil }
+        let clean = removingGridLines(cut) ?? cut
+        let sharp = sharpened(clean) ?? clean
+        let result = UIImage(cgImage: sharp, scale: image.scale, orientation: image.imageOrientation)
+        cache.setObject(result, forKey: key)
+        return result
+    }
+
+    private static let cache = NSCache<NSString, UIImage>()
+    private static let ciContext = CIContext(options: [.useSoftwareRenderer: false])
+
+    /// The page is small, so a letter blown up to fill the card looks soft and grey. Upscales it smoothly,
+    /// then turns the ink solid black and the paper pure white, keeping only a thin smooth edge between them.
+    /// Each colour channel gets the same curve, so a coloured mark stays its colour.
+    static func sharpened(_ cg: CGImage, factor: Int = 3) -> CGImage? {
+        let width = cg.width * factor, height = cg.height * factor
+        guard width > 0, height > 0, let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ), let data = context.data else { return nil }
+        context.interpolationQuality = .high
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        // Enlarge, then soften very slightly: the page's compression leaves a ragged outline, and raising
+        // the contrast on it would make that ragged edge stand out. Soft first, then contrast, gives a clean edge.
+        let source = CIImage(cgImage: cg)
+            .applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: CGFloat(factor)])
+            .clampedToExtent()
+            .applyingGaussianBlur(sigma: Double(factor) * 0.45)
+            .cropped(to: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let soft = ciContext.createCGImage(source, from: CGRect(x: 0, y: 0, width: width, height: height)) else { return nil }
+        context.draw(soft, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+        // Below `ink` turns black and above `paper` white. In between, a wide gentle ramp keeps the
+        // anti-aliased outline smooth; a steep one leaves stepped, jagged edges.
+        let ink = 70.0, paper = 245.0
+        var curve = [UInt8](repeating: 0, count: 256)
+        for level in 0..<256 {
+            let t = min(1, max(0, (Double(level) - ink) / (paper - ink)))
+            curve[level] = UInt8((pow(t, 1.35) * 255).rounded())
+        }
+        let pixels = data.bindMemory(to: UInt8.self, capacity: width * height * 4)
+        for i in stride(from: 0, to: width * height * 4, by: 4) {
+            pixels[i] = curve[Int(pixels[i])]
+            pixels[i + 1] = curve[Int(pixels[i + 1])]
+            pixels[i + 2] = curve[Int(pixels[i + 2])]
+            pixels[i + 3] = 255
+        }
+        return context.makeImage()
+    }
+
+    /// The page's table lines often fall inside a letter's box. Paints white any row or column near the edge
+    /// that is dark across most of the crop (a ruled line), along with its soft anti-aliased edges.
+    /// Letter strokes are short in comparison, so they are left alone.
+    static func removingGridLines(_ cg: CGImage) -> CGImage? {
+        let width = cg.width, height = cg.height
+        guard width > 8, height > 8 else { return nil }
+        guard let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ), let data = context.data else { return nil }
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let pixels = data.bindMemory(to: UInt8.self, capacity: width * height * 4)
+
+        func luma(_ x: Int, _ y: Int) -> Double {
+            let i = (y * width + x) * 4
+            return 0.299 * Double(pixels[i]) + 0.587 * Double(pixels[i + 1]) + 0.114 * Double(pixels[i + 2])
+        }
+        /// The share of a row or column darker than a level: below 140 is ink, below 235 is any grey at all.
+        func rowShare(_ y: Int, below level: Double) -> Double {
+            Double((0..<width).filter { luma($0, y) < level }.count) / Double(width)
+        }
+        func columnShare(_ x: Int, below level: Double) -> Double {
+            Double((0..<height).filter { luma(x, $0) < level }.count) / Double(height)
+        }
+        /// The longest unbroken dark run, as a share of the length. A ruled line runs almost the whole way;
+        /// an alif or a lam standing at the edge stops well short of it.
+        func rowRun(_ y: Int, below level: Double) -> Double { longestRun(width) { luma($0, y) < level } }
+        func columnRun(_ x: Int, below level: Double) -> Double { longestRun(height) { luma(x, $0) < level } }
+        func longestRun(_ count: Int, _ isDark: (Int) -> Bool) -> Double {
+            var best = 0, current = 0
+            for index in 0..<count {
+                current = isDark(index) ? current + 1 : 0
+                best = max(best, current)
+            }
+            return Double(best) / Double(count)
+        }
+
+        /// Indexes in the outer band that belong to a ruled line, widened over its grey anti-aliased edges.
+        func lines(count: Int, share: (Int, Double) -> Double, run: (Int, Double) -> Double) -> Set<Int> {
+            let band = max(3, Int(Double(count) * 0.18))
+            let candidates = Array(0..<band) + Array(max(band, count - band)..<count)
+            var found = Set<Int>()
+            // A black rule, or the thin grey second rule of a double border.
+            for index in candidates where (share(index, 140) >= 0.88 && run(index, 160) >= 0.8)
+                || (share(index, 248) >= 0.92 && run(index, 248) >= 0.88) {
+                found.insert(index)
+                for step in [-1, 1] {
+                    var next = index + step
+                    var spread = 0
+                    while next >= 0, next < count, spread < 4, share(next, 235) >= 0.3 {
+                        found.insert(next)
+                        next += step
+                        spread += 1
+                    }
+                }
+            }
+            // A faint grey sliver left right at the edge of the crop.
+            for index in [0, 1, 2, count - 3, count - 2, count - 1] where index >= 0 && index < count && share(index, 248) >= 0.85 {
+                found.insert(index)
+            }
+            return found
+        }
+
+        let rows = lines(count: height, share: rowShare, run: rowRun)
+        let columns = lines(count: width, share: columnShare, run: columnRun)
+        guard !rows.isEmpty || !columns.isEmpty else { return nil }
+
+        func whiten(_ x: Int, _ y: Int) {
+            let i = (y * width + x) * 4
+            pixels[i] = 255; pixels[i + 1] = 255; pixels[i + 2] = 255; pixels[i + 3] = 255
+        }
+        for y in rows { for x in 0..<width { whiten(x, y) } }
+        for x in columns { for y in 0..<height { whiten(x, y) } }
+        return context.makeImage()
     }
 }
 

@@ -4,132 +4,153 @@ import MapKit
 import SwiftUI
 import UIKit
 
-struct PrayerHubView: View {
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                NavigationLink { QiblaView() } label: {
-                    HeroCard {
-                        Label("Qibla direction", systemImage: "location.north.line")
-                            .font(.title3.weight(.bold))
-                        Text("Point your phone to face the Kaaba")
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.8))
-                    }
-                }
-                hub("Prayer times", "Today's times where you are, Umm al-Qura", PrayerTimesView())
-                hub("Mosques & Dawa centres", "Nearby, with directions", MosquesView())
-                hub("Duas", "Daily supplications with meaning", DuasView())
-                hub("Salah", "Learn the prayer step by step", SalahView())
-            }
-            .padding()
+extension PrayerKind {
+    var symbol: String {
+        switch self {
+        case .fajr: "sun.haze.fill"
+        case .sunrise: "sunrise.fill"
+        case .dhuhr: "sun.max.fill"
+        case .asr: "sun.min.fill"
+        case .maghrib: "sunset.fill"
+        case .isha: "moon.stars.fill"
         }
-        .dauraScreen()
-        .navigationTitle("Prayer")
     }
 
-    private func hub<V: View>(_ title: String, _ text: String, _ destination: V) -> some View {
-        NavigationLink { destination } label: {
-            HStack {
-                VStack(alignment: .leading) {
-                    Text(title).font(.headline).foregroundStyle(Palette.ink)
-                    Text(text).font(.caption).foregroundStyle(Palette.muted)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(Palette.muted)
-            }
-            .padding()
-            .background(Palette.card)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+    var tint: Color {
+        switch self {
+        case .fajr: .indigo
+        case .sunrise: .orange
+        case .dhuhr: .yellow
+        case .asr: .orange
+        case .maghrib: .pink
+        case .isha: .purple
         }
     }
 }
 
 struct PrayerTimesView: View {
     @Environment(AppModel.self) private var model
+    @State private var dayOffset = 0
     @State private var now = Date()
-    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    private var day: Date { Calendar.current.date(byAdding: .day, value: dayOffset, to: Date()) ?? Date() }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HeroCard {
-                    Text("\(PrayerCalculator.hijri(now)) · \(now.formatted(.dateTime.weekday(.wide).day().month(.wide)))")
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.85))
-                    if let location = model.location {
-                        let next = PrayerCalculator.next(after: now, latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
-                        Text("Next: \(next.kind.title) at \(next.date.formatted(date: .omitted, time: .shortened))")
-                            .padding(.top, 8)
-                        Text(countdown(to: next.date))
-                            .font(.system(size: 36, weight: .bold, design: .rounded))
-                            .monospacedDigit()
-                    } else {
-                        Text("Finding your location…").padding(.top, 8)
-                    }
-                    Text(model.placeName).font(.caption).padding(.top, 6)
-                }
+        List {
+            Section {
+                NextPrayerCard(showsDay: false)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
 
-                if let error = model.locationError {
-                    Text(error).font(.subheadline)
-                    Button("Try again") { model.locate() }.buttonStyle(.borderedProminent)
+            if let error = model.locationError {
+                Section {
+                    Label(error, systemImage: "location.slash")
+                    Button("Try Again") { model.locate() }
                 }
+            }
 
-                if let location = model.location {
-                    let rows = PrayerCalculator.times(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, on: now)
+            if let location = model.location {
+                Section {
+                    let rows = PrayerCalculator.times(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, on: day)
                     let next = PrayerCalculator.next(after: now, latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
-                    VStack(spacing: 0) {
-                        ForEach(rows) { row in
-                            HStack {
-                                Text(row.kind.title)
-                                    .font(.headline)
-                                    .foregroundStyle(row.kind == .sunrise ? Palette.muted : Palette.ink)
+                    ForEach(rows) { row in
+                            let isNext = dayOffset == 0 && row.kind == next.kind && Calendar.current.isDate(next.date, inSameDayAs: day)
+                            HStack(spacing: 14) {
+                                Image(systemName: row.kind.symbol)
+                                    .symbolRenderingMode(.hierarchical)
+                                    .foregroundStyle(row.kind.tint)
+                                    .font(.title3)
+                                    .frame(width: 30)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(row.kind.title)
+                                        .font(.body.weight(isNext ? .bold : .medium))
+                                        .foregroundStyle(row.kind == .sunrise ? .secondary : Palette.ink)
+                                    if isNext {
+                                        Text("Next").font(.caption.weight(.semibold)).foregroundStyle(Palette.green)
+                                    }
+                                }
                                 Spacer()
-                                Text(row.kind.arabic).foregroundStyle(Palette.muted)
+                                Text(row.kind.arabic).font(.subheadline).foregroundStyle(Palette.muted)
                                 Text(row.date.formatted(date: .omitted, time: .shortened))
-                                    .font(.headline.monospacedDigit())
-                                    .frame(width: 84, alignment: .trailing)
+                                    .font(.body.weight(isNext ? .bold : .regular).monospacedDigit())
+                                    .frame(minWidth: 76, alignment: .trailing)
                             }
-                            .padding()
-                            .background(row.kind == next.kind ? Palette.gold.opacity(0.12) : Color.clear)
-                            Divider()
-                        }
+                            .padding(.vertical, 4)
+                            .listRowBackground(isNext ? Palette.green.opacity(0.14) : Palette.card)
+                            .accessibilityElement(children: .combine)
                     }
-                    .background(Palette.card)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                } header: {
+                    HStack {
+                        Button { dayOffset -= 1 } label: { Image(systemName: "chevron.left") }
+                            .accessibilityLabel("Previous day")
+                        Spacer()
+                        VStack(spacing: 1) {
+                            Text(dayOffset == 0 ? "Today" : day.formatted(.dateTime.weekday(.wide).day().month()))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Palette.ink)
+                            Text(PrayerCalculator.hijri(day)).font(.caption)
+                        }
+                        .textCase(nil)
+                        .onTapGesture { dayOffset = 0 }
+                        Spacer()
+                        Button { dayOffset += 1 } label: { Image(systemName: "chevron.right") }
+                            .accessibilityLabel("Next day")
+                    }
+                    .font(.body.weight(.semibold))
+                    .padding(.bottom, 4)
+                }
 
+                Section {
                     Toggle(isOn: Binding(
                         get: { model.azanEnabled },
                         set: { value in Task { await model.setAzan(value) } }
                     )) {
-                        VStack(alignment: .leading) {
-                            Text("Prayer reminder").font(.headline)
-                            Text("A notification at each prayer, even when the app is closed.")
-                                .font(.caption)
-                                .foregroundStyle(Palette.muted)
-                        }
+                        FeatureRow(title: "Prayer reminders", subtitle: nil, symbol: "bell.badge.fill", tint: .red)
                     }
-                    .padding()
-                    .background(Palette.card)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-
-                    Text("Umm al-Qura method, worked out from your location. Your local mosque may differ by a few minutes.")
-                        .font(.caption)
-                        .foregroundStyle(Palette.muted)
-                    Button("Update location") { model.locate() }
+                    .tint(Palette.green)
+                } footer: {
+                    Text("A notification at each prayer time, even when Daura is closed.")
                 }
             }
-            .padding()
-        }
-        .dauraScreen()
-        .navigationTitle("Prayer times")
-        .onAppear { if model.location == nil { model.locate() } }
-        .onReceive(timer) { now = $0 }
-    }
 
-    private func countdown(to date: Date) -> String {
-        let seconds = max(0, Int(date.timeIntervalSince(now)))
-        return String(format: "%d:%02d:%02d", seconds / 3600, (seconds % 3600) / 60, seconds % 60)
+            Section("Prayer") {
+                NavigationLink { QiblaView() } label: {
+                    FeatureRow(title: "Qibla", subtitle: "Face the Kaaba", symbol: "location.north.line.fill", tint: Palette.green)
+                }
+                NavigationLink { MosquesView() } label: {
+                    FeatureRow(title: "Mosques & Dawa centres", subtitle: "Nearby, with directions", symbol: "building.columns.fill", tint: .indigo)
+                }
+                NavigationLink { DuasView() } label: {
+                    FeatureRow(title: "Duas", subtitle: "Daily supplications with meaning", symbol: "hands.and.sparkles.fill", tint: .teal)
+                }
+                NavigationLink { SalahView() } label: {
+                    FeatureRow(title: "Learn Salah", subtitle: "The prayer step by step", symbol: "figure.stand", tint: .orange)
+                }
+            }
+
+            Section {
+                Button { model.locate() } label: {
+                    Label("Update Location", systemImage: "location")
+                }
+            } footer: {
+                Text("Umm al-Qura method, worked out on this iPhone from \(model.placeName). Your local mosque may differ by a few minutes.")
+            }
+        }
+        .listStyle(.insetGrouped)
+        .dauraScreen()
+        .navigationTitle("Prayer")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
+        }
+        .onAppear { if model.location == nil { model.locate() } }
+        .refreshable { model.locate() }
+        .task {
+            while !Task.isCancelled {
+                now = Date()
+                try? await Task.sleep(for: .seconds(30))
+            }
+        }
     }
 }
 
@@ -138,49 +159,145 @@ struct QiblaView: View {
     @StateObject private var compass = Compass()
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 24) {
             if let error = model.locationError, model.location == nil {
-                Text(error)
-                Button("Try again") { model.locate() }.buttonStyle(.borderedProminent)
+                ContentUnavailableView {
+                    Label("Location needed", systemImage: "location.slash")
+                } description: {
+                    Text(error)
+                } actions: {
+                    Button("Try Again") { model.locate() }.buttonStyle(.borderedProminent)
+                }
             } else if let location = model.location {
                 let bearing = Geo.qibla(lat: location.coordinate.latitude, lng: location.coordinate.longitude)
                 let heading = compass.heading
                 let turn = ((bearing - heading + 540).truncatingRemainder(dividingBy: 360)) - 180
-                ZStack {
-                    Circle().stroke(Palette.line, lineWidth: 2).frame(width: 260, height: 260)
-                    Circle().fill(Palette.gold.opacity(0.08)).frame(width: 200, height: 200)
-                    Image(systemName: "location.north.fill")
-                        .font(.system(size: 54))
-                        .foregroundStyle(abs(turn) < 8 ? Palette.green : Palette.goldDeep)
-                        .rotationEffect(.degrees(bearing - heading))
-                    Text("N")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.red)
-                        .offset(y: -118)
-                        .rotationEffect(.degrees(-heading))
-                        .rotationEffect(.degrees(heading))
+                let aligned = abs(turn) < 5
+
+                Spacer()
+                QiblaDial(bearing: bearing, heading: heading, aligned: aligned)
+                    .frame(width: 300, height: 300)
+                    .sensoryFeedback(.success, trigger: aligned) { _, new in new }
+
+                VStack(spacing: 6) {
+                    Text(aligned ? "You are facing the Qibla" : (turn > 0 ? "Turn right" : "Turn left"))
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(aligned ? Palette.green : Palette.ink)
+                        .contentTransition(.opacity)
+                        .animation(.default, value: aligned)
+                    if !aligned {
+                        Text("\(Int(abs(turn).rounded()))° \(turn > 0 ? "to the right" : "to the left")")
+                            .font(.headline.monospacedDigit())
+                            .foregroundStyle(Palette.muted)
+                    }
                 }
-                .rotationEffect(.degrees(-heading))
-                Text(abs(turn) < 8 ? "You are facing the Qibla" : (turn > 0 ? "Turn right" : "Turn left"))
-                    .font(.title3.weight(.semibold))
-                Text(String(format: "Qibla %.0f° · heading %.0f°", bearing, heading))
-                    .foregroundStyle(Palette.muted)
-                Text(String(format: "%.0f km to the Kaaba", Geo.distanceKm(location.coordinate.latitude, location.coordinate.longitude, Geo.kaaba.lat, Geo.kaaba.lng)))
-                    .font(.caption)
+                .accessibilityElement(children: .combine)
+                Spacer()
+
+                HStack(spacing: 0) {
+                    stat("Qibla", String(format: "%.0f°", bearing))
+                    Divider().frame(height: 36)
+                    stat("Heading", String(format: "%.0f°", heading))
+                    Divider().frame(height: 36)
+                    stat("Kaaba", String(format: "%.0f km", Geo.distanceKm(location.coordinate.latitude, location.coordinate.longitude, Geo.kaaba.lat, Geo.kaaba.lng)))
+                }
+                .card(padding: 14)
+                Text("Hold your iPhone flat, away from metal and magnets.")
+                    .font(.footnote)
                     .foregroundStyle(Palette.muted)
             } else {
-                ProgressView("Finding your location…")
+                LoadingState(text: "Finding your location…")
             }
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .dauraScreen()
         .navigationTitle("Qibla")
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if model.location == nil { model.locate() }
             compass.start()
         }
         .onDisappear { compass.stop() }
+    }
+
+    private func stat(_ title: String, _ value: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value).font(.headline.monospacedDigit()).foregroundStyle(Palette.ink)
+            Text(title).font(.caption).foregroundStyle(Palette.muted)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// A small Kaaba: a black block with a gold band.
+private struct KaabaGlyph: View {
+    var highlighted: Bool
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 4, style: .continuous)
+            .fill(Color(white: 0.1))
+            .frame(width: 26, height: 26)
+            .overlay(alignment: .top) {
+                Rectangle().fill(Palette.gold).frame(height: 4).padding(.top, 6)
+            }
+            .overlay(
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .strokeBorder(highlighted ? Palette.green : .clear, lineWidth: 2)
+                    .padding(-3)
+            )
+    }
+}
+
+/// A compass card that turns with the phone. North and the Kaaba sit on the card; the arrow at the top is where the phone points.
+private struct QiblaDial: View {
+    let bearing: Double
+    let heading: Double
+    let aligned: Bool
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Palette.card)
+                .shadow(color: .black.opacity(0.08), radius: 16, y: 6)
+            Circle().strokeBorder(aligned ? Palette.green : Palette.line, lineWidth: aligned ? 4 : 1.5)
+
+            ZStack {
+                ForEach(0..<72) { tick in
+                    Rectangle()
+                        .fill(tick % 18 == 0 ? Palette.ink : Color.secondary.opacity(0.5))
+                        .frame(width: tick % 6 == 0 ? 2 : 1, height: tick % 6 == 0 ? 12 : 6)
+                        .offset(y: -132)
+                        .rotationEffect(.degrees(Double(tick) * 5))
+                }
+                ForEach(Array(["N", "E", "S", "W"].enumerated()), id: \.offset) { index, letter in
+                    Text(letter)
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(letter == "N" ? .red : .secondary)
+                        .rotationEffect(.degrees(-Double(index) * 90 + heading))
+                        .offset(y: -108)
+                        .rotationEffect(.degrees(Double(index) * 90))
+                }
+                // The Kaaba on the card, at the Qibla bearing.
+                VStack(spacing: 4) {
+                    KaabaGlyph(highlighted: aligned)
+                        .rotationEffect(.degrees(-bearing + heading))
+                    Rectangle()
+                        .fill(LinearGradient(colors: [(aligned ? Palette.green : Palette.gold), .clear], startPoint: .top, endPoint: .bottom))
+                        .frame(width: 3, height: 44)
+                }
+                .offset(y: -42)
+                .rotationEffect(.degrees(bearing))
+            }
+            .rotationEffect(.degrees(-heading))
+
+            // Where the phone points.
+            Image(systemName: "arrowtriangle.up.fill")
+                .font(.system(size: 18))
+                .foregroundStyle(aligned ? Palette.green : Palette.ink)
+                .offset(y: -162)
+            Circle().fill(Palette.ink).frame(width: 10, height: 10)
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -205,53 +322,79 @@ final class Compass: NSObject, ObservableObject, CLLocationManagerDelegate {
 
 struct DuasView: View {
     @State private var category: String?
+    @State private var query = ""
     private let duas: [Dua] = Bundle.main.decode("duas.json")
     private let categories = ["Morning & evening", "After salah", "Mosque", "Home", "Food", "Travel", "Sleep", "Knowledge", "From the Qur'an"]
 
+    private var shown: [Dua] {
+        duas.filter { dua in
+            (category == nil || dua.category == category)
+                && (query.isEmpty || dua.title.localizedCaseInsensitiveContains(query) || dua.meaning.localizedCaseInsensitiveContains(query))
+        }
+    }
+
     var body: some View {
         List {
+            ForEach(shown) { dua in
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(dua.title).font(.headline)
+                        Spacer()
+                        if let times = dua.times { Badge(text: times, tint: Palette.goldDeep) }
+                    }
+                    ArabicVerseText(dua.arabic, size: 24, relativeTo: .title2)
+                    Text(dua.translit).font(.subheadline).italic().foregroundStyle(Palette.muted)
+                    Text(dua.meaning).font(.body)
+                    Text(dua.source).font(.caption).foregroundStyle(Color(uiColor: .tertiaryLabel))
+                }
+                .padding(.vertical, 8)
+                .textSelection(.enabled)
+                .contextMenu {
+                    Button {
+                        UIPasteboard.general.string = "\(dua.arabic)\n\(dua.meaning)"
+                    } label: { Label("Copy", systemImage: "doc.on.doc") }
+                    ShareLink(item: "\(dua.title)\n\n\(dua.arabic)\n\n\(dua.meaning)\n— \(dua.source)") {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .dauraScreen()
+        .navigationTitle("Duas")
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search duas")
+        .safeAreaInset(edge: .top, spacing: 0) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack {
+                HStack(spacing: 8) {
                     chip("All", selected: category == nil) { category = nil }
                     ForEach(categories, id: \.self) { item in
                         chip(item, selected: category == item) { category = item }
                     }
                 }
+                .padding(.horizontal)
+                .padding(.vertical, 8)
             }
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
-            ForEach(duas.filter { category == nil || $0.category == category }) { dua in
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(dua.title).font(.headline)
-                        Spacer()
-                        if let times = dua.times { Text(times).font(.caption).foregroundStyle(Palette.goldDeep) }
-                    }
-                    Text(dua.arabic)
-                        .font(.title3)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .multilineTextAlignment(.trailing)
-                    Text(dua.translit).font(.subheadline).italic().foregroundStyle(Palette.muted)
-                    Text(dua.meaning)
-                    Text(dua.source).font(.caption).foregroundStyle(Palette.muted)
-                }
-                .padding(.vertical, 6)
-            }
+            .background(Palette.canvas.opacity(0.95))
         }
-        .navigationTitle("Duas")
+        .overlay {
+            if shown.isEmpty { ContentUnavailableView.search(text: query) }
+        }
+        .sensoryFeedback(.selection, trigger: category)
     }
 
     private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 12)
+                .font(.subheadline.weight(.medium))
+                .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(selected ? Palette.gold : Palette.card)
+                .background(selected ? AnyShapeStyle(Palette.green) : AnyShapeStyle(Palette.card), in: Capsule())
+                .overlay(Capsule().strokeBorder(selected ? .clear : Palette.line))
                 .foregroundStyle(selected ? .white : Palette.ink)
-                .clipShape(Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -272,42 +415,81 @@ struct MosquesView: View {
     @State private var dawa: [DawaPlace] = []
     @State private var error: String?
     @State private var loading = false
+    @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
 
     var body: some View {
         List {
-            if let error { Text(error).foregroundStyle(.red) }
+            Section {
+                Map(position: $camera) {
+                    UserAnnotation()
+                    ForEach(mosques.prefix(40)) { mosque in
+                        Marker(mosque.name, systemImage: "building.columns.fill", coordinate: CLLocationCoordinate2D(latitude: mosque.lat, longitude: mosque.lng))
+                            .tint(Palette.green)
+                    }
+                    ForEach(dawa) { place in
+                        Marker(place.name, systemImage: "book.fill", coordinate: CLLocationCoordinate2D(latitude: place.lat, longitude: place.lng))
+                            .tint(Palette.gold)
+                    }
+                }
+                .frame(height: 240)
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+
+            if let error {
+                Section { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Palette.muted) }
+            }
+
             Section("Mosques") {
+                if mosques.isEmpty && !loading && error == nil {
+                    Text("No mosques found within 8 km.").foregroundStyle(Palette.muted)
+                }
                 ForEach(mosques) { mosque in
-                    Button {
+                    placeRow(name: mosque.name, detail: distance(mosque.km), symbol: "building.columns.fill", tint: Palette.green) {
                         openMaps(name: mosque.name, lat: mosque.lat, lng: mosque.lng)
-                    } label: {
-                        VStack(alignment: .leading) {
-                            Text(mosque.name).foregroundStyle(Palette.ink)
-                            Text(String(format: "%.1f km", mosque.km)).font(.caption).foregroundStyle(Palette.muted)
-                        }
                     }
                 }
             }
             Section("Dawa centres") {
                 if dawa.isEmpty {
-                    Text("No Dawa centres were returned for this area.").foregroundStyle(Palette.muted)
+                    Text("No Dawa centres found for this area.").foregroundStyle(Palette.muted)
                 }
                 ForEach(dawa) { place in
-                    Button {
+                    placeRow(name: place.name, detail: place.address, symbol: "book.fill", tint: Palette.gold) {
                         openMaps(name: place.name, lat: place.lat, lng: place.lng)
-                    } label: {
-                        VStack(alignment: .leading) {
-                            Text(place.name).foregroundStyle(Palette.ink)
-                            Text(place.address).font(.caption).foregroundStyle(Palette.muted)
-                        }
                     }
                 }
             }
         }
+        .listStyle(.insetGrouped)
+        .dauraScreen()
         .navigationTitle("Mosques & Dawa")
-        .overlay { if loading { ProgressView() } }
+        .navigationBarTitleDisplayMode(.inline)
+        .overlay { if loading && mosques.isEmpty { ProgressView() } }
         .task { await load() }
         .refreshable { await load() }
+    }
+
+    private func placeRow(name: String, detail: String, symbol: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                IconTile(symbol: symbol, tint: tint, size: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name).foregroundStyle(Palette.ink)
+                    Text(detail).font(.footnote).foregroundStyle(Palette.muted)
+                }
+                Spacer()
+                Image(systemName: "arrow.triangle.turn.up.right.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(tint)
+            }
+        }
+        .accessibilityHint("Opens directions in Maps")
+    }
+
+    private func distance(_ km: Double) -> String {
+        Measurement(value: km, unit: UnitLength.kilometers).formatted(.measurement(width: .abbreviated, usage: .road, numberFormatStyle: .number.precision(.fractionLength(1))))
     }
 
     private func load() async {
@@ -404,17 +586,33 @@ struct SalahView: View {
     private let book: SalahBook = Bundle.main.decode("salah.json")
 
     var body: some View {
-        List(book.chapters) { chapter in
-            NavigationLink {
-                SalahChapterView(chapter: chapter, pages: book.pages)
-            } label: {
-                VStack(alignment: .leading) {
-                    Text(chapter.roman).font(.headline)
-                    Text(chapter.ur).foregroundStyle(Palette.muted)
+        List {
+            Section {
+                ForEach(Array(book.chapters.enumerated()), id: \.element.id) { index, chapter in
+                    NavigationLink {
+                        SalahChapterView(chapter: chapter, pages: book.pages)
+                    } label: {
+                        HStack(spacing: 14) {
+                            Text("\(index + 1)")
+                                .font(.subheadline.weight(.bold).monospacedDigit())
+                                .foregroundStyle(.white)
+                                .frame(width: 30, height: 30)
+                                .background(Color.orange.gradient, in: Circle())
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(chapter.roman).font(.body.weight(.medium))
+                                Text(chapter.ur).font(.subheadline).foregroundStyle(Palette.muted)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
                 }
+            } footer: {
+                Text("Learn the prayer step by step, with pictures for each position.")
             }
         }
-        .navigationTitle("Salah")
+        .listStyle(.insetGrouped)
+        .dauraScreen()
+        .navigationTitle("Learn Salah")
     }
 }
 
@@ -430,6 +628,7 @@ struct SalahChapterView: View {
                         ForEach(Array(page.roman.enumerated()), id: \.offset) { _, block in
                             SalahBlockView(block: block)
                         }
+                        .textSelection(.enabled)
                     }
                 }
             }
@@ -447,16 +646,25 @@ struct SalahBlockView: View {
     var body: some View {
         switch block.t {
         case "title", "heading":
-            Text(block.ur ?? "").font(.title3.weight(.bold)).foregroundStyle(Palette.ink)
+            Text(block.ur ?? "")
+                .font(.title3.weight(.bold))
+                .foregroundStyle(Palette.ink)
+                .padding(.top, 8)
+                .accessibilityAddTraits(.isHeader)
         case "arabic":
-            VStack(alignment: .trailing, spacing: 4) {
-                Text(block.ar ?? "").font(.title3).frame(maxWidth: .infinity, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 8) {
+                ArabicVerseText(block.ar ?? "", size: 24, relativeTo: .title2)
                 if let roman = block.roman { Text(roman).font(.subheadline).italic().foregroundStyle(Palette.muted) }
                 if let ur = block.ur { Text(ur).font(.subheadline) }
             }
+            .card(padding: 16, radius: 18)
         case "image":
             if let name = block.file, let image = salahImage(name) {
-                Image(uiImage: image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 12))
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .accessibilityHidden(true)
             }
         default:
             Text(plain(block.ur ?? "")).foregroundStyle(Palette.ink)

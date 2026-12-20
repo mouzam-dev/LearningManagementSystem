@@ -14,6 +14,8 @@ final class AppModel {
     var locationError: String?
     var azanEnabled = UserDefaults.standard.bool(forKey: "azan")
     var qaidaPage = UserDefaults.standard.integer(forKey: "qaida-page")
+    /// Set the first time the Qaida is opened (or if a page was already saved), so Today shows it only once begun.
+    var qaidaStarted = UserDefaults.standard.bool(forKey: "qaida-started") || UserDefaults.standard.integer(forKey: "qaida-page") > 0
 
     private let locator = Locator()
 
@@ -77,6 +79,13 @@ final class AppModel {
     func rememberQaida(_ page: Int) {
         qaidaPage = page
         UserDefaults.standard.set(page, forKey: "qaida-page")
+        markQaidaStarted()
+    }
+
+    func markQaidaStarted() {
+        guard !qaidaStarted else { return }
+        qaidaStarted = true
+        UserDefaults.standard.set(true, forKey: "qaida-started")
     }
 
     func setAzan(_ on: Bool) async {

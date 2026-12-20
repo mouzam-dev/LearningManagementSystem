@@ -9,41 +9,100 @@ struct DauraApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
-                .tint(Palette.gold)
+                .tint(Palette.green)
                 .preferredColorScheme(Appearance(rawValue: appearance)?.colorScheme)
         }
     }
 }
 
 enum AppTab: Hashable {
-    case home, quran, learn, translate, settings
+    case today, quran, learn, prayer, translate
 }
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
-    @State private var tab: AppTab = .home
+    @SceneStorage("tab") private var tab: AppTab = .today
 
     var body: some View {
         TabView(selection: $tab) {
-            NavigationStack { HomeView() }
-                .tabItem { Label("Home", systemImage: "house") }
-                .tag(AppTab.home)
-            NavigationStack { QuranListView() }
-                .tabItem { Label("Qur'an", systemImage: "book") }
-                .tag(AppTab.quran)
-            NavigationStack { LearnHubView() }
-                .tabItem { Label("Learn", systemImage: "graduationcap") }
-                .tag(AppTab.learn)
-            NavigationStack { TranslateView() }
-                .tabItem { Label("Translate", systemImage: "character.bubble") }
-                .tag(AppTab.translate)
-            NavigationStack { SettingsView() }
-                .tabItem { Label("Settings", systemImage: "gearshape") }
-                .tag(AppTab.settings)
+            Tab("Today", systemImage: "sun.horizon", value: AppTab.today) {
+                NavigationStack { HomeView(tab: $tab) }
+            }
+            Tab("Qur'an", systemImage: "book", value: AppTab.quran) {
+                NavigationStack { QuranListView() }
+            }
+            Tab("Learn", systemImage: "graduationcap", value: AppTab.learn) {
+                NavigationStack { LearnHubView() }
+            }
+            Tab("Prayer", systemImage: "moon.stars", value: AppTab.prayer) {
+                NavigationStack { PrayerTimesView() }
+            }
+            Tab("Translate", systemImage: "waveform", value: AppTab.translate) {
+                NavigationStack { TranslateView() }
+            }
         }
+        .modifier(MinimizingTabBar())
         .task {
             if model.location == nil { model.locate() }
             await model.renewAzan()
+        }
+    }
+}
+
+extension AppTab: RawRepresentable {
+    init?(rawValue: String) {
+        switch rawValue {
+        case "today": self = .today
+        case "quran": self = .quran
+        case "learn": self = .learn
+        case "prayer": self = .prayer
+        case "translate": self = .translate
+        default: return nil
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .today: "today"
+        case .quran: "quran"
+        case .learn: "learn"
+        case .prayer: "prayer"
+        case .translate: "translate"
+        }
+    }
+}
+
+/// On iOS 26 and later the tab bar shrinks while reading so long pages get the screen.
+private struct MinimizingTabBar: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            content
+        }
+    }
+}
+
+/// The account button every tab's root screen shows at the top right. It opens Settings, where signing in is optional.
+struct ProfileButton: View {
+    @Environment(AppModel.self) private var model
+    @State private var showSettings = false
+
+    var body: some View {
+        Button { showSettings = true } label: {
+            if let user = model.user {
+                Text(String(user.firstName.prefix(1)) + String(user.lastName.prefix(1)))
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 30, height: 30)
+                    .background(Palette.green.gradient, in: Circle())
+            } else {
+                Image(systemName: "person.crop.circle")
+            }
+        }
+        .accessibilityLabel("Settings and account")
+        .sheet(isPresented: $showSettings) {
+            NavigationStack { SettingsView() }
         }
     }
 }

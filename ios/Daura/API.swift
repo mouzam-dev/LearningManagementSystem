@@ -54,7 +54,7 @@ struct APIClient {
         request.httpMethod = "POST"
         request.httpBody = bytes
         request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        authorize(&request)
         let (data, response) = try await URLSession.shared.data(for: request)
         try Self.check(response, data: data)
         return data
@@ -62,7 +62,7 @@ struct APIClient {
 
     func data(_ url: URL) async throws -> (Data, HTTPURLResponse) {
         var request = URLRequest(url: url)
-        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        authorize(&request)
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw APIError.message("No response.") }
         return (data, http)
@@ -73,12 +73,19 @@ struct APIClient {
         request.httpMethod = method
         request.httpBody = body
         if let contentType { request.setValue(contentType, forHTTPHeaderField: "Content-Type") }
-        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        authorize(&request)
         let (data, response) = try await URLSession.shared.data(for: request)
         try Self.check(response, data: data)
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return try decoder.decode(T.self, from: data)
+    }
+
+    /// Adds the sign-in token when there is one, and always this phone's id, so features that work
+    /// without an account (the recitation checker) can tell one phone's session from another's.
+    private func authorize(_ request: inout URLRequest) {
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        request.setValue(DeviceID.value, forHTTPHeaderField: "X-Device-Id")
     }
 
     private static func check(_ response: URLResponse, data: Data) throws {
@@ -94,6 +101,17 @@ struct APIClient {
         }
         throw APIError.message("Request failed (\(http.statusCode)).")
     }
+}
+
+/// A random id made once per install, kept in UserDefaults. It names no person.
+enum DeviceID {
+    static let value: String = {
+        let key = "device.id"
+        if let saved = UserDefaults.standard.string(forKey: key) { return saved }
+        let made = UUID().uuidString
+        UserDefaults.standard.set(made, forKey: key)
+        return made
+    }()
 }
 
 struct Problem: Decodable {

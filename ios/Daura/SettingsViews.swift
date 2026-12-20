@@ -23,10 +23,14 @@ enum Appearance: String, CaseIterable, Identifiable {
 }
 
 struct SettingsView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
     @AppStorage("appearance") private var appearance = Appearance.system.rawValue
+    @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.mishafi.rawValue
     @State private var updateMessage: String?
     @State private var checking = false
     @State private var showUpdate = false
+    @State private var showAccount = false
 
     private var versionText: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
@@ -36,44 +40,96 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Appearance") {
-                HStack(spacing: 4) {
-                    ForEach(Appearance.allCases) { option in
-                        let selected = appearance == option.rawValue
-                        Button {
-                            appearance = option.rawValue
-                        } label: {
-                            Text(option.title)
-                                .font(.body.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 48)
-                                .foregroundStyle(selected ? Palette.ink : Palette.muted)
-                                .background(selected ? Palette.card : Color.clear)
-                                .clipShape(Capsule())
+            Section {
+                Button { showAccount = true } label: {
+                    HStack(spacing: 14) {
+                        if let user = model.user {
+                            Text(String(user.firstName.prefix(1)) + String(user.lastName.prefix(1)))
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                                .frame(width: 48, height: 48)
+                                .background(Palette.green.gradient, in: Circle())
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(user.firstName) \(user.lastName)").font(.headline).foregroundStyle(Palette.ink)
+                                Text(user.email).font(.subheadline).foregroundStyle(Palette.muted)
+                            }
+                        } else {
+                            Image(systemName: "person.crop.circle.fill")
+                                .font(.system(size: 46))
+                                .foregroundStyle(Palette.muted)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("School Account").font(.headline).foregroundStyle(Palette.ink)
+                                Text("Optional, for courses and Learn Arabic").font(.subheadline).foregroundStyle(Palette.muted)
+                            }
                         }
-                        .buttonStyle(.plain)
-                        .contentShape(Capsule())
-                        .accessibilityAddTraits(selected ? .isSelected : [])
+                        Spacer()
+                        Chevron()
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+
+            Section("Appearance") {
+                Picker("Theme", selection: $appearance) {
+                    ForEach(Appearance.allCases) { option in
+                        Text(option.title).tag(option.rawValue)
                     }
                 }
-                .padding(4)
-                .background(Palette.line)
-                .clipShape(Capsule())
-                .frame(maxWidth: .infinity)
-                .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+            }
+
+            Section("Qur'an") {
+                NavigationLink {
+                    ArabicFontPicker()
+                } label: {
+                    LabeledContent("Arabic Font", value: ArabicFont.resolve(arabicFont).title)
+                }
+                NavigationLink {
+                    OfflineRecitationsView()
+                } label: {
+                    Label("Offline Recitations", systemImage: "arrow.down.circle")
+                }
             }
 
             Section {
-                LabeledContent("Version", value: versionText)
-                NavigationLink("What’s New") { WhatsNewView() }
-                NavigationLink("Privacy") { PrivacyView() }
-                NavigationLink("Terms of Service") { TermsView() }
+                Toggle(isOn: Binding(
+                    get: { model.azanEnabled },
+                    set: { value in Task { await model.setAzan(value) } }
+                )) {
+                    FeatureRow(title: "Prayer Reminders", subtitle: nil, symbol: "bell.badge.fill", tint: .red)
+                }
+                .tint(Palette.green)
+                Button { model.locate() } label: {
+                    HStack {
+                        FeatureRow(title: "Location", subtitle: nil, symbol: "location.fill", tint: .blue)
+                        Spacer()
+                        Text(model.placeName).foregroundStyle(Palette.muted).lineLimit(1)
+                    }
+                }
+                .accessibilityHint("Updates your location for prayer times")
+            } header: {
+                Text("Prayer")
+            } footer: {
+                Text("Tap Location to update it for prayer times and the Qibla.")
+            }
+
+            Section("About") {
+                NavigationLink { WhatsNewView() } label: {
+                    FeatureRow(title: "What’s New", subtitle: nil, symbol: "sparkles", tint: .orange)
+                }
+                NavigationLink { PrivacyView() } label: {
+                    FeatureRow(title: "Privacy", subtitle: nil, symbol: "hand.raised.fill", tint: .blue)
+                }
+                NavigationLink { TermsView() } label: {
+                    FeatureRow(title: "Terms of Service", subtitle: nil, symbol: "doc.text.fill", tint: .gray)
+                }
                 Button {
                     Task { await checkForUpdates() }
                 } label: {
                     HStack {
-                        Text("Check for Updates")
+                        FeatureRow(title: "Check for Updates", subtitle: nil, symbol: "arrow.down.circle.fill", tint: Palette.green)
                         Spacer()
                         if checking { ProgressView() }
                     }
@@ -81,10 +137,26 @@ struct SettingsView: View {
                 .disabled(checking)
             }
 
+            Section {
+                VStack(spacing: 4) {
+                    Text("Daura").font(.footnote.weight(.semibold))
+                    Text("Version \(versionText)").font(.footnote)
+                    Text("Daura-e-Ilmiyah Shariyah").font(.caption)
+                }
+                .foregroundStyle(Palette.muted)
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+            }
         }
+        .dauraScreen()
         .navigationTitle("Settings")
-        .scrollContentBackground(.hidden)
-        .background(Palette.canvas)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") { dismiss() }
+            }
+        }
+        .sheet(isPresented: $showAccount) { AccountView() }
         .alert("Check for Updates", isPresented: $showUpdate) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -133,13 +205,22 @@ struct WhatsNewView: View {
     var body: some View {
         List {
             Section("Version 1.0.0") {
-                Text("Noorani Qaida plays the recitation when you tap a letter, and keeps going until you press Stop.")
-                Text("The letter you are hearing is highlighted, and the black letters stay solid black.")
-                Text("Settings lets you choose System, Light, or Dark appearance.")
+                whatsNew("A fresh design", "A Today screen with the next prayer, and a cleaner look on every screen.", "sparkles", .orange)
+                whatsNew("Recite without an account", "Recite & check and Memorize work without signing in.", "mic.fill", .red)
+                whatsNew("Noorani Qaida", "Tap a letter to hear it. The recitation keeps going until you press Stop.", "textformat", Palette.gold)
+                whatsNew("Qibla compass", "A compass card with the Kaaba marked, and a tap when you face it.", "location.north.line.fill", Palette.green)
+                whatsNew("Appearance", "Choose System, Light or Dark in Settings.", "circle.lefthalf.filled", .gray)
             }
         }
+        .listStyle(.insetGrouped)
+        .dauraScreen()
         .navigationTitle("What’s New")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func whatsNew(_ title: String, _ text: String, _ symbol: String, _ tint: Color) -> some View {
+        FeatureRow(title: title, subtitle: text, symbol: symbol, tint: tint)
+            .padding(.vertical, 4)
     }
 }
 
@@ -178,6 +259,47 @@ struct TermsView: View {
         }
         .dauraScreen()
         .navigationTitle("Terms of Service")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Every Arabic font this iPhone can show, each previewed with the Bismillah.
+struct ArabicFontPicker: View {
+    @AppStorage(ArabicFont.storageKey) private var choice = ArabicFont.mishafi.rawValue
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(ArabicFont.available) { face in
+                    Button {
+                        choice = face.rawValue
+                    } label: {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(face.title).font(.headline).foregroundStyle(Palette.ink)
+                                    Text(face.detail).font(.footnote).foregroundStyle(Palette.muted)
+                                }
+                                Spacer()
+                                if ArabicFont.resolve(choice) == face {
+                                    Image(systemName: "checkmark").font(.headline).foregroundStyle(Palette.green)
+                                }
+                            }
+                            Text("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ")
+                                .font(face.font(size: 28))
+                                .foregroundStyle(Palette.ink)
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                                .padding(.vertical, 4)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                    .sensoryFeedback(.selection, trigger: choice)
+                }
+            } footer: {
+                Text("Used for the Qur'an, duas and other Arabic text in the app.")
+            }
+        }
+        .navigationTitle("Arabic Font")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

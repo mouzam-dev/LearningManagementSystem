@@ -2,40 +2,70 @@ import SwiftUI
 import UIKit
 
 struct LearnHubView: View {
+    @Environment(AppModel.self) private var model
+
     var body: some View {
         List {
-            NavigationLink { QaidaView() } label: {
-                hubRow("Noorani Qaida", "Tap any letter to hear it", "textformat")
+            Section {
+                NavigationLink { QaidaView() } label: {
+                    HStack(spacing: 14) {
+                        Text("أ ب ت")
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(Palette.goldDeep)
+                            .frame(width: 76, height: 64)
+                            .background(Palette.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("Noorani Qaida").font(.headline)
+                            Text(model.qaidaPage > 0 ? "Page \(model.qaidaPage) of 39" : "Tap any letter to hear it")
+                                .font(.subheadline)
+                                .foregroundStyle(Palette.muted)
+                            ProgressView(value: Double(model.qaidaPage), total: 39).tint(Palette.gold)
+                        }
+                    }
+                    .padding(.vertical, 6)
+                }
+            } header: {
+                Text("Start here")
+            } footer: {
+                Text("Learn to read Arabic letter by letter, with a recitation for every line.")
             }
-            NavigationLink { ReciteView(memorize: true) } label: {
-                hubRow("Memorize the Qur'an", "Recite from memory. Sign in to check.", "eye")
-            }
-            NavigationLink { ArabicBooksView() } label: {
-                hubRow("Learn Arabic", "Units with dialogues and audio", "character.book.closed")
-            }
-            NavigationLink { HadithCollectionsView() } label: {
-                hubRow("Hadith", "Bukhari, Muslim and more", "text.book.closed")
-            }
-            NavigationLink { CoursesView() } label: {
-                hubRow("Courses", "Public courses at Daura-e-Ilmiyah", "books.vertical")
-            }
-        }
-        .navigationTitle("Learn")
-    }
 
-    private func hubRow(_ title: String, _ text: String, _ symbol: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .foregroundStyle(Palette.goldDeep)
-                .frame(width: 36, height: 36)
-                .background(Palette.gold.opacity(0.12))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-            VStack(alignment: .leading) {
-                Text(title).font(.headline)
-                Text(text).font(.caption).foregroundStyle(Palette.muted)
+            Section("Qur'an") {
+                NavigationLink { ReciteView(memorize: true) } label: {
+                    FeatureRow(title: "Memorize", subtitle: "Recite from memory and check each word", symbol: "brain.head.profile.fill", tint: .purple)
+                }
+                NavigationLink { ReciteView(memorize: false) } label: {
+                    FeatureRow(title: "Recite & check", subtitle: "Read aloud and see your mistakes", symbol: "mic.fill", tint: .red)
+                }
+            }
+
+            Section("Knowledge") {
+                NavigationLink { ArabicBooksView() } label: {
+                    FeatureRow(title: "Learn Arabic", subtitle: "Units with dialogues and audio", symbol: "character.book.closed.fill", tint: .blue)
+                }
+                NavigationLink { HadithCollectionsView() } label: {
+                    FeatureRow(title: "Hadith", subtitle: "Bukhari, Muslim and more", symbol: "text.book.closed.fill", tint: .brown)
+                }
+            }
+
+            Section("Daura-e-Ilmiyah") {
+                NavigationLink { CoursesView() } label: {
+                    FeatureRow(title: "Courses", subtitle: "Public courses from the school", symbol: "books.vertical.fill", tint: Palette.green)
+                }
+                if model.user?.role == "Student" {
+                    NavigationLink { MyCoursesView() } label: {
+                        FeatureRow(title: "My courses", subtitle: "Your lessons and progress", symbol: "graduationcap.fill", tint: .indigo)
+                    }
+                }
             }
         }
-        .padding(.vertical, 4)
+        .listStyle(.insetGrouped)
+        .dauraScreen()
+        .navigationTitle("Learn")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
+        }
     }
 }
 
@@ -48,18 +78,28 @@ struct HadithCollectionsView: View {
             NavigationLink {
                 HadithBooksView(collection: item)
             } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(item.titleEn).font(.headline)
-                    Text("\(item.titleAr) · \(item.totalHadith) hadith")
-                        .font(.caption)
-                        .foregroundStyle(Palette.muted)
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(item.titleEn).font(.body.weight(.semibold))
+                        Text("\(item.totalHadith.formatted()) hadith")
+                            .font(.footnote)
+                            .foregroundStyle(Palette.muted)
+                    }
+                    Spacer()
+                    Text(item.titleAr).font(.body).foregroundStyle(Palette.green)
                 }
+                .padding(.vertical, 2)
             }
         }
+        .listStyle(.insetGrouped)
+        .dauraScreen()
         .navigationTitle("Hadith")
-        .overlay { if collections.isEmpty && error == nil { ProgressView() } }
-        .safeAreaInset(edge: .bottom) {
-            if let error { Text(error).font(.footnote).foregroundStyle(.red).padding() }
+        .overlay {
+            if let error, collections.isEmpty {
+                ContentUnavailableView("Hadith unavailable", systemImage: "wifi.slash", description: Text(error))
+            } else if collections.isEmpty {
+                ProgressView()
+            }
         }
         .task {
             do {
@@ -83,19 +123,31 @@ struct HadithBooksView: View {
                 NavigationLink {
                     HadithListView(collection: collection, book: book)
                 } label: {
-                    VStack(alignment: .leading) {
-                        Text(book.nameEn).font(.headline)
-                        Text("\(book.nameAr) · \(book.numberOfHadith)")
-                            .font(.caption)
-                            .foregroundStyle(Palette.muted)
+                    HStack(alignment: .top, spacing: 12) {
+                        Text(book.bookNumber)
+                            .font(.footnote.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(Palette.goldDeep)
+                            .frame(minWidth: 28, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(book.nameEn).font(.body.weight(.medium))
+                            Text("\(book.numberOfHadith) hadith").font(.footnote).foregroundStyle(Palette.muted)
+                        }
+                        Spacer()
+                        Text(book.nameAr).font(.subheadline).foregroundStyle(Palette.muted).multilineTextAlignment(.trailing)
                     }
                 }
             }
             if next != nil {
-                Button("More books") { Task { await load(reset: false) } }
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .task { await load(reset: false) }
             }
         }
+        .listStyle(.insetGrouped)
+        .dauraScreen()
         .navigationTitle(collection.titleEn)
+        .navigationBarTitleDisplayMode(.inline)
+        .overlay { if books.isEmpty && next == nil { ProgressView() } }
         .task { await load(reset: true) }
     }
 
@@ -119,29 +171,39 @@ struct HadithListView: View {
     var body: some View {
         List {
             ForEach(hadiths) { hadith in
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Text("Hadith \(hadith.hadithNumber)").font(.caption.weight(.semibold)).foregroundStyle(Palette.goldDeep)
+                        Badge(text: "Hadith \(hadith.hadithNumber)", tint: Palette.goldDeep)
                         Spacer()
-                        if let grade = hadith.grade { Text(grade).font(.caption).foregroundStyle(Palette.green) }
+                        if let grade = hadith.grade, !grade.isEmpty { Badge(text: grade, tint: Palette.green) }
                     }
                     if let chapter = hadith.chapterEn, !chapter.isEmpty {
                         Text(chapter).font(.subheadline.weight(.semibold))
                     }
-                    Text(stripHTML(hadith.bodyAr))
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .multilineTextAlignment(.trailing)
+                    ArabicVerseText(stripHTML(hadith.bodyAr), size: 20, relativeTo: .body)
                     Text(stripHTML(hadith.bodyEn))
                         .font(.subheadline)
                         .foregroundStyle(Palette.muted)
                 }
-                .padding(.vertical, 6)
+                .padding(.vertical, 8)
+                .textSelection(.enabled)
+                .contextMenu {
+                    ShareLink(item: "\(stripHTML(hadith.bodyEn))\n— \(collection.titleEn) \(hadith.hadithNumber)") {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                    }
+                }
             }
             if next != nil {
-                Button("More hadith") { Task { await load() } }
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .task { await load() }
             }
         }
+        .listStyle(.insetGrouped)
+        .dauraScreen()
         .navigationTitle(book.nameEn)
+        .navigationBarTitleDisplayMode(.inline)
+        .overlay { if hadiths.isEmpty && next == nil { ProgressView() } }
         .task { await load() }
     }
 

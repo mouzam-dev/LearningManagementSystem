@@ -22,6 +22,14 @@ targets:
       - path: Daura
         excludes:
           - "**/*.md"
+    # Keys the generated Info.plist cannot express; Xcode merges them with the INFOPLIST_KEY_ settings below.
+    info:
+      path: Daura/Info.plist
+      properties:
+        UIBackgroundModes:
+          - audio
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mujassir.daura
