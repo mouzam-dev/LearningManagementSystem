@@ -13,11 +13,15 @@ enum Appearance: String, CaseIterable, Identifiable {
         }
     }
 
-    var colorScheme: ColorScheme? {
-        switch self {
-        case .system: nil
+    /// Set on the windows, not with preferredColorScheme: a sheet that is already open, like Settings, ignores that.
+    @MainActor func apply() {
+        let style: UIUserInterfaceStyle = switch self {
+        case .system: .unspecified
         case .light: .light
         case .dark: .dark
+        }
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.overrideUserInterfaceStyle = style }
         }
     }
 }
@@ -26,7 +30,7 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @AppStorage("appearance") private var appearance = Appearance.system.rawValue
-    @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.mishafi.rawValue
+    @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
     @State private var updateMessage: String?
     @State private var checking = false
     @State private var showUpdate = false
@@ -125,6 +129,9 @@ struct SettingsView: View {
                 NavigationLink { TermsView() } label: {
                     FeatureRow(title: "Terms of Service", subtitle: nil, symbol: "doc.text.fill", tint: .gray)
                 }
+                NavigationLink { LicensesView() } label: {
+                    FeatureRow(title: "Licenses", subtitle: nil, symbol: "text.book.closed.fill", tint: .brown)
+                }
                 Button {
                     Task { await checkForUpdates() }
                 } label: {
@@ -206,7 +213,7 @@ struct WhatsNewView: View {
         List {
             Section("Version 1.0.0") {
                 whatsNew("A fresh design", "A Today screen with the next prayer, and a cleaner look on every screen.", "sparkles", .orange)
-                whatsNew("Recite without an account", "Recite & check and Memorize work without signing in.", "mic.fill", .red)
+                whatsNew("Recite without an account", "Nazra Quran and Practice Hifz work without signing in.", "mic.fill", .red)
                 whatsNew("Noorani Qaida", "Tap a letter to hear it. The recitation keeps going until you press Stop.", "textformat", Palette.gold)
                 whatsNew("Qibla compass", "A compass card with the Kaaba marked, and a tap when you face it.", "location.north.line.fill", Palette.green)
                 whatsNew("Appearance", "Choose System, Light or Dark in Settings.", "circle.lefthalf.filled", .gray)
@@ -265,7 +272,7 @@ struct TermsView: View {
 
 /// Every Arabic font this iPhone can show, each previewed with the Bismillah.
 struct ArabicFontPicker: View {
-    @AppStorage(ArabicFont.storageKey) private var choice = ArabicFont.mishafi.rawValue
+    @AppStorage(ArabicFont.storageKey) private var choice = ArabicFont.standard.rawValue
 
     var body: some View {
         List {
@@ -285,7 +292,7 @@ struct ArabicFontPicker: View {
                                     Image(systemName: "checkmark").font(.headline).foregroundStyle(Palette.green)
                                 }
                             }
-                            Text("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ")
+                            Text(face.bismillah)
                                 .font(face.font(size: 28))
                                 .foregroundStyle(Palette.ink)
                                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -296,10 +303,30 @@ struct ArabicFontPicker: View {
                     .sensoryFeedback(.selection, trigger: choice)
                 }
             } footer: {
-                Text("Used for the Qur'an, duas and other Arabic text in the app.")
+                Text("Used for all Arabic text in the app. The 15- and 16-line mushafs always use Indo-Pak, as in print.")
             }
         }
         .navigationTitle("Arabic Font")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The licences of the speech model and the Qur'an font, which ask to be shown with them.
+private struct LicensesView: View {
+    private let text = ["recite-license", "uthmanic-hafs-license"].compactMap { name in
+        Bundle.main.url(forResource: name, withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+    }.joined(separator: "\n\n————\n\n")
+
+    var body: some View {
+        ScrollView {
+            Text(text)
+                .font(.footnote)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+        }
+        .dauraScreen()
+        .navigationTitle("Licenses")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

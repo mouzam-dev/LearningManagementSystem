@@ -10,7 +10,7 @@ struct DauraApp: App {
             RootView()
                 .environment(model)
                 .tint(Palette.green)
-                .preferredColorScheme(Appearance(rawValue: appearance)?.colorScheme)
+                .onChange(of: appearance, initial: true) { _, value in Appearance(rawValue: value)?.apply() }
         }
     }
 }

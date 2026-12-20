@@ -429,7 +429,7 @@ struct ArabicBooksView: View {
                                             .background(Color.blue.gradient, in: Circle())
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(unit.title.en).font(.body.weight(.medium))
-                                            Text(unit.title.ar).font(.subheadline).foregroundStyle(Palette.muted)
+                                            ArabicLabel(unit.title.ar, size: 16, relativeTo: .subheadline).foregroundStyle(Palette.muted)
                                         }
                                     }
                                 }
@@ -468,7 +468,7 @@ struct ArabicUnitView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Lesson \(lesson.n)").font(.caption.weight(.semibold)).foregroundStyle(Palette.goldDeep)
                     Text(lesson.title.en).font(.body.weight(.medium))
-                    Text(lesson.title.ar).font(.subheadline).foregroundStyle(Palette.muted)
+                    ArabicLabel(lesson.title.ar, size: 16, relativeTo: .subheadline).foregroundStyle(Palette.muted)
                 }
                 .padding(.vertical, 2)
             }
@@ -489,7 +489,7 @@ struct ArabicLessonView: View {
         List {
             Section {
                 Text(lesson.intro.en)
-                Text(lesson.intro.ar).frame(maxWidth: .infinity, alignment: .trailing)
+                ArabicLabel(lesson.intro.ar, size: 19).frame(maxWidth: .infinity, alignment: .trailing)
             }
             Section("Dialogue") {
                 ForEach(Array(lesson.dialogue.enumerated()), id: \.offset) { _, line in
@@ -520,7 +520,7 @@ struct ArabicLessonView: View {
                             Text(word.tr).font(.caption).foregroundStyle(Palette.muted)
                         }
                         Spacer()
-                        Text(word.ar).font(.title3)
+                        ArabicLabel(word.ar, size: 21, relativeTo: .title3)
                         if let au = word.au {
                             Button { play(au) } label: { Image(systemName: "speaker.wave.2.fill") }
                                 .buttonStyle(.borderless)

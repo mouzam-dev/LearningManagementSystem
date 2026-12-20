@@ -123,9 +123,14 @@ final class MushafText {
         return cleaned.trimmingCharacters(in: .whitespaces) + " (\(reference(verse)))"
     }
 
-    func verseText(_ verse: Int) -> String {
+    /// The ayah's words, the last being its end sign.
+    func verseWords(_ verse: Int) -> [String] {
         let end = verse + 1 < verseFirst.count ? verseFirst[verse + 1] : words.count + 1
-        return (verseFirst[verse]..<end).map { word($0) }.joined(separator: " ")
+        return (verseFirst[verse]..<end).map { word($0) }
+    }
+
+    func verseText(_ verse: Int) -> String {
+        verseWords(verse).joined(separator: " ")
     }
 
     /// Arabic without harakat, Qur'anic marks or the font's private glyphs, with letter variants folded,
@@ -225,9 +230,13 @@ final class MushafModel {
     @ObservationIgnored private var sizes: [String: CGFloat] = [:]
     @ObservationIgnored private var searchIndex: [String]?
 
+    func loadText() async {
+        if text == nil { text = await Task.detached { MushafText() }.value }
+    }
+
     func load(_ kind: MushafKind) async {
         MushafFont.register()
-        if text == nil { text = await Task.detached { MushafText() }.value }
+        await loadText()
         if layouts[kind] == nil { layouts[kind] = await Task.detached { MushafLayout(kind) }.value }
         failed = text == nil || layouts[kind] == nil
     }
@@ -411,6 +420,7 @@ struct MushafReaderView: View {
                     ayahBar(text: text, verse: highlight)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
+                TranslationCard(text: text)
                 MushafControls(text: text, startVerse: startVerse(text: text, layout: layout))
             }
             .padding(.bottom, 4)
@@ -665,6 +675,9 @@ struct MushafPageView: View {
 struct MushafControls: View {
     let text: MushafText
     let startVerse: Int
+    /// The translation on the page, where it has one of its own (Flowing Text); 0 for none.
+    var translation: Int?
+    @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
     @State private var showReciters = false
     private var audio: MushafAudio { .shared }
     private var follower: MushafReciteFollower { .shared }
@@ -719,7 +732,7 @@ struct MushafControls: View {
                                         .accessibilityLabel(audio.playingOffline ? "Playing from iPhone" : "Streaming")
                                 }
                                 Text(audio.state == .idle ? "From \(text.reference(startVerse))" : audio.reciter.arabic)
-                                    .font(audio.state == .idle ? .caption : ArabicFont.geeza.font(size: 13))
+                                    .font(audio.state == .idle ? .caption : ArabicFont.resolve(arabicFont).font(size: 14))
                                     .foregroundStyle(Palette.muted)
                                     .lineLimit(1)
                             }
@@ -731,6 +744,7 @@ struct MushafControls: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Reciter: \(audio.reciter.name)")
 
+                TranslationButton(selection: translation ?? audio.translationID)
             }
         }
         .padding(.leading, 8)
@@ -913,7 +927,7 @@ struct MushafIndexSheet: View {
                 }
                 Spacer()
                 if let arabic {
-                    Text(arabic).font(.custom(MushafFont.name, size: 20)).foregroundStyle(Palette.green)
+                    Text(arabic).arabicFont(size: 20).foregroundStyle(Palette.green)
                 }
                 if showPages {
                     Text("\(page)")

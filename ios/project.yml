@@ -22,6 +22,16 @@ targets:
       - path: Daura
         excludes:
           - "**/*.md"
+          - Resources/recite-sounds
+          - Resources/recite-model
+      # Every surah's words and sounds (made by recite/export_ios.py), copied as one folder.
+      - path: Daura/Resources/recite-sounds
+        type: folder
+      # The speech model without its weights, which the app downloads (ReciteModel.swift).
+      - path: Daura/Resources/recite-model
+        type: folder
+    dependencies:
+      - target: ReciteEngine
     # Keys the generated Info.plist cannot express; Xcode merges them with the INFOPLIST_KEY_ settings below.
     info:
       path: Daura/Info.plist
@@ -49,3 +59,16 @@ targets:
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+  # Checks recitations on the phone. Its own target so that it is always optimized: without that it is too slow
+  # to keep up with a reciter, even in debug builds.
+  ReciteEngine:
+    type: library.static
+    platform: iOS
+    sources:
+      - path: ReciteEngine
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mujassir.daura.recite
+        SWIFT_OPTIMIZATION_LEVEL: "-O"
+        SWIFT_COMPILATION_MODE: wholemodule
+        ENABLE_TESTABILITY: NO

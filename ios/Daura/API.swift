@@ -45,21 +45,6 @@ struct APIClient {
         return try await send(url, method: "POST", body: data, contentType: "application/json", as: type)
     }
 
-    func postEmpty<T: Decodable>(_ url: URL, as type: T.Type = T.self) async throws -> T {
-        try await send(url, method: "POST", body: nil, as: type)
-    }
-
-    func postBytes(_ url: URL, bytes: Data) async throws -> Data {
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.httpBody = bytes
-        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-        authorize(&request)
-        let (data, response) = try await URLSession.shared.data(for: request)
-        try Self.check(response, data: data)
-        return data
-    }
-
     func data(_ url: URL) async throws -> (Data, HTTPURLResponse) {
         var request = URLRequest(url: url)
         authorize(&request)
@@ -321,22 +306,6 @@ struct DawaPlace: Decodable, Identifiable, Hashable {
     var lat: Double
     var lng: Double
 }
-
-struct HeardWord: Decodable, Hashable {
-    var index: Int
-    var word: String
-    var level: String
-    var notes: [String]
-}
-
-struct Heard: Decodable {
-    var state: String
-    var done: Int
-    var at: Int
-    var words: [HeardWord]
-}
-
-struct ReciteStart: Decodable { var id: Int }
 
 struct ArabicText: Decodable, Hashable {
     var ar: String

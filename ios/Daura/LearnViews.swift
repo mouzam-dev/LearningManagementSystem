@@ -10,7 +10,7 @@ struct LearnHubView: View {
                 NavigationLink { QaidaView() } label: {
                     HStack(spacing: 14) {
                         Text("أ ب ت")
-                            .font(.title2.weight(.semibold))
+                            .arabicFont(size: 23, relativeTo: .title2)
                             .foregroundStyle(Palette.goldDeep)
                             .frame(width: 76, height: 64)
                             .background(Palette.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -32,11 +32,11 @@ struct LearnHubView: View {
             }
 
             Section("Qur'an") {
-                NavigationLink { ReciteView(memorize: true) } label: {
-                    FeatureRow(title: "Memorize", subtitle: "Recite from memory and check each word", symbol: "brain.head.profile.fill", tint: .purple)
+                NavigationLink { NazraView() } label: {
+                    FeatureRow(title: "Nazra Quran", urdu: NazraView.urdu, subtitle: "Practice Tilawat: listen, repeat and improve", symbol: "mic.fill", tint: .red)
                 }
-                NavigationLink { ReciteView(memorize: false) } label: {
-                    FeatureRow(title: "Recite & check", subtitle: "Read aloud and see your mistakes", symbol: "mic.fill", tint: .red)
+                NavigationLink { ReciteView(memorize: true) } label: {
+                    FeatureRow(title: "Practice Hifz", subtitle: "Recite from memory and check each word", symbol: "brain.head.profile.fill", tint: .purple)
                 }
             }
 

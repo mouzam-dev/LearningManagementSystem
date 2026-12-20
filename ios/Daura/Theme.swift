@@ -1,3 +1,4 @@
+import CoreText
 import SwiftUI
 import UIKit
 
@@ -35,6 +36,11 @@ enum Palette {
     static let line = adaptive(
         light: UIColor(red: 0.886, green: 0.863, blue: 0.812, alpha: 1),
         dark: UIColor(red: 0.235, green: 0.231, blue: 0.216, alpha: 1)
+    )
+    /// Every second ayah in a long list, just apart from the canvas.
+    static let stripe = adaptive(
+        light: UIColor(red: 0.939, green: 0.927, blue: 0.897, alpha: 1),
+        dark: UIColor(red: 0.075, green: 0.075, blue: 0.071, alpha: 1)
     )
     static let muted = Color(uiColor: .secondaryLabel)
 
@@ -164,6 +170,8 @@ struct IconTile: View {
 /// A list row with an icon tile, a title and an optional subtitle.
 struct FeatureRow: View {
     var title: String
+    /// The title in Urdu, shown after it.
+    var urdu: String?
     var subtitle: String?
     var symbol: String
     var tint: Color
@@ -172,7 +180,10 @@ struct FeatureRow: View {
         HStack(spacing: 14) {
             IconTile(symbol: symbol, tint: tint, size: 34)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body.weight(.medium)).foregroundStyle(Palette.ink)
+                HStack(spacing: 8) {
+                    Text(title).font(.body.weight(.medium)).foregroundStyle(Palette.ink)
+                    if let urdu { Text(urdu).font(.subheadline).urdu().foregroundStyle(Palette.green) }
+                }
                 if let subtitle {
                     Text(subtitle).font(.footnote).foregroundStyle(Palette.muted)
                 }
@@ -195,18 +206,29 @@ struct SectionTitle: View {
     }
 }
 
-/// Arabic text that grows with Dynamic Type and reads right to left.
-/// The typeface for Qur'an and other Arabic text. Without one, iOS falls back to whichever Arabic font it
+/// The typeface for all Arabic in the app, chosen in Settings or in Flowing Text. (The 15- and 16-line mushafs keep
+/// their own, as their pages are laid out for it.) Without one, iOS falls back to whichever Arabic font it
 /// likes, which differs between iPhones, so the reader always names one. Only fonts that load are offered.
 enum ArabicFont: String, CaseIterable, Identifiable {
-    case mishafi, geeza, nile, damascus, system
+    case indopak, madinah, mishafi, geeza, nile, damascus, system
 
-    static let storageKey = "quran.font"
+    static let storageKey = "arabic.font"
+    static let standard = ArabicFont.indopak
+
+    /// The two Qur'an fonts come with the app.
+    private static let registered: Void = {
+        MushafFont.register()
+        if let url = Bundle.main.url(forResource: "UthmanicHafs", withExtension: "ttf") {
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+    }()
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .indopak: "Indo-Pak"
+        case .madinah: "Madinah Mushaf"
         case .mishafi: "Mishafi"
         case .geeza: "Geeza Pro"
         case .nile: "Al Nile"
@@ -217,6 +239,8 @@ enum ArabicFont: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
+        case .indopak: "As in mushafs from Pakistan and India"
+        case .madinah: "As in the Madinah Mushaf and Quran.com"
         case .mishafi: "Calligraphic, like a printed mushaf"
         case .geeza: "Clear and traditional"
         case .nile: "Rounded and open"
@@ -227,6 +251,8 @@ enum ArabicFont: String, CaseIterable, Identifiable {
 
     private var fontName: String? {
         switch self {
+        case .indopak: MushafFont.name
+        case .madinah: "KFGQPCHAFSUthmanicScript-Regula"
         case .mishafi: "DiwanMishafi"
         case .geeza: "GeezaPro"
         case .nile: "AlNile"
@@ -236,16 +262,19 @@ enum ArabicFont: String, CaseIterable, Identifiable {
     }
 
     var isAvailable: Bool {
-        guard let fontName else { return true }
-        return UIFont(name: fontName, size: 20) != nil
+        Self.available.contains(self)
     }
 
-    static var available: [ArabicFont] { allCases.filter(\.isAvailable) }
+    /// Looked up once: long surahs ask for every word.
+    static let available: [ArabicFont] = {
+        _ = registered
+        return allCases.filter { face in face.fontName.map { UIFont(name: $0, size: 20) != nil } ?? true }
+    }()
 
     /// What a stored choice resolves to on this iPhone.
     static func resolve(_ raw: String) -> ArabicFont {
-        let chosen = ArabicFont(rawValue: raw) ?? .mishafi
-        return chosen.isAvailable ? chosen : (ArabicFont.mishafi.isAvailable ? .mishafi : .geeza)
+        let chosen = ArabicFont(rawValue: raw) ?? standard
+        return chosen.isAvailable ? chosen : .geeza
     }
 
     func font(size: CGFloat) -> Font {
@@ -253,14 +282,122 @@ enum ArabicFont: String, CaseIterable, Identifiable {
         return .custom(fontName, fixedSize: size)
     }
 
+    /// `text` in this face. The two Qur'an fonts hold little beyond the Qur'an's own letters: for the rest they have blank
+    /// glyphs (Indo-Pak) or black dots (Madinah), which iOS shows instead of falling back. So digits and punctuation, and
+    /// any word with a letter they lack, are set in a plain Arabic font.
+    func styled(_ text: String, size: CGFloat) -> AttributedString {
+        guard self == .indopak || self == .madinah else {
+            var whole = AttributedString(text)
+            whole.font = font(size: size)
+            return whole
+        }
+        var result = AttributedString()
+        var run = String.UnicodeScalarView()
+        func flush() {
+            guard !run.isEmpty else { return }
+            let lacking = run.contains { self == .indopak ? Self.blankInIndoPak.contains($0.value) : Self.dotInMadinah.contains($0.value) }
+            var piece = AttributedString(String(run))
+            piece.font = lacking ? ArabicFont.geeza.font(size: size * 0.9) : font(size: size)
+            result += piece
+            run = .init()
+        }
+        for scalar in text.unicodeScalars {
+            if scalar.properties.isWhitespace || Self.isPlain(scalar) {
+                flush()
+                var piece = AttributedString(String(scalar))
+                piece.font = Self.isPlain(scalar) ? ArabicFont.geeza.font(size: size * 0.8) : font(size: size)
+                result += piece
+            } else if self == .madinah, scalar.value == 0x652 {
+                run.append("\u{06E1}") // this font's sukoon
+            } else if self == .madinah, scalar.value == 0x6DF {
+                run.append("\u{0652}") // this font's mark for a silent letter
+            } else {
+                run.append(scalar)
+            }
+        }
+        flush()
+        return result
+    }
+
+    /// Digits and everyday punctuation.
+    private static func isPlain(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x21...0x7E, 0xAB, 0xBB, 0x60C, 0x61B, 0x61F, 0x660...0x66D, 0x6D4, 0x6F0...0x6F9, 0x2010...0x2026, 0xFD3E, 0xFD3F, 0xFDFA: true
+        default: false
+        }
+    }
+
+    private static let blankInIndoPak: Set<UInt32> = [
+        0x679, 0x67C, 0x67E, 0x685, 0x686, 0x688, 0x689, 0x691, 0x693, 0x696, 0x698, 0x69A, 0x6A4, 0x6AB, 0x6BC, 0x6CD, 0x6D0,
+    ]
+    private static let dotInMadinah = Set<UInt32>([
+        Array(0x600...0x60B), Array(0x60D...0x61A), [0x620], Array(0x63B...0x63F), Array(0x658...0x65D), [0x65F, 0x66F],
+        Array(0x672...0x6D5), [0x6E3, 0x6EB, 0x6EE, 0x6EF], Array(0x6FA...0x6FF),
+    ].joined())
+
     /// Calligraphic faces stack their marks higher, so they need more room between lines.
-    var lineSpacing: CGFloat { self == .mishafi ? 0.55 : 0.35 }
+    var lineSpacing: CGFloat {
+        switch self {
+        case .mishafi: 0.55
+        case .indopak: 0.25 // already tall
+        default: 0.35
+        }
+    }
+
+    /// The Bismillah in the spelling each font is made for.
+    var bismillah: String {
+        self == .indopak ? "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ" : "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"
+    }
 }
 
+/// The chosen Arabic font, growing with Dynamic Type.
+private struct ArabicFontModifier: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+    @AppStorage(ArabicFont.storageKey) private var choice = ArabicFont.standard.rawValue
+
+    init(size: CGFloat, relativeTo style: Font.TextStyle) {
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+    }
+
+    func body(content: Content) -> some View {
+        content.font(ArabicFont.resolve(choice).font(size: size))
+    }
+}
+
+extension View {
+    /// Urdu in Nastaliq. Without this, iOS does so only if Urdu is among the iPhone's languages, and otherwise uses
+    /// its plain Arabic font.
+    func urdu(_ isUrdu: Bool = true) -> some View {
+        typesettingLanguage(.init(languageCode: .urdu), isEnabled: isUrdu)
+    }
+
+    /// For short Arabic labels: names, titles, single words.
+    func arabicFont(size: CGFloat, relativeTo style: Font.TextStyle = .body) -> some View {
+        modifier(ArabicFontModifier(size: size, relativeTo: style))
+    }
+}
+
+/// A short piece of Arabic that comes from data, so may hold digits or letters the chosen font cannot show.
+struct ArabicLabel: View {
+    var text: String
+    @ScaledMetric private var size: CGFloat
+    @AppStorage(ArabicFont.storageKey) private var choice = ArabicFont.standard.rawValue
+
+    init(_ text: String, size: CGFloat, relativeTo style: Font.TextStyle = .body) {
+        self.text = text
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+    }
+
+    var body: some View {
+        Text(ArabicFont.resolve(choice).styled(text, size: size))
+    }
+}
+
+/// Arabic text that grows with Dynamic Type and reads right to left.
 struct ArabicVerseText: View {
     var text: String
     @ScaledMetric private var size: CGFloat
-    @AppStorage(ArabicFont.storageKey) private var fontChoice = ArabicFont.mishafi.rawValue
+    @AppStorage(ArabicFont.storageKey) private var fontChoice = ArabicFont.standard.rawValue
     var alignment: TextAlignment
 
     init(_ text: String, size: CGFloat = 26, relativeTo style: Font.TextStyle = .title, alignment: TextAlignment = .trailing) {
@@ -271,11 +408,11 @@ struct ArabicVerseText: View {
 
     var body: some View {
         let face = ArabicFont.resolve(fontChoice)
-        Text(text)
-            .font(face.font(size: size))
+        Text(face.styled(text, size: size))
             .lineSpacing(size * face.lineSpacing)
             // Inside a right-to-left layout, leading is the right-hand edge.
             .multilineTextAlignment(alignment == .center ? .center : .leading)
+            .fixedSize(horizontal: false, vertical: true) // tall fonts were cut to fewer lines in lists
             .frame(maxWidth: .infinity, alignment: alignment == .center ? .center : .leading)
             .environment(\.layoutDirection, .rightToLeft)
     }

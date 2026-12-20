@@ -16,6 +16,24 @@ let dailyVerses = [
     Verse(arabic: "لَا تَقْنَطُوا۟ مِن رَّحْمَةِ ٱللَّهِ", english: "Do not despair of the mercy of Allah.", reference: "Az-Zumar 39:53"),
 ]
 
+/// The verse for the calendar day `date` falls on in `timeZone`, so it changes at local midnight.
+func dailyVerse(on date: Date, timeZone: TimeZone = .current) -> Verse {
+    let localSeconds = date.timeIntervalSince1970 + Double(timeZone.secondsFromGMT(for: date))
+    return dailyVerses[Int(localSeconds / 86_400) % dailyVerses.count]
+}
+
+/// Remembers when Today was last opened, to tell the first opening of each day.
+private enum VerseOpening {
+    private static let key = "today.lastOpened"
+
+    static var isFirstToday: Bool {
+        guard let last = UserDefaults.standard.object(forKey: key) as? Date else { return true }
+        return !Calendar.current.isDateInToday(last)
+    }
+
+    static func record() { UserDefaults.standard.set(Date(), forKey: key) }
+}
+
 /// One shortcut on the Today screen.
 private struct Shortcut: Identifiable {
     enum Target { case qibla, duas, mosques, salah, recite, memorize, hadith, search }
@@ -31,10 +49,33 @@ struct HomeView: View {
     @Binding var tab: AppTab
     private var audio: MushafAudio { .shared }
     @AppStorage("today.layout") private var layout = TodayLayout()
+    @AppStorage(PrayerCardSize.key) private var prayerSize = PrayerCardSize.big
     @State private var showCustomize = false
 
-    private var verse: Verse {
-        dailyVerses[Int(Date().timeIntervalSince1970 / 86_400) % dailyVerses.count]
+    /// Refreshed when the day changes, so the date and verse stay right if the app is left open.
+    @State private var today = Date()
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// The verse leads Today the first time it is opened each day, then goes back to its own place.
+    @State private var verseLeads = VerseOpening.isFirstToday
+    @State private var isNewOpening = true
+    @State private var scroll = ScrollPosition(edge: .top)
+
+    private var verse: Verse { dailyVerse(on: today) }
+
+    private var widgets: [TodayWidget] {
+        let visible = layout.visible(isStudent: model.user?.role == "Student", qaidaStarted: model.qaidaStarted)
+        guard verseLeads, visible.contains(.verse) else { return visible }
+        return [.verse] + visible.filter { $0 != .verse }
+    }
+
+    /// Counts an opening once Today is actually on screen, so opening the app on another tab doesn't use it up.
+    private func noteOpening() {
+        guard isNewOpening, scenePhase != .background, tab == .today else { return }
+        isNewOpening = false
+        verseLeads = VerseOpening.isFirstToday
+        VerseOpening.record()
+        if verseLeads { scroll.scrollTo(edge: .top) }
     }
 
     private let shortcuts: [Shortcut] = [
@@ -42,8 +83,8 @@ struct HomeView: View {
         Shortcut(target: .duas, title: "Duas", symbol: "hands.and.sparkles.fill", tint: .teal),
         Shortcut(target: .mosques, title: "Mosques", symbol: "building.columns.fill", tint: .indigo),
         Shortcut(target: .salah, title: "Salah", symbol: "figure.stand", tint: .orange),
-        Shortcut(target: .recite, title: "Recite", symbol: "mic.fill", tint: .red),
-        Shortcut(target: .memorize, title: "Memorize", symbol: "brain.head.profile.fill", tint: .purple),
+        Shortcut(target: .recite, title: "Nazra", symbol: "mic.fill", tint: .red),
+        Shortcut(target: .memorize, title: "Hifz", symbol: "brain.head.profile.fill", tint: .purple),
         Shortcut(target: .hadith, title: "Hadith", symbol: "text.book.closed.fill", tint: .brown),
         Shortcut(target: .search, title: "Search", symbol: "magnifyingglass", tint: .gray),
     ]
@@ -56,7 +97,7 @@ struct HomeView: View {
                     .foregroundStyle(Palette.muted)
                     .padding(.top, -6)
 
-                ForEach(layout.visible(isStudent: model.user?.role == "Student", qaidaStarted: model.qaidaStarted)) { widget in
+                ForEach(widgets) { widget in
                     widgetView(widget)
                 }
 
@@ -72,9 +113,17 @@ struct HomeView: View {
             .padding(.horizontal)
             .padding(.bottom, 24)
         }
+        .scrollPosition($scroll)
         .animation(.snappy, value: audio.state == .idle)
         .dauraScreen()
         .navigationTitle("Today")
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in today = Date() }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { today = Date() }
+            if phase == .background { isNewOpening = true }
+            noteOpening()
+        }
+        .onChange(of: tab) { noteOpening() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showCustomize = true } label: { Image(systemName: "slider.horizontal.3") }
@@ -83,7 +132,7 @@ struct HomeView: View {
             ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
         }
         .sheet(isPresented: $showCustomize) {
-            TodayCustomizeSheet(layout: $layout, isStudent: model.user?.role == "Student")
+            TodayCustomizeSheet(layout: $layout, prayerSize: $prayerSize, isStudent: model.user?.role == "Student")
         }
     }
 
@@ -92,7 +141,18 @@ struct HomeView: View {
     private func widgetView(_ widget: TodayWidget) -> some View {
         switch widget {
         case .prayer:
-            NextPrayerCard { tab = .prayer }
+            NextPrayerCard(onOpen: { tab = .prayer }, size: prayerSize)
+                .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .contextMenu {
+                    Picker("Size", selection: $prayerSize.animation(.snappy)) {
+                        ForEach(PrayerCardSize.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                    }
+                }
+        case .tracker:
+            VStack(alignment: .leading, spacing: 12) {
+                SectionTitle(title: "Prayer tracker")
+                PrayerTrackerCard()
+            }
         case .quran:
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(title: "Qur'an")
@@ -146,14 +206,15 @@ struct HomeView: View {
     }
 
     private var dateLine: String {
-        let day = Date().formatted(.dateTime.weekday(.wide).day().month(.wide))
-        return layout.hidden.contains(.prayer) ? "\(PrayerCalculator.hijri(Date())) · \(day)" : day
+        let day = today.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        // The big prayer card shows the Hijri date itself.
+        return layout.hidden.contains(.prayer) || prayerSize != .big ? "\(PrayerCalculator.hijri(today)) · \(day)" : day
     }
 
     private var qaidaCard: some View {
         HStack(spacing: 14) {
             Text("ب")
-                .font(.system(size: 30, weight: .semibold))
+                .arabicFont(size: 32, relativeTo: .title)
                 .foregroundStyle(Palette.goldDeep)
                 .frame(width: 56, height: 56)
                 .background(Palette.gold.opacity(0.15), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -199,7 +260,7 @@ struct HomeView: View {
         case .duas: DuasView()
         case .mosques: MosquesView()
         case .salah: SalahView()
-        case .recite: ReciteView(memorize: false)
+        case .recite: NazraView()
         case .memorize: ReciteView(memorize: true)
         case .hadith: HadithCollectionsView()
         case .search: LibrarySearchView()
@@ -222,6 +283,9 @@ struct NextPrayerCard: View {
     var onOpen: (() -> Void)? = nil
     /// Whether to show today's five times under the timeline.
     var showsDay = true
+    /// Small is the next prayer, its countdown and the timeline. Medium adds the current prayer.
+    /// Big adds the Hijri date, the place and today's times.
+    var size = PrayerCardSize.big
 
     var body: some View {
         if let onOpen {
@@ -236,29 +300,61 @@ struct NextPrayerCard: View {
     private var card: some View {
         HeroCard {
             TimelineView(.periodic(from: .now, by: 1)) { context in
-                content(now: context.date, place: PrayerPlace.current(model))
+                let place = PrayerPlace.current(model)
+                switch size {
+                case .small: smallContent(now: context.date, place: place)
+                case .medium, .big: content(now: context.date, place: place)
+                }
             }
+        }
+    }
+
+    private func smallContent(now: Date, place: PrayerPlace) -> some View {
+        let span = PrayerSpan(now: now, place: place)
+        return VStack(spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("NEXT")
+                    .font(.caption2.weight(.bold))
+                    .tracking(1)
+                    .foregroundStyle(Palette.gold)
+                Text(span.to.kind.title)
+                    .font(.title3.weight(.bold))
+                Text(span.to.date.formatted(date: .omitted, time: .shortened))
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.85))
+                Spacer(minLength: 4)
+                Text("in \(countdown(from: now, to: span.to.date))")
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText(countsDown: true))
+                    .accessibilityLabel("in \(spoken(from: now, to: span.to.date))")
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .accessibilityElement(children: .combine)
+            PrayerTimelineBar(progress: span.progress(now))
         }
     }
 
     @ViewBuilder
     private func content(now: Date, place: PrayerPlace) -> some View {
         let span = PrayerSpan(now: now, place: place)
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(PrayerCalculator.hijri(now))
-                    .font(.headline)
-                Text(PrayerSpan.arabicHijri(now))
-                    .font(.system(size: 15, weight: .medium))
+        if size == .big {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(PrayerCalculator.hijri(now))
+                        .font(.headline)
+                    ArabicLabel(PrayerSpan.arabicHijri(now), size: 16, relativeTo: .subheadline)
+                        .foregroundStyle(.white.opacity(0.75))
+                        .environment(\.layoutDirection, .rightToLeft)
+                }
+                Spacer()
+                Label(place.name, systemImage: place.isEstimate ? "clock" : "location.fill")
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(.white.opacity(0.75))
-                    .environment(\.layoutDirection, .rightToLeft)
+                    .lineLimit(1)
+                    .accessibilityLabel(place.isEstimate ? "Times for \(place.name), from your time zone" : "Times for \(place.name)")
             }
-            Spacer()
-            Label(place.name, systemImage: place.isEstimate ? "clock" : "location.fill")
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.white.opacity(0.75))
-                .lineLimit(1)
-                .accessibilityLabel(place.isEstimate ? "Times for \(place.name), from your time zone" : "Times for \(place.name)")
         }
 
         HStack(alignment: .bottom) {
@@ -266,7 +362,7 @@ struct NextPrayerCard: View {
             Spacer()
             prayerEnd(label: "NEXT", moment: span.to, alignment: .trailing)
         }
-        .padding(.top, 14)
+        .padding(.top, size == .big ? 14 : 0)
 
         PrayerTimelineBar(progress: span.progress(now))
             .padding(.top, 6)
@@ -282,7 +378,7 @@ struct NextPrayerCard: View {
         .font(.footnote.weight(.medium))
         .foregroundStyle(.white.opacity(0.8))
 
-        if showsDay {
+        if showsDay, size == .big {
             let today = PrayerCalculator.times(latitude: place.latitude, longitude: place.longitude, on: now)
                 .filter { $0.kind != .sunrise }
             HStack(spacing: 0) {
@@ -533,7 +629,7 @@ private struct QuranResumeCard: View {
     }
 }
 
-/// Shown while a recitation is playing or paused: what is playing, with play/pause and ayah skip.
+/// Shown while a recitation is playing or paused: what is playing, with play/pause.
 private struct NowPlayingCard: View {
     private var audio: MushafAudio { .shared }
     private var model: MushafModel { .shared }
@@ -573,33 +669,21 @@ private struct NowPlayingCard: View {
             .buttonStyle(.plain)
             .accessibilityHint("Opens the Qur'an at the recitation")
 
-            HStack(spacing: 4) {
-                Button { audio.skipAyah(-1) } label: {
-                    Image(systemName: "backward.fill").frame(width: 34, height: 44)
-                }
-                .accessibilityLabel("Previous ayah")
-                Button { audio.togglePlayPause() } label: {
-                    ZStack {
-                        if audio.state == .loading {
-                            ProgressView().tint(.white)
-                        } else {
-                            Image(systemName: audio.state == .playing ? "pause.fill" : "play.fill")
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(.white)
-                                .contentTransition(.symbolEffect(.replace))
-                        }
+            Button { audio.togglePlayPause() } label: {
+                ZStack {
+                    if audio.state == .loading {
+                        ProgressView().tint(.white)
+                    } else {
+                        Image(systemName: audio.state == .playing ? "pause.fill" : "play.fill")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .contentTransition(.symbolEffect(.replace))
                     }
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(Palette.green))
                 }
-                .accessibilityLabel(audio.state == .playing ? "Pause" : "Play")
-                Button { audio.skipAyah(1) } label: {
-                    Image(systemName: "forward.fill").frame(width: 34, height: 44)
-                }
-                .accessibilityLabel("Next ayah")
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Palette.green))
             }
-            .font(.body)
-            .foregroundStyle(Palette.green)
+            .accessibilityLabel(audio.state == .playing ? "Pause" : "Play")
             .buttonStyle(.plain)
         }
         .card(padding: 14)
@@ -614,13 +698,14 @@ private struct NowPlayingCard: View {
 // MARK: - Customizable widgets
 
 enum TodayWidget: String, CaseIterable, Identifiable {
-    case prayer, quran, qaida, courses, shortcuts, verse
+    case prayer, tracker, quran, qaida, courses, shortcuts, verse
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .prayer: "Next Prayer"
+        case .tracker: "Prayer Tracker"
         case .quran: "Qur'an"
         case .qaida: "Noorani Qaida"
         case .courses: "My Courses"
@@ -632,17 +717,19 @@ enum TodayWidget: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .prayer: "Hijri date, now and next prayer, and a timeline"
+        case .tracker: "Tick off the five prayers and keep a streak"
         case .quran: "Now playing, and continue reading or listening"
         case .qaida: "Pick up your lesson. Shows once you've opened the Qaida."
         case .courses: "Your school courses"
         case .shortcuts: "Qibla, duas, mosques and more"
-        case .verse: "A new ayah each day"
+        case .verse: "A new ayah each day. Comes first when you open Today for the first time that day."
         }
     }
 
     var symbol: String {
         switch self {
         case .prayer: "clock.fill"
+        case .tracker: "checkmark.circle.fill"
         case .quran: "book.fill"
         case .qaida: "character.book.closed.fill"
         case .courses: "graduationcap.fill"
@@ -654,6 +741,7 @@ enum TodayWidget: String, CaseIterable, Identifiable {
     var tint: Color {
         switch self {
         case .prayer: Palette.green
+        case .tracker: .teal
         case .quran: Palette.green
         case .qaida: Palette.goldDeep
         case .courses: .blue
@@ -666,6 +754,31 @@ enum TodayWidget: String, CaseIterable, Identifiable {
     func applies(isStudent: Bool) -> Bool { self != .courses || isStudent }
 }
 
+/// How much the prayer card on Today shows.
+enum PrayerCardSize: String, CaseIterable, Identifiable {
+    case small, medium, big
+
+    static let key = "today.prayerSize"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .small: "Small"
+        case .medium: "Medium"
+        case .big: "Big"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .small: "rectangle.compress.vertical"
+        case .medium: "rectangle"
+        case .big: "rectangle.expand.vertical"
+        }
+    }
+}
+
 /// The order of Today's widgets and which are hidden, saved as text in AppStorage.
 struct TodayLayout: RawRepresentable, Equatable {
     var order: [TodayWidget]
@@ -676,7 +789,8 @@ struct TodayLayout: RawRepresentable, Equatable {
         self.hidden = hidden
     }
 
-    /// "prayer,quran,-qaida,…": a leading "-" marks a hidden widget. Widgets added in later versions are appended.
+    /// "prayer,quran,-qaida,…": a leading "-" marks a hidden widget. A widget added in a later version
+    /// goes after the one it follows by default.
     init?(rawValue: String) {
         var order: [TodayWidget] = []
         var hidden: Set<TodayWidget> = []
@@ -686,7 +800,14 @@ struct TodayLayout: RawRepresentable, Equatable {
             order.append(widget)
             if off { hidden.insert(widget) }
         }
-        for widget in TodayWidget.allCases where !order.contains(widget) { order.append(widget) }
+        var previous: TodayWidget?
+        for widget in TodayWidget.allCases {
+            if !order.contains(widget) {
+                let index = previous.flatMap { order.firstIndex(of: $0) }.map { $0 + 1 } ?? 0
+                order.insert(widget, at: index)
+            }
+            previous = widget
+        }
         self.init(order: order, hidden: hidden)
     }
 
@@ -702,6 +823,7 @@ struct TodayLayout: RawRepresentable, Equatable {
 /// Show, hide and reorder Today's widgets.
 private struct TodayCustomizeSheet: View {
     @Binding var layout: TodayLayout
+    @Binding var prayerSize: PrayerCardSize
     let isStudent: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -715,6 +837,13 @@ private struct TodayCustomizeSheet: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(widget.title).font(.body.weight(.medium)).foregroundStyle(Palette.ink)
                                 Text(widget.detail).font(.footnote).foregroundStyle(Palette.muted)
+                                if widget == .prayer, !layout.hidden.contains(.prayer) {
+                                    Picker("Next Prayer size", selection: $prayerSize) {
+                                        ForEach(PrayerCardSize.allCases) { Text($0.title).tag($0) }
+                                    }
+                                    .pickerStyle(.segmented)
+                                    .padding(.top, 6)
+                                }
                             }
                             Spacer(minLength: 4)
                             Toggle(widget.title, isOn: Binding(
@@ -734,9 +863,12 @@ private struct TodayCustomizeSheet: View {
                 }
                 Section {
                     Button("Reset to Default") {
-                        withAnimation { layout = TodayLayout() }
+                        withAnimation {
+                            layout = TodayLayout()
+                            prayerSize = .big
+                        }
                     }
-                    .disabled(layout == TodayLayout())
+                    .disabled(layout == TodayLayout() && prayerSize == .big)
                 }
             }
             .environment(\.editMode, .constant(.active))
@@ -744,6 +876,7 @@ private struct TodayCustomizeSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
             .sensoryFeedback(.selection, trigger: layout)
+            .sensoryFeedback(.selection, trigger: prayerSize)
         }
     }
 

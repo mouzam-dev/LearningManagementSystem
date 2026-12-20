@@ -20,6 +20,7 @@ final class RecitationStore {
 
     @ObservationIgnored private var workers: [Int: Task<Void, Never>] = [:]
     @ObservationIgnored private var tasks: [Int: URLSessionDownloadTask] = [:]
+    @ObservationIgnored private var clipTasks: [Int: Task<Void, Error>] = [:]
 
     private init() { scan() }
 
@@ -31,11 +32,24 @@ final class RecitationStore {
     }
 
     private func folder(_ reciter: Int) -> URL { root.appendingPathComponent("\(reciter)", isDirectory: true) }
-    private func audioFile(_ reciter: Int, _ surah: Int) -> URL { folder(reciter).appendingPathComponent("\(surah).mp3") }
+    /// A reciter's surah is one file; a translation's is a folder with a file for each ayah.
+    private func audioFile(_ reciter: Int, _ surah: Int) -> URL {
+        folder(reciter).appendingPathComponent(TranslationVoice.find(reciter) == nil ? "\(surah).mp3" : "\(surah)")
+    }
     private func timingFile(_ reciter: Int, _ surah: Int) -> URL { folder(reciter).appendingPathComponent("\(surah).json") }
 
     func localAudio(_ reciter: Int, _ surah: Int) -> URL? {
         saved[reciter]?.contains(surah) == true ? audioFile(reciter, surah) : nil
+    }
+
+    func localClip(_ voice: Int, _ surah: Int, _ ayah: Int) -> URL? {
+        isSaved(voice, surah) ? audioFile(voice, surah).appendingPathComponent(TranslationVoice.file(surah: surah, ayah: ayah)) : nil
+    }
+
+    /// The written translation of each ayah, saved with its recordings.
+    func localTranslation(_ voice: Int, _ surah: Int) -> [String]? {
+        guard isSaved(voice, surah), let data = try? Data(contentsOf: timingFile(voice, surah)) else { return nil }
+        return try? JSONDecoder().decode([String].self, from: data)
     }
 
     func localTimings(_ reciter: Int, _ surah: Int) -> Data? {
@@ -51,7 +65,7 @@ final class RecitationStore {
         for name in (try? fm.contentsOfDirectory(atPath: root.path)) ?? [] {
             guard let reciter = Int(name) else { continue }
             let files = Set((try? fm.contentsOfDirectory(atPath: folder(reciter).path)) ?? [])
-            let surahs = (1...114).filter { files.contains("\($0).mp3") && files.contains("\($0).json") }
+            let surahs = (1...114).filter { files.contains(audioFile(reciter, $0).lastPathComponent) && files.contains("\($0).json") }
             if !surahs.isEmpty { found[reciter] = Set(surahs) }
         }
         saved = found
@@ -64,7 +78,8 @@ final class RecitationStore {
             ?? ((try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [])
         var total: Int64 = 0
         for folder in folders {
-            for file in (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])) ?? [] {
+            let files = fm.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey])
+            while let file = files?.nextObject() as? URL {
                 total += Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
             }
         }
@@ -74,6 +89,10 @@ final class RecitationStore {
     // MARK: Sizes
 
     func loadSizes(_ reciter: Int) async {
+        if let voice = TranslationVoice.find(reciter) {
+            sizes[reciter] = Dictionary(uniqueKeysWithValues: voice.sizes.enumerated().map { ($0 + 1, $1 * 1000) })
+            return
+        }
         guard sizes[reciter] == nil,
               let url = URL(string: "https://api.qurancdn.com/api/qdc/audio/reciters/\(reciter)/audio_files") else { return }
         struct Response: Decodable {
@@ -117,11 +136,15 @@ final class RecitationStore {
     func cancel(_ reciter: Int, surah: Int? = nil) {
         if let surah {
             queued[reciter]?.removeAll { $0 == surah }
-            if progress[reciter]?[surah] != nil { tasks[reciter]?.cancel() }
+            if progress[reciter]?[surah] != nil {
+                tasks[reciter]?.cancel()
+                clipTasks[reciter]?.cancel()
+            }
             return
         }
         queued[reciter] = []
         tasks[reciter]?.cancel()
+        clipTasks[reciter]?.cancel()
     }
 
     func delete(_ reciter: Int, surah: Int? = nil) {
@@ -141,7 +164,14 @@ final class RecitationStore {
             queued[reciter]?.removeFirst()
             progress[reciter, default: [:]][surah] = 0
             do {
-                try await save(reciter, surah)
+                if let voice = TranslationVoice.find(reciter) {
+                    let task = Task { try await save(voice, surah) }
+                    clipTasks[reciter] = task
+                    defer { clipTasks[reciter] = nil }
+                    try await task.value
+                } else {
+                    try await save(reciter, surah)
+                }
                 saved[reciter, default: []].insert(surah)
             } catch is CancellationError {
             } catch let error as URLError where error.code == .cancelled {
@@ -153,6 +183,40 @@ final class RecitationStore {
         }
         workers[reciter] = nil
         if workers.isEmpty { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+
+    /// Saves a translation's recordings, a few at a time, and its text. The surah only counts as saved when complete.
+    private func save(_ voice: TranslationVoice, _ surah: Int) async throws {
+        let texts = try await QuranAPI.translation(chapter: surah, id: voice.textID)
+        guard !texts.isEmpty else { throw URLError(.badServerResponse) }
+        try Download.makeFolder(folder(voice.id))
+        let fm = FileManager.default
+        let building = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: building, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: building) }
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            var next = 1, done = 0
+            func add() {
+                guard next <= texts.count else { return }
+                let ayah = next
+                next += 1
+                group.addTask {
+                    let (temp, response) = try await URLSession.shared.download(from: voice.url(surah: surah, ayah: ayah))
+                    guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+                    try FileManager.default.moveItem(at: temp, to: building.appendingPathComponent(TranslationVoice.file(surah: surah, ayah: ayah)))
+                }
+            }
+            for _ in 0..<6 { add() }
+            while try await group.next() != nil {
+                done += 1
+                if progress[voice.id]?[surah] != nil { progress[voice.id]?[surah] = Double(done) / Double(texts.count) }
+                add()
+            }
+        }
+        let target = audioFile(voice.id, surah)
+        try? fm.removeItem(at: target)
+        try fm.moveItem(at: building, to: target)
+        try JSONEncoder().encode(texts).write(to: timingFile(voice.id, surah), options: .atomic)
     }
 
     private func save(_ reciter: Int, _ surah: Int) async throws {
@@ -217,31 +281,38 @@ struct OfflineRecitationsView: View {
 
     var body: some View {
         List {
+            Section("Translations") {
+                ForEach(TranslationVoice.all) { row($0.reciter) }
+            }
             Section {
-                ForEach(MushafReciter.all) { reciter in
-                    NavigationLink { ReciterDownloadsView(reciter: reciter) } label: {
-                        HStack(spacing: 14) {
-                            ReciterAvatar(reciter: reciter, size: 44)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(reciter.name).font(.body.weight(.medium)).foregroundStyle(Palette.ink).lineLimit(1)
-                                Text(summary(reciter)).font(.footnote).foregroundStyle(Palette.muted)
-                            }
-                            Spacer(minLength: 4)
-                            if store.isBusy(reciter.id) {
-                                ProgressView()
-                            } else if store.saved[reciter.id]?.count == 114 {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.green)
-                            }
-                        }
-                    }
-                }
+                ForEach(MushafReciter.all) { row($0) }
+            } header: {
+                Text("Reciters")
             } footer: {
-                Text("Downloaded surahs play without a connection in the 15- and 16-line mushaf. Everything else streams. Using \(format(store.bytesOnDisk())) on this iPhone.")
+                Text("Downloaded surahs play without a connection; everything else streams. Turn a translation on with the speech bubble beside the reciter. Using \(format(store.bytesOnDisk())) on this iPhone.")
             }
         }
         .listStyle(.insetGrouped)
         .dauraScreen()
         .navigationTitle("Offline Recitations")
+    }
+
+    private func row(_ reciter: MushafReciter) -> some View {
+        NavigationLink { ReciterDownloadsView(reciter: reciter) } label: {
+            HStack(spacing: 14) {
+                ReciterAvatar(reciter: reciter, size: 44)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(reciter.name).font(.body.weight(.medium)).foregroundStyle(Palette.ink).lineLimit(1)
+                    Text(summary(reciter)).font(.footnote).foregroundStyle(Palette.muted)
+                }
+                Spacer(minLength: 4)
+                if store.isBusy(reciter.id) {
+                    ProgressView()
+                } else if store.saved[reciter.id]?.count == 114 {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.green)
+                }
+            }
+        }
     }
 
     private func summary(_ reciter: MushafReciter) -> String {
@@ -267,7 +338,7 @@ struct ReciterDownloadsView: View {
                     ReciterAvatar(reciter: reciter, size: 64)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(reciter.name).font(.headline).foregroundStyle(Palette.ink)
-                        Text(reciter.arabic).font(ArabicFont.geeza.font(size: 16)).foregroundStyle(Palette.green)
+                        Text(reciter.arabic).arabicFont(size: 16, relativeTo: .subheadline).foregroundStyle(Palette.green)
                         Text("\(savedCount) of 114 surahs · \(format(store.bytesOnDisk(reciter.id)))")
                             .font(.footnote).foregroundStyle(Palette.muted)
                     }
@@ -335,7 +406,7 @@ struct ReciterDownloadsView: View {
                 if size > 0 { Text(format(Int64(size))).font(.caption).foregroundStyle(Palette.muted) }
             }
             Spacer()
-            Text(chapter.arabic).font(.custom(MushafFont.name, size: 19)).foregroundStyle(Palette.green)
+            Text(chapter.arabic).arabicFont(size: 19).foregroundStyle(Palette.green)
             Group {
                 if let value = state.progress {
                     Button { store.cancel(reciter.id, surah: chapter.id) } label: {

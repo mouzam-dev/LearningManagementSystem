@@ -18,7 +18,7 @@ struct MushafReciter: Identifiable, Hashable {
     /// Photo path on Quran.com's image server; loaded only when the picker is shown.
     let photo: String
 
-    var photoURL: URL? { URL(string: "https://static.qurancdn.com/images/reciters/\(photo)") }
+    var photoURL: URL? { photo.isEmpty ? nil : URL(string: "https://static.qurancdn.com/images/reciters/\(photo)") }
 
     static let all: [MushafReciter] = [
         .init(id: 7, name: "Mishary Rashid Alafasy", arabic: "مشاري راشد العفاسي", style: "Murattal", photo: "6/mishary-rashid-alafasy-profile.jpeg"),
@@ -104,7 +104,7 @@ struct ReciterPickerSheet: View {
                         .lineLimit(1)
                     HStack(spacing: 6) {
                         Text(reciter.arabic)
-                            .font(ArabicFont.geeza.font(size: 15))
+                            .arabicFont(size: 15, relativeTo: .subheadline)
                             .foregroundStyle(Palette.green)
                             .lineLimit(1)
                         Text(reciter.style)
@@ -150,27 +150,66 @@ final class MushafAudio {
 
     var reciter: MushafReciter { .find(reciterID) }
 
+    /// One ayah by itself, for a student. Called when it has been recited, not when it is stopped.
+    @ObservationIgnored private var lesson: (@MainActor () -> Void)?
+    /// How fast a lesson is recited, at the same pitch: 1 is the reciter's own speed.
+    var speed: Float = 1 {
+        didSet {
+            guard lesson != nil, let player else { return }
+            player.defaultRate = speed
+            if state == .playing { player.rate = speed }
+        }
+    }
+
+    /// Whose translation is read after each ayah; 0 for Arabic only.
+    private(set) var voiceID: Int = UserDefaults.standard.integer(forKey: "mushaf.translationVoice")
+    var voice: TranslationVoice? { .find(voiceID) }
+    /// The written translation shown over the mushaf while listening; 0 for none.
+    private(set) var translationID: Int = UserDefaults.standard.object(forKey: "mushaf.translation") as? Int
+        ?? TranslationVoice.find(UserDefaults.standard.integer(forKey: "mushaf.translationVoice"))?.textID ?? 0
+    var translation: QuranTranslation? { .find(translationID) }
+    /// True while the translation is being read.
+    private(set) var translating = false
+
     private struct Segment { let word: Int; let from: Double; let to: Double }
     private struct VerseTiming { let verse: Int; let from: Double; let to: Double; let segments: [Segment] }
     private struct Chapter { let url: URL; let verses: [VerseTiming] }
 
     @ObservationIgnored private var player: AVPlayer?
+    /// The translation of the current ayah, loaded while its Arabic plays.
+    @ObservationIgnored private var clip: AVPlayer?
+    @ObservationIgnored private var clipObservers: [NSObjectProtocol] = []
+    @ObservationIgnored private var clipStatus: NSKeyValueObservation?
+    /// The ayah being played before its translation, as a place in the surah's timings; nil when playing Arabic only.
+    @ObservationIgnored private var stretch: Int?
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var endObserver: NSObjectProtocol?
     @ObservationIgnored private var cache: [String: Chapter] = [:]
     @ObservationIgnored private var current: Chapter?
     @ObservationIgnored private var surah = 0
+    /// The ayah to stop after, when only a part was asked for.
+    @ObservationIgnored private var last: Int?
     @ObservationIgnored private var cursor = 0
     @ObservationIgnored private var text: MushafText?
+    @ObservationIgnored private var withTranslation = true
     @ObservationIgnored private var request = 0
+    /// Whose recitation is playing: the chosen reciter, or the one a lesson asked for.
+    @ObservationIgnored private var playingReciter = 0
     @ObservationIgnored private var hooked = false
     @ObservationIgnored private var shownVerse = -1
     @ObservationIgnored private var interrupted = false
     @ObservationIgnored private var artwork: [Int: MPMediaItemArtwork] = [:]
 
-    /// Plays from the start of an ayah and carries on through the following surahs.
-    func play(fromVerse verse: Int, text: MushafText) async {
+    /// Plays from the start of an ayah and carries on through the following surahs, or stops after the ayah `through`.
+    /// `translated`: read the translation after each ayah, if one is chosen.
+    /// `lesson`: recite only that ayah, then call this. `reciter`: someone other than the chosen reciter.
+    func play(fromVerse verse: Int, through: Int? = nil, translated: Bool = true, reciter: Int? = nil, lesson: (@MainActor () -> Void)? = nil, text: MushafText) async {
         self.text = text
+        withTranslation = translated && lesson == nil
+        last = lesson == nil ? through : verse
+        if lesson != nil { stopPlayerOnly() } // an earlier ayah must not go on while this one loads
+        self.lesson = lesson
+        playingReciter = reciter ?? reciterID
         request += 1
         let ticket = request
         error = nil
@@ -184,11 +223,43 @@ final class MushafAudio {
             return
         }
         let offset = chapter.verses.first(where: { $0.verse == verse })?.from ?? 0
-        start(chapter, surah: surah, at: verse == text.verseIndex(surah: surah, ayah: 1) ? 0 : offset)
+        start(chapter, surah: surah, at: lesson == nil && verse == text.verseIndex(surah: surah, ayah: 1) ? 0 : offset)
+    }
+
+    /// Shows a translation, and reads it aloud if it has a recording and that was not turned off; 0 for Arabic only.
+    func setTranslation(_ id: Int) {
+        let defaults = UserDefaults.standard
+        translationID = id
+        defaults.set(id, forKey: "mushaf.translation")
+        defaults.set(id != 0, forKey: "quran.showTranslation")
+        if id != 0 { defaults.set(id, forKey: "quran.translation") }
+        let aloud = defaults.object(forKey: "mushaf.readTranslation") as? Bool ?? true
+        setVoice(aloud ? QuranTranslation.find(id)?.voice?.id ?? 0 : 0)
+    }
+
+    /// Turns reading aloud on or off, keeping the written translation.
+    func readAloud(_ on: Bool, translation id: Int) {
+        UserDefaults.standard.set(on, forKey: "mushaf.readTranslation")
+        setTranslation(id)
+    }
+
+    /// Changes the voice, going on from the same ayah.
+    private func setVoice(_ id: Int) {
+        guard id != voiceID else { return }
+        voiceID = id
+        UserDefaults.standard.set(id, forKey: "mushaf.translationVoice")
+        guard withTranslation, let text, let word else { return }
+        if state == .playing {
+            let verse = text.verseIndex(forWord: word), through = last
+            Task { await play(fromVerse: verse, through: through, text: text) }
+        } else if state == .paused {
+            stop()
+        }
     }
 
     func pause() {
         player?.pause()
+        clip?.pause()
         if state == .playing { state = .paused }
         updateNowPlaying()
     }
@@ -196,7 +267,7 @@ final class MushafAudio {
     func resume() {
         guard let player else { return }
         activateSession()
-        player.play()
+        if translating, let clip { clip.play() } else { player.play() }
         state = .playing
         updateNowPlaying()
     }
@@ -207,10 +278,10 @@ final class MushafAudio {
 
     /// Moves to the next or previous ayah. Going back more than two seconds into an ayah restarts it.
     func skipAyah(_ step: Int) {
-        guard let player, let verses = current?.verses, !verses.isEmpty else { return }
+        guard lesson == nil, let player, let verses = current?.verses, !verses.isEmpty else { return }
         let now = player.currentTime().seconds * 1000
         var target = cursor + step
-        if step < 0, verses.indices.contains(cursor), now - verses[cursor].from > 2000 { target = cursor }
+        if step < 0, verses.indices.contains(cursor), translating || now - verses[cursor].from > 2000 { target = cursor }
         guard verses.indices.contains(target) else {
             if step > 0 { finishedSurah() }
             return
@@ -219,6 +290,11 @@ final class MushafAudio {
     }
 
     private func seek(to milliseconds: Double) {
+        guard lesson == nil else { return }
+        if stretch != nil, let verses = current?.verses {
+            playStretch(verses.lastIndex { $0.from <= milliseconds } ?? 0, at: milliseconds)
+            return
+        }
         player?.seek(to: CMTime(value: CMTimeValue(max(0, milliseconds)), timescale: 1000),
                      toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
             Task { @MainActor in self?.updateNowPlaying() }
@@ -233,6 +309,9 @@ final class MushafAudio {
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
         player = nil
+        dropClip()
+        lesson = nil
+        stretch = nil
         current = nil
         word = nil
         state = .idle
@@ -248,8 +327,17 @@ final class MushafAudio {
         cursor = 0
         activateSession()
         let item = AVPlayerItem(url: chapter.url)
+        item.audioTimePitchAlgorithm = .timeDomain // made for voices
+        stretch = withTranslation && voice != nil
+            ? chapter.verses.lastIndex { $0.from <= milliseconds } ?? 0 : nil
+        if lesson != nil, let timing = chapter.verses.first(where: { $0.verse == last }) {
+            item.forwardPlaybackEndTime = CMTime(value: CMTimeValue(end(of: timing)), timescale: 1000)
+        } else if stretch == nil, let last, let end = chapter.verses.first(where: { $0.verse == last })?.to, last != chapter.verses.last?.verse {
+            item.forwardPlaybackEndTime = CMTime(value: CMTimeValue(end), timescale: 1000)
+        }
         let player = AVPlayer(playerItem: item)
         self.player = player
+        if lesson != nil { player.defaultRate = speed }
         if milliseconds > 0 {
             player.seek(to: CMTime(value: CMTimeValue(milliseconds), timescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero)
         }
@@ -257,8 +345,9 @@ final class MushafAudio {
             MainActor.assumeIsolated { self?.tick(time.seconds * 1000) }
         }
         endObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.finishedSurah() }
+            MainActor.assumeIsolated { self?.arabicEnded() }
         }
+        if let stretch { limit(to: stretch) }
         player.play()
         state = .playing
         hookSystem()
@@ -274,10 +363,91 @@ final class MushafAudio {
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
         player = nil
+        dropClip()
+    }
+
+    // MARK: Translation after each ayah
+
+    /// Makes the Arabic stop at the end of this ayah, and gets its translation ready.
+    private func limit(to index: Int) {
+        guard let verses = current?.verses, verses.indices.contains(index), let voice, let text, let player else { return }
+        stretch = index
+        cursor = index
+        player.currentItem?.forwardPlaybackEndTime = CMTime(value: CMTimeValue(verses[index].to), timescale: 1000)
+        dropClip()
+        let ayah = text.verseAyah[verses[index].verse]
+        let item = AVPlayerItem(url: RecitationStore.shared.localClip(voice.id, surah, ayah) ?? voice.url(surah: surah, ayah: ayah))
+        clip = AVPlayer(playerItem: item)
+        for name in [AVPlayerItem.didPlayToEndTimeNotification, AVPlayerItem.failedToPlayToEndTimeNotification] {
+            clipObservers.append(NotificationCenter.default.addObserver(forName: name, object: item, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.clipEnded() }
+            })
+        }
+    }
+
+    private func dropClip() {
+        clip?.pause()
+        clip = nil
+        clipStatus = nil
+        clipObservers.forEach(NotificationCenter.default.removeObserver)
+        clipObservers = []
+        translating = false
+    }
+
+    private func playStretch(_ index: Int, at milliseconds: Double? = nil) {
+        guard let verses = current?.verses, verses.indices.contains(index), let player else { return }
+        limit(to: index)
+        let time = CMTime(value: CMTimeValue(milliseconds ?? verses[index].from), timescale: 1000)
+        player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] done in
+            Task { @MainActor in
+                guard let self, done, self.stretch == index else { return }
+                if self.state == .playing { self.player?.play() }
+                self.updateNowPlaying()
+            }
+        }
+    }
+
+    /// Where the ayah ends. Al-Husary's Muallim leaves seconds of silence after each one, when the student should
+    /// already be reciting. Only there: other reciters' last word can go on long after its time is said to be over.
+    private func end(of timing: VerseTiming) -> Double {
+        guard playingReciter == 12, let said = timing.segments.last?.to, timing.to - said > 1500, let text,
+              timing.segments.last?.word == text.verseFirst[timing.verse] + text.verseWords(timing.verse).count - 2 else { return timing.to }
+        return said + 900
+    }
+
+    private func arabicEnded() {
+        if let lesson {
+            stop()
+            lesson()
+            return
+        }
+        guard stretch != nil, let clip, let item = clip.currentItem else {
+            finishedSurah()
+            return
+        }
+        translating = true
+        // Without a connection the translation cannot load: go on with the Arabic.
+        clipStatus = item.observe(\.status, options: [.initial, .new]) { [weak self] item, _ in
+            guard item.status == .failed else { return }
+            Task { @MainActor in
+                guard let self, self.clip?.currentItem === item else { return }
+                self.clipEnded()
+            }
+        }
+        if state == .playing { clip.play() }
+    }
+
+    private func clipEnded() {
+        guard translating, let stretch, let verses = current?.verses else { return }
+        if verses[stretch].verse == last || stretch + 1 >= verses.count {
+            finishedSurah()
+        } else {
+            playStretch(stretch + 1)
+        }
     }
 
     private func finishedSurah() {
-        guard let text, surah < 114, let next = text.verseIndex(surah: surah + 1, ayah: 1) else {
+        guard last == nil, let text, surah < 114, let next = text.verseIndex(surah: surah + 1, ayah: 1) else {
             stop()
             return
         }
@@ -288,8 +458,10 @@ final class MushafAudio {
         guard let verses = current?.verses, !verses.isEmpty else { return }
         if cursor >= verses.count || verses[cursor].from > ms { cursor = 0 }
         while cursor + 1 < verses.count && verses[cursor + 1].from <= ms { cursor += 1 }
+        if let stretch { cursor = stretch } // the next ayah only after the translation
         let timing = verses[cursor]
         guard ms >= timing.from - 50 else { return }
+        if lesson != nil, timing.verse != last { return } // the edge of the next ayah
         var found = timing.segments.first?.word
         for segment in timing.segments where segment.from <= ms { found = segment.word }
         if let found, found != word { word = found }
@@ -368,7 +540,7 @@ final class MushafAudio {
         let chapter = text.chapter(surah)
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: "\(chapter?.name ?? "Surah \(surah)") · Ayah \(text.verseAyah[verse])",
-            MPMediaItemPropertyArtist: reciter.name,
+            MPMediaItemPropertyArtist: MushafReciter.find(playingReciter).name,
             MPMediaItemPropertyAlbumTitle: "Surah \(surah) · \(chapter?.meaning ?? "")",
             MPNowPlayingInfoPropertyElapsedPlaybackTime: max(0, player.currentTime().seconds),
             MPNowPlayingInfoPropertyPlaybackRate: state == .playing ? 1.0 : 0.0,
@@ -379,14 +551,14 @@ final class MushafAudio {
         } else if let last = current.verses.last {
             info[MPMediaItemPropertyPlaybackDuration] = last.to / 1000
         }
-        if let art = artwork[reciterID] { info[MPMediaItemPropertyArtwork] = art }
+        if let art = artwork[playingReciter] { info[MPMediaItemPropertyArtwork] = art }
         center.nowPlayingInfo = info
         center.playbackState = state == .playing ? .playing : .paused
     }
 
     private func loadArtwork() {
-        let id = reciterID
-        guard artwork[id] == nil, let url = reciter.photoURL else { return }
+        let id = playingReciter
+        guard artwork[id] == nil, let url = MushafReciter.find(id).photoURL else { return }
         Task {
             guard let (data, _) = try? await URLSession.shared.data(from: url), let image = UIImage(data: data) else { return }
             artwork[id] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
@@ -426,13 +598,13 @@ final class MushafAudio {
     private func chapter(_ surah: Int, text: MushafText) async -> Chapter? {
         // A downloaded surah plays from the iPhone; anything else streams.
         let store = RecitationStore.shared
-        let local = store.localAudio(reciterID, surah)
-        let key = "\(reciterID)-\(surah)-\(local == nil ? "stream" : "saved")"
+        let local = store.localAudio(playingReciter, surah)
+        let key = "\(playingReciter)-\(surah)-\(local == nil ? "stream" : "saved")"
         if let cached = cache[key] { return cached }
-        guard let url = URL(string: "https://api.qurancdn.com/api/qdc/audio/reciters/\(reciterID)/audio_files?chapter=\(surah)&segments=true") else { return nil }
+        guard let url = URL(string: "https://api.qurancdn.com/api/qdc/audio/reciters/\(playingReciter)/audio_files?chapter=\(surah)&segments=true") else { return nil }
         do {
             let data: Data
-            if local != nil, let saved = store.localTimings(reciterID, surah) {
+            if local != nil, let saved = store.localTimings(playingReciter, surah) {
                 data = saved
             } else {
                 data = try await URLSession.shared.data(from: url).0

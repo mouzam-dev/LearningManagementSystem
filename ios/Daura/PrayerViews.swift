@@ -71,7 +71,7 @@ struct PrayerTimesView: View {
                                     }
                                 }
                                 Spacer()
-                                Text(row.kind.arabic).font(.subheadline).foregroundStyle(Palette.muted)
+                                Text(row.kind.arabic).arabicFont(size: 16, relativeTo: .subheadline).foregroundStyle(Palette.muted)
                                 Text(row.date.formatted(date: .omitted, time: .shortened))
                                     .font(.body.weight(isNext ? .bold : .regular).monospacedDigit())
                                     .frame(minWidth: 76, alignment: .trailing)
@@ -600,7 +600,7 @@ struct SalahView: View {
                                 .background(Color.orange.gradient, in: Circle())
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(chapter.roman).font(.body.weight(.medium))
-                                Text(chapter.ur).font(.subheadline).foregroundStyle(Palette.muted)
+                                Text(chapter.ur).font(.subheadline).urdu().foregroundStyle(Palette.muted)
                             }
                         }
                         .padding(.vertical, 2)

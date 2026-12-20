@@ -78,6 +78,11 @@ struct QaidaView: View {
     ]
 
     private var pageMarks: [QaidaMark] { marks.filter { $0.page == page } }
+    /// How much of the lesson being started has been downloaded, 0...1. Only the lesson being played is ever downloaded.
+    private var loading: Double? {
+        guard player.waiting, let active else { return nil }
+        return QaidaAudio.shared.progress[active.video]
+    }
     private var lesson: QaidaLesson? { lessons.last { $0.page <= page } }
     private var sessionActive: Bool { player.playing || player.waiting || gap != nil || awaitingRecite }
     // The player calls back from a closure made when the screen opens, so read the latest settings here.
@@ -96,7 +101,7 @@ struct QaidaView: View {
     var body: some View {
         VStack(spacing: 0) {
             if let error {
-                Text(error).font(.footnote).foregroundStyle(.red).padding(.horizontal)
+                Text(error).font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center).padding(.horizontal)
             }
 
             ScrollView {
@@ -117,6 +122,18 @@ struct QaidaView: View {
             }
             .clipped()
             .simultaneousGesture(pageSwipe)
+            .overlay {
+                if let loading, !showFocus {
+                    QaidaAudioLoader(progress: loading)
+                        .padding(18)
+                        .background(Palette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .shadow(color: .black.opacity(0.18), radius: 20, y: 8)
+                        .padding(24)
+                        .allowsHitTesting(false)
+                        .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                }
+            }
+            .animation(.easeInOut(duration: 0.2), value: loading == nil)
 
             bottomBar
         }
@@ -159,8 +176,13 @@ struct QaidaView: View {
             page = min(39, max(0, model.qaidaPage))
             model.markQaidaStarted()
             player.onTime = { time in tick(time) }
-            player.onError = {
-                error = "This recitation is not on the phone yet."
+            player.onError = { reason in
+                error = switch reason {
+                case nil: "This recitation could not be played."
+                case let reason as URLError where reason.code != .badServerResponse:
+                    "This lesson needs internet the first time it is played. Check your connection and try again."
+                default: "This lesson could not be downloaded. Please try again later."
+                }
                 stop()
             }
             player.preload(videos: Set(pageMarks.map(\.video)))
@@ -186,6 +208,7 @@ struct QaidaView: View {
                     listenPrompt: listenPrompt,
                     onSkipListening: closeListening,
                     error: error,
+                    loading: loading,
                     onPrevious: previousLetter,
                     onPlayPause: {
                         if sessionActive { stop() } else if let current = active ?? pageMarks.first { play(current) } else { endOfPage() }
@@ -236,7 +259,7 @@ struct QaidaView: View {
                 HStack(spacing: 8) {
                     VStack(spacing: 1) {
                         Text(page == 0 ? "الغلاف" : (lesson?.arabic ?? "القاعدة"))
-                            .font(.custom("Geeza Pro", size: 19))
+                            .arabicFont(size: 19)
                             .foregroundStyle(Palette.ink)
                             .environment(\.layoutDirection, .rightToLeft)
                         Text("\(page == 0 ? "Cover" : (lesson?.english ?? "Qaida")) · Page \(page) of 39")
@@ -364,6 +387,7 @@ struct QaidaView: View {
         guard next != page else { return }
         forward = next > page
         stop()
+        error = nil
         withAnimation(.easeInOut(duration: 0.32)) {
             page = next
         }
@@ -693,7 +717,7 @@ private struct QaidaPagesSheet: View {
                                     Text(group.numbers)
                                     Spacer()
                                     Text(group.arabic)
-                                        .font(.custom("Geeza Pro", size: 17))
+                                        .arabicFont(size: 17)
                                         .textCase(nil)
                                         .foregroundStyle(Palette.goldDeep)
                                         .lineLimit(1)
@@ -760,6 +784,7 @@ private struct QaidaFocusPlayer: View {
     var listenPrompt: String
     var onSkipListening: () -> Void
     var error: String?
+    var loading: Double?
     var onPrevious: () -> Void
     var onPlayPause: () -> Void
     var onNext: () -> Void
@@ -774,7 +799,7 @@ private struct QaidaFocusPlayer: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(lesson)
-                            .font(.custom("Geeza Pro", size: 20))
+                            .arabicFont(size: 20)
                             .foregroundStyle(Palette.ink)
                             .environment(\.layoutDirection, .rightToLeft)
                         Text("Page \(page) · \(position) of \(total)")
@@ -819,6 +844,8 @@ private struct QaidaFocusPlayer: View {
                         .font(.footnote)
                         .foregroundStyle(.red)
                         .multilineTextAlignment(.center)
+                } else if let loading {
+                    QaidaAudioLoader(progress: loading)
                 }
 
                 if listening {
@@ -877,6 +904,38 @@ private struct QaidaFocusPlayer: View {
     }
 }
 
+/// Shown while a lesson's recitation is downloaded, the first time it is played.
+private struct QaidaAudioLoader: View {
+    let progress: Double
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                Circle().stroke(Palette.line, lineWidth: 4)
+                Circle()
+                    .trim(from: 0, to: max(0.03, progress))
+                    .stroke(Palette.gold, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.easeOut(duration: 0.25), value: progress)
+                Image(systemName: "waveform")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Palette.goldDeep)
+                    .symbolEffect(.variableColor.iterative, options: .repeating)
+            }
+            .frame(width: 48, height: 48)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Loading audio… \(Int(progress * 100))%")
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(Palette.ink)
+                Text("Only the first time for each lesson")
+                    .font(.caption)
+                    .foregroundStyle(Palette.muted)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// The letter in a popup: its Arabic name on the first pages, otherwise the highlighted part of the page.
 private struct QaidaLetterView: View {
     let letter: String
@@ -898,7 +957,7 @@ private struct QaidaLetterView: View {
     var body: some View {
         if showsArabicLabel {
             Text(letter)
-                .font(.custom("Geeza Pro", size: letter.count > 12 ? (large ? 40 : 32) : (letter.count > 4 ? (large ? 64 : 48) : (large ? 140 : 96))))
+                .arabicFont(size: letter.count > 12 ? (large ? 40 : 32) : (letter.count > 4 ? (large ? 64 : 48) : (large ? 140 : 96)))
                 .foregroundStyle(onWhite ? Color.black : Palette.ink)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.4)
@@ -1319,7 +1378,7 @@ final class QaidaPlayer {
     var seeking = false
     var followPage = false
     var onTime: ((Double) -> Void)?
-    var onError: (() -> Void)?
+    var onError: ((Error?) -> Void)?
 
     private var player: AVPlayer?
     private var currentVideo = ""
@@ -1334,14 +1393,17 @@ final class QaidaPlayer {
         try? AVAudioSession.sharedInstance().setActive(true)
     }
 
+    /// Gets recitations that are already on the phone ready to play.
+    @MainActor
     func preload(videos: Set<String>) {
         for video in videos where items[video] == nil {
-            if let url = Self.url(for: video) {
+            if let url = QaidaAudio.shared.saved(video) {
                 items[video] = AVPlayerItem(url: url)
             }
         }
     }
 
+    @MainActor
     func play(video: String, start: Double, rate: Double, followPage: Bool) {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
@@ -1353,10 +1415,20 @@ final class QaidaPlayer {
         player?.pause()
         playID += 1
         let id = playID
-        guard let url = Self.url(for: video) else {
-            waiting = false
-            seeking = false
-            onError?()
+        guard let url = QaidaAudio.shared.saved(video) else {
+            // First time: download it, then play, unless something else was tapped meanwhile.
+            Task {
+                do {
+                    _ = try await QaidaAudio.shared.fetch(video)
+                    guard playID == id else { return }
+                    play(video: video, start: start, rate: self.rate, followPage: self.followPage)
+                } catch {
+                    guard playID == id else { return }
+                    waiting = false
+                    seeking = false
+                    onError?(error)
+                }
+            }
             return
         }
         if currentVideo != video || player == nil {
@@ -1392,12 +1464,12 @@ final class QaidaPlayer {
     private func beginPlayback(id: Int, start: Double) {
         guard let item = player?.currentItem else {
             waiting = false
-            onError?()
+            onError?(nil)
             return
         }
         if item.status == .failed {
             waiting = false
-            onError?()
+            onError?(nil)
             return
         }
         if item.status != .readyToPlay {
@@ -1410,7 +1482,7 @@ final class QaidaPlayer {
                     } else if item.status == .failed {
                         self.statusObserver = nil
                         self.waiting = false
-                        self.onError?()
+                        self.onError?(nil)
                     }
                 }
             }
@@ -1452,11 +1524,6 @@ final class QaidaPlayer {
     private func removeObserver() {
         if let timeObserver { player?.removeTimeObserver(timeObserver) }
         timeObserver = nil
-    }
-
-    private static func url(for video: String) -> URL? {
-        Bundle.main.url(forResource: video, withExtension: "m4a", subdirectory: "qaida-audio")
-            ?? Bundle.main.url(forResource: video, withExtension: "m4a")
     }
 }
 
@@ -1635,7 +1702,7 @@ final class QaidaVoiceCoach: NSObject {
 
 /// Listens for the learner to recite the current letter, then calls back once.
 final class QaidaReciteListener {
-    private let engine = AVAudioEngine()
+    private let microphone = Microphone()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var heardSpeech = false
@@ -1673,23 +1740,14 @@ final class QaidaReciteListener {
             return
         }
 
-        let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else {
-            onError("The microphone could not start.")
-            return
-        }
-
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
         self.request = request
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
-            request.append(buffer)
-            self?.noteLevel(buffer)
-        }
-        engine.prepare()
         do {
-            try engine.start()
+            try microphone.start(bufferSize: 1024) { [weak self] buffer in
+                request.append(buffer)
+                self?.noteLevel(buffer)
+            }
         } catch {
             onError("The microphone could not start.")
             return
@@ -1713,10 +1771,7 @@ final class QaidaReciteListener {
         finished = true
         onHeard = nil
         onSpeech = nil
-        if engine.isRunning {
-            engine.inputNode.removeTap(onBus: 0)
-            engine.stop()
-        }
+        microphone.stop()
         request?.endAudio()
         task?.cancel()
         request = nil

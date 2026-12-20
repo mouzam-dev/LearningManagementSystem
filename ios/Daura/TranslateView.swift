@@ -698,7 +698,7 @@ private struct PulseRings: View {
 }
 
 final class SpeechListener {
-    private let engine = AVAudioEngine()
+    private let microphone = Microphone()
     private let lock = NSLock()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
@@ -737,18 +737,16 @@ final class SpeechListener {
             onError("The microphone could not start.")
             return
         }
-        let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
-            guard let self else { return }
-            self.lock.lock()
-            let request = self.request
-            self.lock.unlock()
-            request?.append(buffer)
-        }
         beginRecognition()
-        engine.prepare()
-        do { try engine.start() } catch {
+        do {
+            try microphone.start(bufferSize: 1024) { [weak self] buffer in
+                guard let self else { return }
+                self.lock.lock()
+                let request = self.request
+                self.lock.unlock()
+                request?.append(buffer)
+            }
+        } catch {
             onError("The microphone could not start.")
             stop()
         }
@@ -756,7 +754,7 @@ final class SpeechListener {
 
     /// Ends the current sentence and starts a fresh one on the same microphone stream, so no audio is lost.
     func rollover() {
-        guard engine.isRunning else { return }
+        guard microphone.isRunning else { return }
         beginRecognition()
     }
 
@@ -791,8 +789,7 @@ final class SpeechListener {
 
     func stop() {
         generation += 1
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
+        microphone.stop()
         lock.lock()
         let old = request
         request = nil

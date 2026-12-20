@@ -4,10 +4,14 @@ import SwiftUI
 // It works like the 15- and 16-line mushafs: it opens where you left off, plays the same reciters
 // with the word being recited highlighted, keeps the same ayah bookmarks, and has the same index and search.
 
-struct FlowingVerse: Identifiable {
+struct FlowingVerse: Identifiable, Codable {
     let ayah: Int
     /// The ayah's words in order, without the ayah-end sign; word n is position n in the reciters' timings.
     let words: [String]
+    /// The same words as the Madinah Mushaf's fonts draw them, followed by the ayah-end sign.
+    let glyphs: [MadinahFont.Glyph]
+    /// The same words as the King Fahd Complex spells them, for its ordinary font.
+    let hafs: [String]
     let translation: String
     var id: Int { ayah }
     var arabic: String { words.joined(separator: " ") }
@@ -26,43 +30,104 @@ extension QuranAPI {
             var position: Int
             var char_type_name: String
             var text_uthmani: String?
+            var text_qpc_hafs: String?
+            var code_v2: String?
+            var v2_page: Int?
         }
         struct Tr: Decodable { var text: String }
+        // A translation from elsewhere is fetched beside the Arabic.
+        let elsewhere = QuranTranslation.find(translation)?.quranEncKey != nil
+        async let others = elsewhere ? Self.translation(chapter: chapter, id: translation) : []
         let url = API.quranURL("verses/by_chapter/\(chapter)", query: [
             "language": "en",
             "words": "true",
-            "word_fields": "text_uthmani",
+            "word_fields": "text_uthmani,text_qpc_hafs,code_v2,v2_page",
             "fields": "text_uthmani",
-            "translations": "\(translation)",
+            "translations": elsewhere ? "" : "\(translation)",
             "per_page": "300",
         ])
         let wrap = try await APIClient().get(url, as: Wrap.self)
+        let texts = try await others
         return wrap.verses.map { raw in
-            let words = (raw.words ?? [])
+            let all = (raw.words ?? []).sorted { $0.position < $1.position }
+            let glyphs = all.compactMap { word in
+                word.code_v2.flatMap { code in word.v2_page.map { MadinahFont.Glyph(code: code, page: $0) } }
+            }
+            let hafs = all.compactMap(\.text_qpc_hafs)
+            let words = all
                 .filter { $0.char_type_name == "word" }
-                .sorted { $0.position < $1.position }
                 .compactMap(\.text_uthmani)
             let fallback = (raw.text_uthmani ?? "").split(separator: " ").map(String.init)
-            let plain = (raw.translations?.first?.text ?? "")
+            let text = texts.indices.contains(raw.verse_number - 1) ? texts[raw.verse_number - 1] : raw.translations?.first?.text
+            let plain = (text ?? "")
                 .replacingOccurrences(of: "<sup[^>]*>.*?</sup>", with: "", options: .regularExpression)
                 .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
-            return FlowingVerse(ayah: raw.verse_number, words: words.isEmpty ? fallback : words, translation: plain)
+            return FlowingVerse(ayah: raw.verse_number, words: words.isEmpty ? fallback : words,
+                                glyphs: glyphs.count == all.count ? glyphs : [], hafs: hafs.count == all.count && !all.isEmpty ? hafs : fallback, translation: plain)
         }
     }
 }
 
-/// Surahs already fetched this session, so moving between them is instant.
-@MainActor
-private enum FlowingCache {
-    static var verses: [String: [FlowingVerse]] = [:]
+extension QuranAPI {
+    /// The written translation of every ayah of a surah.
+    static func translation(chapter: Int, id: Int) async throws -> [String] {
+        if let key = QuranTranslation.find(id)?.quranEncKey {
+            struct Surah: Decodable {
+                let result: [Ayah]
+                struct Ayah: Decodable { let translation: String }
+            }
+            let url = URL(string: "https://quranenc.com/api/v1/translation/sura/\(key)/\(chapter)")!
+            let (data, _) = try await URLSession.shared.data(from: url)
+            return try JSONDecoder().decode(Surah.self, from: data).result.map {
+                $0.translation.replacingOccurrences(of: "\\[\\d+\\]", with: "", options: .regularExpression) // footnote numbers
+            }
+        }
+        struct Response: Decodable {
+            let translations: [Item]
+            struct Item: Decodable { let text: String }
+        }
+        guard let url = URL(string: "https://api.quran.com/api/v4/quran/translations/\(id)?chapter_number=\(chapter)") else { throw URLError(.badURL) }
+        let (data, _) = try await URLSession.shared.data(from: url)
+        return try JSONDecoder().decode(Response.self, from: data).translations.map {
+            $0.text.replacingOccurrences(of: "<sup[^>]*>.*?</sup>", with: "", options: .regularExpression)
+                .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+        }
+    }
 }
 
-/// The translations the reader offers.
-let quranTranslations: [(id: Int, name: String)] = [
-    (20, "Saheeh International"),
-    (203, "Al-Hilali & Khan"),
-    (54, "Junagarhi (Urdu)"),
-]
+/// Where a surah comes from without the internet: the Arabic that comes with the app, and whole surahs (with their
+/// translation and the Madinah fonts' codes), kept for good once fetched.
+enum FlowingStore {
+    @MainActor static var verses: [String: [FlowingVerse]] = [:]
+
+    private static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("FlowingText-1", isDirectory: true)
+
+    static func saved(_ key: String) async -> [FlowingVerse]? {
+        await Task.detached(priority: .userInitiated) {
+            guard let data = try? Data(contentsOf: folder.appendingPathComponent(key + ".json")) else { return nil }
+            return try? JSONDecoder().decode([FlowingVerse].self, from: data)
+        }.value
+    }
+
+    static func save(_ verses: [FlowingVerse], _ key: String) {
+        Task.detached(priority: .utility) {
+            try? Download.makeFolder(folder)
+            try? JSONEncoder().encode(verses).write(to: folder.appendingPathComponent(key + ".json"), options: .atomic)
+        }
+    }
+
+    /// The surah's Arabic from the app itself, with no translation yet.
+    static func builtIn(_ surah: Int) async -> [FlowingVerse] {
+        guard let ayat = try? await RecitationChecker.surah(surah).ayat else { return [] }
+        return ayat.enumerated().map { index, words in
+            // The Madinah font has its own codes for sukoon and for a silent letter's mark, and numbers in a ring.
+            let number = (index + 1).formatted(.number.grouping(.never).locale(Locale(identifier: "ar@numbers=arab")))
+            let hafs = words.map { $0.replacingOccurrences(of: "\u{0652}", with: "\u{06E1}").replacingOccurrences(of: "\u{06DF}", with: "\u{0652}") }
+            return FlowingVerse(ayah: index + 1, words: words, glyphs: [], hafs: hafs + [number], translation: "")
+        }
+    }
+}
 
 struct FlowingReaderView: View {
     @AppStorage("flowing.surah") private var savedSurah = 1
@@ -70,21 +135,25 @@ struct FlowingReaderView: View {
     @AppStorage("quran.translation") private var translation = 20
     @AppStorage("quran.showTranslation") private var showTranslation = true
     @AppStorage("quran.arabicSize") private var arabicSize = 28.0
-    @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.mishafi.rawValue
+    @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
     @AppStorage("mushaf.ayahBookmarks") private var ayahBookmarksRaw = ""
 
     @State private var surah: Int
     @State private var verses: [FlowingVerse] = []
     @State private var loadError: String?
+    /// The Arabic is showing while its translation is still on the way.
+    @State private var fetching = false
     @State private var topAyah: Int?
     @State private var pendingAyah: Int?
     @State private var highlight: Int?
     @State private var showIndex = false
     @State private var showSearch = false
     @State private var showSizer = false
+    @State private var showTranslations = false
     @State private var sizerTimer: Task<Void, Never>?
     @State private var mushaf: MushafKind?
 
+    private var chosen: QuranTranslation? { .find(translation) }
     private var model: MushafModel { .shared }
     private var audio: MushafAudio { .shared }
 
@@ -135,6 +204,9 @@ struct FlowingReaderView: View {
                 }
             }
         }
+        .sheet(isPresented: $showTranslations) {
+            TranslationPickerSheet(selection: showTranslation ? translation : 0)
+        }
         .sheet(isPresented: $showSearch) {
             if let text = model.text, let layout = model.layouts[.fifteen] {
                 MushafSearchSheet(text: text, layout: layout, showPages: false, onPick: { _, _ in }) { verse, isAyah in
@@ -175,7 +247,16 @@ struct FlowingReaderView: View {
                 if verses.isEmpty && loadError == nil {
                     ProgressView().frame(maxWidth: .infinity).padding(40)
                 }
-                if let loadError {
+                if loadError != nil, !verses.isEmpty, showTranslation {
+                    HStack {
+                        Label("The translation needs internet the first time.", systemImage: "wifi.slash")
+                            .font(.footnote).foregroundStyle(Palette.muted)
+                        Spacer()
+                        Button("Try Again") { Task { await load() } }.font(.footnote.weight(.semibold))
+                    }
+                    .padding(.vertical, 8)
+                }
+                if let loadError, verses.isEmpty {
                     ContentUnavailableView {
                         Label("Could not load this surah", systemImage: "wifi.slash")
                     } description: {
@@ -187,16 +268,16 @@ struct FlowingReaderView: View {
                 ForEach(verses) { verse in
                     row(verse, text: text)
                         .id(verse.ayah)
-                    Divider().opacity(0.6)
                 }
                 if !verses.isEmpty { surahNavigation(text: text).padding(.vertical, 24) }
             }
             .scrollTargetLayout()
-            .padding(.horizontal)
         }
+        .contentMargins(.horizontal, 16, for: .scrollContent) // as padding, keeping the place would shift the page sideways
         .scrollPosition(id: $topAyah, anchor: .top)
         .safeAreaInset(edge: .bottom) {
-            MushafControls(text: text, startVerse: startVerse(text: text))
+            MushafControls(text: text, startVerse: startVerse(text: text),
+                           translation: showTranslation ? translation : 0)
                 .padding(.bottom, 4)
         }
     }
@@ -214,12 +295,12 @@ struct FlowingReaderView: View {
                 }
                 Spacer()
                 Text(chapter?.arabic ?? "")
-                    .font(.system(size: 34))
+                    .arabicFont(size: 34, relativeTo: .largeTitle)
             }
             if surah != 1 && surah != 9 {
                 Divider().overlay(.white.opacity(0.25)).padding(.vertical, 8)
-                Text("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ")
-                    .font(.title2)
+                Text(ArabicFont.resolve(arabicFont).bismillah)
+                    .arabicFont(size: 24, relativeTo: .title2)
                     .frame(maxWidth: .infinity)
             }
         }
@@ -242,13 +323,20 @@ struct FlowingReaderView: View {
                 Spacer()
             }
             arabic(verse)
+            if showTranslation && verse.translation.isEmpty && fetching {
+                // About as long as the translation will be, so the page moves little when it comes.
+                Text(String(repeating: "translation ", count: max(2, verse.words.count)))
+                    .font(.body)
+                    .foregroundStyle(.tertiary)
+                    .redacted(reason: .placeholder)
+                    .accessibilityHidden(true)
+            }
             if showTranslation && !verse.translation.isEmpty {
                 Text(verse.translation)
-                    .font(translation == 54 ? .title3 : .body)
-                    .foregroundStyle(translation == 54 ? Palette.ink : .secondary)
+                    .foregroundStyle(playing && audio.translating ? Palette.green : chosen?.rightToLeft == true ? Palette.ink : .secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
-                    .environment(\.layoutDirection, translation == 54 ? .rightToLeft : .leftToRight)
+                    .translationText(chosen, font: .body)
             }
         }
         .padding(.vertical, 16)
@@ -260,6 +348,11 @@ struct FlowingReaderView: View {
             }
         }
         .padding(.horizontal, -8)
+        .background {
+            if verse.ayah.isMultiple(of: 2) {
+                Palette.stripe.padding(.horizontal, -16) // out to the edges of the screen, past the content margins
+            }
+        }
         .contentShape(Rectangle())
         .onTapGesture {
             if audio.state == .playing || audio.state == .paused {
@@ -295,15 +388,27 @@ struct FlowingReaderView: View {
 
     /// The ayah's Arabic, with the word being recited in green. (Shading behind joined Arabic letters
     /// breaks into stripes, so the ayah itself is shaded by its card instead.)
+    @ViewBuilder
     private func arabic(_ verse: FlowingVerse) -> some View {
-        let face = ArabicFont.resolve(arabicFont)
         let current = active?.ayah == verse.ayah ? active?.position : nil
+        let face = ArabicFont.resolve(arabicFont)
+        if face == .madinah {
+            MadinahVerseText(verse: verse, size: arabicSize, current: current)
+        } else if face == .indopak, let text = model.text, let index = text.verseIndex(surah: surah, ayah: verse.ayah) {
+            // The Indo-Pak mushafs' own spelling, which comes with the app.
+            joined(text.verseWords(index), current: current, face: face).accessibilityLabel(verse.arabic)
+        } else {
+            joined(verse.words, current: current, face: face)
+        }
+    }
+
+    private func joined(_ words: [String], current: Int?, face: ArabicFont) -> some View {
         var line = AttributedString()
-        for (index, word) in verse.words.enumerated() {
+        for (index, word) in words.enumerated() {
             var part = AttributedString(word)
             if index + 1 == current { part.foregroundColor = Palette.green }
             line += part
-            if index < verse.words.count - 1 { line += AttributedString(" ") }
+            if index < words.count - 1 { line += AttributedString(" ") }
         }
         return Text(line)
             .font(face.font(size: arabicSize))
@@ -349,12 +454,9 @@ struct FlowingReaderView: View {
                 .accessibilityLabel("Surahs, juz and bookmarks")
             Menu {
                 Toggle("Show Translation", isOn: $showTranslation)
-                Picker("Translation", selection: $translation) {
-                    ForEach(quranTranslations, id: \.id) { item in
-                        Text(item.name).tag(item.id)
-                    }
+                Button { showTranslations = true } label: {
+                    Label(chosen.map { "\($0.language) · \($0.translator)" } ?? "Translation", systemImage: "character.bubble")
                 }
-                .disabled(!showTranslation)
                 Section("Arabic Font") {
                     ForEach(ArabicFont.available) { face in
                         Toggle(face.title, isOn: Binding(
@@ -386,21 +488,37 @@ struct FlowingReaderView: View {
 
     private func load() async {
         let key = "\(surah)-\(translation)"
-        if let cached = FlowingCache.verses[key] {
-            verses = cached
-        } else {
-            verses = []
-            loadError = nil
-            do {
-                let loaded = try await QuranAPI.flowingVerses(chapter: surah, translation: translation)
-                FlowingCache.verses[key] = loaded
-                verses = loaded
-            } catch {
-                loadError = error.localizedDescription
-                return
-            }
-        }
         loadError = nil
+        fetching = false
+        var whole = FlowingStore.verses[key]
+        if whole == nil { whole = await FlowingStore.saved(key) }
+        guard !Task.isCancelled else { return }
+        if let whole {
+            FlowingStore.verses[key] = whole
+            verses = whole
+            await goToPending()
+            return
+        }
+        // The Arabic at once; the rest when it arrives.
+        let arabic = await FlowingStore.builtIn(surah)
+        guard !Task.isCancelled else { return }
+        verses = arabic
+        fetching = true
+        await goToPending()
+        do {
+            let loaded = try await QuranAPI.flowingVerses(chapter: surah, translation: translation)
+            guard !Task.isCancelled else { return }
+            FlowingStore.verses[key] = loaded
+            FlowingStore.save(loaded, key)
+            verses = loaded
+        } catch {
+            guard !Task.isCancelled else { return }
+            loadError = error.localizedDescription
+        }
+        fetching = false
+    }
+
+    private func goToPending() async {
         if let pendingAyah {
             self.pendingAyah = nil
             try? await Task.sleep(for: .milliseconds(80))

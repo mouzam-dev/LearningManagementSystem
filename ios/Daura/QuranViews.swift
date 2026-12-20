@@ -29,59 +29,49 @@ struct QuranListView: View {
     }
 
     var body: some View {
-        Group {
-            if loading && chapters.isEmpty {
-                LoadingState(text: "Opening the Qur'an…")
-            } else if let error, chapters.isEmpty {
-                ContentUnavailableView {
-                    Label("Qur'an unavailable", systemImage: "wifi.slash")
-                } description: {
-                    Text(error)
-                } actions: {
-                    Button("Try Again") { Task { await load() } }
-                        .buttonStyle(.borderedProminent)
-                }
-            } else {
-                List {
-                    if query.isEmpty {
-                        Section {
-                            NavigationLink { ReciteView(memorize: false) } label: {
-                                FeatureRow(title: "Recite & check", subtitle: "Recite aloud and see each word marked", symbol: "mic.fill", tint: .red)
-                            }
-                            NavigationLink { ReciteView(memorize: true) } label: {
-                                FeatureRow(title: "Memorize", subtitle: "Words stay hidden until you say them", symbol: "brain.head.profile.fill", tint: .purple)
-                            }
-                        }
-                        Section("Read") {
-                            NavigationLink { FlowingReaderView() } label: {
-                                FeatureRow(title: "Flowing Text", subtitle: flowingSubtitle,
-                                           symbol: "text.alignright", tint: Palette.gold)
-                            }
-                            ForEach(MushafKind.allCases) { kind in
-                                NavigationLink { MushafReaderView(kind: kind) } label: {
-                                    let saved = UserDefaults.standard.integer(forKey: kind.pageKey)
-                                    FeatureRow(title: kind.title,
-                                               subtitle: saved > 1 ? "Continue from page \(saved)" : kind.detail,
-                                               symbol: kind == .fifteen ? "book.closed.fill" : "books.vertical.fill",
-                                               tint: kind == .fifteen ? Palette.green : Palette.goldDeep)
-                                }
-                            }
-                        }
+        List {
+            if query.isEmpty {
+                Section("Read") {
+                    NavigationLink { FlowingReaderView() } label: {
+                        FeatureRow(title: "Flowing Text", subtitle: flowingSubtitle,
+                                   symbol: "text.alignright", tint: Palette.gold)
                     }
-                    Section(query.isEmpty ? "Surahs" : "Results") {
-                        ForEach(filtered) { chapter in
-                            NavigationLink { FlowingReaderView(startSurah: chapter.id) } label: {
-                                SurahRow(chapter: chapter)
-                            }
+                    ForEach(MushafKind.allCases) { kind in
+                        NavigationLink { MushafReaderView(kind: kind) } label: {
+                            let saved = UserDefaults.standard.integer(forKey: kind.pageKey)
+                            FeatureRow(title: kind.title,
+                                       subtitle: saved > 1 ? "Continue from page \(saved)" : kind.detail,
+                                       symbol: kind == .fifteen ? "book.closed.fill" : "books.vertical.fill",
+                                       tint: kind == .fifteen ? Palette.green : Palette.goldDeep)
                         }
                     }
                 }
-                .listStyle(.insetGrouped)
-                .overlay {
-                    if !query.isEmpty && filtered.isEmpty {
-                        ContentUnavailableView.search(text: query)
+            }
+            // Only the list of surahs needs internet; everything above works without it.
+            Section(query.isEmpty ? "Surahs" : "Results") {
+                if chapters.isEmpty {
+                    if let error, !loading {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Label("The surahs could not be loaded", systemImage: "wifi.slash").font(.headline)
+                            Text(error).font(.subheadline).foregroundStyle(Palette.muted)
+                            Button("Try Again") { Task { await load() } }.buttonStyle(.bordered)
+                        }
+                        .padding(.vertical, 4)
+                    } else {
+                        ProgressView().frame(maxWidth: .infinity).padding(.vertical, 12)
                     }
                 }
+                ForEach(filtered) { chapter in
+                    NavigationLink { FlowingReaderView(startSurah: chapter.id) } label: {
+                        SurahRow(chapter: chapter)
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .overlay {
+            if !query.isEmpty && filtered.isEmpty && !chapters.isEmpty {
+                ContentUnavailableView.search(text: query)
             }
         }
         .dauraScreen()
@@ -135,7 +125,7 @@ private struct SurahRow: View {
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
                 Text(chapter.nameArabic)
-                    .font(.title3)
+                    .arabicFont(size: 21, relativeTo: .title3)
                     .foregroundStyle(Palette.green)
                 Text(chapter.translatedName)
                     .font(.caption2)
@@ -162,7 +152,7 @@ struct ArabicSizeSlider: View {
     var body: some View {
         VStack(spacing: 10) {
             Text("ع")
-                .font(.system(size: 26, weight: .semibold))
+                .arabicFont(size: 26)
                 .foregroundStyle(Palette.ink)
             GeometryReader { geo in
                 let travel = geo.size.height - thumb
@@ -200,7 +190,7 @@ struct ArabicSizeSlider: View {
             }
             .frame(width: 44, height: 240)
             Text("ع")
-                .font(.system(size: 14, weight: .semibold))
+                .arabicFont(size: 15)
                 .foregroundStyle(Palette.ink)
         }
         .padding(.vertical, 16)
