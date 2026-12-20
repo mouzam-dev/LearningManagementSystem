@@ -153,6 +153,11 @@ struct QaidaView: View {
 
     private func tick(_ time: Double) {
         guard let current = active, time.isFinite else { return }
+        // Right after a tap the player can still report the previous position.
+        if player.seeking {
+            if time < current.start - 0.35 || time >= current.end { return }
+            player.seeking = false
+        }
         if time + 0.05 < current.end { return }
         if player.followPage, let index = pageMarks.firstIndex(of: current), pageMarks.indices.contains(index + 1) {
             let next = pageMarks[index + 1]
@@ -186,23 +191,45 @@ private struct QaidaPageCanvas: View {
             .scaledToFit()
             .overlay {
                 GeometryReader { geo in
-                    ForEach(marks) { mark in
-                        ForEach(Array(mark.boxes.enumerated()), id: \.offset) { _, box in
-                            let rect = frame(box, in: geo.size, image: CGSize(width: width, height: height))
-                            Button {
-                                onTap(mark)
-                            } label: {
+                    ZStack(alignment: .topLeading) {
+                        ForEach(marks) { mark in
+                            ForEach(Array(mark.boxes.enumerated()), id: \.offset) { _, box in
+                                let rect = frame(box, in: geo.size, image: CGSize(width: width, height: height))
                                 RoundedRectangle(cornerRadius: 4)
                                     .fill(active == mark ? Color.yellow.opacity(0.45) : Color.clear)
+                                    .frame(width: rect.width, height: rect.height)
+                                    .offset(x: rect.minX, y: rect.minY)
+                                    .allowsHitTesting(false)
+                                    .accessibilityLabel("Listen: \(mark.label)")
+                                    .accessibilityAddTraits(.isButton)
+                                    .accessibilityAction { onTap(mark) }
                             }
-                            .buttonStyle(.plain)
-                            .frame(width: rect.width, height: rect.height)
-                            .position(x: rect.midX, y: rect.midY)
-                            .accessibilityLabel("Listen: \(mark.label)")
                         }
                     }
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .contentShape(Rectangle())
+                    .highPriorityGesture(
+                        SpatialTapGesture().onEnded { value in
+                            if let mark = mark(at: value.location, in: geo.size, image: CGSize(width: width, height: height)) {
+                                onTap(mark)
+                            }
+                        }
+                    )
                 }
             }
+    }
+
+    private func mark(at point: CGPoint, in size: CGSize, image: CGSize) -> QaidaMark? {
+        var best: (QaidaMark, CGFloat)?
+        for mark in marks {
+            for box in mark.boxes {
+                let rect = frame(box, in: size, image: image)
+                guard rect.contains(point) else { continue }
+                let area = rect.width * rect.height
+                if best == nil || area < best!.1 { best = (mark, area) }
+            }
+        }
+        return best?.0
     }
 
     private func frame(_ box: [Double], in size: CGSize, image: CGSize) -> CGRect {
@@ -223,6 +250,7 @@ private struct QaidaPageCanvas: View {
 final class QaidaPlayer {
     var playing = false
     var waiting = false
+    var seeking = false
     var followPage = false
     var onTime: ((Double) -> Void)?
     var onError: (() -> Void)?
@@ -253,10 +281,13 @@ final class QaidaPlayer {
         self.rate = rate
         waiting = true
         playing = false
+        seeking = true
+        player?.pause()
         playID += 1
         let id = playID
         guard let url = Self.url(for: video) else {
             waiting = false
+            seeking = false
             onError?()
             return
         }
@@ -280,6 +311,7 @@ final class QaidaPlayer {
         player?.pause()
         playing = false
         waiting = false
+        seeking = false
     }
 
     func close() {
@@ -331,6 +363,9 @@ final class QaidaPlayer {
                 self.player?.playImmediately(atRate: Float(self.rate))
                 self.waiting = false
                 self.playing = true
+                if let now = self.player?.currentTime().seconds, now.isFinite, now >= start - 0.35, now < start + 1 {
+                    self.seeking = false
+                }
             }
         }
     }
