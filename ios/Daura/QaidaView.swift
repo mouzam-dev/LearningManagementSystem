@@ -2,7 +2,6 @@ import AVFoundation
 import Speech
 import SwiftUI
 import UIKit
-import Vision
 
 struct QaidaMark: Decodable, Identifiable, Hashable {
     var video: String
@@ -28,7 +27,6 @@ struct QaidaView: View {
     @AppStorage("qaida-letter-delay") private var letterDelay = 0.0
     @AppStorage("qaida-recite-along") private var reciteAlong = false
     @AppStorage("qaida-voice-instructions") private var voiceInstructions = false
-    @AppStorage("qaida-validate-recitation") private var validateRecitation = false
     @State private var page = 0
     @State private var active: QaidaMark?
     @State private var player = QaidaPlayer()
@@ -89,7 +87,6 @@ struct QaidaView: View {
     }
     private var reciteAlongOn: Bool { UserDefaults.standard.bool(forKey: "qaida-recite-along") }
     private var voiceInstructionsOn: Bool { UserDefaults.standard.bool(forKey: "qaida-voice-instructions") }
-    private var validateRecitationOn: Bool { UserDefaults.standard.bool(forKey: "qaida-validate-recitation") }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -191,8 +188,7 @@ struct QaidaView: View {
                 speed: $speed,
                 letterDelay: $letterDelay,
                 reciteAlong: $reciteAlong,
-                voiceInstructions: $voiceInstructions,
-                validateRecitation: $validateRecitation
+                voiceInstructions: $voiceInstructions
             )
                 .presentationDetents([.large])
         }
@@ -366,7 +362,7 @@ struct QaidaView: View {
         }
         listener.start { transcript in
             guard awaitingRecite else { return }
-            finishListen(after: current, transcript: transcript)
+            finishListen(after: current)
         } onError: { message in
             error = message
             stop()
@@ -374,27 +370,10 @@ struct QaidaView: View {
         gap = nil
     }
 
-    private func finishListen(after current: QaidaMark, transcript: String) {
+    private func finishListen(after current: QaidaMark) {
         listener.stop()
         gap?.cancel()
         gap = Task { @MainActor in
-            if validateRecitationOn, QaidaRecitationCheck.shouldCheck(current.label) {
-                let expected = await expectedRecitation(for: current)
-                guard !Task.isCancelled, awaitingRecite else { return }
-                if !QaidaRecitationCheck.matches(transcript, expected: expected) {
-                    listenPrompt = "Try again"
-                    if voiceInstructionsOn {
-                        await coach.speak("Try again.")
-                        guard !Task.isCancelled, awaitingRecite else { return }
-                    } else {
-                        try? await Task.sleep(nanoseconds: 700_000_000)
-                        guard !Task.isCancelled, awaitingRecite else { return }
-                    }
-                    listenPrompt = "Listening…"
-                    await startListening(for: current)
-                    return
-                }
-            }
             awaitingRecite = false
             listenPrompt = "Listening…"
             if voiceInstructionsOn {
@@ -413,14 +392,6 @@ struct QaidaView: View {
             }
             play(pageMarks[index + 1])
         }
-    }
-
-    private func expectedRecitation(for mark: QaidaMark) async -> String {
-        if let known = QaidaRecitationCheck.knownText(for: mark.label) { return known }
-        guard let image = pageImage(mark.page) else { return mark.label }
-        return await Task.detached(priority: .userInitiated) {
-            QaidaRecitationCheck.recognize(image: image, boxes: mark.boxes) ?? mark.label
-        }.value
     }
 
     private func waitThenPlay(_ next: QaidaMark, after current: QaidaMark) {
@@ -570,7 +541,6 @@ private struct QaidaPlaybackSheet: View {
     @Binding var letterDelay: Double
     @Binding var reciteAlong: Bool
     @Binding var voiceInstructions: Bool
-    @Binding var validateRecitation: Bool
 
     var body: some View {
         NavigationStack {
@@ -590,9 +560,8 @@ private struct QaidaPlaybackSheet: View {
                 if reciteAlong {
                     Section {
                         Toggle("Voice Instructions", isOn: $voiceInstructions)
-                        Toggle("Validate", isOn: $validateRecitation)
                     } footer: {
-                        Text("Voice Instructions speaks prompts such as “Now you try”, “Very nice”, “You are doing good”, and “Next”. Validate checks your recitation against the letter, allowing a close match, before the next letter plays.")
+                        Text("Voice Instructions speaks prompts such as “Now you try”, “Very nice”, “You are doing good”, and “Next”.")
                     }
                 }
                 if !reciteAlong {
@@ -904,156 +873,6 @@ final class QaidaVoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
     private func finish() {
         continuation?.resume()
         continuation = nil
-    }
-}
-
-enum QaidaRecitationCheck {
-    private static let letterNames: [String: [String]] = [
-        "ا": ["ا", "أ", "إ", "آ", "الف", "ألف", "alif", "alef", "elif"],
-        "ب": ["ب", "باء", "با", "ba", "baa"],
-        "ت": ["ت", "تاء", "تا", "ta", "taa"],
-        "ث": ["ث", "ثاء", "ثا", "tha", "thaa"],
-        "ج": ["ج", "جيم", "jeem", "jim"],
-        "ح": ["ح", "حاء", "حا", "ha", "haa"],
-        "خ": ["خ", "خاء", "خا", "kha", "khaa"],
-        "د": ["د", "دال", "dal"],
-        "ذ": ["ذ", "ذال", "dhal", "thal"],
-        "ر": ["ر", "راء", "را", "ra", "raa"],
-        "ز": ["ز", "زاي", "زاى", "zay", "zai"],
-        "س": ["س", "سين", "seen", "sin"],
-        "ش": ["ش", "شين", "sheen", "shin"],
-        "ص": ["ص", "صاد", "sad", "saad"],
-        "ض": ["ض", "ضاد", "dad", "daad"],
-        "ط": ["ط", "طاء", "طا", "tah", "taa"],
-        "ظ": ["ظ", "ظاء", "ظا", "zah", "dhaa"],
-        "ع": ["ع", "عين", "ain", "ayn"],
-        "غ": ["غ", "غين", "ghain", "ghayn"],
-        "ف": ["ف", "فاء", "فا", "fa", "faa"],
-        "ق": ["ق", "قاف", "qaf"],
-        "ك": ["ك", "ک", "كاف", "kaf"],
-        "ل": ["ل", "لام", "lam"],
-        "م": ["م", "ميم", "meem", "mim"],
-        "ن": ["ن", "نون", "noon", "nun"],
-        "ه": ["ه", "ة", "هاء", "ha", "haa"],
-        "و": ["و", "واو", "waw", "wow"],
-        "ء": ["ء", "أ", "إ", "ؤ", "ئ", "همزه", "همزة", "hamza"],
-        "ی": ["ی", "ي", "ى", "ياء", "یا", "ya", "yaa"],
-        "ي": ["ي", "ی", "ى", "ياء", "یا", "ya", "yaa"],
-        "ے": ["ے", "ي", "ی", "ياء", "baree", "bari"],
-    ]
-
-    static func shouldCheck(_ label: String) -> Bool {
-        let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.lowercased().hasPrefix("lesson ") { return false }
-        if trimmed == "Imtihan (test)" || trimmed == "Shapes of joined letters" { return false }
-        return true
-    }
-
-    static func knownText(for label: String) -> String? {
-        let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed == "Bismillah" { return "بسم الله الرحمن الرحيم" }
-        if trimmed == "Opening dua" { return "رب يسر ولا تعسر وتمم بالخير" }
-        if trimmed.lowercased().hasPrefix("joined shapes of ") {
-            return String(trimmed.dropFirst("joined shapes of ".count))
-        }
-        if trimmed.unicodeScalars.contains(where: { (0x0600...0x06FF).contains($0.value) }) {
-            return trimmed
-        }
-        return nil
-    }
-
-    static func matches(_ heard: String, expected: String) -> Bool {
-        let spoken = normalize(heard)
-        let target = normalize(expected)
-        guard !spoken.isEmpty else { return false }
-        // Titles and notes are not a single letter to check.
-        if target.isEmpty || expected.lowercased().hasPrefix("lesson") || expected == "Imtihan (test)" || expected == "Shapes of joined letters" {
-            return true
-        }
-        if spoken == target || spoken.contains(target) || target.contains(spoken) && spoken.count >= max(1, target.count - 1) {
-            return true
-        }
-        if target.count == 1, let names = letterNames[target] ?? letterNames[expected] {
-            let tokens = spoken.split(separator: " ").map(String.init)
-            if names.contains(where: { spoken.contains(normalize($0)) || tokens.contains(normalize($0)) }) {
-                return true
-            }
-        }
-        // Marginal match: allow a small difference for longer phrases.
-        if target.count >= 3 {
-            let distance = editDistance(spoken, target)
-            let allowed = max(1, target.count / 5)
-            if distance <= allowed { return true }
-        }
-        return false
-    }
-
-    static func recognize(image: UIImage, boxes: [[Double]]) -> String? {
-        guard let cgImage = image.cgImage else { return nil }
-        var pieces: [String] = []
-        for box in boxes where box.count == 4 {
-            let pad = 8.0
-            let rect = CGRect(
-                x: max(0, box[0] - pad),
-                y: max(0, box[1] - pad),
-                width: min(Double(cgImage.width), box[2] + pad) - max(0, box[0] - pad),
-                height: min(Double(cgImage.height), box[3] + pad) - max(0, box[1] - pad)
-            )
-            guard let crop = cgImage.cropping(to: rect), let text = ocr(crop), !text.isEmpty else { continue }
-            pieces.append(text)
-        }
-        let joined = pieces.joined(separator: " ")
-        return joined.isEmpty ? nil : joined
-    }
-
-    private static func ocr(_ image: CGImage) -> String? {
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.recognitionLanguages = ["ar-SA", "ar"]
-        request.usesLanguageCorrection = false
-        let handler = VNImageRequestHandler(cgImage: image, options: [:])
-        try? handler.perform([request])
-        let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
-        return text.isEmpty ? nil : text
-    }
-
-    private static func normalize(_ text: String) -> String {
-        let stripped = text.unicodeScalars.filter { scalar in
-            if (0x064B...0x065F).contains(scalar.value) || scalar.value == 0x0670 || scalar.value == 0x0640 { return false }
-            return true
-        }
-        let folded = String(String.UnicodeScalarView(stripped))
-            .replacingOccurrences(of: "أ", with: "ا")
-            .replacingOccurrences(of: "إ", with: "ا")
-            .replacingOccurrences(of: "آ", with: "ا")
-            .replacingOccurrences(of: "ة", with: "ه")
-            .replacingOccurrences(of: "ى", with: "ی")
-            .replacingOccurrences(of: "ي", with: "ی")
-            .replacingOccurrences(of: "ک", with: "ك")
-            .lowercased()
-        let kept = folded.unicodeScalars.filter { scalar in
-            CharacterSet.alphanumerics.contains(scalar) || (0x0600...0x06FF).contains(scalar.value) || scalar == " "
-        }
-        return String(String.UnicodeScalarView(kept))
-            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private static func editDistance(_ a: String, _ b: String) -> Int {
-        let left = Array(a)
-        let right = Array(b)
-        if left.isEmpty { return right.count }
-        if right.isEmpty { return left.count }
-        var previous = Array(0...right.count)
-        for i in 1...left.count {
-            var current = [i]
-            for j in 1...right.count {
-                let cost = left[i - 1] == right[j - 1] ? 0 : 1
-                current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost))
-            }
-            previous = current
-        }
-        return previous[right.count]
     }
 }
 
