@@ -386,8 +386,9 @@ struct ReciterDownloadsView: View {
             }
             await store.loadSizes(reciter.id)
         }
-        .confirmationDialog("Remove all of \(reciter.name)'s downloads?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
+        .alert("Remove all of \(reciter.name)'s downloads?", isPresented: $confirmDeleteAll) {
             Button("Remove \(format(store.bytesOnDisk(reciter.id)))", role: .destructive) { store.delete(reciter.id) }
+            Button("Cancel", role: .cancel) {}
         } message: {
             Text("They will stream again when you play them.")
         }

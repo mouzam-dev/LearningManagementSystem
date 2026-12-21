@@ -328,6 +328,12 @@ struct QaidaLessonPlan: Codable, Hashable, Identifiable {
         return whole
     }
 
+    /// The rounds of missed ones practised after a full attempt. They complete it, so they mean nothing without it.
+    func rounds(after attempt: QaidaAttempt) -> [QaidaAttempt] {
+        guard attempt.kind == .full, let start = attempts.firstIndex(where: { $0.id == attempt.id }) else { return [] }
+        return Array(attempts[(start + 1)...].prefix { $0.kind == .missed })
+    }
+
     var passed: Bool { (best?.score ?? 0) >= minimum - 0.0001 }
 
     var status: Status { passed ? .passed : attempts.isEmpty ? .toDo : .inProgress }
@@ -715,6 +721,20 @@ final class QaidaLessonStore {
         guard let lesson = lesson(id) else { return }
         for attempt in lesson.attempts { try? FileManager.default.removeItem(at: Self.folder(for: attempt.id)) }
         lessons.removeAll { $0.id == id }
+        write()
+    }
+
+    /// Deletes an attempt with its results and recordings, and the missed ones practised to complete it.
+    func deleteAttempt(_ attemptID: UUID, in lessonID: UUID) {
+        guard let index = lessons.firstIndex(where: { $0.id == lessonID }),
+              let attempt = lessons[index].attempts.first(where: { $0.id == attemptID }) else { return }
+        let gone = Set([attempt.id] + lessons[index].rounds(after: attempt).map(\.id))
+        for id in gone { try? FileManager.default.removeItem(at: Self.folder(for: id)) }
+        // The reports, sounds and videos made for sharing, which are made again when needed.
+        for name in ["reports", "recordings", "videos"] {
+            try? FileManager.default.removeItem(at: FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true))
+        }
+        lessons[index].attempts.removeAll { gone.contains($0.id) }
         write()
     }
 

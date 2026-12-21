@@ -343,16 +343,18 @@ struct QaidaLessonDetailView: View {
         .fullScreenCover(item: $practising) { kind in
             QaidaPracticeView(lesson: lesson, kind: kind)
         }
-        .confirmationDialog("Delete this lesson?", isPresented: $confirmDelete, titleVisibility: .visible) {
+        .alert("Delete this lesson?", isPresented: $confirmDelete) {
             Button("Delete Lesson", role: .destructive) {
                 dismiss()
                 store.delete(lesson.id)
             }
+            Button("Cancel", role: .cancel) {}
         } message: {
             Text("Its history and recordings are deleted too.")
         }
-        .confirmationDialog("Delete all recordings of this lesson?", isPresented: $confirmDeleteRecordings, titleVisibility: .visible) {
+        .alert("Delete all recordings of this lesson?", isPresented: $confirmDeleteRecordings) {
             Button("Delete Recordings", role: .destructive) { store.deleteRecordings(in: lesson.id) }
+            Button("Cancel", role: .cancel) {}
         } message: {
             Text("The scores and history stay.")
         }
@@ -411,7 +413,7 @@ private struct QaidaAttemptRow: View {
                     .foregroundStyle(PracticeSummaryCard.color(whole.score))
             }
             HStack(spacing: 6) {
-                Text(attempt.date.formatted(date: .abbreviated, time: .shortened))
+                Text(attempt.date.formatted(date: .omitted, time: .shortened))
                 Text("·")
                 Text(QaidaLessonReport.duration(attempt.seconds))
                 if let score = report.missedScore {
@@ -459,6 +461,8 @@ struct QaidaAttemptView: View {
     let attemptID: UUID
     @State private var store = QaidaLessonStore.shared
     @State private var confirmDelete = false
+    @State private var deleted = false
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         if let lesson = store.lesson(lessonID), let attempt = lesson.attempts.first(where: { $0.id == attemptID }) {
@@ -466,23 +470,35 @@ struct QaidaAttemptView: View {
                 QaidaAttemptSummary(lesson: lesson, attempt: attempt)
                     .padding()
                     .readableWidth()
-                if attempt.hasRecordings {
-                    Button("Delete Recordings of This Attempt", role: .destructive) { confirmDelete = true }
-                        .font(.subheadline)
-                        .padding(.bottom, 24)
-                }
+                Button("Delete Attempt", role: .destructive) { confirmDelete = true }
+                    .font(.subheadline)
+                    .padding(.bottom, 24)
             }
             .dauraScreen()
             .navigationTitle(lesson.title(of: attempt))
             .navigationBarTitleDisplayMode(.inline)
-            .confirmationDialog("Delete these recordings?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete Recordings", role: .destructive) { store.deleteRecordings(of: attemptID, in: lessonID) }
+            .alert("Delete this attempt?", isPresented: $confirmDelete) {
+                Button("Delete", role: .destructive) {
+                    deleted = true
+                    dismiss()
+                    store.deleteAttempt(attemptID, in: lessonID)
+                }
+                Button("Cancel", role: .cancel) {}
             } message: {
-                Text("The score and results stay.")
+                Text(deleteNote(lesson, attempt))
             }
+        } else if deleted {
+            Color.clear.dauraScreen() // on its way back to the lesson
         } else {
             ContentUnavailableView("Attempt not found", systemImage: "questionmark")
         }
+    }
+
+    private func deleteNote(_ lesson: QaidaLessonPlan, _ attempt: QaidaAttempt) -> String {
+        if attempt.kind == .missed { return "This round of missed ones is deleted, with its recordings. The attempt it completed stays. This cannot be undone." }
+        return lesson.rounds(after: attempt).isEmpty
+            ? "Its score, results and recordings are deleted. This cannot be undone."
+            : "Its score, results and recordings are deleted, with the missed ones practised after it. This cannot be undone."
     }
 }
 
@@ -772,7 +788,7 @@ struct QaidaPracticeView: View {
                     }
                 }
             }
-            .confirmationDialog("Stop the lesson?", isPresented: $confirmStop, titleVisibility: .visible) {
+            .alert("Stop the lesson?", isPresented: $confirmStop) {
                 Button("Stop Without Saving", role: .destructive) { close() }
                 Button("Keep Practising", role: .cancel) {}
             } message: {
