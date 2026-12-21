@@ -44,7 +44,7 @@ final class SpeechListener {
         }
         beginRecognition()
         do {
-            try microphone.start(bufferSize: 1024) { [weak self] buffer in
+            try microphone.start(bufferSize: 1024) { [weak self] buffer, _ in
                 guard let self else { return }
                 self.lock.lock()
                 let request = self.request

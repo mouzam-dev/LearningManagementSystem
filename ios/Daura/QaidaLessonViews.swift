@@ -366,7 +366,7 @@ struct QaidaLessonDetailView: View {
                     .textCase(.uppercase)
                     .foregroundStyle(lesson.passed ? Palette.green : Palette.goldDeep)
                 Spacer()
-                if lesson.passed { QaidaStars(count: lesson.stars) }
+                if lesson.passed { QaidaStars(score: lesson.best?.score ?? 0) }
             }
             HStack(alignment: .firstTextBaseline) {
                 Text(lesson.topic).font(.title3.weight(.bold)).foregroundStyle(Palette.ink)
@@ -399,27 +399,32 @@ private struct QaidaAttemptRow: View {
     let attempt: QaidaAttempt
 
     var body: some View {
+        let report = QaidaLessonReport(lesson: lesson, attempt: attempt), whole = report.attempt
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(attempt.kind == .full ? "Attempt \(lesson.number(of: attempt))" : "Missed ones")
+                Text(report.attemptTitle)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.ink)
                 Spacer()
-                Text(QaidaLessonReport.percent(attempt.score))
+                Text(QaidaLessonReport.percent(whole.score))
                     .font(.subheadline.weight(.bold).monospacedDigit())
-                    .foregroundStyle(PracticeSummaryCard.color(attempt.score))
+                    .foregroundStyle(PracticeSummaryCard.color(whole.score))
             }
             HStack(spacing: 6) {
                 Text(attempt.date.formatted(date: .abbreviated, time: .shortened))
                 Text("·")
                 Text(QaidaLessonReport.duration(attempt.seconds))
+                if let score = report.missedScore {
+                    Text("·")
+                    Text("Missed ones \(QaidaLessonReport.percent(score))")
+                }
                 if attempt.hasRecordings {
                     Image(systemName: "waveform").accessibilityLabel("Has recordings")
                 }
             }
             .font(.caption)
             .foregroundStyle(Palette.muted)
-            QaidaResultStrip(items: attempt.items)
+            QaidaResultStrip(items: whole.items)
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
@@ -468,7 +473,7 @@ struct QaidaAttemptView: View {
                 }
             }
             .dauraScreen()
-            .navigationTitle(attempt.kind == .full ? "Attempt \(lesson.number(of: attempt))" : "Missed ones")
+            .navigationTitle(lesson.title(of: attempt))
             .navigationBarTitleDisplayMode(.inline)
             .confirmationDialog("Delete these recordings?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete Recordings", role: .destructive) { store.deleteRecordings(of: attemptID, in: lessonID) }
@@ -484,13 +489,22 @@ struct QaidaAttemptView: View {
 /// How an attempt went: the score against the minimum, every item in its colour, and sharing.
 struct QaidaAttemptSummary: View {
     let lesson: QaidaLessonPlan
-    let attempt: QaidaAttempt
+    private let report: QaidaLessonReport
     @State private var clips = QaidaClipPlayer()
     @State private var sharing: [URL] = []
     @State private var preparing: String?
     @State private var failed = false
+    @State private var openShares: Set<String> = []
+    /// How much of a video is made, 0...1.
+    @State private var made = 0.0
 
-    private var report: QaidaLessonReport { QaidaLessonReport(lesson: lesson, attempt: attempt) }
+    init(lesson: QaidaLessonPlan, attempt: QaidaAttempt) {
+        self.lesson = lesson
+        report = QaidaLessonReport(lesson: lesson, attempt: attempt)
+    }
+
+    /// The whole lesson, also after practising only the missed ones.
+    private var attempt: QaidaAttempt { report.attempt }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -523,14 +537,16 @@ struct QaidaAttemptSummary: View {
                     .font(.caption)
                     .foregroundStyle(Palette.muted)
             }
-            shareButtons
+            shareOptions
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card(padding: 18)
         .sheet(isPresented: Binding(get: { !sharing.isEmpty }, set: { if !$0 { sharing = [] } })) {
             ShareSheet(items: sharing).ignoresSafeArea()
         }
-        .alert("Could not prepare it", isPresented: $failed) { Button("OK", role: .cancel) {} }
+        .alert("Could not prepare it", isPresented: $failed) { Button("OK", role: .cancel) {} } message: {
+            Text("Please try again, and keep the app open. The teacher’s voice may need the internet the first time.")
+        }
         .onDisappear { clips.stop() }
     }
 
@@ -547,14 +563,19 @@ struct QaidaAttemptSummary: View {
             .frame(width: 88, height: 88)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    Text(attempt.kind == .missed ? "Missed ones done" : report.passed ? "Passed" : "Not yet")
+                    Text(report.passed ? "Passed" : "Not yet")
                         .font(.title3.weight(.bold))
                         .foregroundStyle(Palette.ink)
-                    if report.stars > 0 { QaidaStars(count: report.stars) }
+                    if report.passed { QaidaStars(score: attempt.score) }
                 }
                 Text("Minimum \(QaidaLessonReport.percent(lesson.minimum)) · \(QaidaLessonReport.duration(attempt.seconds))")
                     .font(.subheadline)
                     .foregroundStyle(Palette.muted)
+                if let score = report.missedScore {
+                    Text("Missed ones this time: \(QaidaLessonReport.percent(score))")
+                        .font(.caption)
+                        .foregroundStyle(Palette.muted)
+                }
                 HStack(spacing: 12) {
                     ForEach([QaidaItemResult.right, .close, .missed, .skipped], id: \.self) { result in
                         let count = attempt.count(result)
@@ -575,45 +596,117 @@ struct QaidaAttemptSummary: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var shareButtons: some View {
-        HStack(spacing: 14) {
-            shareButton("Share Report", symbol: "square.and.arrow.up", id: "report") {
-                try await QaidaLessonExporter.reportFile(report)
-            }
-            if attempt.hasRecordings {
-                Menu {
-                    Button("Child’s Tries") { share("audio") { try await QaidaLessonExporter.audioFile(report, teacherFirst: false) } }
-                    Button("Teacher, Then Child") { share("audio") { try await QaidaLessonExporter.audioFile(report, teacherFirst: true) } }
-                } label: {
-                    circle(symbol: "waveform", busy: preparing == "audio")
+    private var shareOptions: some View {
+        let recorded = attempt.items.filter { QaidaLessonStore.recordingURL($0, attempt: attempt.id) != nil }.compactMap { QaidaBook.mark($0.mark) }
+        let mine = lesson.childID == nil && lesson.child.isEmpty
+        return VStack(alignment: .leading, spacing: 12) {
+            shareGroup("Share the report", "Picture or PDF", symbol: "doc.text.image") {
+                shareRow("Picture", "Best for WhatsApp and other chats", symbol: "photo", id: "picture") {
+                    try await QaidaLessonExporter.reportFile(report, as: .picture)
                 }
-                .disabled(preparing != nil)
-                .accessibilityLabel("Share audio")
+                Divider().padding(.leading, 66)
+                shareRow("PDF", "Best for printing, or email to a teacher", symbol: "doc.richtext", id: "pdf") {
+                    try await QaidaLessonExporter.reportFile(report, as: .pdf)
+                }
+            }
+            if !recorded.isEmpty {
+                shareGroup("Share the recording", mine ? "Your voice, or with the teacher" : "Child’s voice, or with the teacher", symbol: "waveform", note: recorded.count < attempt.items.count
+                           ? "One sound file with the \(recorded.count) of \(attempt.items.count) items that have a recording."
+                           : "One sound file with the whole lesson: \(QaidaBook.describe(recorded)).") {
+                    shareRow(mine ? "Your voice" : "Child’s voice", "Only the best try at each item", symbol: "person.wave.2", id: "voice") {
+                        try await QaidaLessonExporter.audioFile(report, teacherFirst: false)
+                    }
+                    Divider().padding(.leading, 66)
+                    shareRow(mine ? "Teacher, then you" : "Teacher, then child", "Each item twice, to compare the two", symbol: "person.2.wave.2", id: "both") {
+                        try await QaidaLessonExporter.audioFile(report, teacherFirst: true)
+                    }
+                }
+                shareGroup("Share the video", "Each item on screen, with the voice", symbol: "video", note: "Made on this device, with the full report at the end. Keep the app open while it is made.") {
+                    shareRow(mine ? "Your voice" : "Child’s voice", "Shorter, best for family chats", symbol: "person.wave.2", id: "video") {
+                        try await QaidaVideoExporter.file(report, teacherFirst: false) { made = $0 }
+                    }
+                    Divider().padding(.leading, 66)
+                    shareRow(mine ? "Teacher, then you" : "Teacher, then child", "Longer, best for a teacher", symbol: "person.2.wave.2", id: "videoBoth") {
+                        try await QaidaVideoExporter.file(report, teacherFirst: true) { made = $0 }
+                    }
+                }
             }
         }
-        .frame(maxWidth: .infinity)
     }
 
-    private func shareButton(_ title: String, symbol: String, id: String, make: @escaping () async throws -> URL) -> some View {
-        Button { share(id, make) } label: { circle(symbol: symbol, busy: preparing == id) }
-            .buttonStyle(.plain)
-            .disabled(preparing != nil)
-            .accessibilityLabel(title)
-    }
-
-    private func circle(symbol: String, busy: Bool) -> some View {
-        Group {
-            if busy { ProgressView().controlSize(.small) } else { Image(systemName: symbol) }
+    /// Closed until its title is tapped, to keep the results in view.
+    private func shareGroup(_ title: String, _ detail: String, symbol: String, note: String? = nil, @ViewBuilder rows: () -> some View) -> some View {
+        let open = openShares.contains(title)
+        return VStack(alignment: .leading, spacing: 8) {
+            VStack(spacing: 0) {
+                Button {
+                    withAnimation(.snappy) { if open { openShares.remove(title) } else { openShares.insert(title) } }
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: symbol).font(.body.weight(.semibold)).foregroundStyle(Palette.green).frame(width: 40)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(title).font(.body.weight(.semibold)).foregroundStyle(Palette.ink)
+                            Text(detail).font(.caption).foregroundStyle(Palette.muted)
+                        }
+                        .multilineTextAlignment(.leading)
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.down")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Palette.muted)
+                            .rotationEffect(.degrees(open ? 180 : 0))
+                            .frame(width: 24)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(open ? "Open" : "Closed")
+                if open {
+                    Divider()
+                    rows()
+                }
+            }
+            .background(Palette.green.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            if open, let note { Text(note).font(.caption).foregroundStyle(Palette.muted) }
         }
-        .font(.title3.weight(.semibold))
-        .foregroundStyle(Palette.green)
-        .frame(width: 52, height: 52)
-        .background(Palette.green.opacity(0.12), in: Circle())
+    }
+
+    private func shareRow(_ title: String, _ detail: String, symbol: String, id: String, make: @escaping () async throws -> URL) -> some View {
+        Button { share(id, make) } label: {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Palette.green)
+                    .frame(width: 40, height: 40)
+                    .background(Palette.green.opacity(0.12), in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.body.weight(.semibold)).foregroundStyle(Palette.ink)
+                    Text(preparing == id ? (made > 0 ? "Making the video… \(QaidaLessonReport.percent(made))" : "Getting it ready…") : detail).font(.caption).foregroundStyle(Palette.muted)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                Group {
+                    if preparing == id { ProgressView().controlSize(.small) } else { Image(systemName: "square.and.arrow.up") }
+                }
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Palette.goldDeep)
+                .frame(width: 24)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(preparing != nil)
+        .accessibilityHint("Opens the share sheet")
     }
 
     private func share(_ id: String, _ make: @escaping () async throws -> URL) {
         clips.stop()
         preparing = id
+        made = 0
         Task {
             defer { preparing = nil }
             do {
@@ -872,9 +965,10 @@ struct QaidaPracticeView: View {
     @ViewBuilder
     private func finished(_ attempt: QaidaAttempt) -> some View {
         let saved = QaidaLessonStore.shared.lesson(lesson.id) ?? lesson
-        if attempt.kind == .full, QaidaLessonReport(lesson: saved, attempt: attempt).passed {
+        let report = QaidaLessonReport(lesson: saved, attempt: attempt)
+        if report.passed {
             VStack(spacing: 8) {
-                QaidaStars(count: QaidaLessonPlan.stars(attempt.score, minimum: saved.minimum), size: 34)
+                QaidaStars(score: report.attempt.score, size: 34)
                 Text(saved.quick == nil ? "Lesson passed!" : "Well done!").font(.title2.weight(.bold)).foregroundStyle(Palette.green)
             }
             .padding(.top, 8)

@@ -14,8 +14,9 @@ final class Microphone {
     private var engine: AVAudioEngine?
     var isRunning: Bool { engine?.isRunning ?? false }
 
-    /// The audio session must be active and able to record. `onSound` is called on an audio thread.
-    func start(bufferSize: AVAudioFrameCount, onSound: @escaping (AVAudioPCMBuffer) -> Void) throws {
+    /// The audio session must be active and able to record. `onSound` is called on an audio
+    /// thread, with the sound and when it was heard.
+    func start(bufferSize: AVAudioFrameCount, onSound: @escaping (AVAudioPCMBuffer, AVAudioTime) -> Void) throws {
         stop()
         let engine = AVAudioEngine()
         let input = engine.inputNode
@@ -24,9 +25,9 @@ final class Microphone {
         guard format.sampleRate > 0, format.channelCount > 0, format.sampleRate == hardware.sampleRate else { throw Unavailable() }
         if #available(iOS 27.0, *) {
             // Reports a problem instead of crashing.
-            try input.__installTap(onBus: 0, bufferSize: bufferSize, format: format, error: ()) { buffer, _ in onSound(buffer) }
+            try input.__installTap(onBus: 0, bufferSize: bufferSize, format: format, error: ()) { buffer, time in onSound(buffer, time) }
         } else {
-            input.installTap(onBus: 0, bufferSize: bufferSize, format: format) { buffer, _ in onSound(buffer) }
+            input.installTap(onBus: 0, bufferSize: bufferSize, format: format) { buffer, time in onSound(buffer, time) }
         }
         engine.prepare()
         do {

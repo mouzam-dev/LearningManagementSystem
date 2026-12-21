@@ -56,7 +56,7 @@ struct QaidaHomeView: View {
                         VStack(spacing: 24) {
                             todayCard
                             schedule
-                            quickPlay(progress)
+                            if child == nil { quickPlay(progress) } // a child follows the lessons
                             progressCard(progress)
                             lessons
                         }
@@ -66,7 +66,7 @@ struct QaidaHomeView: View {
                     VStack(spacing: 24) {
                         todayCard
                         schedule
-                        quickPlay(progress)
+                        if child == nil { quickPlay(progress) } // a child follows the lessons
                         progressCard(progress)
                         lessons
                         track(progress)
@@ -426,7 +426,7 @@ private struct QaidaLessonRow: View {
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 8) {
                             Text(title).font(.headline).foregroundStyle(Palette.ink).lineLimit(1)
-                            if lesson.passed { QaidaStars(count: lesson.stars, size: 11) }
+                            if lesson.passed { QaidaStars(score: lesson.best?.score ?? 0, size: 11) }
                         }
                         if let arabic = lesson.arabic {
                             Text(arabic).arabicFont(size: 18).foregroundStyle(Palette.goldDeep).lineLimit(1).minimumScaleFactor(0.7)

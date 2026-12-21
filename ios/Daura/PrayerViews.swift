@@ -395,6 +395,19 @@ struct SalahView: View {
     var body: some View {
         List {
             Section {
+                ForEach(SalahLesson.allCases, id: \.self) { lesson in
+                    NavigationLink { SalahLessonView(lesson: lesson) } label: {
+                        FeatureRow(title: lesson.title, subtitle: lesson.subtitle, symbol: lesson.symbol,
+                                   tint: lesson == .wudu ? .blue : Palette.green)
+                    }
+                }
+            } header: {
+                Text("2D Animation")
+            } footer: {
+                Text("A figure moves through each step. These steps follow the Hanafi school.")
+            }
+
+            Section {
                 ForEach(Array(book.chapters.enumerated()), id: \.element.id) { index, chapter in
                     NavigationLink {
                         SalahChapterView(chapter: chapter, pages: book.pages)
@@ -413,6 +426,8 @@ struct SalahView: View {
                         .padding(.vertical, 2)
                     }
                 }
+            } header: {
+                Text("Text Book")
             } footer: {
                 Text("Learn the prayer step by step, with pictures for each position.")
             }
