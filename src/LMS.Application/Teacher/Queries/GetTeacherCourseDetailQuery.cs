@@ -86,6 +86,7 @@ public class GetTeacherCourseDetailQueryHandler
             IsPublished = course.IsPublished,
             IsArchived = course.IsArchived,
             IsPrimaryTeacher = course.TeacherId == teacherId,
+            YouTubePlaylistId = course.YouTubePlaylistId,
             CreatedAt = course.CreatedAt,
             UpdatedAt = course.UpdatedAt,
             StudentCount = studentCount,

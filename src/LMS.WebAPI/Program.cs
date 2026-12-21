@@ -118,6 +118,17 @@ builder.Services.AddHttpClient("recite", c =>
     c.Timeout = TimeSpan.FromSeconds(30);
 });
 
+// YouTube playlists -> courses. Off until YouTube__ApiKey is set. The key goes in a header, not the
+// query string, because HttpClient logs request URLs.
+builder.Services.AddHttpClient<IYouTubeClient, LMS.WebAPI.Services.YouTube.YouTubeClient>(c =>
+{
+    c.BaseAddress = new Uri(builder.Configuration["YouTube:BaseUrl"] ?? "https://www.googleapis.com/youtube/v3/");
+    var key = builder.Configuration["YouTube:ApiKey"];
+    if (!string.IsNullOrWhiteSpace(key)) c.DefaultRequestHeaders.Add("X-goog-api-key", key);
+    c.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddHostedService<LMS.WebAPI.Services.YouTube.YouTubeSyncService>();
+
 // Expose the EF Core ApplicationDbContext to MediatR handlers via the Application
 // abstraction, so Application code never references the concrete type.
 builder.Services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());

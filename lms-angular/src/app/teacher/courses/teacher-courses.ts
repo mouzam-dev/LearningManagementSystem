@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { TeacherCourseListItem } from '../models/teacher.models';
@@ -11,7 +12,7 @@ type Visibility = 'active' | 'archived' | 'all';
 @Component({
   selector: 'app-teacher-courses',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './teacher-courses.html',
 })
 export class TeacherCoursesPage {
@@ -27,6 +28,14 @@ export class TeacherCoursesPage {
 
   /** Inline status for the duplicate action, keyed by source courseId. */
   readonly duplicatingId = signal<string | null>(null);
+
+  // -- YouTube import --------------------------------------------------------
+  readonly youTubeOpen = signal(false);
+  readonly youTubeUrl = signal('');
+  readonly youTubeCategory = signal('');
+  readonly importing = signal(false);
+  readonly importError = signal<string | null>(null);
+  readonly importResult = signal<string | null>(null);
 
   /** Filtered list per the chip selection. */
   readonly visibleCourses = computed(() => {
@@ -63,6 +72,31 @@ export class TeacherCoursesPage {
       error: (err: HttpErrorResponse) => {
         this.duplicatingId.set(null);
         this.error.set(err.error?.message ?? err.statusText ?? 'Could not duplicate the course.');
+      },
+    });
+  }
+
+  importYouTube(): void {
+    if (this.importing()) return;
+    this.importing.set(true);
+    this.importError.set(null);
+    this.importResult.set(null);
+    this.teacher.importYouTube(this.youTubeUrl().trim(), this.youTubeCategory().trim()).subscribe({
+      next: (r) => {
+        this.importing.set(false);
+        this.importResult.set(r.coursesCreated + r.lessonsAdded === 0
+          ? 'Already up to date: nothing new on YouTube.'
+          : `New courses: ${r.coursesCreated}. New lessons: ${r.lessonsAdded}.`);
+        this.fetch(this.visibility() !== 'active');
+      },
+      error: (err: HttpErrorResponse) => {
+        this.importing.set(false);
+        const fields = err.error?.errors as Record<string, string[]> | undefined;
+        this.importError.set(fields
+          ? Object.values(fields).flat().join(' ')
+          : (err.error?.message ?? 'Could not import from YouTube. Try again in a moment.'));
+        // Playlists finished before the failure are already courses.
+        this.fetch(this.visibility() !== 'active');
       },
     });
   }

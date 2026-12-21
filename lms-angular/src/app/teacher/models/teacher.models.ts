@@ -137,6 +137,8 @@ export interface TeacherCourseDetail {
   isArchived: boolean;
   /** Caller is the primary teacher; false = co-instructor. */
   isPrimaryTeacher: boolean;
+  /** Set when the course is synced from a YouTube playlist. */
+  youTubePlaylistId?: string | null;
   createdAt: string;
   updatedAt: string;
   studentCount: number;
@@ -145,6 +147,11 @@ export interface TeacherCourseDetail {
   averageProgress: number;
   modules: TeacherModule[];
   assessments: TeacherAssessmentListItem[];
+}
+
+export interface YouTubeImportResult {
+  coursesCreated: number;
+  lessonsAdded: number;
 }
 
 export interface UpdateCourseBody {

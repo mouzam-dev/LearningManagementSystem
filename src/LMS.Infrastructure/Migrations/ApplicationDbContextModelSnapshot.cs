@@ -738,6 +738,10 @@ namespace LMS.Infrastructure.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasDefaultValueSql("now() at time zone 'utc'");
 
+                    b.Property<string>("YouTubePlaylistId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BranchId");
@@ -753,6 +757,9 @@ namespace LMS.Infrastructure.Migrations
                     b.HasIndex("TeacherId");
 
                     b.HasIndex("Title");
+
+                    b.HasIndex("TeacherId", "YouTubePlaylistId")
+                        .IsUnique();
 
                     b.ToTable("Courses", (string)null);
                 });
@@ -1052,9 +1059,16 @@ namespace LMS.Infrastructure.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasDefaultValueSql("now() at time zone 'utc'");
 
+                    b.Property<string>("YouTubeVideoId")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ModuleId", "Order");
+
+                    b.HasIndex("ModuleId", "YouTubeVideoId")
+                        .IsUnique();
 
                     b.ToTable("Lessons", (string)null);
                 });

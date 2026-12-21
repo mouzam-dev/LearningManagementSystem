@@ -23,5 +23,8 @@ public class LessonConfiguration : IEntityTypeConfiguration<Lesson>
             .OnDelete(DeleteBehavior.Cascade);
 
         e.HasIndex(x => new { x.ModuleId, x.Order });
+
+        e.Property(x => x.YouTubeVideoId).HasMaxLength(20);
+        e.HasIndex(x => new { x.ModuleId, x.YouTubeVideoId }).IsUnique();
     }
 }

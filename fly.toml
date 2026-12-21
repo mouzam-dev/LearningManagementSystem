@@ -5,6 +5,7 @@
 #   fly secrets set ConnectionStrings__DefaultConnection="<your SQL connection string>"
 #   fly secrets set Jwt__Key="<random 32+ char string>"
 #   fly secrets set Sunnah__ApiKey="<your sunnah.com key>"        # only needed for the hadith refresh
+#   fly secrets set YouTube__ApiKey="<your YouTube Data API v3 key>"  # only needed for playlist courses
 #   fly secrets set App__PublicWebUrl="https://<your-app-name>.fly.dev"
 #   fly deploy
 #

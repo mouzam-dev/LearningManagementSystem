@@ -13,6 +13,8 @@ public class TeacherCourseDetailDto
     public bool IsArchived { get; set; }
     /// <summary>True when the caller is the primary teacher; false = co-instructor.</summary>
     public bool IsPrimaryTeacher { get; set; }
+    /// <summary>Set when the course is synced from a YouTube playlist.</summary>
+    public string? YouTubePlaylistId { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
