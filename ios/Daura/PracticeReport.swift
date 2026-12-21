@@ -320,6 +320,14 @@ private struct ReportFooter: View {
 
 @MainActor
 enum ReportExporter {
+    enum Format {
+        /// A picture when it fits on one page, otherwise a PDF.
+        case automatic
+        /// One picture, as long as it needs to be.
+        case picture
+        case pdf
+    }
+
     /// A picture of the report, or a PDF when it is longer than one page.
     static func reportFile(_ report: PracticeReport) throws -> URL {
         let font = ArabicFont.resolve(UserDefaults.standard.string(forKey: ArabicFont.storageKey) ?? ArabicFont.standard.rawValue)
@@ -332,9 +340,9 @@ enum ReportExporter {
         }
     }
 
-    /// Blocks laid out on A4 pages, one after another: a picture when they fit on one page, otherwise a PDF.
+    /// Blocks laid out on A4 pages, one after another, in the format asked for.
     /// `footer` is given the page number and the number of pages.
-    static func file(named name: String, blocks: [AnyView], footer: (Int, Int) -> AnyView) throws -> URL {
+    static func file(named name: String, as format: Format = .automatic, blocks: [AnyView], footer: (Int, Int) -> AnyView) throws -> URL {
         let footerHeight: CGFloat = 24
         let room = ReportPage.height - ReportPage.margin * 2 - footerHeight
 
@@ -343,7 +351,7 @@ enum ReportExporter {
         var pages: [[AnyView]] = [[]]
         var used: CGFloat = 0
         for (block, blockHeight) in zip(blocks, heights) {
-            if used + blockHeight > room, !(pages.last?.isEmpty ?? true) {
+            if format != .picture, used + blockHeight > room, !(pages.last?.isEmpty ?? true) {
                 pages.append([])
                 used = 0
             }
@@ -355,10 +363,11 @@ enum ReportExporter {
         try? FileManager.default.removeItem(at: folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
-        if pages.count == 1 {
+        if format != .pdf, pages.count == 1 {
             let view = page(pages[0], footer: footer(1, 1), fixedHeight: false)
             let renderer = ImageRenderer(content: view)
-            renderer.scale = 3
+            // Pictures more than about 16,000 pixels high cannot be drawn.
+            renderer.scale = min(3, 15_000 / (used + ReportPage.margin * 2 + footerHeight))
             guard let data = renderer.uiImage?.pngData() else { throw CocoaError(.fileWriteUnknown) }
             let url = folder.appendingPathComponent(name + ".png")
             try data.write(to: url)

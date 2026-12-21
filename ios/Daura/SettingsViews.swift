@@ -329,7 +329,7 @@ struct ArabicFontPicker: View {
 /// Where the app's material comes from, and the licences of the speech model and the Qur'an font, which ask to be
 /// shown with them. At the end of the Terms of Service.
 private struct Credits: View {
-    private let text = ["recite-license", "uthmanic-hafs-license"].compactMap { name in
+    private let text = ["recite-license", "uthmanic-hafs-license", "islam-basics-license"].compactMap { name in
         Bundle.main.url(forResource: name, withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }
     }.joined(separator: "\n\n————\n\n")
 

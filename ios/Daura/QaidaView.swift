@@ -13,7 +13,10 @@ struct QaidaMark: Decodable, Identifiable, Hashable {
     var boxes: [[Double]]
     /// false for titles and explanations: they are played, not practised.
     var recite: Bool?
+    /// When the reciter's voice stops, where that is well before `end`: a learner answers from there.
+    var quiet: Double?
     var id: String { "\(page)-\(start)-\(label)" }
+    var voiceEnd: Double { quiet ?? end }
 }
 
 struct QaidaLesson: Identifiable {
@@ -186,7 +189,10 @@ struct QaidaView: View {
             player.preload(videos: Set(pageMarks.map(\.video)))
             prepareChecker()
         }
-        .onChange(of: reciteAlong) { _, _ in prepareChecker() }
+        .onChange(of: reciteAlong) { _, on in
+            prepareChecker()
+            if !on, player.sharesSession { turnMicrophoneOff() }
+        }
         .onChange(of: speed) { _, value in
             player.setRate(value)
         }
@@ -398,12 +404,24 @@ struct QaidaView: View {
         gap?.cancel()
         gap = nil
         coach.stop()
-        listener.stop()
+        // The spoken instructions need the audio to themselves, so then the microphone starts after them.
+        player.sharesSession = reciteAlongOn && !voiceInstructionsOn && listener.prepare()
+        endTry()
         awaitingRecite = false
         heardRecitation = false
         listenPrompt = "Listening…"
         active = mark
         player.play(video: mark.video, start: mark.start, rate: currentSpeed, followPage: true)
+    }
+
+    /// Leaves the microphone on when it is shared with the player, so it is ready for the next letter.
+    private func endTry() {
+        if player.sharesSession { listener.rest() } else { listener.stop() }
+    }
+
+    private func turnMicrophoneOff() {
+        player.sharesSession = false
+        listener.stop()
     }
 
     private func playPage() {
@@ -415,7 +433,7 @@ struct QaidaView: View {
         guard awaitingRecite, let current = active else { return }
         gap?.cancel()
         coach.stop()
-        listener.stop()
+        turnMicrophoneOff()
         awaitingRecite = false
         heardRecitation = false
         listenPrompt = "Listening…"
@@ -438,7 +456,7 @@ struct QaidaView: View {
         gap?.cancel()
         gap = nil
         coach.stop()
-        listener.stop()
+        turnMicrophoneOff()
         awaitingRecite = false
         heardRecitation = false
         listenPrompt = "Listening…"
@@ -461,7 +479,7 @@ struct QaidaView: View {
             return
         }
         if reciteAlongOn {
-            if time + 0.05 < current.end { return }
+            if time + 0.05 < current.voiceEnd { return }
             beginListen(after: current)
             return
         }
@@ -502,9 +520,10 @@ struct QaidaView: View {
         listenPrompt = "Listening…"
         gap?.cancel()
         gap = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 350_000_000)
-            guard !Task.isCancelled, awaitingRecite else { return }
             if voiceInstructionsOn {
+                turnMicrophoneOff()
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                guard !Task.isCancelled, awaitingRecite else { return }
                 listenPrompt = "Now you try"
                 await coach.speak("Now you try.")
                 guard !Task.isCancelled, awaitingRecite else { return }
@@ -536,7 +555,7 @@ struct QaidaView: View {
     }
 
     private func continueAfterSilence(after current: QaidaMark) {
-        listener.stop()
+        endTry()
         awaitingRecite = false
         heardRecitation = false
         listenPrompt = "Listening…"
@@ -551,7 +570,7 @@ struct QaidaView: View {
 
     private func finishListen(after current: QaidaMark) {
         let attempt = listener.recording
-        listener.stop()
+        endTry()
         gap?.cancel()
         let page = pageMarks
         let checks = checkingOn && ReciteModel.saved != nil
@@ -1474,6 +1493,8 @@ final class QaidaPlayer {
     var followPage = false
     var onTime: ((Double) -> Void)?
     var onError: ((Error?) -> Void)?
+    /// The microphone is on, and has set up the audio session for both.
+    var sharesSession = false
 
     private var player: AVPlayer?
     private var currentVideo = ""
@@ -1500,8 +1521,10 @@ final class QaidaPlayer {
 
     @MainActor
     func play(video: String, start: Double, rate: Double, followPage: Bool) {
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-        try? AVAudioSession.sharedInstance().setActive(true)
+        if !sharesSession {
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+            try? AVAudioSession.sharedInstance().setActive(true)
+        }
         self.followPage = followPage
         self.rate = rate
         waiting = true
@@ -1810,12 +1833,17 @@ final class QaidaVoiceCoach: NSObject {
 }
 
 /// Listens for the learner to recite the current letter, then calls back once.
+///
+/// Children answer the moment the teacher stops, and a microphone takes a while to start. So it is started before the
+/// teacher plays (`prepare`) and left on between tries (`rest`); what it hears meanwhile is thrown away.
 final class QaidaReciteListener {
     private let microphone = Microphone()
     private let lock = NSLock()
     // Used on the audio thread, under the lock.
     private var gate: VoiceGate?
     private var converter: AVAudioConverter?
+    /// When the teacher's voice has left the speaker. Sound from before then is not the learner's.
+    private var from: Double = 0
     /// How loud the room was the last time.
     private var room: Float?
     /// Changes on every start and stop, so a late event cannot end a later try.
@@ -1830,60 +1858,88 @@ final class QaidaReciteListener {
 
     func request() async -> Bool { await AVAudioApplication.requestRecordPermission() }
 
-    /// Listens for one try. `length` is how long the teacher takes for it.
-    func start(length: Double, onHeard: @escaping () -> Void, onSilent: @escaping () -> Void, onError: @escaping (String) -> Void) {
-        stop()
+    /// Turns the microphone on, ready for `start`. The teacher can play meanwhile, as long as the audio session is left
+    /// alone (`QaidaPlayer.sharesSession`). false when it cannot.
+    func prepare() -> Bool {
+        if microphone.isRunning { return true }
+        guard AVAudioApplication.shared.recordPermission == .granted else { return false }
         let audio = AVAudioSession.sharedInstance()
         do {
-            try audio.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetooth])
+            // Not the `measurement` mode, which plays the teacher softly. Wireless headphones play in full quality, and
+            // the device's own microphone listens: theirs takes a second or two to turn on.
+            try audio.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
             try audio.setActive(true, options: .notifyOthersOnDeactivation)
+            try microphone.start(bufferSize: 1024) { [weak self] buffer, time in self?.hear(buffer, at: time) }
         } catch {
+            return false
+        }
+        return true
+    }
+
+    /// Listens for one try, from now on. `length` is how long the teacher takes for it.
+    func start(length: Double, onHeard: @escaping () -> Void, onSilent: @escaping () -> Void, onError: @escaping (String) -> Void) {
+        rest()
+        let ready = microphone.isRunning
+        guard prepare() else {
             onError("The microphone could not start.")
             return
         }
-        let gate = VoiceGate(length: length, room: room)
-        lock.lock(); self.gate = gate; converter = nil; lock.unlock()
         let id = session
-        let end = { [weak self] (event: VoiceGate.Event) in
+        // A microphone that was already on has no start to learn the room from: the learner may be reciting by now.
+        let gate = VoiceGate(length: length, room: room ?? (ready ? 0.003 : nil))
+        lock.lock()
+        self.gate = gate
+        from = AVAudioTime.seconds(forHostTime: mach_absolute_time()) + AVAudioSession.sharedInstance().outputLatency + 0.05
+        ended = { [weak self] event in
             guard let self, session == id else { return }
             session += 1
             timeout?.cancel()
             event == .silent ? onSilent() : onHeard()
         }
-        do {
-            try microphone.start(bufferSize: 1024) { [weak self] buffer in
-                guard let event = self?.take(buffer), event != .began else { return }
-                DispatchQueue.main.async { end(event) }
-            }
-        } catch {
-            onError("The microphone could not start.")
-            return
-        }
+        let end = ended
+        lock.unlock()
         // In case the microphone gives no sound at all.
         timeout = Task { @MainActor in
             try? await Task.sleep(for: .seconds(gate.limit + 2))
             guard !Task.isCancelled else { return }
-            end(.silent)
+            end?(.silent)
         }
     }
 
-    func stop() {
+    /// Ends the try, and leaves the microphone on for the next one.
+    func rest() {
         session += 1
         timeout?.cancel()
         timeout = nil
-        microphone.stop()
         lock.lock()
         if let gate { room = gate.room }
+        gate = nil
+        ended = nil
         lock.unlock()
+    }
+
+    /// Turns the microphone off.
+    func stop() {
+        rest()
+        microphone.stop()
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
     }
 
-    private func take(_ buffer: AVAudioPCMBuffer) -> VoiceGate.Event? {
+    /// Called on the main thread when the try is over.
+    private var ended: ((VoiceGate.Event) -> Void)?
+
+    private func hear(_ buffer: AVAudioPCMBuffer, at time: AVAudioTime) {
         lock.lock(); defer { lock.unlock() }
+        guard gate != nil else { return }
         if converter?.inputFormat != buffer.format { converter = AVAudioConverter(from: buffer.format, to: QaidaSound.output) }
-        guard let part = QaidaSound.resample(buffer, using: converter) else { return nil }
-        return gate?.add(part)
+        guard var part = QaidaSound.resample(buffer, using: converter) else { return }
+        if time.isHostTimeValid {
+            let early = from - AVAudioTime.seconds(forHostTime: time.hostTime)
+            if early > 0 { part.removeFirst(min(part.count, Int(early * QaidaSound.output.sampleRate))) }
+        }
+        guard let event = gate?.add(part), event != .began, let ended else { return }
+        DispatchQueue.main.async { ended(event) }
     }
 }
 

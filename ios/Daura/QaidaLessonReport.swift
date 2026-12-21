@@ -65,18 +65,22 @@ struct QaidaItemTile: View {
 
 // MARK: - Report
 
-/// The report of one attempt at a lesson, to share.
+/// The report of the whole lesson after one attempt, to share.
 struct QaidaLessonReport {
     let lesson: QaidaLessonPlan
+    /// The whole lesson: after practising the missed ones, together with the attempt they were missed in.
     let attempt: QaidaAttempt
+    /// How the missed ones alone went, when those were practised.
+    let missedScore: Double?
 
-    var number: Int { lesson.number(of: attempt) }
-    var passed: Bool { attempt.kind == .full && attempt.score >= lesson.minimum - 0.0001 }
-    var stars: Int { attempt.kind == .full ? QaidaLessonPlan.stars(attempt.score, minimum: lesson.minimum) : 0 }
-
-    var attemptTitle: String {
-        attempt.kind == .full ? "Attempt \(number)" : "Practice of the missed ones"
+    init(lesson: QaidaLessonPlan, attempt: QaidaAttempt) {
+        self.lesson = lesson
+        self.attempt = lesson.complete(attempt)
+        missedScore = attempt.kind == .missed ? attempt.score : nil
     }
+
+    var passed: Bool { attempt.score >= lesson.minimum - 0.0001 }
+    var attemptTitle: String { lesson.title(of: attempt) }
 
     var fileName: String {
         let day = attempt.date.formatted(.dateTime.year().month(.twoDigits).day(.twoDigits))
@@ -123,9 +127,9 @@ private struct QaidaReportHeader: View {
                         .rotationEffect(.degrees(-90)))
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
-                        Text(report.attempt.kind == .missed ? "Missed ones practised" : report.passed ? "Passed" : "Not passed yet")
+                        Text(report.passed ? "Passed" : "Not passed yet")
                             .font(.system(size: 17, weight: .semibold))
-                        if report.stars > 0 { QaidaStars(count: report.stars, size: 14) }
+                        if report.passed { QaidaStars(score: attempt.score, size: 14) }
                     }
                     Text("Score \(QaidaLessonReport.percent(attempt.score)), minimum \(QaidaLessonReport.percent(lesson.minimum))")
                     Text("\(report.attemptTitle) · \(QaidaLessonReport.duration(attempt.seconds))")
@@ -156,7 +160,7 @@ private struct QaidaReportHeader: View {
                     Text("Work on next").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
                     HStack(spacing: 6) {
                         ForEach(weakest, id: \.id) { mark in
-                            QaidaItemTile(mark: mark, result: attempt.items.first { $0.mark == mark.id }?.result, size: 40, crop: crops[mark.id])
+                            QaidaItemTile(mark: mark, result: attempt.items.first { $0.mark == mark.id }?.result, size: 36, crop: crops[mark.id])
                         }
                     }
                     .environment(\.layoutDirection, .rightToLeft)
@@ -208,19 +212,28 @@ private struct QaidaReportFooter: View {
 }
 
 struct QaidaStars: View {
-    let count: Int
+    /// 0...1 of the three stars is filled: 90% fills two, and most of the third.
+    let score: Double
     var size: CGFloat = 16
 
     var body: some View {
         HStack(spacing: 2) {
             ForEach(0..<3, id: \.self) { star in
-                Image(systemName: star < count ? "star.fill" : "star")
-                    .font(.system(size: size, weight: .semibold))
-                    .foregroundStyle(star < count ? Palette.gold : Palette.muted.opacity(0.5))
+                let part = min(1, max(0, score * 3 - Double(star)))
+                Image(systemName: "star")
+                    .foregroundStyle(Palette.muted.opacity(0.5))
+                    .overlay {
+                        Image(systemName: "star.fill")
+                            .foregroundStyle(Palette.gold)
+                            .mask(alignment: .leading) {
+                                GeometryReader { geo in Rectangle().frame(width: geo.size.width * part) }
+                            }
+                    }
             }
         }
+        .font(.system(size: size, weight: .semibold))
         .accessibilityElement()
-        .accessibilityLabel("\(count) of 3 stars")
+        .accessibilityLabel("\((score * 3).formatted(.number.precision(.fractionLength(0...1)))) of 3 stars")
     }
 }
 
@@ -228,8 +241,7 @@ struct QaidaStars: View {
 
 @MainActor
 enum QaidaLessonExporter {
-    /// The report: a picture when it fits on one page, a PDF when it is longer.
-    static func reportFile(_ report: QaidaLessonReport) async throws -> URL {
+    static func reportFile(_ report: QaidaLessonReport, as format: ReportExporter.Format) async throws -> URL {
         let pairs: [(QaidaMark, QaidaItemResult)] = report.attempt.items.compactMap { item in
             QaidaBook.mark(item.mark).map { ($0, item.result) }
         }
@@ -256,36 +268,59 @@ enum QaidaLessonExporter {
         }
         let blocks = [AnyView(QaidaReportHeader(report: report, crops: crops))]
             + rows.filter { !$0.isEmpty }.map { AnyView(QaidaReportRow(items: $0, crops: crops)) }
-        return try ReportExporter.file(named: report.fileName, blocks: blocks) { page, pages in
+        return try ReportExporter.file(named: report.fileName, as: format, blocks: blocks) { page, pages in
             AnyView(QaidaReportFooter(page: page, pages: pages))
         }
     }
 
-    /// The child's kept tries as one sound file, in the order of the lesson. With `teacherFirst`, each is preceded
-    /// by the teacher's recitation of the same item.
-    static func audioFile(_ report: QaidaLessonReport, teacherFirst: Bool) async throws -> URL {
-        var sound: [Float] = []
+    /// One recitation in the shared sound or video: the child's try, or the teacher's before it.
+    struct Piece {
+        let mark: QaidaMark
+        let result: QaidaItemResult
+        /// The place of the item among those shared, from 0.
+        let number: Int
+        let teacher: Bool
+        let sound: [Float]
+        /// Seconds of quiet after it.
+        let gap: Double
+        var seconds: Double { Double(sound.count) / QaidaWave.rate + gap }
+    }
+
+    /// The child's kept tries, in the order of the lesson. With `teacherFirst`, each is preceded by the teacher's
+    /// recitation of the same item.
+    static func pieces(_ report: QaidaLessonReport, teacherFirst: Bool) async throws -> [Piece] {
+        var pieces: [Piece] = [], number = 0
         for item in report.attempt.items {
-            guard let url = QaidaLessonStore.recordingURL(item, attempt: report.attempt.id) else { continue }
-            let child = await Task.detached(priority: .userInitiated) { QaidaWave.read(url) }.value ?? []
+            guard let mark = QaidaBook.mark(item.mark),
+                  let url = QaidaLessonStore.recordingURL(item, attempt: report.attempt.id) else { continue }
+            let child = await Task.detached(priority: .userInitiated) { QaidaWave.normalized(QaidaWave.read(url) ?? []) }.value
             guard !child.isEmpty else { continue }
-            if teacherFirst, let mark = QaidaBook.mark(item.mark) {
+            if teacherFirst {
                 let file = try await QaidaAudio.shared.fetch(mark.video)
                 let teacher = await Task.detached(priority: .userInitiated) {
-                    QaidaSound.read(file, from: mark.start, to: mark.end)
-                }.value ?? []
-                if !teacher.isEmpty { sound += QaidaWave.normalized(teacher) + QaidaWave.silence(0.5) }
+                    QaidaWave.normalized(QaidaSound.read(file, from: mark.start, to: mark.end) ?? [])
+                }.value
+                if !teacher.isEmpty { pieces.append(Piece(mark: mark, result: item.result, number: number, teacher: true, sound: teacher, gap: 0.5)) }
             }
-            sound += QaidaWave.normalized(child) + QaidaWave.silence(teacherFirst ? 1.2 : 0.7)
+            pieces.append(Piece(mark: mark, result: item.result, number: number, teacher: false, sound: child, gap: teacherFirst ? 1.2 : 0.7))
+            number += 1
         }
-        guard let wave = QaidaWave.data(sound) else { throw CocoaError(.fileNoSuchFile) }
+        return pieces
+    }
 
+    static func audioFile(_ report: QaidaLessonReport, teacherFirst: Bool) async throws -> URL {
+        let sound = try await pieces(report, teacherFirst: teacherFirst).flatMap { $0.sound + QaidaWave.silence($0.gap) }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("recordings", isDirectory: true)
         try? FileManager.default.removeItem(at: folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return try await soundFile(sound, named: report.fileName + (teacherFirst ? " – with teacher" : ""), in: folder)
+    }
+
+    static func soundFile(_ sound: [Float], named name: String, in folder: URL) async throws -> URL {
+        guard let wave = QaidaWave.data(sound) else { throw CocoaError(.fileNoSuchFile) }
         let source = folder.appendingPathComponent("qaida.wav")
         try wave.write(to: source)
-        let url = folder.appendingPathComponent(report.fileName + (teacherFirst ? " – with teacher" : "") + ".m4a")
+        let url = folder.appendingPathComponent(name + ".m4a")
         guard let export = AVAssetExportSession(asset: AVURLAsset(url: source), presetName: AVAssetExportPresetAppleM4A) else {
             return source
         }

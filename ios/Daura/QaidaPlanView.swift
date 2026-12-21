@@ -408,7 +408,16 @@ struct QaidaTodayCard: View {
             switch today {
             case .lesson(let lesson, let late): lessonContent(lesson, late: late)
             case .done(let lesson):
-                heading("Today", "Done for today!", "\(lesson.topic) · \(QaidaLessonReport.percent(lesson.best?.score ?? 0))", symbol: "checkmark.seal.fill")
+                Button { open(lesson) } label: {
+                    HStack(spacing: 10) {
+                        heading("Today", "Done for today!", "\(lesson.topic) · \(QaidaLessonReport.percent(lesson.best?.score ?? 0))", symbol: "checkmark.seal.fill")
+                        Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.75)).accessibilityHidden(true)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens the lesson")
                 if let next = store.planned(for: child?.id).first {
                     main("Do the Next One Early", symbol: "play.fill") { start(next) }
                 } else {

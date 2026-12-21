@@ -812,7 +812,7 @@ final class ReciteSession {
             throw APIError.message("The microphone format is not available.")
         }
         converter = nil
-        try microphone.start(bufferSize: 2048) { [weak self] buffer in
+        try microphone.start(bufferSize: 2048) { [weak self] buffer, _ in
             self?.consume(buffer, output: output)
         }
     }

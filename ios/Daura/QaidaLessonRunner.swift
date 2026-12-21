@@ -156,11 +156,11 @@ final class QaidaLessonRunner {
                 default: return nil
                 }
             }
-            guard await pauseFor(0.3) else { return nil }
 
+            // Straight away: children answer the moment the teacher stops.
             let heard = await listen(for: mark)
             let sound = listener.recording
-            listener.stop()
+            listener.rest()
             let result: QaidaItemResult
             switch heard {
             case .heard:
@@ -211,6 +211,7 @@ final class QaidaLessonRunner {
         since = nil
         task = nil
         player.close()
+        listener.stop()
         let done = QaidaAttempt(id: attemptID, kind: kind, seconds: elapsed, items: results)
         QaidaLessonStore.shared.add(done, to: lesson.id)
         attempt = done
@@ -222,6 +223,7 @@ final class QaidaLessonRunner {
     private func playOnce(_ mark: QaidaMark) async -> Signal {
         phase = .playing
         target = mark
+        player.sharesSession = listener.prepare()
         let signal = await wait {
             player.play(video: mark.video, start: mark.start, rate: lesson.speed.rate, followPage: false)
         }
@@ -237,7 +239,7 @@ final class QaidaLessonRunner {
             if time < target.start - 0.35 || time >= target.end { return }
             player.seeking = false
         }
-        if time + 0.05 >= target.end { wake(.done) }
+        if time + 0.05 >= target.voiceEnd { wake(.done) }
     }
 
     private func listen(for mark: QaidaMark) async -> Signal {

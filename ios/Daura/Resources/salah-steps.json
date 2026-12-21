@@ -1,0 +1,1032 @@
+{
+ "recitations": {
+  "wudu_bismillah": {
+   "title": "Bismillah before Wudu",
+   "ar": "بِسْمِ اللَّهِ",
+   "translit": "Bismillaah",
+   "en": "In the name of Allah.",
+   "ur": "اللہ کے نام سے",
+   "source": "Sunan Abi Dawud 101; Jami at-Tirmidhi 25; Sunan Ibn Majah 397"
+  },
+  "wudu_after_dua": {
+   "title": "Dua after Wudu",
+   "ar": "أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ اللَّهُمَّ اجْعَلْنِي مِنَ التَّوَّابِينَ وَاجْعَلْنِي مِنَ الْمُتَطَهِّرِينَ",
+   "translit": "Ash-hadu al-laa ilaaha illallaahu wahdahoo laa shareeka lah wa ash-hadu anna Muhammadan 'abduhoo wa rasooluh Allaahummaj-'alnee minat-tawwaabeena waj-'alnee minal-mutatahhireen",
+   "en": "I bear witness that there is no god but Allah alone, without partner, and that Muhammad is His servant and Messenger. O Allah, make me among those who repent and make me among those who purify themselves.",
+   "ur": "میں گواہی دیتا ہوں کہ اللہ کے سوا کوئی معبود نہیں وہ اکیلا ہے، اس کا کوئی شریک نہیں اور میں گواہی دیتا ہوں کہ محمد ﷺ اس کے بندے اور رسول ہیں اے اللہ! مجھے بہت توبہ کرنے والوں میں سے بنا اور مجھے خوب پاک رہنے والوں میں سے بنا",
+   "source": "Sahih Muslim 234; Jami at-Tirmidhi 55 (with the addition اللهم اجعلني من التوابين...)"
+  },
+  "takbeer": {
+   "title": "Takbeer",
+   "ar": "اللَّهُ أَكْبَرُ",
+   "translit": "Allaahu Akbar",
+   "en": "Allah is the Greatest.",
+   "ur": "اللہ سب سے بڑا ہے",
+   "source": "Sahih al-Bukhari 789, Sahih Muslim 392"
+  },
+  "sana": {
+   "title": "Sana",
+   "ar": "سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالَى جَدُّكَ وَلَا إِلَهَ غَيْرُكَ",
+   "translit": "Subhaanaka Allaahumma wa bihamdika wa tabaarakasmuka wa ta'aalaa jadduka wa laa ilaaha ghayruk",
+   "en": "Glory be to You, O Allah, and praise; blessed is Your Name, exalted is Your majesty, and there is no god besides You.",
+   "ur": "اے اللہ! تو پاک ہے اور تیری ہی تعریف ہے اور تیرا نام بڑی برکت والا ہے اور تیری شان بہت بلند ہے اور تیرے سوا کوئی معبود نہیں",
+   "source": "Sunan Abi Dawud 775, 776; Jami at-Tirmidhi 243; Sahih Muslim 399 (from Umar رضی اللہ عنہ)"
+  },
+  "taawwuz": {
+   "title": "Ta'awwuz",
+   "ar": "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ",
+   "translit": "A'oozu billaahi minash-Shaytaanir-Rajeem",
+   "en": "I seek refuge in Allah from Shaytan, the accursed.",
+   "ur": "میں اللہ کی پناہ مانگتا ہوں شیطان مردود سے",
+   "source": "Quran 16:98; Sunan Abi Dawud 775"
+  },
+  "tasmiya": {
+   "title": "Tasmiya",
+   "ar": "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ ۟",
+   "translit": "Bismillaahir-Rahmaanir-Raheem",
+   "en": "In the name of Allah, the Most Gracious, the Most Merciful.",
+   "ur": "اللہ کے نام سے شروع جو بڑا مہربان نہایت رحم والا ہے",
+   "source": "Quran 1:1"
+  },
+  "surah_fatiha": {
+   "title": "Surah al-Fatiha",
+   "ar": "اَلْحَمْدُ لِلّٰهِ رَبِّ الْعٰلَمِیْنَ ۟ۙ الرَّحْمٰنِ الرَّحِیْمِ ۟ۙ مٰلِكِ یَوْمِ الدِّیْنِ ۟ؕ اِیَّاكَ نَعْبُدُ وَاِیَّاكَ نَسْتَعِیْنُ ۟ؕ اِهْدِنَا الصِّرَاطَ الْمُسْتَقِیْمَ ۟ۙ صِرَاطَ الَّذِیْنَ اَنْعَمْتَ عَلَیْهِمْ ۙ۬ۦ غَیْرِ الْمَغْضُوْبِ عَلَیْهِمْ وَلَا الضَّآلِّیْنَ ۟۠",
+   "translit": "Alhamdu lillaahi Rabbil-'aalameen Ar-Rahmaanir-Raheem Maaliki Yawmid-Deen Iyyaaka na'budu wa iyyaaka nasta'een Ihdinas-Siraatal-Mustaqeem Siraatal-lazeena an'amta 'alayhim Ghayril-maghdoobi 'alayhim wa lad-daalleen",
+   "en": "All praise is for Allah, Lord of the worlds, the Most Gracious, the Most Merciful, Master of the Day of Judgement. You alone we worship and You alone we ask for help. Guide us to the straight path, the path of those You have blessed, not of those who earned anger nor of those who went astray.",
+   "ur": "سب تعریفیں اللہ کے لیے ہیں جو تمام جہانوں کا پالنے والا ہے بڑا مہربان نہایت رحم والا بدلے کے دن کا مالک ہم تیری ہی عبادت کرتے ہیں اور تجھ ہی سے مدد مانگتے ہیں ہمیں سیدھا راستہ دکھا ان لوگوں کا راستہ جن پر تو نے انعام کیا نہ ان کا جن پر غضب ہوا اور نہ گمراہوں کا",
+   "source": "Quran 1:2-7; Sahih al-Bukhari 756"
+  },
+  "ameen": {
+   "title": "Ameen",
+   "ar": "آمِينَ",
+   "translit": "Aameen",
+   "en": "O Allah, accept (our prayer).",
+   "ur": "اے اللہ! قبول فرما",
+   "source": "Sahih al-Bukhari 780, Sahih Muslim 410"
+  },
+  "surah_ikhlas": {
+   "title": "Surah al-Ikhlas",
+   "ar": "قُلْ هُوَ اللّٰهُ اَحَدٌ ۟ۚ اَللّٰهُ الصَّمَدُ ۟ۚ لَمْ یَلِدْ ۙ۬ وَلَمْ یُوْلَدْ ۟ۙ وَلَمْ یَكُنْ لَّهٗ كُفُوًا اَحَدٌ ۟۠",
+   "translit": "Qul huwallaahu ahad Allaahus-Samad Lam yalid wa lam yoolad Wa lam yakul-lahoo kufuwan ahad",
+   "en": "Say: He is Allah, the One. Allah, the Self-Sufficient. He neither begets nor was born, and there is none equal to Him.",
+   "ur": "کہہ دیجیے: وہ اللہ ایک ہے اللہ بے نیاز ہے نہ اس کی کوئی اولاد ہے اور نہ وہ کسی کی اولاد ہے اور کوئی اس کے برابر نہیں",
+   "source": "Quran 112"
+  },
+  "surah_kausar": {
+   "title": "Surah al-Kawthar",
+   "ar": "اِنَّاۤ اَعْطَیْنٰكَ الْكَوْثَرَ ۟ؕ فَصَلِّ لِرَبِّكَ وَانْحَرْ ۟ؕ اِنَّ شَانِئَكَ هُوَ الْاَبْتَرُ ۟۠",
+   "translit": "Innaa a'tainaakal-Kawthar Fasalli li Rabbika wanhar Inna shaani'aka huwal-abtar",
+   "en": "Indeed We have given you al-Kawthar. So pray to your Lord and sacrifice. Indeed your enemy is the one cut off.",
+   "ur": "بے شک ہم نے آپ کو کوثر عطا کی پس اپنے رب کے لیے نماز پڑھیں اور قربانی کریں بے شک آپ کا دشمن ہی بے نام و نشان ہے",
+   "source": "Quran 108"
+  },
+  "surah_asr": {
+   "title": "Surah al-Asr",
+   "ar": "وَالْعَصْرِ ۟ۙ اِنَّ الْاِنْسَانَ لَفِیْ خُسْرٍ ۟ۙ اِلَّا الَّذِیْنَ اٰمَنُوْا وَعَمِلُوا الصّٰلِحٰتِ وَتَوَاصَوْا بِالْحَقِّ ۙ۬ وَتَوَاصَوْا بِالصَّبْرِ ۟۠",
+   "translit": "Wal-'Asr Innal-insaana lafee khusr Illal-lazeena aamanoo wa 'amilus-saalihaati wa tawaasaw bil-haqqi wa tawaasaw bis-sabr",
+   "en": "By time, mankind is surely in loss, except those who believe, do good deeds, and urge one another to truth and to patience.",
+   "ur": "زمانے کی قسم بے شک انسان گھاٹے میں ہے سوائے ان کے جو ایمان لائے اور نیک عمل کیے اور ایک دوسرے کو حق کی تلقین کی اور ایک دوسرے کو صبر کی تلقین کی",
+   "source": "Quran 103"
+  },
+  "ruku_tasbeeh": {
+   "title": "Ruku Tasbeeh",
+   "ar": "سُبْحَانَ رَبِّيَ الْعَظِيمِ",
+   "translit": "Subhaana Rabbiyal-'Azeem",
+   "en": "Glory be to my Lord, the Magnificent.",
+   "ur": "پاک ہے میرا رب جو بڑی عظمت والا ہے",
+   "source": "Sahih Muslim 772; Sunan Abi Dawud 869, 871; Jami at-Tirmidhi 261"
+  },
+  "tasmee": {
+   "title": "Tasmee'",
+   "ar": "سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ",
+   "translit": "Sami'allaahu liman hamidah",
+   "en": "Allah hears the one who praises Him.",
+   "ur": "اللہ نے اس کی سن لی جس نے اس کی تعریف کی",
+   "source": "Sahih al-Bukhari 789, 732; Sahih Muslim 392"
+  },
+  "tahmeed": {
+   "title": "Tahmeed",
+   "ar": "رَبَّنَا لَكَ الْحَمْدُ",
+   "translit": "Rabbanaa lakal-hamd",
+   "en": "Our Lord, to You belongs all praise.",
+   "ur": "اے ہمارے رب! سب تعریف تیرے ہی لیے ہے",
+   "source": "Sahih al-Bukhari 732, 789; Sahih Muslim 411"
+  },
+  "sajdah_tasbeeh": {
+   "title": "Sajdah Tasbeeh",
+   "ar": "سُبْحَانَ رَبِّيَ الْأَعْلَى",
+   "translit": "Subhaana Rabbiyal-A'laa",
+   "en": "Glory be to my Lord, the Most High.",
+   "ur": "پاک ہے میرا رب جو سب سے بلند ہے",
+   "source": "Sahih Muslim 772; Sunan Abi Dawud 869, 871; Jami at-Tirmidhi 261"
+  },
+  "jalsa_dua": {
+   "title": "Dua between the two sajdahs",
+   "ar": "رَبِّ اغْفِرْ لِي رَبِّ اغْفِرْ لِي",
+   "translit": "Rabbighfir lee Rabbighfir lee",
+   "en": "My Lord, forgive me. My Lord, forgive me.",
+   "ur": "اے میرے رب! مجھے بخش دے اے میرے رب! مجھے بخش دے",
+   "source": "Sunan Ibn Majah 897; Sunan an-Nasa'i 1069; Sunan Abi Dawud 874"
+  },
+  "tashahhud": {
+   "title": "Tashahhud",
+   "ar": "التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ السَّلَامُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ",
+   "translit": "At-tahiyyaatu lillaahi was-salawaatu wat-tayyibaat As-salaamu 'alayka ayyuhan-Nabiyyu wa rahmatullaahi wa barakaatuh As-salaamu 'alaynaa wa 'alaa 'ibaadillaahis-saaliheen Ash-hadu al-laa ilaaha illallaahu wa ash-hadu anna Muhammadan 'abduhoo wa rasooluh",
+   "en": "All greetings, prayers and pure words are for Allah. Peace be upon you, O Prophet, and the mercy of Allah and His blessings. Peace be upon us and upon the righteous servants of Allah. I bear witness that there is no god but Allah, and I bear witness that Muhammad is His servant and Messenger.",
+   "ur": "تمام قولی عبادتیں اللہ کے لیے ہیں اور تمام بدنی اور مالی عبادتیں بھی اے نبی ﷺ! آپ پر سلام ہو اور اللہ کی رحمت اور اس کی برکتیں سلام ہو ہم پر اور اللہ کے نیک بندوں پر میں گواہی دیتا ہوں کہ اللہ کے سوا کوئی معبود نہیں اور میں گواہی دیتا ہوں کہ محمد ﷺ اللہ کے بندے اور رسول ہیں",
+   "source": "Sahih al-Bukhari 831, 6265; Sahih Muslim 402 (Ibn Mas'ud رضی اللہ عنہ)"
+  },
+  "durood_ibrahimi": {
+   "title": "Durood Ibrahimi",
+   "ar": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ",
+   "translit": "Allaahumma salli 'alaa Muhammadin wa 'alaa aali Muhammadin kamaa sallayta 'alaa Ibraaheema wa 'alaa aali Ibraaheema innaka Hameedum-Majeed Allaahumma baarik 'alaa Muhammadin wa 'alaa aali Muhammadin kamaa baarakta 'alaa Ibraaheema wa 'alaa aali Ibraaheema innaka Hameedum-Majeed",
+   "en": "O Allah, send prayers upon Muhammad and the family of Muhammad as You sent prayers upon Ibrahim and the family of Ibrahim; You are Praiseworthy, Glorious. O Allah, bless Muhammad and the family of Muhammad as You blessed Ibrahim and the family of Ibrahim; You are Praiseworthy, Glorious.",
+   "ur": "اے اللہ! رحمت نازل فرما محمد ﷺ پر اور محمد ﷺ کی آل پر جیسے تو نے رحمت نازل فرمائی ابراہیم علیہ السلام پر اور ابراہیم علیہ السلام کی آل پر بے شک تو تعریف والا، بزرگی والا ہے اے اللہ! برکت نازل فرما محمد ﷺ پر اور محمد ﷺ کی آل پر جیسے تو نے برکت نازل فرمائی ابراہیم علیہ السلام پر اور ابراہیم علیہ السلام کی آل پر بے شک تو تعریف والا، بزرگی والا ہے",
+   "source": "Sahih al-Bukhari 3370, 6357; Sahih Muslim 406 (Ka'b ibn Ujrah رضی اللہ عنہ)"
+  },
+  "dua_masura": {
+   "title": "Dua Masura",
+   "ar": "اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي ظُلْمًا كَثِيرًا وَلَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ فَاغْفِرْ لِي مَغْفِرَةً مِنْ عِنْدِكَ وَارْحَمْنِي إِنَّكَ أَنْتَ الْغَفُورُ الرَّحِيمُ",
+   "translit": "Allaahumma innee zalamtu nafsee zulman kaseeran wa laa yaghfirudh-dhunooba illaa anta faghfir lee maghfiratam-min 'indika warhamnee innaka antal-Ghafoorur-Raheem",
+   "en": "O Allah, I have wronged myself greatly, and none forgives sins except You; so forgive me with forgiveness from You and have mercy on me. Indeed You are the Most Forgiving, the Most Merciful.",
+   "ur": "اے اللہ! میں نے اپنی جان پر ظلم کیا بہت زیادہ ظلم اور تیرے سوا کوئی گناہوں کو نہیں بخشتا پس تو اپنی طرف سے مجھے بخش دے اور مجھ پر رحم فرما بے شک تو ہی بخشنے والا، رحم کرنے والا ہے",
+   "source": "Sahih al-Bukhari 834, 6326; Sahih Muslim 2705 (taught to Abu Bakr رضی اللہ عنہ)"
+  },
+  "salam": {
+   "title": "Salam",
+   "ar": "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ",
+   "translit": "As-salaamu 'alaykum wa rahmatullaah",
+   "en": "Peace be upon you and the mercy of Allah.",
+   "ur": "تم پر سلامتی ہو اور اللہ کی رحمت",
+   "source": "Sunan Abi Dawud 996; Jami at-Tirmidhi 295; Sahih Muslim 582"
+  },
+  "after_salah_istighfar": {
+   "title": "Dhikr after Salah",
+   "ar": "أَسْتَغْفِرُ اللَّهَ أَسْتَغْفِرُ اللَّهَ أَسْتَغْفِرُ اللَّهَ اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+   "translit": "Astaghfirullaah Astaghfirullaah Astaghfirullaah Allaahumma antas-Salaamu wa minkas-salaamu tabaarakta yaa Dhal-Jalaali wal-Ikraam",
+   "en": "I seek Allah's forgiveness (3 times). O Allah, You are Peace and from You is peace; blessed are You, O Possessor of majesty and honour.",
+   "ur": "میں اللہ سے بخشش مانگتا ہوں میں اللہ سے بخشش مانگتا ہوں میں اللہ سے بخشش مانگتا ہوں اے اللہ! تو سلامتی والا ہے اور تیری ہی طرف سے سلامتی ہے تو بڑی برکت والا ہے، اے عظمت اور عزت والے",
+   "source": "Sahih Muslim 591 (Thawban رضی اللہ عنہ)"
+  }
+ },
+ "wudu": [
+  {
+   "id": "w_niyyah",
+   "pose": "wudu_sit",
+   "title": {
+    "en": "Make the intention",
+    "ur": "نیت کریں",
+    "ro": "Niyyat karein",
+    "spoken": "नीयत करें"
+   },
+   "text": {
+    "en": "Intend in your heart to make wudu, to be pure for prayer.",
+    "ur": "دل میں ارادہ کریں کہ میں پاکی حاصل کرنے اور نماز کے لیے وضو کر رہا ہوں۔",
+    "ro": "Dil mein irada karein ke main paaki hasil karne aur namaz ke liye wudu kar raha hoon.",
+    "spoken": "दिल में इरादा करें कि मैं पाकी हासिल करने और नमाज़ के लिए वुज़ू कर रहा हूँ।"
+   },
+   "say": [],
+   "points": [],
+   "women": {
+    "en": "Intend in your heart to make wudu, to be pure for prayer.",
+    "ur": "دل میں ارادہ کریں کہ میں پاکی حاصل کرنے اور نماز کے لیے وضو کر رہی ہوں۔",
+    "ro": "Dil mein irada karein ke main paaki hasil karne aur namaz ke liye wudu kar rahi hoon.",
+    "spoken": "दिल में इरादा करें कि मैं पाकी हासिल करने और नमाज़ के लिए वुज़ू कर रही हूँ।"
+   },
+   "tag": "sunnah"
+  },
+  {
+   "id": "w_bismillah",
+   "pose": "wudu_sit",
+   "title": {
+    "en": "Say Bismillah",
+    "ur": "بسم اللہ پڑھیں",
+    "ro": "Bismillah parhein",
+    "spoken": "बिस्मिल्लाह पढ़ें"
+   },
+   "text": {
+    "en": "Say Bismillah before you begin.",
+    "ur": "وضو شروع کرنے سے پہلے بسم اللہ پڑھیں۔",
+    "ro": "Wudu shuru karne se pehle Bismillah parhein.",
+    "spoken": "वुज़ू शुरू करने से पहले बिस्मिल्लाह पढ़ें।"
+   },
+   "say": [
+    "wudu_bismillah"
+   ],
+   "points": [],
+   "tag": "sunnah"
+  },
+  {
+   "id": "w_hands",
+   "pose": "wash_hands",
+   "title": {
+    "en": "Wash the hands",
+    "ur": "ہاتھ دھوئیں",
+    "ro": "Haath dhoein",
+    "spoken": "हाथ धोएँ"
+   },
+   "text": {
+    "en": "Wash both hands up to the wrists, right first, and pass water between the fingers.",
+    "ur": "دونوں ہاتھ کلائیوں تک دھوئیں، پہلے دایاں پھر بایاں، اور انگلیوں کا خلال کریں۔",
+    "ro": "Dono haath kalaiyon tak dhoein, pehle daayan phir baayan, aur ungliyon ka khilal karein.",
+    "spoken": "दोनों हाथ कलाइयों तक धोएँ, पहले दायाँ फिर बायाँ, और उँगलियों का ख़िलाल करें।"
+   },
+   "say": [],
+   "points": [
+    {
+     "at": "hand",
+     "en": "Up to the wrists, and between the fingers",
+     "ur": "کلائیوں تک، اور انگلیوں کے درمیان",
+     "ro": "Kalaiyon tak, aur ungliyon ke darmiyan"
+    }
+   ],
+   "tag": "sunnah",
+   "times": 3
+  },
+  {
+   "id": "w_mouth",
+   "pose": "rinse_mouth",
+   "title": {
+    "en": "Rinse the mouth",
+    "ur": "کلی کریں",
+    "ro": "Kulli karein",
+    "spoken": "कुल्ली करें"
+   },
+   "text": {
+    "en": "Use a miswak if you have one, then rinse the mouth with the right hand.",
+    "ur": "مسواک ہو تو مسواک کریں، پھر دائیں ہاتھ سے کلی کریں۔",
+    "ro": "Miswak ho to miswak karein, phir daayen haath se kulli karein.",
+    "spoken": "मिसवाक हो तो मिसवाक करें, फिर दाएँ हाथ से कुल्ली करें।"
+   },
+   "say": [],
+   "points": [
+    {
+     "at": "head",
+     "en": "Gargle too, unless you are fasting",
+     "ur": "روزہ نہ ہو تو غرارہ بھی کریں",
+     "ro": "Roza na ho to gharara bhi karein"
+    }
+   ],
+   "tag": "sunnah",
+   "times": 3
+  },
+  {
+   "id": "w_nose",
+   "pose": "rinse_nose",
+   "title": {
+    "en": "Rinse the nose",
+    "ur": "ناک میں پانی ڈالیں",
+    "ro": "Naak mein paani daalein",
+    "spoken": "नाक में पानी डालें"
+   },
+   "text": {
+    "en": "Sniff water into the nose with the right hand and clean it with the left.",
+    "ur": "دائیں ہاتھ سے ناک میں پانی ڈالیں اور بائیں ہاتھ سے ناک صاف کریں۔",
+    "ro": "Daayen haath se naak mein paani daalein aur baayen haath se naak saaf karein.",
+    "spoken": "दाएँ हाथ से नाक में पानी डालें और बाएँ हाथ से नाक साफ़ करें।"
+   },
+   "say": [],
+   "points": [
+    {
+     "at": "head",
+     "en": "Water in with the right hand, clean with the left",
+     "ur": "دائیں سے پانی، بائیں سے صفائی",
+     "ro": "Daayen se paani, baayen se safai"
+    }
+   ],
+   "tag": "sunnah",
+   "times": 3
+  },
+  {
+   "id": "w_face",
+   "pose": "wash_face",
+   "title": {
+    "en": "Wash the face",
+    "ur": "چہرہ دھوئیں",
+    "ro": "Chehra dhoein",
+    "spoken": "चेहरा धोएँ"
+   },
+   "text": {
+    "en": "Wash the whole face: from the hairline to below the chin, and from ear to ear. Pass wet fingers through a beard.",
+    "ur": "پیشانی کے بالوں سے ٹھوڑی کے نیچے تک، اور ایک کان کی لو سے دوسرے کان کی لو تک پورا چہرہ دھوئیں۔ داڑھی ہو تو انگلیوں سے خلال کریں۔",
+    "ro": "Peshani ke baalon se thori ke neeche tak, aur ek kaan ki lau se doosre kaan ki lau tak poora chehra dhoein. Daarhi ho to ungliyon se khilal karein.",
+    "spoken": "पेशानी के बालों से ठोड़ी के नीचे तक, और एक कान की लौ से दूसरे कान की लौ तक पूरा चेहरा धोएँ। दाढ़ी हो तो उँगलियों से ख़िलाल करें।"
+   },
+   "say": [],
+   "points": [
+    {
+     "at": "head",
+     "en": "Hairline to chin, ear to ear, with no dry spot",
+     "ur": "بالوں سے ٹھوڑی تک، کان سے کان تک، کوئی جگہ خشک نہ رہے",
+     "ro": "Baalon se thori tak, kaan se kaan tak, koi jagah khushk na rahe"
+    }
+   ],
+   "women": {
+    "en": "Wash the whole face: from the hairline to below the chin, and from ear to ear.",
+    "ur": "پیشانی کے بالوں سے ٹھوڑی کے نیچے تک، اور ایک کان کی لو سے دوسرے کان کی لو تک پورا چہرہ دھوئیں۔",
+    "ro": "Peshani ke baalon se thori ke neeche tak, aur ek kaan ki lau se doosre kaan ki lau tak poora chehra dhoein.",
+    "spoken": "पेशानी के बालों से ठोड़ी के नीचे तक, और एक कान की लौ से दूसरे कान की लौ तक पूरा चेहरा धोएँ।"
+   },
+   "tag": "fard",
+   "times": 3
+  },
+  {
+   "id": "w_arms",
+   "pose": "wash_arms",
+   "title": {
+    "en": "Wash the arms",
+    "ur": "بازو کہنیوں سمیت دھوئیں",
+    "ro": "Baazu kohniyon samet dhoein",
+    "spoken": "बाज़ू कोहनियों समेत धोएँ"
+   },
+   "text": {
+    "en": "Wash the right arm from the fingers to the elbow, with the elbow included. Then the left.",
+    "ur": "پہلے دایاں بازو انگلیوں سے کہنی سمیت دھوئیں، پھر بایاں بازو اسی طرح۔",
+    "ro": "Pehle daayan baazu ungliyon se kohni samet dhoein, phir baayan baazu isi tarah.",
+    "spoken": "पहले दायाँ बाज़ू उँगलियों से कोहनी समेत धोएँ, फिर बायाँ बाज़ू इसी तरह।"
+   },
+   "say": [],
+   "points": [
+    {
+     "at": "elbow",
+     "en": "The elbow is part of the wash",
+     "ur": "کہنی بھی دھونے میں شامل ہے",
+     "ro": "Kohni bhi dhone mein shamil hai"
+    }
+   ],
+   "tag": "fard",
+   "times": 3,
+   "mistake": {
+    "en": "Leaving the elbows dry.",
+    "ur": "کہنیاں خشک رہ جانا۔",
+    "ro": "Kohniyan khushk reh jana.",
+    "spoken": "कोहनियाँ ख़ुश्क रह जाना।"
+   }
+  },
+  {
+   "id": "w_masah",
+   "pose": "masah_head",
+   "title": {
+    "en": "Wipe the head and ears",
+    "ur": "سر اور کان کا مسح",
+    "ro": "Sar aur kaan ka masah",
+    "spoken": "सर और कान का मसह"
+   },
+   "text": {
+    "en": "Wet the hands and wipe over the whole head once, then the inside and back of the ears, then the back of the neck.",
+    "ur": "ہاتھ گیلے کر کے پورے سر کا ایک بار مسح کریں، پھر کانوں کے اندر اور پیچھے، پھر گردن کا مسح کریں۔",
+    "ro": "Haath geele kar ke poore sar ka ek baar masah karein, phir kaanon ke andar aur peeche, phir gardan ka masah karein.",
+    "spoken": "हाथ गीले कर के पूरे सर का एक बार मसह करें, फिर कानों के अंदर और पीछे, फिर गर्दन का मसह करें।"
+   },
+   "say": [],
+   "points": [
+    {
+     "at": "head",
+     "en": "Once only, front to back",
+     "ur": "صرف ایک بار، آگے سے پیچھے",
+     "ro": "Sirf ek baar, aage se peeche"
+    }
+   ],
+   "women": {
+    "en": "Wet the hands and wipe over the whole head once, on the hair itself and not on the scarf. Then the inside and back of the ears, then the back of the neck.",
+    "ur": "ہاتھ گیلے کر کے پورے سر کا ایک بار مسح کریں، دوپٹے پر نہیں بلکہ بالوں پر۔ پھر کانوں کے اندر اور پیچھے، پھر گردن کا مسح کریں۔",
+    "ro": "Haath geele kar ke poore sar ka ek baar masah karein, dupatte par nahin balke baalon par. Phir kaanon ke andar aur peeche, phir gardan ka masah karein.",
+    "spoken": "हाथ गीले कर के पूरे सर का एक बार मसह करें, दुपट्टे पर नहीं बल्कि बालों पर। फिर कानों के अंदर और पीछे, फिर गर्दन का मसह करें।"
+   },
+   "tag": "fard",
+   "times": 1
+  },
+  {
+   "id": "w_feet",
+   "pose": "wash_feet",
+   "title": {
+    "en": "Wash the feet",
+    "ur": "پاؤں ٹخنوں سمیت دھوئیں",
+    "ro": "Paon takhnon samet dhoein",
+    "spoken": "पाँव टख़नों समेत धोएँ"
+   },
+   "text": {
+    "en": "Wash the right foot with the ankle, then the left. Pass the little finger of the left hand between the toes.",
+    "ur": "پہلے دایاں پاؤں ٹخنوں سمیت دھوئیں، پھر بایاں۔ بائیں ہاتھ کی چھوٹی انگلی سے پاؤں کی انگلیوں کا خلال کریں۔",
+    "ro": "Pehle daayan paon takhnon samet dhoein, phir baayan. Baayen haath ki chhoti ungli se paon ki ungliyon ka khilal karein.",
+    "spoken": "पहले दायाँ पाँव टख़नों समेत धोएँ, फिर बायाँ। बाएँ हाथ की छोटी उँगली से पाँव की उँगलियों का ख़िलाल करें।"
+   },
+   "say": [],
+   "points": [
+    {
+     "at": "foot",
+     "en": "Do not miss the heel and ankle",
+     "ur": "ایڑی اور ٹخنہ خشک نہ رہے",
+     "ro": "Airi aur takhna khushk na rahe"
+    }
+   ],
+   "tag": "fard",
+   "times": 3
+  },
+  {
+   "id": "w_dua",
+   "pose": "wudu_dua",
+   "title": {
+    "en": "Dua after wudu",
+    "ur": "وضو کے بعد کی دعا",
+    "ro": "Wudu ke baad ki dua",
+    "spoken": "वुज़ू के बाद की दुआ"
+   },
+   "text": {
+    "en": "Finish with the shahada and this dua.",
+    "ur": "وضو مکمل کر کے کلمۂ شہادت اور یہ دعا پڑھیں۔",
+    "ro": "Wudu mukammal kar ke kalima-e-shahadat aur yeh dua parhein.",
+    "spoken": "वुज़ू मुकम्मल कर के कलिमा ए शहादत और ये दुआ पढ़ें।"
+   },
+   "say": [
+    "wudu_after_dua"
+   ],
+   "points": []
+  }
+ ],
+ "prayer": [
+  {
+   "id": "stand",
+   "pose": "stand",
+   "title": {
+    "en": "Face the qibla",
+    "ur": "قبلہ رخ کھڑے ہوں",
+    "ro": "Qibla rukh khare hon",
+    "spoken": "क़िबला रुख़ खड़े हों"
+   },
+   "text": {
+    "en": "Stand straight, facing the qibla. Look at the place where your head will rest in sajdah.",
+    "ur": "قبلہ کی طرف منہ کر کے سیدھے کھڑے ہوں اور نظر سجدے کی جگہ پر رکھیں۔",
+    "ro": "Qibla ki taraf munh kar ke seedhe khare hon aur nazar sajde ki jagah par rakhein.",
+    "spoken": "क़िबला की तरफ़ मुँह कर के सीधे खड़े हों और नज़र सजदे की जगह पर रखें।"
+   },
+   "say": [],
+   "points": [
+    {
+     "at": "head",
+     "en": "Eyes on the place of sajdah",
+     "ur": "نظر سجدے کی جگہ پر",
+     "ro": "Nazar sajde ki jagah par"
+    },
+    {
+     "at": "foot",
+     "en": "Feet about four fingers apart, toes to the qibla",
+     "ur": "پاؤں میں چار انگل کا فاصلہ، انگلیاں قبلہ رخ",
+     "ro": "Paon mein chaar ungal ka faasla, ungliyan qibla rukh"
+    }
+   ],
+   "tag": "condition"
+  },
+  {
+   "id": "niyyah",
+   "pose": "stand",
+   "title": {
+    "en": "Make the intention",
+    "ur": "نیت کریں",
+    "ro": "Niyyat karein",
+    "spoken": "नीयत करें"
+   },
+   "text": {
+    "en": "Know in your heart which prayer you are praying. You do not need to say it aloud.",
+    "ur": "دل میں ارادہ کریں کہ کون سی نماز پڑھ رہے ہیں۔ زبان سے کہنا ضروری نہیں۔",
+    "ro": "Dil mein irada karein ke kaun si namaz parh rahe hain. Zaban se kehna zaroori nahin.",
+    "spoken": "दिल में इरादा करें कि कौन सी नमाज़ पढ़ रहे हैं। ज़बान से कहना ज़रूरी नहीं।"
+   },
+   "say": [],
+   "points": [],
+   "tag": "condition"
+  },
+  {
+   "id": "takbeer",
+   "pose": "takbeer",
+   "title": {
+    "en": "Opening takbeer",
+    "ur": "تکبیرِ تحریمہ",
+    "ro": "Takbeer-e-tahreema",
+    "spoken": "तकबीर ए तहरीमा"
+   },
+   "text": {
+    "en": "Raise both hands to the ears, palms to the qibla, and say Allahu Akbar.",
+    "ur": "دونوں ہاتھ کانوں تک اٹھائیں، ہتھیلیاں قبلہ کی طرف، اور اللہ اکبر کہیں۔",
+    "ro": "Dono haath kaanon tak uthaein, hatheliyan qibla ki taraf, aur Allahu Akbar kahein.",
+    "spoken": "दोनों हाथ कानों तक उठाएँ, हथेलियाँ क़िबला की तरफ़, और अल्लाहु अकबर कहें।"
+   },
+   "say": [
+    "takbeer"
+   ],
+   "points": [
+    {
+     "at": "hand",
+     "en": "Palms face the qibla",
+     "ur": "ہتھیلیاں قبلہ کی طرف",
+     "ro": "Hatheliyan qibla ki taraf"
+    }
+   ],
+   "women": {
+    "en": "Raise both hands to the shoulders, palms to the qibla, and say Allahu Akbar.",
+    "ur": "دونوں ہاتھ کندھوں تک اٹھائیں، ہتھیلیاں قبلہ کی طرف، اور اللہ اکبر کہیں۔",
+    "ro": "Dono haath kandhon tak uthaein, hatheliyan qibla ki taraf, aur Allahu Akbar kahein.",
+    "spoken": "दोनों हाथ कंधों तक उठाएँ, हथेलियाँ क़िबला की तरफ़, और अल्लाहु अकबर कहें।"
+   },
+   "tag": "fard"
+  },
+  {
+   "id": "sana",
+   "pose": "qiyam",
+   "title": {
+    "en": "Fold the hands and read Sana",
+    "ur": "ہاتھ باندھ کر ثنا پڑھیں",
+    "ro": "Haath baandh kar sana parhein",
+    "spoken": "हाथ बाँध कर सना पढ़ें"
+   },
+   "text": {
+    "en": "Place the right hand over the left, below the navel. Read Sana quietly.",
+    "ur": "دایاں ہاتھ بائیں ہاتھ پر ناف کے نیچے باندھیں اور آہستہ ثنا پڑھیں۔",
+    "ro": "Daayan haath baayen haath par naaf ke neeche baandhein aur aahista sana parhein.",
+    "spoken": "दायाँ हाथ बाएँ हाथ पर नाफ़ के नीचे बाँधें और आहिस्ता सना पढ़ें।"
+   },
+   "say": [
+    "sana"
+   ],
+   "points": [
+    {
+     "at": "hand",
+     "en": "Right hand over the left",
+     "ur": "دایاں ہاتھ بائیں ہاتھ پر",
+     "ro": "Daayan haath baayen haath par"
+    }
+   ],
+   "women": {
+    "en": "Place the right hand over the left, on the chest. Read Sana quietly.",
+    "ur": "دایاں ہاتھ بائیں ہاتھ پر سینے پر رکھیں اور آہستہ ثنا پڑھیں۔",
+    "ro": "Daayan haath baayen haath par seene par rakhein aur aahista sana parhein.",
+    "spoken": "दायाँ हाथ बाएँ हाथ पर सीने पर रखें और आहिस्ता सना पढ़ें।"
+   },
+   "tag": "sunnah"
+  },
+  {
+   "id": "taawwuz",
+   "pose": "qiyam",
+   "title": {
+    "en": "Ta'awwuz and Bismillah",
+    "ur": "تعوّذ اور تسمیہ",
+    "ro": "Ta'awwuz aur tasmiya",
+    "spoken": "तअव्वुज़ और तस्मिया"
+   },
+   "text": {
+    "en": "Read both quietly. Behind an imam, stay silent after Sana.",
+    "ur": "دونوں آہستہ پڑھیں۔ جماعت میں مقتدی ثنا کے بعد خاموش رہے۔",
+    "ro": "Dono aahista parhein. Jamaat mein muqtadi sana ke baad khamosh rahe.",
+    "spoken": "दोनों आहिस्ता पढ़ें। जमाअत में मुक़्तदी सना के बाद ख़ामोश रहे।"
+   },
+   "say": [
+    "taawwuz",
+    "tasmiya"
+   ],
+   "points": [],
+   "tag": "sunnah"
+  },
+  {
+   "id": "fatiha",
+   "pose": "qiyam",
+   "title": {
+    "en": "Read Al-Fatihah",
+    "ur": "سورۂ فاتحہ پڑھیں",
+    "ro": "Surah Fatiha parhein",
+    "spoken": "सूरह फ़ातिहा पढ़ें"
+   },
+   "text": {
+    "en": "Read Al-Fatihah, then say Ameen quietly.",
+    "ur": "سورۂ فاتحہ پڑھیں اور آخر میں آہستہ آمین کہیں۔",
+    "ro": "Surah Fatiha parhein aur aakhir mein aahista ameen kahein.",
+    "spoken": "सूरह फ़ातिहा पढ़ें और आख़िर में आहिस्ता आमीन कहें।"
+   },
+   "say": [
+    "surah_fatiha",
+    "ameen"
+   ],
+   "points": [
+    {
+     "at": "head",
+     "en": "Eyes on the place of sajdah",
+     "ur": "نظر سجدے کی جگہ پر",
+     "ro": "Nazar sajde ki jagah par"
+    }
+   ],
+   "tag": "wajib"
+  },
+  {
+   "id": "surah",
+   "pose": "qiyam",
+   "title": {
+    "en": "Read a surah",
+    "ur": "کوئی سورت ملائیں",
+    "ro": "Koi surat milaein",
+    "spoken": "कोई सूरत मिलाएँ"
+   },
+   "text": {
+    "en": "After Al-Fatihah, read a surah or at least three short ayat. For example Al-Ikhlas.",
+    "ur": "فاتحہ کے بعد کوئی سورت یا کم از کم تین چھوٹی آیتیں پڑھیں، مثلاً سورۂ اخلاص۔",
+    "ro": "Fatiha ke baad koi surat ya kam az kam teen chhoti aayatein parhein, maslan Surah Ikhlas.",
+    "spoken": "फ़ातिहा के बाद कोई सूरत या कम अज़ कम तीन छोटी आयतें पढ़ें, मसलन सूरह इख़लास।"
+   },
+   "say": [
+    "surah_ikhlas",
+    "surah_kausar",
+    "surah_asr"
+   ],
+   "points": [],
+   "tag": "wajib"
+  },
+  {
+   "id": "ruku",
+   "pose": "ruku",
+   "title": {
+    "en": "Ruku'",
+    "ur": "رکوع",
+    "ro": "Ruku'",
+    "spoken": "रुकू"
+   },
+   "text": {
+    "en": "Say Allahu Akbar and bow. Hold the knees, and keep the back and head level.",
+    "ur": "اللہ اکبر کہتے ہوئے رکوع میں جائیں۔ گھٹنوں کو ہاتھوں سے پکڑیں، کمر اور سر برابر سیدھے رکھیں۔",
+    "ro": "Allahu Akbar kehte hue ruku mein jaein. Ghutnon ko haathon se pakrein, kamar aur sar barabar seedhe rakhein.",
+    "spoken": "अल्लाहु अकबर कहते हुए रुकू में जाएँ। घुटनों को हाथों से पकड़ें, कमर और सर बराबर सीधे रखें।"
+   },
+   "say": [
+    "takbeer",
+    "ruku_tasbeeh"
+   ],
+   "points": [
+    {
+     "at": "hand",
+     "en": "Hands on the knees",
+     "ur": "ہاتھ گھٹنوں پر",
+     "ro": "Haath ghutnon par"
+    },
+    {
+     "at": "head",
+     "en": "Head in line with the back, eyes on the feet",
+     "ur": "سر کمر کے برابر، نظر پاؤں پر",
+     "ro": "Sar kamar ke barabar, nazar paon par"
+    }
+   ],
+   "women": {
+    "en": "Say Allahu Akbar and bow a little, only enough for the hands to reach the knees. Keep the fingers together.",
+    "ur": "اللہ اکبر کہتے ہوئے تھوڑا سا جھکیں کہ ہاتھ گھٹنوں تک پہنچ جائیں۔ انگلیاں ملا کر رکھیں۔",
+    "ro": "Allahu Akbar kehte hue thora sa jhukein ke haath ghutnon tak pohanch jaein. Ungliyan mila kar rakhein.",
+    "spoken": "अल्लाहु अकबर कहते हुए थोड़ा सा झुकें कि हाथ घुटनों तक पहुँच जाएँ। उँगलियाँ मिला कर रखें।"
+   },
+   "tag": "fard",
+   "times": 3,
+   "mistake": {
+    "en": "Rushing, and rising before the body is still.",
+    "ur": "جلدی کرنا، اور جسم کے ٹھہرنے سے پہلے اٹھ جانا۔",
+    "ro": "Jaldi karna, aur jism ke theherne se pehle uth jana.",
+    "spoken": "जल्दी करना, और जिस्म के ठहरने से पहले उठ जाना।"
+   }
+  },
+  {
+   "id": "qauma",
+   "pose": "stand",
+   "title": {
+    "en": "Stand up again",
+    "ur": "قومہ",
+    "ro": "Qauma",
+    "spoken": "क़ौमा"
+   },
+   "text": {
+    "en": "Rise saying Sami'allahu liman hamidah. Stand straight with the arms at your sides, then say Rabbana lakal hamd.",
+    "ur": "سمع اللہ لمن حمدہ کہتے ہوئے سیدھے کھڑے ہوں، ہاتھ چھوڑ کر رکھیں، پھر ربنا لک الحمد کہیں۔",
+    "ro": "Sami'allahu liman hamidah kehte hue seedhe khare hon, haath chhor kar rakhein, phir Rabbana lakal hamd kahein.",
+    "spoken": "समिअल्लाहु लिमन हमिदह कहते हुए सीधे खड़े हों, हाथ छोड़ कर रखें, फिर रब्बना लकल हम्द कहें।"
+   },
+   "say": [
+    "tasmee",
+    "tahmeed"
+   ],
+   "points": [],
+   "mistake": {
+    "en": "Going down before standing fully straight.",
+    "ur": "پوری طرح سیدھے کھڑے ہونے سے پہلے سجدے میں چلے جانا۔",
+    "ro": "Poori tarah seedhe khare hone se pehle sajde mein chale jana.",
+    "spoken": "पूरी तरह सीधे खड़े होने से पहले सजदे में चले जाना।"
+   }
+  },
+  {
+   "id": "sajdah1",
+   "pose": "sajdah",
+   "title": {
+    "en": "First sajdah",
+    "ur": "پہلا سجدہ",
+    "ro": "Pehla sajdah",
+    "spoken": "पहला सजदा"
+   },
+   "text": {
+    "en": "Say Allahu Akbar and go down: the knees first, then the hands, then the nose and forehead. Keep the arms off the ground and away from the sides.",
+    "ur": "اللہ اکبر کہتے ہوئے سجدے میں جائیں: پہلے گھٹنے، پھر ہاتھ، پھر ناک اور پیشانی۔ بازو زمین اور پہلوؤں سے الگ رکھیں۔",
+    "ro": "Allahu Akbar kehte hue sajde mein jaein: pehle ghutne, phir haath, phir naak aur peshani. Baazu zameen aur pehluon se alag rakhein.",
+    "spoken": "अल्लाहु अकबर कहते हुए सजदे में जाएँ, पहले घुटने, फिर हाथ, फिर नाक और पेशानी। बाज़ू ज़मीन और पहलुओं से अलग रखें।"
+   },
+   "say": [
+    "takbeer",
+    "sajdah_tasbeeh"
+   ],
+   "points": [
+    {
+     "at": "head",
+     "en": "Nose and forehead both touch the ground",
+     "ur": "ناک اور پیشانی دونوں زمین پر",
+     "ro": "Naak aur peshani dono zameen par"
+    },
+    {
+     "at": "hand",
+     "en": "Fingers together, towards the qibla",
+     "ur": "انگلیاں ملی ہوئی، قبلہ رخ",
+     "ro": "Ungliyan mili hui, qibla rukh"
+    },
+    {
+     "at": "foot",
+     "en": "Toes bent towards the qibla",
+     "ur": "پاؤں کی انگلیاں قبلہ رخ مڑی ہوئی",
+     "ro": "Paon ki ungliyan qibla rukh muri hui",
+     "men": true
+    }
+   ],
+   "women": {
+    "en": "Say Allahu Akbar and go down: the knees first, then the hands, then the nose and forehead. Stay close together, with the stomach against the thighs and the forearms on the ground.",
+    "ur": "اللہ اکبر کہتے ہوئے سجدے میں جائیں: پہلے گھٹنے، پھر ہاتھ، پھر ناک اور پیشانی۔ سمٹ کر رہیں، پیٹ رانوں سے ملا ہو اور بازو زمین پر ہوں۔",
+    "ro": "Allahu Akbar kehte hue sajde mein jaein: pehle ghutne, phir haath, phir naak aur peshani. Simat kar rahein, pet raanon se mila ho aur baazu zameen par hon.",
+    "spoken": "अल्लाहु अकबर कहते हुए सजदे में जाएँ, पहले घुटने, फिर हाथ, फिर नाक और पेशानी। सिमट कर रहें, पेट रानों से मिला हो और बाज़ू ज़मीन पर हों।"
+   },
+   "tag": "fard",
+   "times": 3,
+   "mistake": {
+    "en": "Lifting the nose or the feet off the ground.",
+    "ur": "ناک یا پاؤں زمین سے اٹھا لینا۔",
+    "ro": "Naak ya paon zameen se utha lena.",
+    "spoken": "नाक या पाँव ज़मीन से उठा लेना।"
+   }
+  },
+  {
+   "id": "jalsa",
+   "pose": "jalsa",
+   "title": {
+    "en": "Sit between the two",
+    "ur": "جلسہ",
+    "ro": "Jalsa",
+    "spoken": "जलसा"
+   },
+   "text": {
+    "en": "Say Allahu Akbar and sit calmly, with the hands on the thighs.",
+    "ur": "اللہ اکبر کہتے ہوئے اٹھ کر اطمینان سے بیٹھیں، ہاتھ رانوں پر رکھیں۔",
+    "ro": "Allahu Akbar kehte hue uth kar itminan se baithein, haath raanon par rakhein.",
+    "spoken": "अल्लाहु अकबर कहते हुए उठ कर इत्मीनान से बैठें, हाथ रानों पर रखें।"
+   },
+   "say": [
+    "takbeer",
+    "jalsa_dua"
+   ],
+   "points": [
+    {
+     "at": "hand",
+     "en": "Hands rest on the thighs",
+     "ur": "ہاتھ رانوں پر",
+     "ro": "Haath raanon par"
+    }
+   ],
+   "mistake": {
+    "en": "Going down again without sitting still.",
+    "ur": "ٹھہر کر بیٹھے بغیر دوبارہ سجدے میں چلے جانا۔",
+    "ro": "Theher kar baithe baghair dobara sajde mein chale jana.",
+    "spoken": "ठहर कर बैठे बग़ैर दोबारा सजदे में चले जाना।"
+   }
+  },
+  {
+   "id": "sajdah2",
+   "pose": "sajdah",
+   "title": {
+    "en": "Second sajdah",
+    "ur": "دوسرا سجدہ",
+    "ro": "Doosra sajdah",
+    "spoken": "दूसरा सजदा"
+   },
+   "text": {
+    "en": "Say Allahu Akbar and make the second sajdah like the first.",
+    "ur": "اللہ اکبر کہہ کر دوسرا سجدہ پہلے کی طرح کریں۔",
+    "ro": "Allahu Akbar keh kar doosra sajdah pehle ki tarah karein.",
+    "spoken": "अल्लाहु अकबर कह कर दूसरा सजदा पहले की तरह करें।"
+   },
+   "say": [
+    "takbeer",
+    "sajdah_tasbeeh"
+   ],
+   "points": [
+    {
+     "at": "head",
+     "en": "Nose and forehead both touch the ground",
+     "ur": "ناک اور پیشانی دونوں زمین پر",
+     "ro": "Naak aur peshani dono zameen par"
+    }
+   ],
+   "tag": "fard",
+   "times": 3
+  },
+  {
+   "id": "rise",
+   "pose": "qiyam",
+   "title": {
+    "en": "Stand for the next rak'ah",
+    "ur": "اگلی رکعت کے لیے کھڑے ہوں",
+    "ro": "Agli rak'at ke liye khare hon",
+    "spoken": "अगली रकअत के लिए खड़े हों"
+   },
+   "text": {
+    "en": "Say Allahu Akbar, stand up and fold the hands. Sana is not repeated. Read Bismillah quietly.",
+    "ur": "اللہ اکبر کہتے ہوئے کھڑے ہوں اور ہاتھ باندھ لیں۔ ثنا دوبارہ نہیں پڑھتے۔ آہستہ بسم اللہ پڑھیں۔",
+    "ro": "Allahu Akbar kehte hue khare hon aur haath baandh lein. Sana dobara nahin parhte. Aahista Bismillah parhein.",
+    "spoken": "अल्लाहु अकबर कहते हुए खड़े हों और हाथ बाँध लें। सना दोबारा नहीं पढ़ते। आहिस्ता बिस्मिल्लाह पढ़ें।"
+   },
+   "say": [
+    "takbeer",
+    "tasmiya"
+   ],
+   "points": []
+  },
+  {
+   "id": "tashahhud_first",
+   "pose": "tashahhud",
+   "title": {
+    "en": "First sitting",
+    "ur": "قعدۂ اولیٰ",
+    "ro": "Pehla qaida",
+    "spoken": "क़ादा ऊला"
+   },
+   "text": {
+    "en": "Say Allahu Akbar, sit, and read At-Tahiyyat only. Raise the index finger at \"la ilaha\" and lower it at \"illallah\". Then stand for the third rak'ah.",
+    "ur": "اللہ اکبر کہہ کر بیٹھیں اور صرف التحیات پڑھیں۔ لا الٰہ پر شہادت کی انگلی اٹھائیں، الا اللہ پر نیچے کر دیں۔ پھر تیسری رکعت کے لیے کھڑے ہوں۔",
+    "ro": "Allahu Akbar keh kar baithein aur sirf At-Tahiyyat parhein. La ilaha par shahadat ki ungli uthaein, illallah par neeche kar dein. Phir teesri rak'at ke liye khare hon.",
+    "spoken": "अल्लाहु अकबर कह कर बैठें और सिर्फ़ अत्तहिय्यात पढ़ें। ला इलाहा पर शहादत की उँगली उठाएँ, इल्लल्लाह पर नीचे कर दें। फिर तीसरी रकअत के लिए खड़े हों।"
+   },
+   "say": [
+    "takbeer",
+    "tashahhud"
+   ],
+   "points": [
+    {
+     "at": "hand",
+     "en": "Raise the finger at \"la ilaha\"",
+     "ur": "لا الٰہ پر انگلی اٹھائیں",
+     "ro": "La ilaha par ungli uthaein"
+    }
+   ],
+   "tag": "wajib"
+  },
+  {
+   "id": "tashahhud_last",
+   "pose": "tashahhud",
+   "title": {
+    "en": "Final sitting",
+    "ur": "قعدۂ اخیرہ",
+    "ro": "Aakhri qaida",
+    "spoken": "क़ादा अख़ीरा"
+   },
+   "text": {
+    "en": "Say Allahu Akbar and sit on the left foot, with the right foot upright. Read At-Tahiyyat. Raise the index finger at \"la ilaha\" and lower it at \"illallah\".",
+    "ur": "اللہ اکبر کہہ کر بیٹھیں، بایاں پاؤں بچھا کر اس پر بیٹھیں اور دایاں کھڑا رکھیں۔ التحیات پڑھیں۔ لا الٰہ پر شہادت کی انگلی اٹھائیں، الا اللہ پر نیچے کر دیں۔",
+    "ro": "Allahu Akbar keh kar baithein, baayan paon bichha kar us par baithein aur daayan khara rakhein. At-Tahiyyat parhein. La ilaha par shahadat ki ungli uthaein, illallah par neeche kar dein.",
+    "spoken": "अल्लाहु अकबर कह कर बैठें, बायाँ पाँव बिछा कर उस पर बैठें और दायाँ खड़ा रखें। अत्तहिय्यात पढ़ें। ला इलाहा पर शहादत की उँगली उठाएँ, इल्लल्लाह पर नीचे कर दें।"
+   },
+   "say": [
+    "takbeer",
+    "tashahhud"
+   ],
+   "points": [
+    {
+     "at": "hand",
+     "en": "Raise the finger at \"la ilaha\"",
+     "ur": "لا الٰہ پر انگلی اٹھائیں",
+     "ro": "La ilaha par ungli uthaein"
+    }
+   ],
+   "women": {
+    "en": "Say Allahu Akbar and sit with both feet out to the right. Read At-Tahiyyat. Raise the index finger at \"la ilaha\" and lower it at \"illallah\".",
+    "ur": "اللہ اکبر کہہ کر بیٹھیں اور دونوں پاؤں دائیں طرف نکال لیں۔ التحیات پڑھیں۔ لا الٰہ پر شہادت کی انگلی اٹھائیں، الا اللہ پر نیچے کر دیں۔",
+    "ro": "Allahu Akbar keh kar baithein aur dono paon daayen taraf nikaal lein. At-Tahiyyat parhein. La ilaha par shahadat ki ungli uthaein, illallah par neeche kar dein.",
+    "spoken": "अल्लाहु अकबर कह कर बैठें और दोनों पाँव दाएँ तरफ़ निकाल लें। अत्तहिय्यात पढ़ें। ला इलाहा पर शहादत की उँगली उठाएँ, इल्लल्लाह पर नीचे कर दें।"
+   },
+   "tag": "fard"
+  },
+  {
+   "id": "durood",
+   "pose": "jalsa",
+   "title": {
+    "en": "Durood Ibrahim",
+    "ur": "درودِ ابراہیمی",
+    "ro": "Durood-e-Ibrahimi",
+    "spoken": "दुरूद ए इब्राहीमी"
+   },
+   "text": {
+    "en": "Stay sitting and read Durood Ibrahim.",
+    "ur": "بیٹھے رہیں اور درودِ ابراہیمی پڑھیں۔",
+    "ro": "Baithe rahein aur Durood-e-Ibrahimi parhein.",
+    "spoken": "बैठे रहें और दुरूद ए इब्राहीमी पढ़ें।"
+   },
+   "say": [
+    "durood_ibrahimi"
+   ],
+   "points": [],
+   "tag": "sunnah"
+  },
+  {
+   "id": "dua",
+   "pose": "jalsa",
+   "title": {
+    "en": "Dua before salam",
+    "ur": "دعائے ماثورہ",
+    "ro": "Dua-e-masura",
+    "spoken": "दुआ ए मासूरा"
+   },
+   "text": {
+    "en": "Then read this dua.",
+    "ur": "درود کے بعد یہ دعا پڑھیں۔",
+    "ro": "Durood ke baad yeh dua parhein.",
+    "spoken": "दुरूद के बाद ये दुआ पढ़ें।"
+   },
+   "say": [
+    "dua_masura"
+   ],
+   "points": [],
+   "tag": "sunnah"
+  },
+  {
+   "id": "salam_right",
+   "pose": "salam_right",
+   "title": {
+    "en": "Salam to the right",
+    "ur": "دائیں طرف سلام",
+    "ro": "Daayen taraf salam",
+    "spoken": "दाएँ तरफ़ सलाम"
+   },
+   "text": {
+    "en": "Turn the face to the right and give salam.",
+    "ur": "دائیں طرف منہ پھیر کر سلام کہیں۔",
+    "ro": "Daayen taraf munh pher kar salam kahein.",
+    "spoken": "दाएँ तरफ़ मुँह फेर कर सलाम कहें।"
+   },
+   "say": [
+    "salam"
+   ],
+   "points": [
+    {
+     "at": "head",
+     "en": "Turn only the face, not the chest",
+     "ur": "صرف چہرہ پھیریں، سینہ نہیں",
+     "ro": "Sirf chehra pherein, seena nahin"
+    }
+   ],
+   "tag": "wajib"
+  },
+  {
+   "id": "salam_left",
+   "pose": "salam_left",
+   "title": {
+    "en": "Salam to the left",
+    "ur": "بائیں طرف سلام",
+    "ro": "Baayen taraf salam",
+    "spoken": "बाएँ तरफ़ सलाम"
+   },
+   "text": {
+    "en": "Turn the face to the left and give salam. The prayer is complete.",
+    "ur": "بائیں طرف منہ پھیر کر سلام کہیں۔ نماز مکمل ہو گئی۔",
+    "ro": "Baayen taraf munh pher kar salam kahein. Namaz mukammal ho gayi.",
+    "spoken": "बाएँ तरफ़ मुँह फेर कर सलाम कहें। नमाज़ मुकम्मल हो गई।"
+   },
+   "say": [
+    "salam"
+   ],
+   "points": [],
+   "tag": "wajib"
+  },
+  {
+   "id": "after",
+   "pose": "dua",
+   "title": {
+    "en": "Dhikr and dua",
+    "ur": "ذکر اور دعا",
+    "ro": "Zikr aur dua",
+    "spoken": "ज़िक्र और दुआ"
+   },
+   "text": {
+    "en": "Say Astaghfirullah three times and read this dua, then ask Allah in your own words.",
+    "ur": "تین بار استغفر اللہ اور یہ دعا پڑھیں، پھر اپنی زبان میں اللہ سے مانگیں۔",
+    "ro": "Teen baar Astaghfirullah aur yeh dua parhein, phir apni zaban mein Allah se maangein.",
+    "spoken": "तीन बार अस्तग़फ़िरुल्लाह और ये दुआ पढ़ें, फिर अपनी ज़बान में अल्लाह से माँगें।"
+   },
+   "say": [
+    "after_salah_istighfar"
+   ],
+   "points": []
+  }
+ ]
+}

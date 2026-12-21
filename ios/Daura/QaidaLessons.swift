@@ -200,6 +200,8 @@ struct QaidaItemOutcome: Codable, Hashable, Identifiable {
     var tries: Int
     /// The file of the child's best try, in the attempt's folder. nil when none was kept, or it was deleted.
     var recording: String?
+    /// The attempt the result and recording are from, where several are put together (`QaidaLessonPlan.complete`).
+    var attempt: UUID?
     var id: String { mark }
 }
 
@@ -299,21 +301,36 @@ struct QaidaLessonPlan: Codable, Hashable, Identifiable {
 
     var fullAttempts: [QaidaAttempt] { attempts.filter { $0.kind == .full } }
 
-    var best: QaidaAttempt? { fullAttempts.max { $0.score < $1.score } }
+    /// The best result of the whole lesson, with the missed ones practised after it.
+    var best: QaidaAttempt? { attempts.map(complete).max { $0.score < $1.score } }
+
+    /// The whole lesson as it stood after an attempt. Practising the missed ones completes the full attempt before it:
+    /// what was right stays, and each item keeps its better result, with the recording of it.
+    func complete(_ attempt: QaidaAttempt) -> QaidaAttempt {
+        guard attempt.kind == .missed, let end = attempts.firstIndex(where: { $0.id == attempt.id }),
+              let start = attempts[..<end].lastIndex(where: { $0.kind == .full }) else { return attempt }
+        var whole = attempt
+        whole.items = attempts[start].items
+        for index in whole.items.indices { whole.items[index].attempt = attempts[start].id }
+        for later in attempts[(start + 1)...end] {
+            whole.seconds += later.id == attempt.id ? 0 : later.seconds
+            for item in later.items {
+                guard let index = whole.items.firstIndex(where: { $0.mark == item.mark }) else { continue }
+                let old = whole.items[index]
+                // As good as before: the later one, unless only the earlier has a recording.
+                guard item.result.rank > old.result.rank
+                        || item.result.rank == old.result.rank && (item.recording != nil || old.recording == nil) else { continue }
+                whole.items[index] = item
+                whole.items[index].attempt = later.id
+            }
+        }
+        whole.seconds += attempts[start].seconds
+        return whole
+    }
 
     var passed: Bool { (best?.score ?? 0) >= minimum - 0.0001 }
 
     var status: Status { passed ? .passed : attempts.isEmpty ? .toDo : .inProgress }
-
-    /// 1–3 stars once passed: one at the minimum, two halfway to full marks, three at 95% or more.
-    var stars: Int { Self.stars(best?.score ?? 0, minimum: minimum) }
-
-    static func stars(_ score: Double, minimum: Double) -> Int {
-        guard score >= minimum - 0.0001 else { return 0 }
-        if score >= 0.95 { return 3 }
-        if score >= (minimum + 1) / 2 { return 2 }
-        return 1
-    }
 
     /// The red and brown items of the last attempt that included them, in the order of the lesson.
     var missed: [QaidaMark] {
@@ -372,9 +389,14 @@ struct QaidaLessonPlan: Codable, Hashable, Identifiable {
         return QaidaBook.lessons.first { $0.number == number }
     }
 
-    /// The number of a full attempt, counting from 1.
-    func number(of attempt: QaidaAttempt) -> Int {
-        (fullAttempts.firstIndex { $0.id == attempt.id } ?? 0) + 1
+    /// The number of a full attempt, or of the one whose missed items were practised, counting from 1.
+    private func number(of attempt: QaidaAttempt) -> Int {
+        let end = attempts.firstIndex { $0.id == attempt.id } ?? 0
+        return max(1, attempts.prefix(end + 1).count { $0.kind == .full })
+    }
+
+    func title(of attempt: QaidaAttempt) -> String {
+        "Attempt \(number(of: attempt))\(attempt.kind == .missed ? " + missed ones" : "")"
     }
 }
 
@@ -729,7 +751,7 @@ final class QaidaLessonStore {
 
     nonisolated static func recordingURL(_ item: QaidaItemOutcome, attempt: UUID) -> URL? {
         guard let name = item.recording else { return nil }
-        let url = folder(for: attempt).appendingPathComponent(name)
+        let url = folder(for: item.attempt ?? attempt).appendingPathComponent(name)
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
