@@ -240,7 +240,7 @@ struct QaidaHomeView: View {
     private var lessons: some View {
         let history = child != nil
         let made = store.made.filter {
-            history ? $0.due == nil || !$0.attempts.isEmpty : !$0.passed && ($0.due == nil || $0.childID != nil)
+            history ? $0.due == nil || !$0.attempts.isEmpty || $0.unfinished != nil : !$0.passed && ($0.due == nil || $0.childID != nil)
         }
         let shown = made.filter { filter == nil || $0.status == filter }.sorted { a, b in
             // What to do next first, and what is passed last.
@@ -441,17 +441,20 @@ private struct QaidaLessonRow: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             Button(action: play) {
-                Image(systemName: lesson.passed ? "arrow.counterclockwise" : "play.fill")
+                Image(systemName: again ? "arrow.counterclockwise" : "play.fill")
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(lesson.passed ? Palette.goldDeep : .white)
+                    .foregroundStyle(again ? Palette.goldDeep : .white)
                     .frame(width: 44, height: 44)
-                    .background(lesson.passed ? Palette.gold.opacity(0.15) : Palette.gold, in: Circle())
+                    .background(again ? Palette.gold.opacity(0.15) : Palette.gold, in: Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(lesson.passed ? "Practise \(title) again" : "Start \(title)")
+            .accessibilityLabel(lesson.unfinished != nil ? "Continue \(title)" : again ? "Practise \(title) again" : "Start \(title)")
         }
         .padding(.vertical, 10)
     }
+
+    /// Passed, with nothing to go on with.
+    private var again: Bool { lesson.passed && lesson.unfinished == nil }
 
     /// What it is about; the child is chosen above, unless they are no longer on the list.
     private var title: String {
@@ -477,6 +480,9 @@ private struct QaidaLessonRow: View {
     }
 
     private var detail: String {
+        if let unfinished = lesson.unfinished {
+            return "\(unfinished.kind == .missed ? "Missed ones: " : "")\(unfinished.progress) · continue by \(unfinished.expires.formatted(.dateTime.day().month(.abbreviated)))"
+        }
         guard let last = lesson.attempts.last else {
             return "Not started · pass at \(QaidaLessonReport.percent(lesson.minimum))"
         }

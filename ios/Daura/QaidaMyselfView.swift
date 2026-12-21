@@ -196,7 +196,7 @@ private struct QaidaChildCard: View {
     private var next: some View {
         switch today {
         case .lesson(let lesson, let late):
-            button(late > 0 ? "Catch up" : "Start today’s", symbol: "play.fill", filled: true) { start(lesson) }
+            button(lesson.unfinished != nil ? "Continue" : late > 0 ? "Catch up" : "Start today’s", symbol: "play.fill", filled: true) { start(lesson) }
         case .done:
             Label("Done today", systemImage: "checkmark.circle.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.green).lineLimit(1)
         case .free(let next):

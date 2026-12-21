@@ -4,6 +4,7 @@ import ReciteEngine
 
 /// Practises a Qaida lesson: plays each item, listens to the child, checks the try on the device and scores it.
 /// Keeps the child's best try of each item. Pausing (or leaving the app) starts the current item again on resume.
+/// Every item done is saved, so that a lesson closed before its end can go on from there later.
 @Observable @MainActor
 final class QaidaLessonRunner {
     enum Phase: Equatable {
@@ -31,12 +32,16 @@ final class QaidaLessonRunner {
     /// Set once the lesson is done, and saved.
     private(set) var attempt: QaidaAttempt?
 
-    private let player = QaidaPlayer()
+    /// Made when first needed: making one sets the audio session, which would turn the microphone off in the runner in use
+    /// each time the screen is built again.
+    @ObservationIgnored private lazy var player = QaidaPlayer()
     private let listener = QaidaReciteListener()
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var waiter: CheckedContinuation<Signal, Never>?
     @ObservationIgnored private var target: QaidaMark?
-    @ObservationIgnored private let attemptID = UUID()
+    @ObservationIgnored private let attemptID: UUID
+    /// How many items were done when it was opened.
+    @ObservationIgnored private let before: Int
     @ObservationIgnored private var since: Date?
     @ObservationIgnored private var elapsed: Double = 0
     /// Changes on every wait, so a late cancellation cannot end a later one.
@@ -44,11 +49,33 @@ final class QaidaLessonRunner {
 
     private enum Signal { case done, heard, silent, skipped, failed, cancelled }
 
-    init(lesson: QaidaLessonPlan, kind: QaidaAttempt.Kind = .full) {
-        self.lesson = lesson
-        self.kind = kind
-        items = kind == .missed ? lesson.missed : lesson.items
+    /// Goes on with the lesson's unfinished attempt if there is one, unless it is to start afresh.
+    init(lesson: QaidaLessonPlan, kind: QaidaAttempt.Kind = .full, fresh: Bool = false) {
+        if !fresh, let unfinished = lesson.unfinished {
+            var same = lesson
+            same.setup = unfinished.setup
+            self.lesson = same
+            self.kind = unfinished.kind
+            items = unfinished.marks.compactMap(QaidaBook.mark)
+            attemptID = unfinished.id
+            before = unfinished.items.count
+            results = unfinished.items
+            index = unfinished.items.count
+            elapsed = unfinished.seconds
+        } else {
+            self.lesson = lesson
+            self.kind = kind
+            items = kind == .missed ? lesson.missed : lesson.items
+            attemptID = UUID()
+            before = 0
+        }
     }
+
+    /// Whether anything was done since it was opened.
+    var hasNew: Bool { results.count > before }
+    /// A quick practice is not one of the lessons, and is not kept.
+    var canContinueLater: Bool { lesson.quick == nil }
+    var isContinued: Bool { before > 0 }
 
     var current: QaidaMark? { items.indices.contains(index) ? items[index] : nil }
 
@@ -131,6 +158,7 @@ final class QaidaLessonRunner {
             results.append(outcome)
             index += 1
             tryNumber = 0
+            save()
         }
         finish()
     }
@@ -204,6 +232,19 @@ final class QaidaLessonRunner {
             }.value
         }
         return QaidaItemOutcome(mark: mark.id, result: best?.result ?? .skipped, tries: recited, recording: file)
+    }
+
+    /// Keeps what is done so far, until the last item.
+    private func save() {
+        guard canContinueLater, index < items.count else { return }
+        let so = QaidaUnfinished(id: attemptID, kind: kind, seconds: seconds, marks: items.map(\.id), items: results, setup: lesson.setup)
+        QaidaLessonStore.shared.keep(so, in: lesson.id)
+    }
+
+    /// Ends the practice and forgets what was done, in earlier sittings too.
+    func discard() {
+        stop()
+        QaidaLessonStore.shared.discard(attemptID, in: lesson.id)
     }
 
     private func finish() {

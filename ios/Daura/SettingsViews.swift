@@ -218,6 +218,9 @@ struct WhatsNewView: View {
             Section("Version 1.1.0") {
                 whatsNew("Tajweed mode", "Nazra Quran and Practice Hifz can also give tips on madd, ghunnah, qalqalah and more. Choose the rules in Settings.", "text.badge.checkmark", Palette.green)
                 whatsNew("Qaida lessons for your children", "Add each child, plan their lessons day by day, and follow their scores and progress.", "figure.2.and.child.holdinghands", Palette.gold)
+                whatsNew("Continue a lesson later", "Close a Qaida lesson part way and go on from there within 7 days.", "clock.arrow.circlepath", Palette.gold)
+                whatsNew("Share a lesson as a video", "Each letter on screen with your child’s voice, and the full report at the end.", "video.fill", .purple)
+                whatsNew("Learn Salah, step by step", "Animated steps for wudu and prayer, read aloud in English and Urdu.", "figure.stand", Palette.green)
                 whatsNew("Better reports", "See which words and rules to practise, tap a word to hear it, and share the report.", "doc.text.magnifyingglass", .blue)
                 whatsNew("Choose your ayat", "Pick the first and last ayah to practise, handy for long surahs.", "list.number", .red)
                 whatsNew("Widgets", "Prayer times, the prayer tracker, the Qur’an and lessons on your Home Screen and Lock Screen.", "square.grid.2x2.fill", .orange)

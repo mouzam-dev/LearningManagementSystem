@@ -482,7 +482,7 @@ struct QaidaTodayCard: View {
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
-        main(lesson.attempts.isEmpty ? "Start Lesson" : "Try Again · best \(QaidaLessonReport.percent(lesson.best?.score ?? 0))", symbol: "play.fill") { start(lesson) }
+        main(lesson.unfinished.map { "Continue · \($0.progress)" } ?? (lesson.attempts.isEmpty ? "Start Lesson" : "Try Again · best \(QaidaLessonReport.percent(lesson.best?.score ?? 0))"), symbol: "play.fill") { start(lesson) }
         if late > 0 {
             Button { withAnimation { store.catchUp(for: child?.id) } } label: {
                 Label(late == 1 ? "1 lesson behind. Move the plan to today" : "\(late) lessons behind. Move the plan to today", systemImage: "arrow.right.to.line")
@@ -615,7 +615,7 @@ struct QaidaScheduleCard: View {
             Button { open(lesson) } label: { Label("Open Lesson", systemImage: "book") }
             Button { withAnimation { QaidaLessonStore.shared.takeOff(lesson.due!, for: child?.id) } } label: { Label("Make It a Day Off", systemImage: "moon.zzz") }
             // One with history is deleted from its own screen, which asks first.
-            if lesson.attempts.isEmpty {
+            if lesson.attempts.isEmpty, lesson.unfinished == nil {
                 Button(role: .destructive) { withAnimation { QaidaLessonStore.shared.delete(lesson.id) } } label: { Label("Delete Lesson", systemImage: "trash") }
             }
         } label: {
