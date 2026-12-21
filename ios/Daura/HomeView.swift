@@ -613,9 +613,13 @@ private struct QuranResumeCard: View {
 
     private var kind: MushafKind? { QuranResume.kind }
 
-    private var title: String { QuranResume.title }
-
-    private var subtitle: String { QuranResume.place }
+    /// Where reading stopped, on one line: the surah and ayah, or the mushaf and page.
+    private var title: String {
+        let defaults = UserDefaults.standard
+        if let kind { return "\(kind.title) · Page \(max(1, defaults.integer(forKey: kind.pageKey)))" }
+        guard QuranResume.isFlowing else { return QuranResume.title }
+        return "\(QuranResume.title) · Ayah \(max(1, defaults.integer(forKey: "flowing.ayah")))"
+    }
 
     var body: some View {
         HStack(spacing: 14) {
@@ -630,8 +634,11 @@ private struct QuranResumeCard: View {
                         .background(Palette.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(title).font(.headline).foregroundStyle(Palette.ink)
-                        Text(subtitle).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
+                        Text(title).font(.headline).foregroundStyle(Palette.ink).lineLimit(1)
+                        Label(audio.reciter.name, systemImage: "person.wave.2")
+                            .font(.subheadline)
+                            .foregroundStyle(Palette.muted)
+                            .lineLimit(1)
                     }
                     Spacer(minLength: 0)
                 }
