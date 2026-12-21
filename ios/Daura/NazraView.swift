@@ -6,22 +6,68 @@ import UIKit
 /// Nazra Quran: reading the Qur'an aloud with a reciter's help, one ayah at a time or a whole surah.
 struct NazraView: View {
     static let urdu = "ناظرہ قرآن"
-    @AppStorage("nazra.fullSurah") private var fullSurah = false
+    enum Tab: String { case lessons, ayah, full }
+
+    @State private var tab: Tab
     /// A lesson is running: everything else makes room for it.
     @State private var busy = false
 
+    /// `practising` opens a practice even where the lessons would show, as when a surah was just chosen.
+    init(practising: Bool = false) {
+        let defaults = UserDefaults.standard
+        // Before there were lessons, only whether the whole surah was practised was kept.
+        var tab = Tab(rawValue: defaults.string(forKey: "nazra.tab") ?? "") ?? (defaults.bool(forKey: "nazra.fullSurah") ? .full : .ayah)
+        if practising, tab == .lessons { tab = .ayah }
+        _tab = State(initialValue: tab)
+        self.practising = practising
+    }
+
+    private let practising: Bool
+    /// A child has only lessons. "Myself" also has the free practices.
+    private var child: Child? { ChildStore.shared.children.first { $0.id == shown } }
+    /// The child shown, kept here so that the screen follows a child who was just moved here.
+    @State private var shown = ChildStore.shared.child?.id
+
     var body: some View {
         Group {
-            if fullSurah { ReciteView() } else { AyahLessonView(busy: $busy) }
-        }
-        .safeAreaInset(edge: .top) {
-            if !busy || fullSurah {
-                Picker("Practice", selection: $fullSurah) {
-                    Text("Ayah by Ayah").tag(false)
-                    Text("Full Surah").tag(true)
+            if child != nil {
+                QuranLessonsView(practice: .nazra)
+            } else {
+                switch tab {
+                case .lessons: QuranLessonsView(practice: .nazra)
+                case .ayah: AyahLessonView(busy: $busy)
+                case .full: ReciteView()
                 }
-                .pickerStyle(.segmented)
-                .readableBar(440)
+            }
+        }
+        .onChange(of: tab) { UserDefaults.standard.set(tab.rawValue, forKey: "nazra.tab") }
+        .onAppear {
+            if practising || ChildStore.shared.child.map({ !$0.places.contains(.nazra) }) ?? false { ChildStore.shared.select(nil) }
+            shown = ChildStore.shared.child?.id
+        }
+        .onChange(of: ChildStore.shared.child?.id) { _, id in shown = id }
+        .safeAreaInset(edge: .top) {
+            if !busy || child != nil || tab != .ayah {
+                VStack(spacing: 8) {
+                    if !ChildStore.shared.children(in: .nazra).isEmpty {
+                        ChildChips(stage: .nazra) { id in
+                            withAnimation(.snappy) {
+                                ChildStore.shared.select(id)
+                                shown = id
+                            }
+                        }
+                        .readableBar(680)
+                    }
+                    if child == nil {
+                        Picker("Practice", selection: $tab) {
+                            Text("Ayah by Ayah").tag(Tab.ayah)
+                            Text("Full Surah").tag(Tab.full)
+                            Text("Lessons").tag(Tab.lessons)
+                        }
+                        .pickerStyle(.segmented)
+                        .readableBar(440)
+                    }
+                }
                 .padding(.horizontal)
                 .padding(.vertical, 8)
                 .background(Palette.canvas)
@@ -65,13 +111,15 @@ private struct AyahLessonView: View {
     /// The word in the panel: of the ayah, or of an attempt.
     private struct Chosen { var word: Int, ayah: Int, attempt: Int? }
 
-    @AppStorage("recite.lastSurah") private var surah = 1
-    @AppStorage("lesson.reciter") private var reciterID = 12 // Al-Husary's slow recitation for students
+    /// The lesson being practised; nil for free practice.
+    let run: NazraLessonRun?
+    @AppStorage private var surah: Int
+    @AppStorage private var reciterID: Int // Al-Husary's slow recitation for students, unless another is chosen
     /// How often to practise each ayah before the next one; 0 to stay on it.
     /// How many times each ayah is recited; a new key, so everyone starts at the new default of once.
-    @AppStorage("lesson.repeat") private var times = 1
-    @AppStorage(Checking.Practice.nazra.key) private var checkMode = CheckMode.basic
-    @AppStorage("lesson.speed") private var speed = 1.0
+    @AppStorage private var times: Int
+    @AppStorage private var checkMode: CheckMode
+    @AppStorage private var speed: Double
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
     @Environment(\.scenePhase) private var scenePhase
 
@@ -107,6 +155,41 @@ private struct AyahLessonView: View {
     /// The words are beside the controls, on an iPad.
     @State private var wide = false
     @State private var pageHeight: CGFloat = 0
+    /// Of a lesson: the whole of it, or the ayat missed before.
+    @State private var kind: QuranAttempt.Kind
+    /// The attempts before this were saved, or belong to an earlier round.
+    @State private var roundStart = 0
+    @State private var seconds = 0.0
+    @State private var since: Date?
+    @State private var confirmClose = false
+    @Environment(\.dismiss) private var dismiss
+
+    init(busy: Binding<Bool>, run: NazraLessonRun? = nil) {
+        _busy = busy
+        self.run = run
+        _kind = State(initialValue: run?.kind ?? .full)
+        if let run {
+            // A lesson has its own surah, repeat, reciter, speed and mode, which leave those of free practice alone.
+            let store = UserDefaults(suiteName: "nazra-lesson") ?? .standard
+            let setup = run.lesson.setup
+            store.set(run.lesson.surah, forKey: "lesson-surah")
+            store.set(setup.repeats, forKey: "lesson-repeat")
+            store.set(setup.reciter, forKey: "lesson-reciter")
+            store.set(setup.speed, forKey: "lesson-speed")
+            store.set((setup.tajweed ? CheckMode.tajweed : .basic).rawValue, forKey: "lesson-mode")
+            _surah = AppStorage(wrappedValue: 1, "lesson-surah", store: store)
+            _times = AppStorage(wrappedValue: 1, "lesson-repeat", store: store)
+            _reciterID = AppStorage(wrappedValue: 12, "lesson-reciter", store: store)
+            _speed = AppStorage(wrappedValue: 1, "lesson-speed", store: store)
+            _checkMode = AppStorage(wrappedValue: .basic, "lesson-mode", store: store)
+        } else {
+            _reciterID = AppStorage(wrappedValue: 12, "lesson.reciter")
+            _speed = AppStorage(wrappedValue: 1, "lesson.speed")
+            _checkMode = AppStorage(wrappedValue: .basic, Checking.Practice.nazra.key)
+            _surah = AppStorage(wrappedValue: 1, "recite.lastSurah")
+            _times = AppStorage(wrappedValue: 1, "lesson.repeat")
+        }
+    }
 
     private var audio: MushafAudio { .shared }
     private var speech: ReciteModel { .shared }
@@ -114,6 +197,8 @@ private struct AyahLessonView: View {
     private var count: Int { sounds?.ayat.count ?? 0 }
     private var reciter: MushafReciter { .find(reciterID) }
     private var running: Bool { [.listening, .reciting, .marked].contains(phase) }
+    /// Ayat of a lesson recited since it was last saved.
+    private var unsaved: Bool { run != nil && attempts.count > roundStart }
     /// The ayat to practise, in order.
     private var plan: [Int] { ticked.isEmpty ? Array(1...max(count, 1)) : ticked.sorted() }
     private var previous: Int? { plan.last { $0 < ayah } }
@@ -145,7 +230,7 @@ private struct AyahLessonView: View {
             if wide {
                 PracticeSplit { widePage } panel: {
                     widePlace
-                    settings.card(padding: 14)
+                    if run == nil { settings.card(padding: 14) }
                 } controls: { controls }
             } else {
                 narrow
@@ -210,7 +295,7 @@ private struct AyahLessonView: View {
                 if phase == .setup { place }
                 if !running, !attempts.isEmpty { summary }
                 lesson
-                if phase == .setup { settings.card(padding: 14) }
+                if phase == .setup, run == nil { settings.card(padding: 14) }
                 if !attempts.isEmpty { history }
             }
             .padding(.horizontal)
@@ -226,7 +311,33 @@ private struct AyahLessonView: View {
             .task { await prepare() }
             .onChange(of: surah) { Task { await load() } }
             .onChange(of: audio.state) { audioChanged() }
-            .onChange(of: running) { UIApplication.shared.isIdleTimerDisabled = running } // nobody touches the screen then
+            .onChange(of: running) {
+                UIApplication.shared.isIdleTimerDisabled = running // nobody touches the screen then
+                if running { since = Date() } else if let began = since {
+                    seconds += Date().timeIntervalSince(began)
+                    since = nil
+                }
+            }
+            .toolbar {
+                if run != nil {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close") {
+                            if unsaved {
+                                if running { pause() }
+                                confirmClose = true
+                            } else {
+                                dismiss()
+                            }
+                        }
+                    }
+                }
+            }
+            .alert("Stop the lesson?", isPresented: $confirmClose) {
+                Button("Stop Without Saving", role: .destructive) { dismiss() }
+                Button("Keep Practising", role: .cancel) {}
+            } message: {
+                Text("The score is saved when every ayah is done.")
+            }
             .onChange(of: phase == .setup) { _, setup in withAnimation(.easeInOut(duration: 0.25)) { busy = !setup } }
             .onChange(of: speed) { audio.speed = Float(speed) }
             .onChange(of: reciterID) { pausedIn = .listening } // hear the new one first
@@ -298,6 +409,7 @@ private struct AyahLessonView: View {
             .frame(minHeight: 30)
             .contentShape(Rectangle())
         }
+        .disabled(run != nil)
         .accessibilityHint("Choose another surah")
     }
 
@@ -305,8 +417,10 @@ private struct AyahLessonView: View {
         VStack(spacing: 14) {
             Divider()
             selected
-            Divider()
-            settings
+            if run == nil {
+                Divider()
+                settings
+            }
         }
         .padding(.horizontal, 12)
         .padding(.bottom, 12)
@@ -327,7 +441,7 @@ private struct AyahLessonView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(count < 2)
+        .disabled(count < 2 || run != nil)
         .accessibilityHint("Choose which ayat to practise")
     }
 
@@ -353,7 +467,7 @@ private struct AyahLessonView: View {
             .frame(minHeight: 26)
                 .contentShape(Rectangle())
         }
-        .disabled(count < 2)
+        .disabled(count < 2 || run != nil)
         .accessibilityHint("Choose which ayat to practise")
     }
 
@@ -481,9 +595,11 @@ private struct AyahLessonView: View {
                     Text("1×").tag(1.0)
                 }
             }
-            setting("Repeat") {
-                Picker("Repeat", selection: $times) {
-                    ForEach([1, 2, 3, 5], id: \.self) { Text($0 == 1 ? "1 time" : "\($0) times").tag($0) }
+            if run == nil {
+                setting("Repeat") {
+                    Picker("Repeat", selection: $times) {
+                        ForEach([1, 2, 3, 5], id: \.self) { Text($0 == 1 ? "1 time" : "\($0) times").tag($0) }
+                    }
                 }
             }
             Text(times == 1 ? "You recite each ayah once, then the next one begins."
@@ -531,8 +647,9 @@ private struct AyahLessonView: View {
         return PracticeSummaryCard(
             report: report(sound: false), share: { report(sound: true) },
             hasRecording: attempts.contains { $0.recording != nil },
-            again: weak.isEmpty ? nil : (weak.count == 1 ? "Practise Ayah \(weak[0]) Again" : "Practise These \(weak.count) Ayat Again", {
+            again: weak.isEmpty || unsaved ? nil : (weak.count == 1 ? "Practise Ayah \(weak[0]) Again" : "Practise These \(weak.count) Ayat Again", {
                 // The earlier attempts stay, so the report shows how these ayat came along.
+                kind = .missed
                 choose(Set(weak))
                 open(weak[0])
                 start()
@@ -694,7 +811,7 @@ private struct AyahLessonView: View {
 
     private var controls: some View {
         VStack(spacing: 10) {
-            if let note = problem ?? (phase == .setup ? message : nil) {
+            if let note = problem ?? (phase == .setup ? message ?? (run != nil && !unsaved ? "The score is saved when every ayah is done." : nil) : nil) {
                 Text(note)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(problem == nil ? Palette.green : .red)
@@ -730,7 +847,7 @@ private struct AyahLessonView: View {
     /// New ayat to practise. All of them is the same as none ticked.
     private func choose(_ chosen: Set<Int>) {
         ticked = chosen.count == count ? [] : chosen
-        UserDefaults.standard.set(ticked.sorted().map(String.init).joined(separator: ","), forKey: Self.tickedKey(surah))
+        if run == nil { UserDefaults.standard.set(ticked.sorted().map(String.init).joined(separator: ","), forKey: Self.tickedKey(surah)) }
         if let first = plan.first, !ticked.isEmpty { open(first) }
     }
 
@@ -751,9 +868,15 @@ private struct AyahLessonView: View {
             let loaded = try await RecitationChecker.surah(wanted)
             guard wanted == surah else { return }
             let all = 1...loaded.ayat.count
-            ticked = Set((UserDefaults.standard.string(forKey: Self.tickedKey(wanted)) ?? "").split(separator: ",").compactMap { Int($0) }.filter(all.contains))
-            ayah = min(max(1, UserDefaults.standard.integer(forKey: Self.placeKey(wanted))), loaded.ayat.count)
-            if !ticked.isEmpty, !ticked.contains(ayah) { ayah = ticked.min() ?? 1 }
+            if let run {
+                let chosen = Set(run.ayat.filter(all.contains))
+                ticked = chosen.count == loaded.ayat.count ? [] : chosen
+                ayah = chosen.min() ?? 1
+            } else {
+                ticked = Set((UserDefaults.standard.string(forKey: Self.tickedKey(wanted)) ?? "").split(separator: ",").compactMap { Int($0) }.filter(all.contains))
+                ayah = min(max(1, UserDefaults.standard.integer(forKey: Self.placeKey(wanted))), loaded.ayat.count)
+                if !ticked.isEmpty, !ticked.contains(ayah) { ayah = ticked.min() ?? 1 }
+            }
             sounds = loaded
             loadError = nil
         } catch {
@@ -781,7 +904,7 @@ private struct AyahLessonView: View {
         round = 1
         unheard = 0
         heard = [:]
-        UserDefaults.standard.set(number, forKey: Self.placeKey(surah))
+        if run == nil { UserDefaults.standard.set(number, forKey: Self.placeKey(surah)) }
         if going { listen() }
     }
 
@@ -884,7 +1007,7 @@ private struct AyahLessonView: View {
             do {
                 let result = try await RecitationChecker.shared.feed(piece, id: id)
                 guard mine == go, let result else { return }
-                let checking = Checking(.nazra)
+                let checking = run == nil ? Checking(.nazra) : Checking(mode: checkMode)
                 for word in result.words { heard[word.index] = checking.judge(word) }
                 if silence.ended(after: piece, at: result.at, begun: !heard.isEmpty) || result.state == .finished {
                     mark()
@@ -938,10 +1061,73 @@ private struct AyahLessonView: View {
             open(next)
         } else {
             let first = plan.first ?? 1, done = ticked.isEmpty ? "Surah finished" : "Selected ayat finished"
+            let saved = saveLesson()
             stop()
             ayah = first // the next time from the beginning
-            UserDefaults.standard.set(first, forKey: Self.placeKey(surah))
-            message = "\(done). Masha'Allah!"
+            if run == nil { UserDefaults.standard.set(first, forKey: Self.placeKey(surah)) }
+            message = saved ?? "\(done). Masha'Allah!"
+        }
+    }
+
+    /// Keeps a finished round of a lesson as an attempt: each ayah by its best recitation, with the recording of it.
+    private func saveLesson() -> String? {
+        guard let run else { return nil }
+        if let began = since {
+            seconds += Date().timeIntervalSince(began)
+            since = nil
+        }
+        let id = UUID(), round = attempts[min(roundStart, attempts.count)...]
+        let outcomes: [QuranAyahOutcome] = plan.map { number in
+            let count = words(number).count, tries = round.filter { $0.ayah == number }
+            guard let best = tries.max(by: { $0.correct < $1.correct }) else { // passed over with the arrows
+                return QuranAyahOutcome(ayah: number, levels: Array(repeating: Follower.Level.likely.rawValue, count: count), tries: 0)
+            }
+            let tips = best.heard.filter { $0.value.level == .tip }.mapValues { $0.rules.map(\.rawValue) }
+            var file: String?
+            let times = best.heard.values.compactMap(\.time)
+            if let from = times.map(\.lowerBound).min(), let to = times.map(\.upperBound).max(),
+               let wave = best.recording?.part((from - 0.3)...(to + 0.6)) {
+                file = QuranLessonStore.keep(wave, attempt: id, ayah: number)
+            }
+            return QuranAyahOutcome(ayah: number, levels: (0..<count).map { (best.heard[$0]?.level ?? .likely).rawValue },
+                                    tips: tips.isEmpty ? nil : tips, tries: tries.count, recording: file)
+        }
+        let store = QuranLessonStore.shared
+        let attempt = QuranAttempt(id: id, kind: kind, seconds: seconds, ayat: outcomes, tajweed: checkMode == .tajweed)
+        store.add(attempt, to: run.lesson.id)
+        roundStart = attempts.count
+        seconds = 0
+        guard let lesson = store.lesson(run.lesson.id) else { return nil }
+        let score = QaidaLessonReport.percent(lesson.complete(attempt).score)
+        return lesson.complete(attempt).score >= lesson.minimum - 0.0001 ? "Lesson passed with \(score). Masha'Allah!"
+            : "Saved: \(score). \(QaidaLessonReport.percent(lesson.minimum)) passes."
+    }
+}
+
+/// A lesson to practise: the whole of it, or the ayat missed before.
+struct NazraLessonRun: Identifiable {
+    let id = UUID()
+    let lesson: QuranLessonPlan
+    let kind: QuranAttempt.Kind
+    let ayat: [Int]
+
+    init(_ lesson: QuranLessonPlan, kind: QuranAttempt.Kind = .full) {
+        self.lesson = lesson
+        self.kind = kind
+        ayat = kind == .missed ? lesson.missed : lesson.ayat
+    }
+}
+
+/// A Nazra lesson, over the whole screen.
+struct NazraLessonPractice: View {
+    let run: NazraLessonRun
+    @State private var busy = false
+
+    var body: some View {
+        NavigationStack {
+            AyahLessonView(busy: $busy, run: run)
+                .navigationTitle(run.kind == .missed ? "Missed Ayat" : run.lesson.child.isEmpty ? "Lesson" : run.lesson.child)
+                .navigationBarTitleDisplayMode(.inline)
         }
     }
 }

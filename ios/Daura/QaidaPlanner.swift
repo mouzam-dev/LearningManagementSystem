@@ -12,11 +12,11 @@ enum QaidaPlanner {
 
     /// Where a day's lesson ends when it starts at `start`. It takes about `amount`, stays within one book lesson when
     /// it can, and does not leave a scrap of that lesson for the day after.
-    static func end(from start: Int, amount: Int, weights: [Int], groups: [Int]) -> Int {
+    static func end(from start: Int, amount: Int, weights: [Int], groups: [Int], strict: Bool = false) -> Int {
         var end = start, total = 0
         while end < weights.count {
             let scrap = max(1, amount / 3)
-            if end > start, groups[end] != groups[end - 1], total > scrap { break }
+            if end > start, groups[end] != groups[end - 1], strict || total > scrap { break }
             if end > start, total + weights[end] > amount {
                 // Take the last few of the book lesson along.
                 var rest = 0, last = end
@@ -33,14 +33,14 @@ enum QaidaPlanner {
     /// `count` lessons from `first` on. Weekly days off and days that already have a lesson are passed over;
     /// `skipped` days are listed as free. `amounts` overrides the amount of single days.
     static func days(count: Int, from first: Date, weights: [Int], groups: [Int], amount: Int, amounts: [Date: Int] = [:],
-                     daysOff: Set<Int>, taken: Set<Date> = [], skipped: Set<Date> = [], calendar: Calendar = .current) -> [Day] {
+                     daysOff: Set<Int>, taken: Set<Date> = [], skipped: Set<Date> = [], strict: Bool = false, calendar: Calendar = .current) -> [Day] {
         guard daysOff.count < 7 else { return [] }
         var result: [Day] = [], date = calendar.startOfDay(for: first), at = 0, made = 0
         while made < count, at < weights.count {
             if skipped.contains(date) {
                 result.append(Day(date: date))
             } else if !taken.contains(date), !daysOff.contains(calendar.component(.weekday, from: date)) {
-                let end = end(from: at, amount: max(1, amounts[date] ?? amount), weights: weights, groups: groups)
+                let end = end(from: at, amount: max(1, amounts[date] ?? amount), weights: weights, groups: groups, strict: strict)
                 result.append(Day(date: date, items: at..<end))
                 at = end
                 made += 1

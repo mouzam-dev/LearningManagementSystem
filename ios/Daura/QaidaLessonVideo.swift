@@ -7,10 +7,10 @@ import UIKit
 @MainActor
 enum QaidaVideoExporter {
     /// Upright, as phones and chats show it. In points; the video has twice as many pixels.
-    nonisolated fileprivate static let canvas = CGSize(width: 360, height: 640)
-    nonisolated fileprivate static let scale: CGFloat = 2
+    nonisolated static let canvas = CGSize(width: 360, height: 640)
+    nonisolated static let scale: CGFloat = 2
     /// Where the sound wave is drawn, the same on every slide.
-    nonisolated fileprivate static let wave = CGRect(x: 40, y: 446, width: 280, height: 56)
+    nonisolated static let wave = CGRect(x: 40, y: 316, width: 280, height: 40)
     private static let intro = 2.0
 
     /// `progress` is told how much is done, 0...1.
@@ -35,10 +35,15 @@ enum QaidaVideoExporter {
         let writer = try QaidaVideoWriter(to: silent)
         let count = (pieces.map(\.number).max() ?? 0) + 1
         try await writer.add(slide(QaidaVideoCover(report: report)), seconds: intro)
+        let mine = pieces.filter { !$0.teacher }
         for (index, piece) in pieces.enumerated() {
             try Task.checkCancellation()
-            let view = QaidaVideoSlide(report: report, piece: piece, count: count, crop: crops[piece.mark.id])
-            try await writer.add(slide(view), seconds: piece.seconds, sound: piece.sound)
+            func view(done: Int) -> QaidaVideoSlide {
+                QaidaVideoSlide(report: report, piece: piece, count: count, crop: crops[piece.mark.id], done: Array(mine.prefix(done)), crops: crops)
+            }
+            // Once recited, the item joins the ones before it in the line underneath.
+            let after = piece.teacher ? [] : [(from: Double(piece.sound.count) / QaidaWave.rate, slide: try slide(view(done: piece.number + 1)))]
+            try await writer.add(slide(view(done: piece.number)), seconds: piece.seconds, sound: piece.sound, later: after)
             progress(Double(index + 1) / Double(pieces.count) * 0.95)
         }
         // The report, on as many slides as it needs, each long enough to read.
@@ -62,7 +67,7 @@ enum QaidaVideoExporter {
         return url
     }
 
-    private static func slide(_ view: some View) throws -> CGImage {
+    static func slide(_ view: some View) throws -> CGImage {
         let renderer = ImageRenderer(content: view
             .frame(width: canvas.width, height: canvas.height)
             .background(Color(red: 0.965, green: 0.957, blue: 0.933))
@@ -75,7 +80,7 @@ enum QaidaVideoExporter {
         return image
     }
 
-    private static func join(picture: URL, voice: URL, to url: URL) async throws {
+    static func join(picture: URL, voice: URL, to url: URL) async throws {
         let film = AVMutableComposition()
         for (source, type) in [(picture, AVMediaType.video), (voice, .audio)] {
             let asset = AVURLAsset(url: source)
@@ -92,7 +97,7 @@ enum QaidaVideoExporter {
 }
 
 /// Writes slides one after another as H.264, with the wave of the sound filling up as it plays.
-private actor QaidaVideoWriter {
+actor QaidaVideoWriter {
     private static let rate = 15.0
     private static let bars = 40
 
@@ -126,7 +131,8 @@ private actor QaidaVideoWriter {
         writer.startSession(atSourceTime: .zero)
     }
 
-    func add(_ slide: CGImage, seconds: Double, sound: [Float] = []) async throws {
+    /// `later` are pictures that take the place of the slide, each from so many seconds in: words lighting up as they are said.
+    func add(_ slide: CGImage, seconds: Double, sound: [Float] = [], later: [(from: Double, slide: CGImage)] = []) async throws {
         let start = time
         time += seconds
         let peaks = Self.peaks(sound)
@@ -138,7 +144,8 @@ private actor QaidaVideoWriter {
                 try await Task.sleep(for: .milliseconds(5))
             }
             let played = length > 0 ? (Double(frame) / Self.rate - start) / length : 0
-            let buffer = try draw(slide, peaks: peaks, played: played)
+            let at = Double(frame) / Self.rate - start
+            let buffer = try draw(later.last { $0.from <= at }?.slide ?? slide, peaks: peaks, played: played)
             guard adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: CMTimeScale(Self.rate))) else {
                 throw writer.error ?? CocoaError(.fileWriteUnknown)
             }
@@ -212,6 +219,21 @@ private struct QaidaVideoSlide: View {
     let piece: QaidaLessonExporter.Piece
     let count: Int
     let crop: UIImage?
+    /// The items recited before this one, which add up in a line underneath.
+    let done: [QaidaLessonExporter.Piece]
+    let crops: [String: UIImage]
+    private static let area: CGFloat = 178
+
+    private var line: some View {
+        WordFlow(spacing: 5, lineSpacing: 5) {
+            // Only the last ones can be seen, so only those are drawn.
+            ForEach(Array(done.suffix(48).enumerated()), id: \.offset) { _, item in
+                QaidaItemTile(mark: item.mark, result: item.result, size: 36, crop: crops[item.mark.id])
+            }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .frame(width: 300)
+    }
 
     private var reciter: String {
         if piece.teacher { return "Teacher" }
@@ -230,21 +252,30 @@ private struct QaidaVideoSlide: View {
                 .frame(width: 280, height: 6)
             }
             .offset(y: 36)
-            QaidaItemTile(mark: piece.mark, result: piece.teacher ? nil : piece.result, size: QaidaBook.isLetter(piece.mark.label) ? 250 : 190, crop: crop)
-                .frame(width: 320, height: 260)
-                .offset(y: 96)
+            QaidaItemTile(mark: piece.mark, result: piece.teacher ? nil : piece.result, size: QaidaBook.isLetter(piece.mark.label) ? 170 : 140, crop: crop)
+                .frame(width: 320, height: 180)
+                .offset(y: 78)
             Label(reciter, systemImage: piece.teacher ? "speaker.wave.2.fill" : "mic.fill")
                 .font(.system(size: 21, weight: .bold))
                 .foregroundStyle(piece.teacher ? Palette.goldDeep : Palette.green)
                 .frame(width: 300)
                 .lineLimit(1)
-                .offset(y: 380)
+                .offset(y: 272)
             if !piece.teacher {
                 Label(piece.result.label, systemImage: piece.result.symbol)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(piece.result.color)
-                    .offset(y: 526)
+                    .offset(y: 368)
             }
+            // From the top while there is room; after that the newest are at the bottom and the first ones are cut off.
+            ViewThatFits(in: .vertical) {
+                line.fixedSize(horizontal: false, vertical: true)
+                Color.clear.frame(width: 300, height: Self.area)
+                    .overlay(alignment: .bottom) { line.fixedSize(horizontal: false, vertical: true) }
+                    .clipped()
+            }
+            .frame(height: Self.area, alignment: .top)
+            .offset(y: 402)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .bottom) { QaidaVideoFooter(date: nil).padding(28) }
@@ -377,7 +408,7 @@ private struct QaidaVideoReport: View {
     }
 }
 
-private struct QaidaVideoFooter: View {
+struct QaidaVideoFooter: View {
     let date: Date?
 
     var body: some View {

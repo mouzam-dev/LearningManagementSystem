@@ -6,6 +6,33 @@ struct Child: Codable, Hashable, Identifiable {
     var name: String
     var age: Int?
     var relation: Relation?
+    /// The first place the child learns in. nil is the Noorani Qaida, where every child was before there was a choice.
+    var stage: Stage?
+    /// Every place the child learns in, when more than the one above was ever chosen.
+    var stages: [Stage]?
+
+    /// A child can learn in several places at once: the Qaida, reading the Qur'an, and memorising it.
+    enum Stage: String, Codable, CaseIterable, Identifiable {
+        case qaida, nazra, hifz
+
+        var id: String { rawValue }
+        var title: String { self == .qaida ? "Noorani Qaida" : self == .nazra ? "Nazra Quran" : "Practice Hifz" }
+        /// Shorter, where three have to fit beside each other.
+        var short: String { self == .qaida ? "Qaida" : self == .nazra ? "Nazra" : "Hifz" }
+        /// The lessons of this place, for the two in the Qur'an.
+        var practice: QuranPractice? { self == .nazra ? .nazra : self == .hifz ? .hifz : nil }
+    }
+
+    /// In the order of learning. Never empty.
+    var places: [Stage] {
+        let chosen = Stage.allCases.filter { (stages ?? [stage ?? .qaida]).contains($0) }
+        return chosen.isEmpty ? [.qaida] : chosen
+    }
+
+    mutating func setPlaces(_ chosen: Set<Stage>) {
+        stages = Stage.allCases.filter(chosen.contains)
+        stage = places[0]
+    }
 
     enum Relation: String, Codable, CaseIterable, Identifiable {
         case son, daughter
@@ -50,6 +77,9 @@ final class ChildStore {
         return (defaults.string(forKey: "child") ?? defaults.string(forKey: "qaida-child")).flatMap(UUID.init) != nil
     }
 
+    /// The children learning in one place.
+    func children(in stage: Child.Stage) -> [Child] { children.filter { $0.places.contains(stage) } }
+
     func select(_ id: UUID?) {
         selected = id
         UserDefaults.standard.set(id?.uuidString ?? "", forKey: "child")
@@ -68,6 +98,7 @@ final class ChildStore {
         add(child)
         if new { select(child.id) }
         QaidaLessonStore.shared.renamed(child)
+        QuranLessonStore.shared.renamed(child)
     }
 
     /// Takes a child off the list, with their progress in every practice area.
@@ -75,6 +106,7 @@ final class ChildStore {
         children.removeAll { $0.id == child.id }
         write()
         QaidaLessonStore.shared.removed(child)
+        QuranLessonStore.shared.removed(child)
         if selected == child.id { select(nil) }
     }
 
@@ -153,7 +185,8 @@ struct ChildrenView: View {
                             ChildIcon(child: child)
                             Text(child.name).foregroundStyle(Palette.ink)
                             Spacer()
-                            if let age = child.age { Text("Age \(age)").foregroundStyle(Palette.muted) }
+                            Text([child.age.map { "Age \($0)" }, child.places.map(\.short).joined(separator: ", ")].compactMap { $0 }.joined(separator: " · "))
+                                .font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
                             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                         }
                         .contentShape(Rectangle())
@@ -171,7 +204,7 @@ struct ChildrenView: View {
                     Label("Add Child", systemImage: "plus.circle.fill").foregroundStyle(Palette.goldDeep)
                 }
             } footer: {
-                Text("Each child has their own lessons and progress. Switch between them at the top of the Noorani Qaida screen. Swipe a name to remove it.")
+                Text("Each child has their own lessons and progress, and can learn in more than one place: the Noorani Qaida, Nazra Quran and Practice Hifz. Swipe a name to remove it.")
             }
         }
         .dauraScreen()
@@ -203,6 +236,13 @@ struct ChildEditor: View {
     @State private var name: String
     @State private var age: String
     @State private var relation: Child.Relation?
+    /// The places the child learns in.
+    @State private var stages: Set<Child.Stage>
+    /// Where the child is today in reading the Qur'an, and in memorising it.
+    @State private var readSurah: Int
+    @State private var readAyah: Int
+    @State private var learnSurah: Int
+    @State private var learnAyah: Int
     /// Where the child is in the Qaida today.
     @State private var start: String
     private let startBefore: String?
@@ -215,12 +255,20 @@ struct ChildEditor: View {
         _name = State(initialValue: child.name)
         _age = State(initialValue: child.age.map(String.init) ?? "")
         _relation = State(initialValue: child.relation)
+        _stages = State(initialValue: Set(child.places))
+        let reading = QuranLessonStore.shared.track(.nazra, of: child.id), learning = QuranLessonStore.shared.track(.hifz, of: child.id)
+        _readSurah = State(initialValue: reading.surah ?? 1)
+        _readAyah = State(initialValue: reading.ayah ?? 1)
+        _learnSurah = State(initialValue: learning.surah ?? 114)
+        _learnAyah = State(initialValue: learning.ayah ?? 1)
         startBefore = QaidaLessonStore.shared.track(of: child.id).start
         _start = State(initialValue: startBefore ?? QaidaBook.all[0].id)
     }
 
     private var cleanName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var valid: Bool { !cleanName.isEmpty && (age.isEmpty || Int(age).map { (1...120).contains($0) } ?? false) }
+    private var valid: Bool {
+        !cleanName.isEmpty && !stages.isEmpty && (age.isEmpty || Int(age).map { (1...120).contains($0) } ?? false)
+    }
 
     var body: some View {
         NavigationStack {
@@ -236,12 +284,37 @@ struct ChildEditor: View {
                 } footer: {
                     Text("Each child has their own lessons and progress. They stay on this \(Device.name).")
                 }
-                Section {
-                    QaidaMarkChooser(title: "Today at", selection: $start)
-                } header: {
-                    Text("Where in the Noorani Qaida?")
-                } footer: {
-                    Text("The first letter or word not learnt yet. Everything before it counts as known, and lessons go on from there. Leave it for a beginner.")
+                // One section for each place: its switch, and under it where the child is there today.
+                ForEach(Child.Stage.allCases) { stage in
+                    let on = stages.contains(stage)
+                    Section {
+                        Toggle(isOn: Binding(get: { stages.contains(stage) },
+                                             set: { on in withAnimation { if on { stages.insert(stage) } else { stages.remove(stage) } } })) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(stage.title)
+                                Text(stage == .qaida ? "Learning to read, letter by letter" : stage == .nazra ? "Reading the Qur'an with a reciter" : "Memorising the Qur'an")
+                                    .font(.caption).foregroundStyle(Palette.muted)
+                            }
+                        }
+                        .tint(Palette.green)
+                        if on {
+                            switch stage {
+                            case .qaida: QaidaMarkChooser(title: "Today at", selection: $start)
+                            case .nazra: QuranPlaceRows(title: "Surah", surah: $readSurah, ayah: $readAyah)
+                            case .hifz: QuranPlaceRows(title: "Surah", surah: $learnSurah, ayah: $learnAyah)
+                            }
+                        }
+                    } header: {
+                        if stage == .qaida { Text("Learning now") }
+                    } footer: {
+                        if on {
+                            Text(stage == .qaida ? "The first letter or word not learnt yet. Everything before it counts as known. Leave it for a beginner."
+                                 : stage == .nazra ? "The first ayah not read yet. Lessons go on from there."
+                                 : "The first ayah not memorised yet. Lessons go on from there, towards Al-Fatihah.")
+                        } else if stage == .hifz {
+                            Text(stages.isEmpty ? "Choose at least one." : "Turn on every one your child is learning. Turning one off keeps what was done there.")
+                        }
+                    }
                 }
             }
             .navigationTitle(child.name.isEmpty ? "Add Child" : "Edit Child")
@@ -254,9 +327,17 @@ struct ChildEditor: View {
                         saved.name = cleanName
                         saved.age = Int(age)
                         saved.relation = relation
+                        saved.setPlaces(stages)
                         // A new child is placed even at the very beginning; for others only a change counts.
-                        if start != startBefore, startBefore != nil || child.name.isEmpty || start != QaidaBook.all[0].id {
+                        if stages.contains(.qaida), start != startBefore, startBefore != nil || child.name.isEmpty || start != QaidaBook.all[0].id {
                             QaidaLessonStore.shared.setStart(start, for: saved.id)
+                        }
+                        for (practice, surah, ayah) in [(QuranPractice.nazra, readSurah, readAyah), (.hifz, learnSurah, learnAyah)]
+                        where stages.contains(practice == .nazra ? .nazra : .hifz) {
+                            let before = QuranLessonStore.shared.track(practice, of: saved.id)
+                            if before.surah != surah || before.ayah != ayah {
+                                QuranLessonStore.shared.setStart(practice, surah: surah, ayah: ayah, for: saved.id)
+                            }
                         }
                         onSave(saved)
                         dismiss()
@@ -264,7 +345,8 @@ struct ChildEditor: View {
                     .disabled(!valid)
                 }
             }
-            .onAppear { focused = true }
+            .onAppear { focused = child.name.isEmpty }
+            .task { await QuranLessonStore.shared.prepare() }
         }
     }
 }

@@ -329,13 +329,13 @@ enum ReportExporter {
     }
 
     /// A picture of the report, or a PDF when it is longer than one page.
-    static func reportFile(_ report: PracticeReport) throws -> URL {
+    static func reportFile(_ report: PracticeReport, as format: Format = .automatic) throws -> URL {
         let font = ArabicFont.resolve(UserDefaults.standard.string(forKey: ArabicFont.storageKey) ?? ArabicFont.standard.rawValue)
         let header = AnyView(ReportHeader(report: report))
         let rows = report.rows.map { AnyView(ReportRow(ayah: $0, font: font)) }
         let items = report.tajweed
         let tajweed = report.showsTajweed ? [AnyView(ReportTajweedTitle(clear: items.isEmpty))] + items.map { AnyView(ReportTajweedRow(item: $0)) } : []
-        return try file(named: report.fileName, blocks: [header] + tajweed + rows) { page, pages in
+        return try file(named: report.fileName, as: format, blocks: [header] + tajweed + rows) { page, pages in
             AnyView(ReportFooter(page: page, pages: pages, tajweed: report.showsTajweed))
         }
     }
@@ -498,6 +498,8 @@ struct PracticeSummaryCard: View {
     /// The report with its recording, to share.
     let share: () -> PracticeReport
     var hasRecording: Bool
+    /// The two share buttons under it; off where the screen has its own ways to share.
+    var showsShare = true
     /// Such as practising the weak ayat again.
     var again: (title: String, action: () -> Void)?
     /// Opens a word, by its row and place, to hear it and compare it with the student's own voice.
@@ -530,8 +532,10 @@ struct PracticeSummaryCard: View {
                 .buttonStyle(.borderedProminent)
                 .tint(Palette.green)
             }
-            ReportShareButtons(report: share, hasRecording: hasRecording)
-                .frame(maxWidth: .infinity)
+            if showsShare {
+                ReportShareButtons(report: share, hasRecording: hasRecording)
+                    .frame(maxWidth: .infinity)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card(padding: 18)

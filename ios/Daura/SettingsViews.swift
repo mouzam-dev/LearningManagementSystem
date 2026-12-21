@@ -83,7 +83,11 @@ struct SettingsView: View {
                 NavigationLink {
                     ArabicFontPicker()
                 } label: {
-                    LabeledContent("Arabic Font", value: ArabicFont.resolve(arabicFont).title)
+                    LabeledContent {
+                        Text(ArabicFont.resolve(arabicFont).title)
+                    } label: {
+                        Label("Arabic Font", systemImage: "textformat")
+                    }
                 }
                 NavigationLink {
                     OfflineRecitationsView()
@@ -216,10 +220,15 @@ struct WhatsNewView: View {
     var body: some View {
         List {
             Section("Version 1.1.0") {
+                whatsNew("Lessons in Nazra Quran and Practice Hifz", "Plan lessons day by day for each child, by lines of the mushaf. Hifz starts from An-Nas and adds revision every day.", "calendar.badge.plus", Palette.green)
+                whatsNew("Review the recitation", "Play a finished lesson back over the whole screen: your child’s own voice, with every word or letter lighting up in its colour.", "play.rectangle.fill", Palette.green)
+                whatsNew("One child, several tracks", "A child can learn in the Noorani Qaida, Nazra Quran and Practice Hifz at once. Choose them in Settings, under Children.", "person.2.fill", .blue)
+                whatsNew("Better lesson videos", "Ayat add up line by line as they are recited, and Qaida letters collect in a row.", "video.fill", .purple)
+                whatsNew("To do, Due and Passed", "Lesson history shows what is for today, what is late and what is done.", "checklist", .orange)
                 whatsNew("Tajweed mode", "Nazra Quran and Practice Hifz can also give tips on madd, ghunnah, qalqalah and more. Choose the rules in Settings.", "text.badge.checkmark", Palette.green)
                 whatsNew("Qaida lessons for your children", "Add each child, plan their lessons day by day, and follow their scores and progress.", "figure.2.and.child.holdinghands", Palette.gold)
                 whatsNew("Continue a lesson later", "Close a Qaida lesson part way and go on from there within 7 days.", "clock.arrow.circlepath", Palette.gold)
-                whatsNew("Share a lesson as a video", "Each letter on screen with your child’s voice, and the full report at the end.", "video.fill", .purple)
+                whatsNew("Share a lesson", "As a picture, PDF, recording or video, with the full report.", "square.and.arrow.up", .purple)
                 whatsNew("Learn Salah, step by step", "Animated steps for wudu and prayer, read aloud in English and Urdu.", "figure.stand", Palette.green)
                 whatsNew("Better reports", "See which words and rules to practise, tap a word to hear it, and share the report.", "doc.text.magnifyingglass", .blue)
                 whatsNew("Choose your ayat", "Pick the first and last ayah to practise, handy for long surahs.", "list.number", .red)
@@ -253,7 +262,7 @@ struct PrivacyView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Daura has no accounts, no ads and no analytics. It does not collect or sell your information.")
                 Text("Location is used on this \(Device.name) to work out prayer times and the Qibla. It is not sent to Daura.")
-                Text("In the Noorani Qaida, Nazra Quran and Practice Hifz, your recitation is checked on this \(Device.name) and never leaves it. In Nazra and Hifz, a recording is held in memory for your report, and saved as a temporary file only when you share it.")
+                Text("In the Noorani Qaida, Nazra Quran and Practice Hifz, your recitation is checked on this \(Device.name) and never leaves it. In practice on your own, a recording is held in memory for your report, and saved as a temporary file only when you share it. Recordings of lessons are kept on this \(Device.name) so you can review them, until you delete them, and leave it only when you share.")
                 Text("Recite-along on the Qur’an pages uses Apple’s speech recognition. Where Arabic is not available on the device, Apple processes the audio under its own privacy policy.")
                 Text("Search sends the words you type to Daura’s server to find matching ayat. They are not kept with anything that identifies you.")
                 Text("Qur’an text, translations, recitations and lesson audio are downloaded from Quran.com, QuranEnc.com, EveryAyah.com and Daura’s own audio server. Like any website, those servers see your internet address when you download.")

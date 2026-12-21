@@ -2,20 +2,141 @@ import AVFoundation
 import ReciteEngine
 import SwiftUI
 
-/// Practice Hifz: the chosen ayat are recited from memory. Each word stays covered until it is recited or asked for,
-/// nothing interrupts the recitation, and at the end comes what was remembered and which ayat to go over again.
+/// Practice Hifz: memorising the Qur'an. A child has lessons; "Myself" also has the free practice.
 struct HifzView: View {
+    static let urdu = "حفظ قرآن"
+    enum Tab: String { case practice, lessons }
+
+    @State private var tab: Tab
+    /// A recitation is running: everything else makes room for it.
+    @State private var busy = false
+    private let practising: Bool
+    /// The child shown, kept here so that the screen follows a child who was just moved here.
+    @State private var shown = ChildStore.shared.child?.id
+    private var child: Child? { ChildStore.shared.children.first { $0.id == shown } }
+
+    /// `practising` opens the free practice even where the lessons would show, as when a surah was just chosen.
+    init(practising: Bool = false) {
+        _tab = State(initialValue: practising ? .practice : Tab(rawValue: UserDefaults.standard.string(forKey: "hifz.tab") ?? "") ?? .practice)
+        self.practising = practising
+    }
+
+    var body: some View {
+        Group {
+            if child != nil || tab == .lessons {
+                QuranLessonsView(practice: .hifz)
+            } else {
+                HifzPractice(busy: $busy)
+            }
+        }
+        .onChange(of: tab) { UserDefaults.standard.set(tab.rawValue, forKey: "hifz.tab") }
+        .onAppear {
+            if practising || ChildStore.shared.child.map({ !$0.places.contains(.hifz) }) ?? false { ChildStore.shared.select(nil) }
+            shown = ChildStore.shared.child?.id
+        }
+        .onChange(of: ChildStore.shared.child?.id) { _, id in shown = id }
+        .safeAreaInset(edge: .top) {
+            if !busy || child != nil || tab != .practice {
+                VStack(spacing: 8) {
+                    if !ChildStore.shared.children(in: .hifz).isEmpty {
+                        ChildChips(stage: .hifz) { id in
+                            withAnimation(.snappy) {
+                                ChildStore.shared.select(id)
+                                shown = id
+                            }
+                        }
+                        .readableBar(680)
+                    }
+                    if child == nil {
+                        Picker("Practice", selection: $tab) {
+                            Text("Practice").tag(Tab.practice)
+                            Text("Lessons").tag(Tab.lessons)
+                        }
+                        .pickerStyle(.segmented)
+                        .readableBar(440)
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                .background(Palette.canvas)
+            }
+        }
+        .navigationTitle("Practice Hifz")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                HStack(spacing: 8) {
+                    Text("Practice Hifz").font(.headline)
+                    Text(Self.urdu).font(.subheadline).urdu().foregroundStyle(Palette.green)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Practice Hifz")
+                .accessibilityAddTraits(.isHeader)
+            }
+        }
+        .toolbar(.hidden, for: .tabBar)
+    }
+}
+
+/// A Hifz lesson, over the whole screen.
+struct HifzLessonPractice: View {
+    let run: NazraLessonRun
+    @State private var busy = false
+
+    var body: some View {
+        NavigationStack {
+            HifzPractice(busy: $busy, run: run)
+                .navigationTitle(run.kind == .missed ? "Missed Ayat" : run.lesson.child.isEmpty ? "Lesson" : run.lesson.child)
+                .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+/// The chosen ayat are recited from memory. Each word stays covered until it is recited or asked for, nothing
+/// interrupts the recitation, and at the end comes what was remembered and which ayat to go over again.
+private struct HifzPractice: View {
+    @Binding var busy: Bool
+    /// The lesson being practised, when this is one.
+    let run: NazraLessonRun?
+
     private enum Phase { case setup, reciting, paused, done }
     /// How much of the words is shown before they are recited.
     private enum Prompt: Int { case hidden, first, all }
     /// The word in the panel, counted within its ayah.
     private struct Chosen: Equatable { var place: Int, word: Int }
 
-    @AppStorage("recite.lastSurah") private var surah = 1
-    @AppStorage("hifz.prompt") private var prompt = Prompt.hidden
-    @AppStorage(Checking.Practice.hifz.key) private var checkMode = CheckMode.basic
+    @AppStorage private var surah: Int
+    @AppStorage private var prompt: Prompt
+    @AppStorage private var checkMode: CheckMode
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dismiss) private var dismiss
+    /// Seconds spent reciting a lesson, and since when it is being recited now.
+    @State private var seconds = 0.0
+    @State private var since: Date?
+    /// What became of the lesson's recitation: its score, once saved.
+    @State private var message: String?
+    @State private var confirmClose = false
+
+    init(busy: Binding<Bool>, run: NazraLessonRun? = nil) {
+        _busy = busy
+        self.run = run
+        if let run {
+            // A lesson has its own surah, words shown and mode, which leave those of free practice alone.
+            let store = UserDefaults(suiteName: "hifz-lesson") ?? .standard
+            let setup = run.lesson.setup
+            store.set(run.lesson.surah, forKey: "lesson-surah")
+            store.set(setup.shown, forKey: "lesson-prompt")
+            store.set((setup.tajweed ? CheckMode.tajweed : .basic).rawValue, forKey: "lesson-mode")
+            _surah = AppStorage(wrappedValue: 1, "lesson-surah", store: store)
+            _prompt = AppStorage(wrappedValue: .hidden, "lesson-prompt", store: store)
+            _checkMode = AppStorage(wrappedValue: .basic, "lesson-mode", store: store)
+        } else {
+            _surah = AppStorage(wrappedValue: 1, "recite.lastSurah")
+            _prompt = AppStorage(wrappedValue: .hidden, "hifz.prompt")
+            _checkMode = AppStorage(wrappedValue: .basic, Checking.Practice.hifz.key)
+        }
+    }
 
     @State private var chapters: [MushafChapter] = []
     @State private var sounds: SurahSounds?
@@ -64,9 +185,33 @@ struct HifzView: View {
 
     var body: some View {
         page
-            .navigationTitle("Practice Hifz")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .tabBar)
+            .toolbar {
+                if run != nil {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close") {
+                            if phase == .reciting || phase == .paused, !heard.isEmpty {
+                                if phase == .reciting { pause() }
+                                confirmClose = true
+                            } else {
+                                dismiss()
+                            }
+                        }
+                    }
+                }
+            }
+            .alert("Stop the lesson?", isPresented: $confirmClose) {
+                Button("Stop Without Saving", role: .destructive) { dismiss() }
+                Button("Keep Practising", role: .cancel) {}
+            } message: {
+                Text("The score is saved when you tap Stop or reach the last ayah.")
+            }
+            .onChange(of: phase == .setup) { _, setup in withAnimation(.easeInOut(duration: 0.25)) { busy = !setup } }
+            .onChange(of: phase == .reciting) { _, reciting in
+                if reciting { since = Date() } else if let began = since {
+                    seconds += Date().timeIntervalSince(began)
+                    since = nil
+                }
+            }
             .task { await prepare() }
             .onChange(of: surah) { Task { await load() } }
             .onChange(of: audio.state) { audioChanged() }
@@ -87,7 +232,7 @@ struct HifzView: View {
                 PracticeSplit { scrolling } panel: {
                     if phase == .setup {
                         place
-                        settings
+                        if run == nil { settings }
                     } else {
                         progress
                     }
@@ -138,7 +283,7 @@ struct HifzView: View {
             VStack(spacing: 14) {
                 if phase == .setup, !wide {
                     place
-                    settings
+                    if run == nil { settings }
                 }
                 if phase == .done { result }
                 words
@@ -162,7 +307,46 @@ struct HifzView: View {
 
     // MARK: What to recite
 
-    private var place: some View {
+    @ViewBuilder private var place: some View {
+        if let run { lessonCard(run.lesson) } else { chooser }
+    }
+
+    /// A lesson's ayat are fixed, and so is how it is recited.
+    private func lessonCard(_ lesson: QuranLessonPlan) -> some View {
+        VStack(spacing: 10) {
+            VStack(spacing: 3) {
+                Text(chapter?.name ?? lesson.surahName).font(.headline).foregroundStyle(Palette.ink)
+                Text(ayatTitle).font(.subheadline).monospacedDigit().foregroundStyle(Palette.green)
+                Text("\(prompt == .hidden ? "Words hidden" : prompt == .first ? "First word shown" : "Words shown") · \(checkMode.title) · pass at \(QaidaLessonReport.percent(lesson.minimum))")
+                    .font(.caption)
+                    .foregroundStyle(Palette.muted)
+                    .multilineTextAlignment(.center)
+            }
+            Button { listening ? stopListening() : listen(to: plan) } label: {
+                HStack(spacing: 6) {
+                    if listening && audio.state == .loading {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Image(systemName: listening ? "stop.fill" : "play.fill")
+                    }
+                    Text(listening ? "Stop" : "Listen First")
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Palette.green)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(Palette.green.opacity(0.12), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(ayat.isEmpty)
+            .accessibilityLabel(listening ? "Stop the reciter" : "Listen to the reciter first")
+            if let error = audio.error, !listening { Text(error).font(.caption).foregroundStyle(.red) }
+        }
+        .frame(maxWidth: .infinity)
+        .card(padding: 14)
+    }
+
+    private var chooser: some View {
         VStack(spacing: 2) {
             Button { showSurahs = true } label: {
                 HStack(spacing: 5) {
@@ -391,6 +575,12 @@ struct HifzView: View {
                     LessonButton("Stop", "stop.fill", .red) { finish() }
                     LessonButton("Continue", "play.fill", Palette.green) { recite(from: min(passed, total - 1)) }
                 }
+            case .done where run != nil:
+                if let message { Text(message).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.green).multilineTextAlignment(.center) }
+                HStack(spacing: 10) {
+                    LessonButton("Try Again", "arrow.counterclockwise", Color(uiColor: .systemGray)) { start() }
+                    LessonButton("Done", "checkmark", Palette.green) { dismiss() }
+                }
             case .done:
                 HStack(spacing: 10) {
                     LessonButton("Try Again", "arrow.counterclockwise", weak.isEmpty ? Palette.green : Color(uiColor: .systemGray)) { start() }
@@ -556,7 +746,8 @@ struct HifzView: View {
         do {
             let loaded = try await RecitationChecker.surah(wanted)
             guard wanted == surah else { return }
-            ticked = Set((UserDefaults.standard.string(forKey: Self.tickedKey(wanted)) ?? "").split(separator: ",").compactMap { Int($0) }.filter((1...loaded.ayat.count).contains))
+            let chosen = run.map { $0.ayat.map(String.init).joined(separator: ",") } ?? UserDefaults.standard.string(forKey: Self.tickedKey(wanted)) ?? ""
+            ticked = Set(chosen.split(separator: ",").compactMap { Int($0) }.filter((1...loaded.ayat.count).contains))
             sounds = loaded
             loadError = nil
             takePart()
@@ -569,7 +760,7 @@ struct HifzView: View {
     private func choose(_ ayat: Set<Int>) {
         reset()
         ticked = ayat.count == sounds?.ayat.count ? [] : ayat
-        UserDefaults.standard.set(ticked.sorted().map(String.init).joined(separator: ","), forKey: Self.tickedKey(surah))
+        if run == nil { UserDefaults.standard.set(ticked.sorted().map(String.init).joined(separator: ","), forKey: Self.tickedKey(surah)) }
         takePart()
     }
 
@@ -595,6 +786,7 @@ struct HifzView: View {
         (heard, hints, peeked, recordings, recordingOf) = ([:], [], [], [], [:])
         passed = 0
         problem = nil
+        (seconds, since, message) = (0, nil, nil)
     }
 
     private func start() {
@@ -614,7 +806,80 @@ struct HifzView: View {
 
     private func finish() {
         halt()
+        if let began = since {
+            seconds += Date().timeIntervalSince(began)
+            since = nil
+        }
+        message = saveLesson()
         phase = .done
+    }
+
+    /// Keeps a lesson's recitation with the result of each word. A word asked for, or never reached, is not right.
+    private func saveLesson() -> String? {
+        guard let run, asked > 0 else { return nil }
+        let id = UUID()
+        // Hifz is recited in one go, so the recording is kept as one take: cut between the ayat, with nothing taken
+        // out, and with the time of every word, so that it plays back, and is shown in a video, as it was recited.
+        let take: [Int16] = recordings.flatMap { $0.sound.withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) } }
+        /// Where each recording begins in the take: a pause begins another.
+        var offsets: [Double] = [], before = 0.0
+        for recording in recordings {
+            offsets.append(before)
+            before += Double(recording.sound.count) / 32000
+        }
+        func span(_ word: Int) -> ClosedRange<Double>? {
+            guard let time = heard[word]?.time, let recording = recordingOf[word], offsets.indices.contains(recording) else { return nil }
+            return (offsets[recording] + time.lowerBound)...(offsets[recording] + time.upperBound)
+        }
+        let places = plan.indices.filter { starts.indices.contains($0) && ayat.indices.contains($0) }
+        /// When each ayah was recited, for those that were.
+        var said: [(place: Int, from: Double, to: Double)] = []
+        for place in places {
+            let spans = (starts[place]..<(starts[place] + ayat[place].count)).compactMap(span)
+            if let from = spans.map(\.lowerBound).min(), let to = spans.map(\.upperBound).max() { said.append((place, from, to)) }
+        }
+        let length = Double(take.count) / 16000
+        var cuts: [Int: ClosedRange<Double>] = [:]
+        var from = max(0, (said.first?.from ?? 0) - 0.3)
+        let beginning = from
+        for (index, ayah) in said.enumerated() {
+            let to = index + 1 < said.count ? max(from, (ayah.to + said[index + 1].from) / 2) : max(from, min(length, ayah.to + 0.6))
+            cuts[ayah.place] = from...to
+            from = to
+        }
+        // One loudness for the whole take, so that no ayah is louder than the one before.
+        let voiced = take[min(take.count, Int(beginning * 16000))..<min(take.count, Int(from * 16000))]
+        let gain = min(8, 29000 / voiced.reduce(1) { max($0, abs(Float($1))) })
+        func wave(_ cut: ClosedRange<Double>) -> Data? {
+            let lower = min(take.count, Int(cut.lowerBound * 16000)), upper = min(take.count, Int(cut.upperBound * 16000))
+            guard upper - lower > 800 else { return nil }
+            let samples = take[lower..<upper].map { Int16(max(-32767, min(32767, Float($0) * gain))) }
+            func bytes<T: FixedWidthInteger>(_ value: T) -> Data { withUnsafeBytes(of: value.littleEndian) { Data($0) } }
+            let size = UInt32(samples.count * 2)
+            var file = Data("RIFF".utf8) + bytes(36 + size) + Data("WAVEfmt ".utf8) + bytes(UInt32(16))
+            file += bytes(UInt16(1)) + bytes(UInt16(1)) + bytes(UInt32(16000)) + bytes(UInt32(32000)) + bytes(UInt16(2)) + bytes(UInt16(16))
+            file += Data("data".utf8) + bytes(size)
+            return file + samples.withUnsafeBytes { Data($0) }
+        }
+        let outcomes: [QuranAyahOutcome] = places.map { place in
+            let first = starts[place], count = ayat[place].count
+            let levels: [Follower.Level] = (0..<count).map { hints.contains(first + $0) ? .maybe : heard[first + $0]?.level ?? .likely }
+            var tips: [Int: [String]] = [:]
+            for word in 0..<count where levels[word] == .tip { tips[word] = heard[first + word]?.rules.map(\.rawValue) }
+            var file: String?, times: [Double?]?
+            if let cut = cuts[place], let wave = wave(cut) {
+                file = QuranLessonStore.keep(wave, attempt: id, ayah: plan[place])
+                if file != nil { times = (0..<count).map { word in span(first + word).map { $0.lowerBound - cut.lowerBound } } }
+            }
+            return QuranAyahOutcome(ayah: plan[place], levels: levels.map(\.rawValue), tips: tips.isEmpty ? nil : tips,
+                                    tries: cuts[place] == nil ? 0 : 1, recording: file, starts: times)
+        }
+        let store = QuranLessonStore.shared
+        let attempt = QuranAttempt(id: id, kind: run.kind, seconds: seconds, ayat: outcomes, tajweed: checkMode == .tajweed, flow: true)
+        store.add(attempt, to: run.lesson.id)
+        guard let lesson = store.lesson(run.lesson.id) else { return nil }
+        let whole = lesson.complete(attempt).score, score = QaidaLessonReport.percent(whole)
+        return whole >= lesson.minimum - 0.0001 ? "Lesson passed with \(score). Masha'Allah!" : "Saved: \(score). \(QaidaLessonReport.percent(lesson.minimum)) passes."
     }
 
     private func fail(_ reason: String) {
@@ -681,7 +946,7 @@ struct HifzView: View {
             }
             let result = try await RecitationChecker.shared.feed(piece, id: id)
             guard mine == go, let result else { return }
-            let checking = Checking(.hifz)
+            let checking = run == nil ? Checking(.hifz) : Checking(mode: checkMode)
             for word in result.words {
                 heard[word.index] = checking.judge(word)
                 recordingOf[word.index] = recordings.count

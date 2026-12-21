@@ -39,6 +39,12 @@ struct Checking {
         off = Self.rules(UserDefaults.standard.string(forKey: Self.offKey) ?? "")
     }
 
+    /// For a lesson, whose mode is part of the lesson.
+    init(mode: CheckMode) {
+        self.mode = mode
+        off = Self.rules(UserDefaults.standard.string(forKey: Self.offKey) ?? "")
+    }
+
     static func rules(_ saved: String) -> Set<String> { Set(saved.split(separator: ",").map(String.init)) }
 
     /// The word as this student should see it: a tip counts only in Tajweed, and only for the rules left on.
