@@ -30,8 +30,16 @@ targets:
       # The speech model without its weights, which the app downloads (ReciteModel.swift).
       - path: Daura/Resources/recite-model
         type: folder
+      # Code the app shares with its widgets.
+      - path: Shared
     dependencies:
       - target: ReciteEngine
+      - target: DauraWidgets
+    entitlements:
+      path: Daura/Daura.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.mujassir.daura
     # Keys the generated Info.plist cannot express; Xcode merges them with the INFOPLIST_KEY_ settings below.
     info:
       path: Daura/Info.plist
@@ -40,6 +48,11 @@ targets:
           - audio
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # The widgets open the app with daura:// links.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.mujassir.daura
+            CFBundleURLSchemes:
+              - daura
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mujassir.daura
@@ -60,6 +73,33 @@ targets:
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+  # Home Screen and Lock Screen widgets: prayer times, the Salah tracker, the Qur'an, learning, the verse and the Qibla.
+  DauraWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: DauraWidgets
+      - path: Shared
+    entitlements:
+      path: DauraWidgets/DauraWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.mujassir.daura
+    info:
+      path: DauraWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Daura
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mujassir.daura.widgets
+        PRODUCT_NAME: DauraWidgets
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Daura
   # Checks recitations on the phone. Its own target so that it is always optimized: without that it is too slow
   # to keep up with a reciter, even in debug builds.
   ReciteEngine:

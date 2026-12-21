@@ -1,17 +1,19 @@
 import Foundation
 import Observation
+import WidgetKit
 
 extension PrayerKind {
     /// The five daily prayers, without sunrise.
     static let daily: [PrayerKind] = [.fajr, .dhuhr, .asr, .maghrib, .isha]
 }
 
-/// Which prayers have been ticked off each day. Kept on this iPhone only.
+/// Which prayers have been ticked off each day. Kept on this iPhone only, in the App Group so widgets can tick them too.
 @Observable
 final class PrayerLog {
     static let shared = PrayerLog()
 
-    private static let key = "prayer.log"
+    static let storageKey = "prayer.log"
+    private static var key: String { storageKey }
     private static let excusedMark = "excused"
 
     /// "2026-12-20": ["fajr", "dhuhr"]. An excused day also holds "excused".
@@ -19,7 +21,7 @@ final class PrayerLog {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let calendar: Calendar
 
-    init(defaults: UserDefaults = .standard, timeZone: TimeZone = .autoupdatingCurrent) {
+    init(defaults: UserDefaults = SharedStore.defaults, timeZone: TimeZone = .autoupdatingCurrent) {
         self.defaults = defaults
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
@@ -82,12 +84,19 @@ final class PrayerLog {
 
     // MARK: Storage
 
+    /// Reads the log again, after a widget ticked a prayer while the app was in the background.
+    func reload() {
+        let saved = defaults.dictionary(forKey: Self.key) as? [String: [String]] ?? [:]
+        if saved != days { days = saved }
+    }
+
     private func toggleMark(_ mark: String, on day: Date) {
         let key = dayKey(day)
         var marks = days[key] ?? []
         if let index = marks.firstIndex(of: mark) { marks.remove(at: index) } else { marks.append(mark) }
         days[key] = marks.isEmpty ? nil : marks
         defaults.set(days, forKey: Self.key)
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     private func dayKey(_ day: Date) -> String {

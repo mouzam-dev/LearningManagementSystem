@@ -2,8 +2,16 @@ import SwiftUI
 
 @main
 struct DauraApp: App {
-    @State private var model = AppModel()
+    @State private var model: AppModel
     @AppStorage("appearance") private var appearance = Appearance.system.rawValue
+    @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        SharedStore.migrate()
+        let model = AppModel()
+        _model = State(initialValue: model)
+        WidgetSync.start(model)
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -11,6 +19,11 @@ struct DauraApp: App {
                 .environment(model)
                 .tint(Palette.green)
                 .onChange(of: appearance, initial: true) { _, value in Appearance(rawValue: value)?.apply() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // A widget may have ticked a prayer; and the widgets should show where reading and lessons stopped.
+            if phase == .active { PrayerLog.shared.reload() }
+            WidgetSync.refresh()
         }
     }
 }
@@ -22,16 +35,22 @@ enum AppTab: Hashable {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @SceneStorage("tab") private var tab: AppTab = .today
+    @SceneStorage("pad.section") private var section: PadSection = .today
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         Group {
             // A full iPad window gets the sidebar; the iPhone, and an iPad window too narrow for it, keep the tabs.
             if sizeClass == .regular {
-                PadRootView()
+                PadRootView(section: $section)
             } else {
                 tabs
             }
+        }
+        .onOpenURL { url in
+            guard let link = DauraLink(url: url) else { return }
+            tab = AppTab(link)
+            section = PadSection(link)
         }
         .task {
             if model.location == nil { model.locate() }
@@ -58,6 +77,34 @@ struct RootView: View {
             }
         }
         .modifier(MinimizingTabBar())
+    }
+}
+
+extension AppTab {
+    /// The tab a widget's link opens on iPhone.
+    init(_ link: DauraLink) {
+        switch link {
+        case .today: self = .today
+        case .quran: self = .quran
+        case .learn, .qaida, .nazra, .hifz: self = .learn
+        case .prayer, .tracker, .qibla: self = .prayer
+        }
+    }
+}
+
+extension PadSection {
+    /// The sidebar section a widget's link opens on iPad.
+    init(_ link: DauraLink) {
+        switch link {
+        case .today: self = .today
+        case .quran: self = .quran
+        case .learn, .qaida: self = .qaida
+        case .nazra: self = .nazra
+        case .hifz: self = .hifz
+        case .prayer: self = .prayer
+        case .tracker: self = .tracker
+        case .qibla: self = .qibla
+        }
     }
 }
 

@@ -90,7 +90,7 @@ enum PadSection: String, CaseIterable, Identifiable {
 
 struct PadRootView: View {
     @Environment(AppModel.self) private var model
-    @SceneStorage("pad.section") private var section: PadSection = .today
+    @Binding var section: PadSection
 
     var body: some View {
         NavigationSplitView {
