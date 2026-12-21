@@ -7,7 +7,7 @@ struct LearnHubView: View {
     var body: some View {
         List {
             Section {
-                NavigationLink { QaidaView() } label: {
+                NavigationLink { QaidaHomeView() } label: {
                     HStack(spacing: 14) {
                         Text("أ ب ت")
                             .arabicFont(size: 23, relativeTo: .title2)

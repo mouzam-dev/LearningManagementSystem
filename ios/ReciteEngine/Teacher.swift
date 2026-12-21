@@ -5,6 +5,7 @@ struct Remark {
     var clear: Bool       // a wrong letter, vowel or word; otherwise a fine point of tajweed
     var isWord = false    // the whole word was not heard
     var place: Int        // in the expected sounds
+    var rule: Rule
     var text: String
 }
 
@@ -78,10 +79,12 @@ enum Teacher {
         var seen: [(rule: Madd, lengths: [(word: Int, n: Int)])] = []
         let unit = tempo(ref, h, b)
         for u in ref.units {
-            for x in u.s..<u.e { covered[x] = true }
+            // Lengths and qalqalah are fine points: they never excuse another letter.
+            let fine = u.kind == .qalqalah || u.kind == .madd && Alphabet.long.contains(u.sound)
+            if !fine { for x in u.s..<u.e { covered[x] = true } }
             let s = b[u.s], e = b[u.e]
-            func add(_ word: Int, _ clear: Bool, _ text: String) {
-                if !unsure(s, e) { remarks[word].append(Remark(clear: clear, place: u.s, text: text)) }
+            func add(_ word: Int, _ clear: Bool, _ rule: Rule, _ text: String) {
+                if !unsure(s, e) { remarks[word].append(Remark(clear: clear, place: u.s, rule: rule, text: text)) }
             }
             let near = run(heard, max(0, s - 1), min(heard.count, e + 1), u.sound)
             switch u.kind {
@@ -93,40 +96,42 @@ enum Teacher {
                     let counted = held(h, near.s, near.e) / unit
                     n = counted >= 8.3 ? 6 : counted >= 7 ? 5 : 4
                 }
+                // Written as 3 or 4 even when good reciters hold all 6 (measured), so only a clearly short one is remarked on.
+                if u.rule == .necessary, near.n >= 3 { n = 6 }
                 let closest = u.rule.allowed.min { abs($0 - n) < abs($1 - n) }!
                 if n == 0, !u.rule.isSoft {
-                    add(u.word, true, "\(u.rule.name) dropped: the vowel must be lengthened")
+                    add(u.word, false, u.rule.teaches, "\(u.rule.name) dropped: the vowel must be lengthened")
                 } else if abs(n - closest) > 1, !unsure(s, e) {
                     let want = u.rule.allowed.contains(u.golden) ? u.golden : closest
-                    remarks[u.word].append(Remark(clear: false, place: u.s,
+                    remarks[u.word].append(Remark(clear: false, place: u.s, rule: u.rule.teaches,
                         text: "\(u.rule.name) too \(n > closest ? "long" : "short"): \(n) counts instead of \(want) counts"))
                 }
             case .qalqalah:
                 if !heard.cut(max(0, s - 1), e + 1).contains(Alphabet.qalqalah) {
-                    add(u.word, false, "qalqalah missing on \(u.s > 0 ? letter(ref.sounds[u.s - 1]) : ""): let it bounce")
+                    add(u.word, false, .qalqalah, "qalqalah missing on \(u.s > 0 ? letter(ref.sounds[u.s - 1]) : ""): let it bounce")
                 }
             case .ikhfa:
                 let n = run(heard, s, max(e, s + 1), Alphabet.ikhfa).n
                 if n == 0, heard.cut(s, e + 1).contains(Alphabet.nun) {
-                    add(u.word, false, "ikhfaʾ: the nun was pronounced clearly; hide it with ghunnah")
+                    add(u.word, false, .ikhfa, "ikhfaʾ: the nun was pronounced clearly; hide it with ghunnah")
                 } else if n > 0, n < u.golden - 1 {
-                    add(u.word, false, "ikhfaʾ: the ghunnah is too short")
+                    add(u.word, false, .ikhfa, "ikhfaʾ: the ghunnah is too short")
                 }
             case .iqlab:
                 if !heard.cut(max(0, s - 1), e + 1).contains(Alphabet.iqlab) {
-                    add(u.word, false, "iqlab: the nun becomes a hidden mim with ghunnah before ب")
+                    add(u.word, false, .iqlab, "iqlab: the nun becomes a hidden mim with ghunnah before ب")
                 }
             case .ghunnah, .idghamGhunnah:
                 if u.kind == .idghamGhunnah, u.sound != Alphabet.nun, moreNun(u, s, e) {
-                    add(u.word, false, "idgham: the nun was pronounced; merge it into \(letter(u.sound))")
+                    add(u.word, false, .idghamGhunnah, "idgham: the nun was pronounced; merge it into \(letter(u.sound))")
                 } else if near.n < u.golden {
-                    add(u.word, false, u.kind == .ghunnah ? "ghunnah too short: hold the nasal sound for 2 counts" : "idgham with ghunnah: the ghunnah is missing")
+                    add(u.word, false, u.kind == .ghunnah ? .ghunnah : .idghamGhunnah, u.kind == .ghunnah ? "ghunnah too short: hold the nasal sound for 2 counts" : "idgham with ghunnah: the ghunnah is missing")
                 }
             case .shadda, .idgham:
                 if u.kind == .idgham, moreNun(u, s, e) {
-                    add(u.word, false, "idgham: the nun was pronounced; merge it into \(letter(u.sound))")
+                    add(u.word, false, .idgham, "idgham: the nun was pronounced; merge it into \(letter(u.sound))")
                 } else if near.n == 1 {
-                    add(u.word, true, "the shadda on \(letter(u.sound)) was not pronounced")
+                    add(u.word, true, .shadda, "the shadda on \(letter(u.sound)) was not pronounced")
                 }
             }
         }
@@ -141,23 +146,23 @@ enum Teacher {
             let wantCore = core(want), gotCore = core(got)
             if wantCore == gotCore || unsure(c.b.lowerBound, c.b.upperBound) { continue }
             let word = ref.spans.firstIndex { $0.s <= at && at < $0.e } ?? ref.spans.count - 1
-            func add(_ clear: Bool, _ text: String) { remarks[word].append(Remark(clear: clear, place: at, text: text)) }
+            func add(_ clear: Bool, _ rule: Rule, _ text: String) { remarks[word].append(Remark(clear: clear, place: at, rule: rule, text: text)) }
             switch c.kind {
             case .replace:
                 if wantCore.count == 1, gotCore.count == 1, Alphabet.vowels.contains(wantCore[0]), Alphabet.vowels.contains(gotCore[0]) {
-                    add(true, "wrong vowel: \(vowelName(gotCore[0])) instead of \(vowelName(wantCore[0]))")
+                    add(true, .vowel, "wrong vowel: \(vowelName(gotCore[0])) instead of \(vowelName(wantCore[0]))")
                 } else {
-                    add(true, "pronounced \(Alphabet.text(got)) instead of \(Alphabet.text(want))")
+                    add(true, .letter, "pronounced \(Alphabet.text(got)) instead of \(Alphabet.text(want))")
                 }
             case .delete:
                 if want.count == 1, Alphabet.long.contains(want[0]) || Alphabet.vowels.contains(want[0]) { continue }
-                add(true, "a sound was dropped: \(Alphabet.text(want))")
+                add(true, .letter, "a sound was dropped: \(Alphabet.text(want))")
             case .insert:
                 if at == 0 || at == ref.sounds.count { continue }
                 if Set(got).isSubset(of: Alphabet.long) {
-                    if got.count >= 2 { add(false, "a vowel lengthened where there is no madd") }
+                    if got.count >= 2 { add(false, .maddExtra, "a vowel lengthened where there is no madd") }
                 } else if !(got.count == 1 && Alphabet.vowels.contains(got[0])) {
-                    add(true, "an extra sound: \(Alphabet.text(got))")
+                    add(true, .letter, "an extra sound: \(Alphabet.text(got))")
                 }
             case .equal: break
             }
@@ -165,7 +170,7 @@ enum Teacher {
 
         // A word whose sounds are almost all missing was skipped.
         for (k, span) in ref.spans.enumerated() where span.e > span.s && b[span.e] - b[span.s] <= max(0, (span.e - span.s) / 4) {
-            remarks[k] = [Remark(clear: true, isWord: true, place: span.s, text: "this word was not heard")]
+            remarks[k] = [Remark(clear: true, isWord: true, place: span.s, rule: .word, text: "this word was not heard")]
         }
 
         // The same kind of madd must keep the same length.
@@ -175,7 +180,7 @@ enum Teacher {
             let usual = Int((Double(said.reduce(0, +)) / Double(said.count)).rounded(.toNearestOrEven))
             let far = lengths.map { abs($0.n - usual) }.max()!
             let word = lengths.first { abs($0.n - usual) == far }!.word
-            remarks[word].append(Remark(clear: false, place: 0,
+            remarks[word].append(Remark(clear: false, place: 0, rule: .maddEven,
                 text: "\(rule.name): keep the same length every time (\(said.map(String.init).joined(separator: " / ")))"))
         }
         return remarks

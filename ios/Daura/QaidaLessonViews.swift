@@ -2,127 +2,72 @@ import Combine
 import SwiftUI
 import UIKit
 
-// MARK: - Lessons
-
-/// The lessons a parent has made, inside the Qaida: to do, in progress and passed.
-struct QaidaLessonsView: View {
-    /// The Qaida page open when the list was shown, where a new lesson starts.
-    var startPage: Int
-    @Environment(\.dismiss) private var dismiss
-    @State private var store = QaidaLessonStore.shared
-    @State private var editing = false
-    @State private var path: [UUID] = []
-
-    var body: some View {
-        NavigationStack(path: $path) {
-            List {
-                if store.lessons.isEmpty {
-                    ContentUnavailableView {
-                        Label("No Lessons Yet", systemImage: "checklist")
-                    } description: {
-                        Text("Make a lesson from one letter or line to another. Your child listens, recites each item, and Daura checks it on this device.")
-                    } actions: {
-                        Button("Make a Lesson") { editing = true }
-                            .buttonStyle(.borderedProminent)
-                            .tint(Palette.gold)
-                    }
-                    .listRowBackground(Color.clear)
-                }
-                ForEach(QaidaLessonPlan.Status.allCases, id: \.self) { status in
-                    let lessons = store.lessons.filter { $0.status == status }.sorted { $0.created > $1.created }
-                    if !lessons.isEmpty {
-                        Section(status.title) {
-                            ForEach(lessons) { lesson in
-                                NavigationLink(value: lesson.id) { QaidaLessonRow(lesson: lesson) }
-                            }
-                        }
-                    }
-                }
-            }
-            .listStyle(.insetGrouped)
-            .navigationTitle("Lessons")
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: UUID.self) { id in QaidaLessonDetailView(id: id) }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Button { editing = true } label: { Image(systemName: "plus") }
-                        .accessibilityLabel("Make a lesson")
-                }
-            }
-            .sheet(isPresented: $editing) {
-                QaidaLessonEditor(lesson: nil, startPage: startPage) { made in
-                    store.save(made)
-                    path = [made.id]
-                }
-            }
-        }
-    }
-}
-
-private struct QaidaLessonRow: View {
-    let lesson: QaidaLessonPlan
-
-    var body: some View {
-        HStack(spacing: 14) {
-            ZStack {
-                Circle().fill(statusColor.opacity(0.14))
-                if lesson.passed {
-                    Image(systemName: "checkmark").font(.headline.weight(.bold)).foregroundStyle(statusColor)
-                } else if let best = lesson.best {
-                    Text(QaidaLessonReport.percent(best.score)).font(.caption.weight(.bold).monospacedDigit()).foregroundStyle(statusColor)
-                } else {
-                    Image(systemName: "book.closed.fill").foregroundStyle(statusColor)
-                }
-            }
-            .frame(width: 46, height: 46)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(lesson.name).font(.headline).foregroundStyle(Palette.ink)
-                Text(lesson.range).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
-                Text(detail).font(.caption).foregroundStyle(Palette.muted)
-            }
-            Spacer(minLength: 0)
-            if lesson.passed { QaidaStars(count: lesson.stars, size: 12) }
-        }
-        .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var statusColor: Color {
-        switch lesson.status {
-        case .toDo: Palette.goldDeep
-        case .inProgress: PracticeSummaryCard.color(lesson.best?.score ?? 0)
-        case .passed: Palette.green
-        }
-    }
-
-    private var detail: String {
-        let items = "\(lesson.items.count) items"
-        let attempts = lesson.fullAttempts.count
-        guard attempts > 0 else { return "\(items) · minimum \(QaidaLessonReport.percent(lesson.minimum))" }
-        return "\(items) · \(attempts) \(attempts == 1 ? "attempt" : "attempts") · best \(QaidaLessonReport.percent(lesson.best?.score ?? 0))"
-    }
-}
-
 // MARK: - Making a lesson
 
 struct QaidaLessonEditor: View {
     var onSave: (QaidaLessonPlan) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var lesson: QaidaLessonPlan
+    @State private var addingChild: Child?
     private let isNew: Bool
 
-    init(lesson: QaidaLessonPlan?, startPage: Int, onSave: @escaping (QaidaLessonPlan) -> Void) {
+    init(lesson: QaidaLessonPlan?, onSave: @escaping (QaidaLessonPlan) -> Void) {
         self.onSave = onSave
         isNew = lesson == nil
         if let lesson {
             _lesson = State(initialValue: lesson)
         } else {
-            let page = QaidaBook.pages.first { $0 >= startPage } ?? QaidaBook.pages.first ?? 1
-            let marks = QaidaBook.practisable(onPage: page)
-            _lesson = State(initialValue: QaidaLessonPlan(from: marks.first?.id ?? "", to: marks.last?.id ?? ""))
+            var made = Self.next(for: ChildStore.shared.child)
+            made.own = false
+            made.setup = QaidaLessonStore.shared.defaults
+            _lesson = State(initialValue: made)
+        }
+    }
+
+    /// The next lesson for a child, from where they are.
+    private static func next(for child: Child?) -> QaidaLessonPlan {
+        let store = QaidaLessonStore.shared, start = store.position(of: child?.id)
+        let amount = store.track(of: child?.id).amount ?? QaidaPace.suggested(for: child).amount
+        let end = QaidaPlanner.end(from: start, amount: amount, weights: QaidaBook.weights, groups: QaidaBook.numbers)
+        return QaidaLessonPlan(child: child?.name ?? "", childID: child?.id, from: QaidaBook.all[start].id, to: QaidaBook.all[end - 1].id)
+    }
+
+    private func choose(_ child: Child?) {
+        let next = Self.next(for: child)
+        lesson.child = next.child
+        lesson.childID = next.childID
+        if isNew {
+            lesson.from = next.from
+            lesson.to = next.to
+        }
+    }
+
+    private var childRow: some View {
+        Section {
+            Menu {
+                Button { choose(nil) } label: { Label("Myself", systemImage: "person.fill") }
+                ForEach(ChildStore.shared.children) { child in
+                    Button { choose(child) } label: { Label(child.name, systemImage: child.relation?.symbol ?? "person.fill") }
+                }
+                Divider()
+                Button { addingChild = Child(name: "") } label: { Label("Add Child", systemImage: "plus") }
+            } label: {
+                let child = ChildStore.shared.children.first { $0.id == lesson.childID }
+                HStack(spacing: 12) {
+                    ChildIcon(child: child ?? Child(name: ""))
+                    Text(child?.name ?? (lesson.child.isEmpty ? "Myself" : lesson.child)).foregroundStyle(Palette.ink)
+                    Spacer()
+                    Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
+            }
+            .accessibilityHint("Chooses who the lesson is for")
+        }
+        .sheet(item: $addingChild) { new in
+            ChildEditor(child: new) { saved in
+                ChildStore.shared.save(saved)
+                choose(saved)
+            }
         }
     }
 
@@ -133,65 +78,30 @@ struct QaidaLessonEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField("Child’s name (optional)", text: $lesson.child)
-                        .textContentType(.givenName)
-                        .submitLabel(.done)
-                }
+                childRow
                 Section {
                     QaidaMarkChooser(title: "From", selection: $lesson.from)
-                    QaidaMarkChooser(title: "To", selection: $lesson.to)
+                    QaidaMarkChooser(title: "To", selection: $lesson.to, atEnd: true)
                 } header: {
-                    Text("Letters and lines")
+                    Text("Letters and words")
                 } footer: {
-                    if rangeLocked {
-                        Text("\(count) items. The range cannot change once the lesson has been practised.")
-                    } else {
-                        Text("\(count) \(count == 1 ? "item" : "items"). Titles and the long lines of the last lessons are left out: they are too long to check.")
-                    }
+                    Text(rangeLocked ? "\(QaidaBook.describe(lesson.items)). This cannot change once the lesson has been practised."
+                         : "\(QaidaBook.describe(lesson.items)) · about \(QaidaBook.minutes(lesson.items, repeats: lesson.repeats)) min")
                 }
                 .disabled(rangeLocked)
-
                 Section {
-                    Picker("Repeat", selection: $lesson.repeats) {
-                        Text("1 time").tag(1)
-                        Text("2 times").tag(2)
-                        Text("3 times").tag(3)
+                    Toggle("For a certain day", isOn: Binding { lesson.due != nil } set: { lesson.due = $0 ? QaidaLessonStore.noon(.now) : nil })
+                        .tint(Palette.green)
+                    if let due = lesson.due {
+                        DatePicker("Day", selection: Binding { due } set: { lesson.due = QaidaLessonStore.noon($0) }, displayedComponents: .date)
                     }
-                    .pickerStyle(.segmented)
-                } header: {
-                    Text("Repeat")
-                } footer: {
-                    Text("How many times each item plays before your child recites it.")
                 }
-                Section {
-                    Picker("Tries per item", selection: $lesson.tries) {
-                        Text("1").tag(1)
-                        Text("2").tag(2)
-                        Text("3").tag(3)
-                    }
-                    .pickerStyle(.segmented)
-                } header: {
-                    Text("Tries per item")
-                } footer: {
-                    Text("After a try that is not right, the item plays once more and your child tries again. The best try counts.")
-                }
-                Section {
-                    Stepper(value: $lesson.minimum, in: 0.4...1, step: 0.05) {
-                        HStack {
-                            Text("Minimum score")
-                            Spacer()
-                            Text(QaidaLessonReport.percent(lesson.minimum)).monospacedDigit().foregroundStyle(Palette.goldDeep)
-                        }
-                    }
-                    Picker("Speed", selection: $lesson.speed) {
-                        ForEach(QaidaLessonPlan.Speed.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }
-                } header: {
-                    Text("Passing")
-                } footer: {
-                    Text("A green tick scores 1, a brown thumbs-up ½, and a red ear or a skipped item 0. The lesson’s score is the average. Checking was tested on adult voices, so with a child start with a minimum of 60–70%.")
-                }
+                QaidaSetupPanel(own: Binding {
+                    lesson.own == false ? nil : lesson.setup
+                } set: { own in
+                    lesson.own = own != nil
+                    lesson.setup = own ?? QaidaLessonStore.shared.defaults
+                })
             }
             .navigationTitle(isNew ? "New Lesson" : "Edit Lesson")
             .navigationBarTitleDisplayMode(.inline)
@@ -201,7 +111,6 @@ struct QaidaLessonEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isNew ? "Make" : "Save") {
-                        lesson.child = lesson.child.trimmingCharacters(in: .whitespacesAndNewlines)
                         onSave(lesson)
                         dismiss()
                     }
@@ -213,70 +122,108 @@ struct QaidaLessonEditor: View {
     }
 }
 
-/// A page and one of its letters or lines.
-private struct QaidaMarkChooser: View {
+/// A page and one of its letters or lines. Opens the pages as in the Qaida itself, then the page to tap on.
+struct QaidaMarkChooser: View {
     let title: String
     @Binding var selection: String
+    /// Offers the end of a page rather than its start.
+    var atEnd = false
+    @State private var choosing = false
 
     private var mark: QaidaMark? { QaidaBook.mark(selection) }
+    private var lesson: QaidaLesson? {
+        let number = mark.map(QaidaBook.number)
+        return QaidaBook.lessons.first { $0.number == number }
+    }
 
     var body: some View {
-        NavigationLink {
-            QaidaMarkList(title: title, selection: $selection)
-        } label: {
-            HStack {
-                Text(title)
+        Button { choosing = true } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).foregroundStyle(Palette.ink)
+                    if let mark, let lesson {
+                        Text("Page \(mark.page) · \(lesson.english)").font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+                    }
+                }
                 Spacer()
                 if let mark {
-                    Text("Page \(mark.page)").foregroundStyle(Palette.muted)
-                    QaidaItemTile(mark: mark, size: 34)
+                    QaidaItemTile(mark: mark, size: 40)
                 } else {
                     Text("Choose").foregroundStyle(Palette.muted)
                 }
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
+            .contentShape(Rectangle())
+        }
+        .accessibilityElement(children: .combine)
+        .sheet(isPresented: $choosing) {
+            QaidaMarkSheet(title: title, selection: $selection, atEnd: atEnd) { choosing = false }
         }
     }
 }
 
-private struct QaidaMarkList: View {
+/// The pages by lesson, then the page to tap a letter or word on.
+struct QaidaMarkSheet: View {
     let title: String
     @Binding var selection: String
-    @Environment(\.dismiss) private var dismiss
-    @State private var page: Int
-
-    init(title: String, selection: Binding<String>) {
-        self.title = title
-        _selection = selection
-        _page = State(initialValue: QaidaBook.mark(selection.wrappedValue)?.page ?? QaidaBook.pages.first ?? 1)
-    }
+    let atEnd: Bool
+    var close: () -> Void
 
     var body: some View {
-        List {
-            Section {
-                Picker("Page", selection: $page) {
-                    ForEach(QaidaBook.pages, id: \.self) { Text("Page \($0)").tag($0) }
-                }
+        QaidaPagesSheet(lessons: QaidaBook.lessons, page: QaidaBook.mark(selection)?.page ?? 1, title: title, only: Set(QaidaBook.pages), next: { page in
+            AnyView(QaidaMarkPage(page: page, atEnd: atEnd, selection: $selection, done: close))
+        }, onChoose: { _ in })
+    }
+}
+
+/// A page of the Qaida to tap a letter or line on.
+private struct QaidaMarkPage: View {
+    let page: Int
+    let atEnd: Bool
+    @Binding var selection: String
+    var done: () -> Void
+
+    var body: some View {
+        let marks = QaidaBook.practisable(onPage: page)
+        ScrollView {
+            if let image = qaidaPageImage(page) {
+                QaidaPageCanvas(image: image, marks: marks, active: marks.first { $0.id == selection }) { choose($0) }
+                    .padding(8)
+                    .readableBar(760)
             }
-            Section("Page \(page)") {
-                ForEach(QaidaBook.practisable(onPage: page), id: \.id) { mark in
-                    Button {
-                        selection = mark.id
-                        dismiss()
-                    } label: {
-                        HStack(spacing: 14) {
-                            QaidaItemTile(mark: mark, size: 44)
-                            Text(QaidaBook.title(mark)).foregroundStyle(Palette.ink)
-                            Spacer()
-                            if mark.id == selection {
-                                Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Palette.gold)
-                            }
-                        }
-                    }
+        }
+        .safeAreaInset(edge: .bottom) {
+            // The usual choices: the page from its start, or up to its end.
+            if let edge = atEnd ? marks.last : marks.first {
+                Button { choose(edge) } label: {
+                    Text(atEnd ? "End of This Page" : "Start of This Page")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Palette.gold)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .readableBar(480)
+                .background(.bar)
+            }
+        }
+        .navigationTitle("Page \(page)")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text("Page \(page)").font(.headline)
+                    Text("Tap a letter or word").font(.caption).foregroundStyle(Palette.muted)
                 }
             }
         }
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func choose(_ mark: QaidaMark) {
+        selection = mark.id
+        done()
     }
 }
 
@@ -308,6 +255,7 @@ struct QaidaLessonDetailView: View {
                 } label: {
                     Label(lesson.attempts.isEmpty ? "Start Lesson" : "Practise Again", systemImage: "play.fill")
                         .font(.headline)
+                        .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                 }
@@ -375,6 +323,7 @@ struct QaidaLessonDetailView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .dauraScreen()
         .navigationTitle(lesson.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -389,7 +338,7 @@ struct QaidaLessonDetailView: View {
             }
         }
         .sheet(isPresented: $editing) {
-            QaidaLessonEditor(lesson: lesson, startPage: 1) { store.save($0) }
+            QaidaLessonEditor(lesson: lesson) { store.save($0) }
         }
         .fullScreenCover(item: $practising) { kind in
             QaidaPracticeView(lesson: lesson, kind: kind)
@@ -412,25 +361,29 @@ struct QaidaLessonDetailView: View {
     private func summary(_ lesson: QaidaLessonPlan) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(lesson.status.title)
+                Text(lesson.due.map { "\(lesson.status.title) · \(QaidaPlanDate.name($0))" } ?? lesson.status.title)
                     .font(.caption.weight(.bold))
                     .textCase(.uppercase)
                     .foregroundStyle(lesson.passed ? Palette.green : Palette.goldDeep)
                 Spacer()
                 if lesson.passed { QaidaStars(count: lesson.stars) }
             }
-            Text(lesson.range).font(.headline).foregroundStyle(Palette.ink)
-            Text("\(lesson.items.count) items · plays \(lesson.repeats)× · \(lesson.tries) \(lesson.tries == 1 ? "try" : "tries") · \(lesson.speed.title.lowercased()) speed")
-                .font(.subheadline)
-                .foregroundStyle(Palette.muted)
-            HStack {
-                Text("Minimum \(QaidaLessonReport.percent(lesson.minimum))")
-                if let best = lesson.best {
-                    Text("·")
-                    Text("Best \(QaidaLessonReport.percent(best.score))").foregroundStyle(PracticeSummaryCard.color(best.score))
+            HStack(alignment: .firstTextBaseline) {
+                Text(lesson.topic).font(.title3.weight(.bold)).foregroundStyle(Palette.ink)
+                Spacer(minLength: 12)
+                if let arabic = lesson.arabic {
+                    Text(arabic).arabicFont(size: 22).foregroundStyle(Palette.goldDeep).lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
-            .font(.subheadline.weight(.semibold).monospacedDigit())
+            Text(lesson.range).font(.subheadline).foregroundStyle(Palette.ink)
+            Text(lesson.setup.summary)
+                .font(.subheadline)
+                .foregroundStyle(Palette.muted)
+            if let best = lesson.best {
+                Text("Best \(QaidaLessonReport.percent(best.score))")
+                    .foregroundStyle(PracticeSummaryCard.color(best.score))
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+            }
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
@@ -922,7 +875,7 @@ struct QaidaPracticeView: View {
         if attempt.kind == .full, QaidaLessonReport(lesson: saved, attempt: attempt).passed {
             VStack(spacing: 8) {
                 QaidaStars(count: QaidaLessonPlan.stars(attempt.score, minimum: saved.minimum), size: 34)
-                Text("Lesson passed!").font(.title2.weight(.bold)).foregroundStyle(Palette.green)
+                Text(saved.quick == nil ? "Lesson passed!" : "Well done!").font(.title2.weight(.bold)).foregroundStyle(Palette.green)
             }
             .padding(.top, 8)
         }

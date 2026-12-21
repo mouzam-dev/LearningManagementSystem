@@ -285,7 +285,7 @@ struct OfflineRecitationsView: View {
                 ForEach(MushafReciter.all) { row($0) }
             }
             Section {
-                ForEach(TranslationVoice.all) { voice in
+                ForEach(TranslationVoice.all.filter { QuranTranslation.offered.contains($0.textID) || store.saved[$0.id]?.isEmpty == false }) { voice in
                     row(voice.reciter, detail: voice.reader.isEmpty ? "Recording from \(voice.source)" : "Translation by \(voice.title)")
                 }
             } header: {

@@ -94,7 +94,29 @@ struct QuranTranslation: Identifiable, Hashable {
         125: "Abu Roheemah Mikail Ẹkọyẹni",
     ]
 
-    static let languages: [Language] = [
+    /// The translations to choose from. The others stay known, for surahs already downloaded with them.
+    static let offered: [Int] = [20, 203, 234, 54]
+    static let languages: [Language] = everyLanguage.compactMap { language in
+        let kept = language.translations.filter { offered.contains($0.id) }
+        return kept.isEmpty ? nil : .init(language, kept)
+    }
+
+    /// Moves someone who used a translation that is no longer offered to one that is, in their language if possible.
+    /// Run once at launch, before anything reads the choice.
+    static func keepToOffered() {
+        let defaults = UserDefaults.standard
+        func replacement(_ id: Int) -> Int { find(id)?.language == "Urdu" ? 234 : 20 }
+        for key in ["quran.translation", "mushaf.translation"] {
+            let id = defaults.integer(forKey: key)
+            if id != 0, !offered.contains(id) { defaults.set(replacement(id), forKey: key) }
+        }
+        if let voice = TranslationVoice.find(defaults.integer(forKey: "mushaf.translationVoice")), !offered.contains(voice.textID) {
+            let written = replacement(voice.textID)
+            defaults.set(TranslationVoice.all.first { $0.textID == written }?.id ?? 0, forKey: "mushaf.translationVoice")
+        }
+    }
+
+    private static let everyLanguage: [Language] = [
         .init("English", "English", "en", [
             (20, "Saheeh International"),
             (9002, "Rowwad Translation Center"),
@@ -307,7 +329,7 @@ struct QuranTranslation: Identifiable, Hashable {
             (125, "Abu Rahimah Mikael Aykyuni"),
         ]),
     ]
-    static let all = languages.flatMap(\.translations)
+    static let all = everyLanguage.flatMap(\.translations)
 
     static func find(_ id: Int) -> QuranTranslation? { all.first { $0.id == id } }
 
@@ -366,26 +388,12 @@ struct TranslatorAvatar: View {
     }
 }
 
-/// Every translation by language, with search. Looks like the list of reciters.
+/// The translations by language. Looks like the list of reciters.
 struct TranslationPickerSheet: View {
     /// The translation in use; 0 for Arabic only.
     let selection: Int
     @Environment(\.dismiss) private var dismiss
-    @State private var search = ""
     private var audio: MushafAudio { .shared }
-
-    private var query: String { search.trimmingCharacters(in: .whitespaces) }
-
-    private var results: [QuranTranslation.Language] {
-        guard !query.isEmpty else { return QuranTranslation.languages }
-        return QuranTranslation.languages.compactMap { language in
-            if language.name.localizedStandardContains(query) || language.native.localizedStandardContains(query) { return language }
-            let found = language.translations.filter { 
-                $0.translator.localizedStandardContains(query) || $0.nativeTranslator?.localizedStandardContains(query) == true
-            }
-            return found.isEmpty ? nil : .init(language, found)
-        }
-    }
 
     var body: some View {
         NavigationStack {
@@ -405,39 +413,32 @@ struct TranslationPickerSheet: View {
 
     private var list: some View {
             List {
-                if query.isEmpty {
-                    Section {
-                        arabicOnly
-                        if let chosen = QuranTranslation.find(selection) {
-                            row(chosen, showLanguage: true)
-                            if chosen.voice != nil {
-                                Toggle("Read Aloud After Each Ayah", isOn: Binding(
-                                    get: { audio.voice?.textID == chosen.id },
-                                    set: { audio.readAloud($0, translation: chosen.id) }
-                                ))
-                                .tint(Palette.green)
-                            }
+                Section {
+                    arabicOnly
+                    if let chosen = QuranTranslation.find(selection) {
+                        row(chosen, showLanguage: true)
+                        if chosen.voice != nil {
+                            Toggle("Read Aloud After Each Ayah", isOn: Binding(
+                                get: { audio.voice?.textID == chosen.id },
+                                set: { audio.readAloud($0, translation: chosen.id) }
+                            ))
+                            .tint(Palette.green)
                         }
                     }
                 }
-                ForEach(results) { language in
+                ForEach(QuranTranslation.languages) { language in
                     Section {
                         ForEach(language.translations) { row($0) }
                     } header: {
                         Text(language.name == language.native ? language.name : "\(language.name) · \(language.native)")
                     }
                 }
-                if query.isEmpty {
-                    Section {} footer: {
-                        Text("Translations from Quran.com and QuranEnc.com. Recordings from EveryAyah.com and QuranEnc.com.\n\nPhotos from Wikimedia Commons, cropped: Taqi Usmani by Iqra Bangla (CC BY 3.0), Wahiduddin Khan by Goodword (CC BY-SA 3.0), Muhammad Karakunnu by Zuhairali (CC BY-SA 4.0), Abubakar Gumi by Real_avdulmouhd (CC BY-SA 4.0), Abdolmohammad Ayati by Mohsen Norouzi Fard (CC BY 4.0). Others are in the public domain.")
-                    }
+                Section {} footer: {
+                    Text("Translations from Quran.com. Recordings from EveryAyah.com.")
                 }
             }
             .listStyle(.insetGrouped)
             .dauraScreen()
-            .overlay { if results.isEmpty { ContentUnavailableView.search(text: query) } }
-            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Language or translator")
-            .autocorrectionDisabled()
     }
 
     private var arabicOnly: some View {

@@ -34,10 +34,8 @@ final class QaidaLessonRunner {
     private let player = QaidaPlayer()
     private let listener = QaidaReciteListener()
     @ObservationIgnored private var task: Task<Void, Never>?
-    @ObservationIgnored private var timeout: Task<Void, Never>?
     @ObservationIgnored private var waiter: CheckedContinuation<Signal, Never>?
     @ObservationIgnored private var target: QaidaMark?
-    @ObservationIgnored private var spoke = false
     @ObservationIgnored private let attemptID = UUID()
     @ObservationIgnored private var since: Date?
     @ObservationIgnored private var elapsed: Double = 0
@@ -111,8 +109,6 @@ final class QaidaLessonRunner {
     private func halt() {
         task?.cancel()
         task = nil
-        timeout?.cancel()
-        timeout = nil
         wake(.cancelled)
         listener.stop()
         player.pause()
@@ -124,7 +120,7 @@ final class QaidaLessonRunner {
 
     private func run() async {
         guard await listener.request() else {
-            problem = "Allow the microphone and speech recognition in Settings to practise a lesson."
+            problem = "Allow the microphone in Settings to practise a lesson."
             halt()
             phase = .paused
             return
@@ -162,20 +158,22 @@ final class QaidaLessonRunner {
             }
             guard await pauseFor(0.3) else { return nil }
 
-            let heard = await listen()
+            let heard = await listen(for: mark)
             let sound = listener.recording
             listener.stop()
             let result: QaidaItemResult
             switch heard {
             case .heard:
-                recited += 1
                 phase = .checking
                 let likeness = await QaidaChecker.shared.judge(sound, mark: mark, page: page)
                 guard !Task.isCancelled else { return nil }
+                recited += 1
                 result = switch likeness {
                 case .same?: .right
                 case .close?: .close
-                default: .missed
+                case .different?, .nothing?: .missed
+                // It could not be checked, which is not the child's mistake.
+                case nil: .skipped
                 }
             case .silent:
                 result = .skipped
@@ -200,7 +198,7 @@ final class QaidaLessonRunner {
         let kept = best?.sound ?? []
         let attempt = attemptID, number = index
         var file: String?
-        if !kept.isEmpty {
+        if !kept.isEmpty, lesson.quick == nil {
             file = await Task.detached(priority: .utility) {
                 QaidaLessonStore.keep(kept, attempt: attempt, index: number)
             }.value
@@ -242,39 +240,17 @@ final class QaidaLessonRunner {
         if time + 0.05 >= target.end { wake(.done) }
     }
 
-    private func listen() async -> Signal {
+    private func listen(for mark: QaidaMark) async -> Signal {
         phase = .listening
-        spoke = false
-        let signal = await wait {
-            listener.start(onSpeech: { [weak self] in
-                self?.heardSpeech()
-            }, onHeard: { [weak self] _ in
+        return await wait {
+            listener.start(length: (mark.end - mark.start) / min(1, lesson.speed.rate), onHeard: { [weak self] in
                 self?.wake(.heard)
+            }, onSilent: { [weak self] in
+                self?.wake(.silent)
             }, onError: { [weak self] message in
                 self?.problem = message
                 self?.wake(.failed)
             })
-            // Nothing said for 5 seconds: move on.
-            timeout = Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: 5_000_000_000)
-                guard !Task.isCancelled, let self, !spoke else { return }
-                wake(.silent)
-            }
-        }
-        timeout?.cancel()
-        timeout = nil
-        return signal
-    }
-
-    private func heardSpeech() {
-        guard phase == .listening else { return }
-        spoke = true
-        timeout?.cancel()
-        // If the room never goes quiet, still finish.
-        timeout = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 7_000_000_000)
-            guard !Task.isCancelled else { return }
-            self?.wake(.heard)
         }
     }
 

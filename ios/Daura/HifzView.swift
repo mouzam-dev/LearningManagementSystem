@@ -13,6 +13,7 @@ struct HifzView: View {
 
     @AppStorage("recite.lastSurah") private var surah = 1
     @AppStorage("hifz.prompt") private var prompt = Prompt.hidden
+    @AppStorage(Checking.Practice.hifz.key) private var checkMode = CheckMode.basic
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
     @Environment(\.scenePhase) private var scenePhase
 
@@ -50,6 +51,9 @@ struct HifzView: View {
     @State private var showSurahs = false
     @State private var showAyat = false
     @State private var showReciters = false
+    /// The words are beside the controls, on an iPad.
+    @State private var wide = false
+    @State private var pageHeight: CGFloat = 0
 
     private var audio: MushafAudio { .shared }
     private var speech: ReciteModel { .shared }
@@ -79,20 +83,26 @@ struct HifzView: View {
 
     private var page: some View {
         VStack(spacing: 0) {
-            if phase == .reciting || phase == .paused { progress.padding(.horizontal).padding(.bottom, 10) }
-            ScrollViewReader { scroll in
-                content
-                    .onChange(of: focus) { _, focus in
-                        guard let focus else { return }
-                        withAnimation(.easeInOut(duration: 0.5)) { scroll.scrollTo(focus.ayah, anchor: focus.anchor) }
+            if wide {
+                PracticeSplit { scrolling } panel: {
+                    if phase == .setup {
+                        place
+                        settings
+                    } else {
+                        progress
                     }
-                    .onChange(of: phase) { _, phase in
-                        if phase == .done || phase == .setup { withAnimation { scroll.scrollTo("top", anchor: .top) } }
-                    }
+                    tip
+                } controls: { controls }
+            } else {
+                VStack(spacing: 0) {
+                    if phase == .reciting || phase == .paused { progress.padding(.horizontal).padding(.bottom, 10) }
+                    scrolling
+                }
+                .safeAreaInset(edge: .bottom) { controls.practiceBar() }
             }
         }
-        .dauraScreen()
-        .safeAreaInset(edge: .bottom) { controls }
+        .practiceWidth($wide)
+        .dauraScreen(readable: !wide)
         .animation(.easeInOut(duration: 0.25), value: phase)
         .sheet(isPresented: $showSurahs) { SurahPicker(chapters: chapters, selection: $surah) }
         .sheet(isPresented: $showAyat) {
@@ -109,26 +119,44 @@ struct HifzView: View {
         .sheet(isPresented: Binding(get: { chosen != nil }, set: { if !$0 { closeWord() } })) { wordPanel }
     }
 
+    private var scrolling: some View {
+        ScrollViewReader { scroll in
+            content
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
+                .onChange(of: focus) { _, focus in
+                    guard let focus else { return }
+                    withAnimation(.easeInOut(duration: 0.5)) { scroll.scrollTo(focus.ayah, anchor: focus.anchor) }
+                }
+                .onChange(of: phase) { _, phase in
+                    if phase == .done || phase == .setup { withAnimation { scroll.scrollTo("top", anchor: .top) } }
+                }
+        }
+    }
+
     private var content: some View {
         ScrollView {
             VStack(spacing: 14) {
-                Color.clear.frame(height: 0).id("top")
-                if phase == .setup {
+                if phase == .setup, !wide {
                     place
                     settings
                 }
                 if phase == .done { result }
                 words
-                if !ayat.isEmpty, phase != .reciting {
-                    Text(phase == .done ? "Tap a word to compare it with your own voice, or an ayah's number to hear the ayah."
-                         : "Tap a covered word to peek, or an ayah's number to hear the ayah.")
-                        .font(.caption)
-                        .foregroundStyle(Palette.muted)
-                        .multilineTextAlignment(.center)
-                }
+                if !wide { tip }
             }
-            .padding(.horizontal)
-            .padding(.bottom, 24)
+            .id("top")
+            .padding(.horizontal, wide ? 0 : nil)
+            .padding(.bottom, wide ? 0 : 24)
+        }
+    }
+
+    @ViewBuilder private var tip: some View {
+        if !ayat.isEmpty, phase != .reciting {
+            Text(phase == .done ? "Tap a word to compare it with your own voice, or an ayah's number to hear the ayah."
+                 : "Tap a covered word to peek, or an ayah's number to hear the ayah.")
+                .font(.caption)
+                .foregroundStyle(Palette.muted)
+                .multilineTextAlignment(.center)
         }
     }
 
@@ -175,7 +203,7 @@ struct HifzView: View {
                         ReciterAvatar(reciter: audio.reciter, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Listen first").font(.caption).foregroundStyle(Palette.muted)
-                            Text(audio.reciter.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink).lineLimit(1)
+                            Text(audio.reciter.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.75)
                         }
                         Spacer(minLength: 0)
                     }
@@ -204,7 +232,7 @@ struct HifzView: View {
             if let error = audio.error, !listening { Text(error).font(.caption).foregroundStyle(.red) }
             Divider()
             HStack {
-                Text("Words").font(.subheadline).frame(width: 58, alignment: .leading)
+                Text("Words").font(.subheadline).frame(width: 64, alignment: .leading)
                 Picker("Words", selection: $prompt) {
                     Text("Hidden").tag(Prompt.hidden)
                     Text("First Word").tag(Prompt.first)
@@ -218,6 +246,8 @@ struct HifzView: View {
                 .font(.caption)
                 .foregroundStyle(Palette.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            Divider()
+            CheckModeRow(.hifz)
         }
         .card(padding: 14)
     }
@@ -249,8 +279,8 @@ struct HifzView: View {
                     .id(number)
             }
         }
-        .frame(maxWidth: .infinity)
-        .card(padding: 16)
+        .frame(maxWidth: .infinity, minHeight: wide ? max(0, pageHeight - 72) : nil, alignment: .top)
+        .card(padding: wide ? 28 : 16)
     }
 
     private func isShown(_ word: Int, in place: Int, first: Int) -> Bool {
@@ -307,11 +337,11 @@ struct HifzView: View {
                 Text("\(passed) of \(total) words").font(.caption.monospacedDigit()).foregroundStyle(Palette.muted)
             }
             ProgressView(value: Double(min(passed, total)), total: Double(max(total, 1))).tint(Palette.green)
-            HStack(spacing: 14) {
+            WordFlow(spacing: 14, lineSpacing: 6) {
                 tally(count(.ok), "correct", Palette.green)
-                tally(count(.tip) + count(.maybe), "to improve", Palette.goldDeep)
+                if checkMode == .tajweed { tally(count(.tip), "tips", Palette.tip) }
+                tally(count(.maybe), "to improve", Palette.goldDeep)
                 tally(count(.likely), "missed", .red)
-                Spacer(minLength: 0)
                 if !hints.isEmpty { Label("\(hints.count)", systemImage: "lightbulb.fill").foregroundStyle(Palette.goldDeep).accessibilityLabel("\(hints.count) hints") }
             }
             .font(.caption.weight(.medium).monospacedDigit())
@@ -371,12 +401,6 @@ struct HifzView: View {
                 Button("Choose Other Ayat") { reset() }.font(.subheadline.weight(.semibold)).tint(Palette.green).padding(.vertical, 4)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-        .readableBar()
-        .frame(maxWidth: .infinity)
-        .background(alignment: .top) { Rectangle().fill(.bar).ignoresSafeArea() }
         .sensoryFeedback(.impact(weight: .medium), trigger: phase)
         .sensoryFeedback(.selection, trigger: hints)
     }
@@ -395,7 +419,7 @@ struct HifzView: View {
 
     private var result: some View {
         // A word that was nearly right counts as half, so the score matches the colours below it.
-        let polish = heard.count { ($0.value.level == .maybe || $0.value.level == .tip) && !hints.contains($0.key) }
+        let polish = heard.count { $0.value.level == .maybe && !hints.contains($0.key) }
         let share = asked == 0 ? 0 : (Double(remembered) - Double(polish) / 2) / Double(asked)
         return Group {
             if asked == 0 {
@@ -407,7 +431,11 @@ struct HifzView: View {
                 .card(padding: 16)
             } else {
                 PracticeSummaryCard(report: report(share: share, sound: false), share: { report(share: share, sound: true) },
-                                    hasRecording: recordings.contains { !$0.sound.isEmpty })
+                                    hasRecording: recordings.contains { !$0.sound.isEmpty },
+                                    hear: { place, word in
+                                        stopListening()
+                                        chosen = Chosen(place: place, word: word)
+                                    })
             }
         }
     }
@@ -417,11 +445,12 @@ struct HifzView: View {
         let lastWord = (heard.keys.max() ?? 0)
         let rows = plan.indices.filter { starts.indices.contains($0) && starts[$0] <= lastWord }.map { index in
             let first = starts[index], words = ayat[index]
-            var levels: [Int: Follower.Level] = [:]
+            var levels: [Int: Follower.Level] = [:], tips: [Int: [Rule]] = [:]
             for i in words.indices {
-                if hints.contains(first + i) { levels[i] = .tip } else if let word = heard[first + i] { levels[i] = word.level }
+                if hints.contains(first + i) { levels[i] = .maybe } else if let word = heard[first + i] { levels[i] = word.level }
+                if let word = heard[first + i], word.level == .tip { tips[i] = word.rules }
             }
-            return PracticeReport.Ayah(id: index, number: plan[index], words: spelled(words, plan[index]), levels: levels)
+            return PracticeReport.Ayah(id: index, number: plan[index], words: spelled(words, plan[index]), levels: levels, tips: tips)
         }
         var lines = ["\(remembered) of \(asked) words from memory"]
         if !hints.isEmpty { lines.append(hints.count == 1 ? "1 hint asked for" : "\(hints.count) hints asked for") }
@@ -436,11 +465,12 @@ struct HifzView: View {
             headline: weak.isEmpty && share >= 1 ? (passed >= total ? "Masha'Allah! All remembered" : "Masha'Allah! So far, all remembered")
                 : weak.isEmpty ? "Masha'Allah! Remembered, with words to polish" : share >= 0.9 ? "Very good" : share >= 0.6 ? "Good, keep going" : "Keep practising",
             lines: lines,
-            tallies: [.init(count: count(.ok), title: "correct", color: Palette.green),
-                      .init(count: count(.tip) + count(.maybe), title: "to improve", color: Palette.goldDeep),
+            tallies: [.init(count: count(.ok), title: "correct", color: Palette.green)]
+                + (checkMode == .tajweed ? [.init(count: count(.tip), title: "with a tip", color: Palette.tip)] : [])
+                + [.init(count: count(.maybe), title: "to improve", color: Palette.goldDeep),
                       .init(count: count(.likely), title: "missed", color: .red)],
             rows: rows,
-            recording: sound.isEmpty ? nil : Recording(sound: sound))
+            recording: sound.isEmpty ? nil : Recording(sound: sound), mode: checkMode)
     }
 
     // MARK: One word
@@ -453,17 +483,14 @@ struct HifzView: View {
                       chosen: Binding(get: { self.chosen?.word }, set: { if let word = $0 { self.chosen?.word = word } }),
                       player: player,
                       play: { playWord($0, in: chosen.place, clear: $1, own: $2) },
-                      hasOwn: { own(first + $0, last: false) != nil })
+                      hasOwn: { own(first + $0, last: false) != nil },
+                      help: (0..<count).reduce(into: [:]) { $0[$1] = heard[first + $1] })
                 .id(chosen.place)
         }
     }
 
     private static func mark(_ word: Follower.Word) -> (name: String, color: Color) {
-        switch word.level {
-        case .ok: ("Correct", Palette.green)
-        case .tip, .maybe: ("Can be improved", Palette.goldDeep)
-        case .likely: ("Mistake or missed", .red)
-        }
+        (word.level.title, word.level.color)
     }
 
     private func own(_ word: Int, last: Bool) -> Data? {
@@ -654,8 +681,9 @@ struct HifzView: View {
             }
             let result = try await RecitationChecker.shared.feed(piece, id: id)
             guard mine == go, let result else { return }
+            let checking = Checking(.hifz)
             for word in result.words {
-                heard[word.index] = word
+                heard[word.index] = checking.judge(word)
                 recordingOf[word.index] = recordings.count
             }
             if result.done != passed || !result.words.isEmpty { moved = .now }
@@ -680,7 +708,9 @@ private struct CoveredAyah: View, Equatable {
     let highlighted: Int?
     let tapWord: (Int) -> Void
     let tapNumber: () -> Void
-    @ScaledMetric(relativeTo: .title) private var size: CGFloat = 27
+    @ScaledMetric(relativeTo: .title) private var standardSize: CGFloat = 27
+    @Environment(\.practiceWide) private var wide
+    private var size: CGFloat { wide ? standardSize * 1.25 : standardSize }
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
 
     nonisolated static func == (a: CoveredAyah, b: CoveredAyah) -> Bool {
@@ -711,12 +741,7 @@ private struct CoveredAyah: View, Equatable {
 
     private func word(_ index: Int) -> some View {
         let shown = shown.contains(index), level = heard[index]
-        let color: Color = switch level {
-        case .ok: Palette.green
-        case .tip, .maybe: Palette.goldDeep
-        case .likely: .red
-        case nil: hinted.contains(index) ? Palette.goldDeep : Palette.ink
-        }
+        let color = level?.color ?? (hinted.contains(index) ? Palette.goldDeep : Palette.ink)
         return Text(face.styled(words[index], size: size))
             .font(face.font(size: size))
             .foregroundStyle(shown ? color : .clear) // not .opacity, which hides the word from VoiceOver

@@ -8,6 +8,72 @@ import SwiftUI
 enum QaidaBook {
     static let marks: [QaidaMark] = Bundle.main.decode("qaida-marks.json")
 
+    /// The book's own 27 lessons.
+    static let lessons: [QaidaLesson] = [
+        QaidaLesson(number: 1, english: "Single letters", arabic: "الحروف المفردة", page: 1),
+        QaidaLesson(number: 2, english: "Joined letters", arabic: "الحروف المركبة", page: 3),
+        QaidaLesson(number: 3, english: "Harakat", arabic: "الحركات", page: 7),
+        QaidaLesson(number: 4, english: "Letters of madd", arabic: "حروف المد", page: 10),
+        QaidaLesson(number: 5, english: "Letters of leen", arabic: "حروف اللين", page: 16),
+        QaidaLesson(number: 6, english: "Practice", arabic: "التمرين", page: 18),
+        QaidaLesson(number: 7, english: "Tanween", arabic: "التنوين", page: 19),
+        QaidaLesson(number: 8, english: "Tanween and noon sakin", arabic: "التنوين والنون الساكنة", page: 20),
+        QaidaLesson(number: 9, english: "Izhar", arabic: "الإظهار", page: 21),
+        QaidaLesson(number: 10, english: "Ikhfa", arabic: "الإخفاء", page: 22),
+        QaidaLesson(number: 11, english: "Jazm", arabic: "الجزم", page: 23),
+        QaidaLesson(number: 12, english: "Practice: sukoon", arabic: "تمرين السكون", page: 24),
+        QaidaLesson(number: 13, english: "Tashdeed", arabic: "التشديد", page: 25),
+        QaidaLesson(number: 14, english: "Rules of raa", arabic: "أحكام الراء", page: 26),
+        QaidaLesson(number: 15, english: "Qamari and shamsi", arabic: "القمرية والشمسية", page: 27),
+        QaidaLesson(number: 16, english: "Name of Allah", arabic: "لفظ الجلالة", page: 27),
+        QaidaLesson(number: 17, english: "Rules of waqf", arabic: "أحكام الوقف", page: 28),
+        QaidaLesson(number: 18, english: "Tashdeed after tashdeed", arabic: "التشديد بعد التشديد", page: 29),
+        QaidaLesson(number: 19, english: "Madd", arabic: "المد", page: 29),
+        QaidaLesson(number: 20, english: "Tashdeed after madd", arabic: "التشديد بعد المد", page: 30),
+        QaidaLesson(number: 21, english: "Huroof muqattaat", arabic: "الحروف المقطعة", page: 30),
+        QaidaLesson(number: 22, english: "Meem sakin", arabic: "الميم الساكنة", page: 31),
+        QaidaLesson(number: 23, english: "Iqlab", arabic: "الإقلاب", page: 32),
+        QaidaLesson(number: 24, english: "Idgham", arabic: "الإدغام", page: 33),
+        QaidaLesson(number: 25, english: "Rasm ul khatt", arabic: "رسم الخط", page: 35),
+        QaidaLesson(number: 26, english: "Signs of waqf", arabic: "علامات الوقف", page: 37),
+        QaidaLesson(number: 27, english: "Applying all the rules", arabic: "تطبيق الأحكام", page: 38),
+    ]
+
+    /// What can be practised in each of the book's lessons, by its number. Lessons can share a page, so this goes by
+    /// recording ("lesson-15-qamari-and-shamsi").
+    static let items: [Int: [QaidaMark]] = Dictionary(grouping: marks.filter(practisable)) { number(of: $0) }
+
+    /// Whether practice can show that a book lesson is learnt. A few are mostly long lines the checker cannot compare;
+    /// a parent marks those complete.
+    static func checkable(_ number: Int) -> Bool { (items[number]?.count ?? 0) * 2 >= sizes[number] ?? 0 }
+    private static let sizes: [Int: Int] = Dictionary(marks.filter { $0.recite != false }.map { (number(of: $0), 1) }, uniquingKeysWith: +)
+
+    /// Everything that can be practised, in the order of the book.
+    static let all: [QaidaMark] = marks.filter(practisable)
+    static let numbers: [Int] = all.map(number)
+    /// A phrase takes about as long as three words.
+    static let weights: [Int] = all.map { isPhrase($0) ? 3 : 1 }
+    static let place: [String: Int] = Dictionary(all.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+
+    static func isPhrase(_ mark: QaidaMark) -> Bool { mark.end - mark.start >= 8 }
+
+    /// Such as "8 words · 2 phrases".
+    static func describe(_ marks: [QaidaMark]) -> String {
+        let phrases = marks.count(where: isPhrase), letters = marks.count { number(of: $0) == 1 }
+        let words = marks.count - phrases - letters
+        return [(letters, "letter"), (words, "word"), (phrases, "phrase")]
+            .filter { $0.0 > 0 }
+            .map { "\($0.0) \($0.1)\($0.0 == 1 ? "" : "s")" }
+            .joined(separator: " · ")
+    }
+
+    /// About how long practising takes: each item plays, the child recites it, and it is checked.
+    static func minutes(_ marks: [QaidaMark], repeats: Int = 1) -> Int {
+        max(1, Int((marks.reduce(0) { $0 + ($1.end - $1.start) * (Double(repeats) + 1.5) + 6 } / 60).rounded()))
+    }
+
+    static func number(of mark: QaidaMark) -> Int { Int(mark.video.split(separator: "-").dropFirst().first ?? "") ?? 0 }
+
     /// The place of each mark in the book.
     static let order: [String: Int] = Dictionary(marks.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
 
@@ -15,10 +81,17 @@ enum QaidaBook {
 
     static func marks(onPage page: Int) -> [QaidaMark] { marks.filter { $0.page == page } }
 
+    /// Where a mark comes in `all`. For one that cannot be practised, the next that can.
+    static func place(of id: String) -> Int? {
+        if let known = place[id] { return known }
+        guard let at = order[id] else { return nil }
+        return all.firstIndex { order[$0.id]! >= at } ?? all.count - 1
+    }
+
     /// The marks a lesson can hold: a letter or a line short enough to recite and check. Not titles such as "Bismillah",
-    /// and not the long lines of the last lessons, which the checker cannot compare.
+    /// not the Urdu explanations, and not the long lines of the last lessons, which the checker cannot compare.
     static func practisable(_ mark: QaidaMark) -> Bool {
-        guard mark.end - mark.start < 30 else { return false }
+        guard mark.recite != false, mark.end - mark.start < 30 else { return false }
         return isArabic(mark.label) || isPart(mark.label)
     }
 
@@ -45,18 +118,18 @@ enum QaidaBook {
 
     private static func isPart(_ label: String) -> Bool { label.lowercased().hasPrefix("lesson ") && label.contains("part") }
 
-    /// How a mark is named in lists: the letter itself on the first pages, "Line 13" later on.
+    /// How a mark is named in lists: the letter itself on the first pages, "Word 13" later on.
     static func title(_ mark: QaidaMark) -> String {
         if isLetter(mark.label) { return mark.label }
         if mark.label.lowercased().hasPrefix("joined shapes of "), let letter = mark.label.split(separator: " ").last {
             return "Joined \(letter)"
         }
-        if let part = mark.label.split(separator: " ").last, let number = Int(part) { return "Line \(number)" }
+        if let part = mark.label.split(separator: " ").last, let number = Int(part) { return "\(isPhrase(mark) ? "Phrase" : "Word") \(number)" }
         return mark.label
     }
 
-    /// Such as "Page 3, Line 4".
-    static func place(_ mark: QaidaMark) -> String {
+    /// Such as "Page 3, Word 4".
+    static func placeName(_ mark: QaidaMark) -> String {
         "Page \(mark.page), \(isLetter(mark.label) ? "letter \(mark.label)" : title(mark))"
     }
 }
@@ -154,6 +227,21 @@ struct QaidaAttempt: Codable, Hashable, Identifiable {
     func count(_ result: QaidaItemResult) -> Int { items.filter { $0.result == result }.count }
 }
 
+/// How a lesson is practised. The defaults apply to every lesson that has no setup of its own.
+struct QaidaLessonSetup: Codable, Hashable {
+    /// How many times each item plays before the child recites, 1...3.
+    var repeats = 1
+    /// How many times the child may recite each item, 1...3.
+    var tries = 2
+    /// The score that passes, 0...1.
+    var minimum = 0.7
+    var speed = QaidaLessonPlan.Speed.normal
+
+    var summary: String {
+        "Plays \(repeats)× · \(tries) \(tries == 1 ? "try" : "tries") · pass at \(QaidaLessonReport.percent(minimum))\(speed == .slower ? " · slower" : "")"
+    }
+}
+
 struct QaidaLessonPlan: Codable, Hashable, Identifiable {
     enum Speed: String, Codable, CaseIterable {
         case normal, slower
@@ -174,7 +262,9 @@ struct QaidaLessonPlan: Codable, Hashable, Identifiable {
 
     var id = UUID()
     var created = Date()
+    /// The child's name, kept with the lesson so its history stays readable if the child is removed from the list.
     var child = ""
+    var childID: UUID?
     var from: String
     var to: String
     /// How many times each item plays before the child recites, 1...3.
@@ -185,8 +275,27 @@ struct QaidaLessonPlan: Codable, Hashable, Identifiable {
     var minimum = 0.7
     var speed = Speed.normal
     var attempts: [QaidaAttempt] = []
+    /// Set for a quick practice, which is not one of the parent's lessons: what it is called.
+    var quick: String?
+    /// The items of a quick practice, which need not follow each other in the book.
+    var chosen: [String]?
+    /// The day it is for, at noon; nil for a lesson without a day.
+    var due: Date?
+    /// Whether the lesson has a setup of its own. false follows the defaults until it is practised; nil is a lesson
+    /// made before there were defaults, which keeps its own.
+    var own: Bool?
 
-    var items: [QaidaMark] { QaidaBook.range(from: from, to: to) }
+    var setup: QaidaLessonSetup {
+        get { QaidaLessonSetup(repeats: repeats, tries: tries, minimum: minimum, speed: speed) }
+        set {
+            repeats = newValue.repeats
+            tries = newValue.tries
+            minimum = newValue.minimum
+            speed = newValue.speed
+        }
+    }
+
+    var items: [QaidaMark] { chosen.map { $0.compactMap(QaidaBook.mark) } ?? QaidaBook.range(from: from, to: to) }
 
     var fullAttempts: [QaidaAttempt] { attempts.filter { $0.kind == .full } }
 
@@ -236,19 +345,151 @@ struct QaidaLessonPlan: Codable, Hashable, Identifiable {
             .map(\.0)
     }
 
-    /// Such as "Page 1 ا – Page 2 ی".
+    /// Such as "Pages 5–6 · 10 words".
     var range: String {
-        guard let first = QaidaBook.mark(from), let last = QaidaBook.mark(to) else { return "" }
-        return "\(Self.short(first)) – \(Self.short(last))"
+        let items = items, pages = items.map(\.page)
+        guard let first = pages.min(), let last = pages.max() else { return "" }
+        return "\(first == last ? "Page \(first)" : "Pages \(first)–\(last)") · \(QaidaBook.describe(items))"
     }
 
-    private static func short(_ mark: QaidaMark) -> String { "p. \(mark.page) \(QaidaBook.title(mark))" }
+    /// The child's name, or else what the lesson is about.
+    var name: String {
+        if let quick { return quick }
+        let child = child.trimmingCharacters(in: .whitespaces)
+        return child.isEmpty ? topic : child
+    }
 
-    var name: String { child.trimmingCharacters(in: .whitespaces).isEmpty ? "Lesson" : child.trimmingCharacters(in: .whitespaces) }
+    /// The book lesson it starts in, such as "Joined letters".
+    var topic: String {
+        quick ?? bookLesson?.english ?? "Lesson"
+    }
+
+    /// The same in Arabic, such as "الحروف المركبة".
+    var arabic: String? { bookLesson?.arabic }
+
+    private var bookLesson: QaidaLesson? {
+        let number = QaidaBook.mark(from).map(QaidaBook.number)
+        return QaidaBook.lessons.first { $0.number == number }
+    }
 
     /// The number of a full attempt, counting from 1.
     func number(of attempt: QaidaAttempt) -> Int {
         (fullAttempts.firstIndex { $0.id == attempt.id } ?? 0) + 1
+    }
+}
+
+/// What is kept for each child besides lessons: the page they are on, and the book lessons a parent marked complete.
+struct QaidaTrack: Codable, Hashable {
+    var page: Int?
+    var marked: [Int: Date] = [:]
+    /// Where the child was when the parent set it: the first item not learnt yet. Everything before it counts as known.
+    var start: String?
+    /// When that was set. Lessons made before then do not say where the child is.
+    var startSet: Date?
+    /// How much goes on each day, and the weekdays without a lesson (1 is Sunday), as planned last.
+    var amount: Int?
+    var daysOff: Set<Int>?
+}
+
+/// What a child has to do today.
+enum QaidaToday {
+    /// Today's lesson, or the first one still open from a day before.
+    case lesson(QaidaLessonPlan, late: Int)
+    case done(QaidaLessonPlan)
+    /// Nothing today; the next lesson is on another day.
+    case free(next: QaidaLessonPlan)
+    case nothing
+}
+
+/// How far a child has come through the book, over all of their lessons and quick practices.
+struct QaidaProgress {
+    /// Items recited right at least once.
+    private(set) var learnt: Set<String> = []
+    /// Items that were red or brown the last time, latest first.
+    private(set) var weak: [QaidaMark] = []
+    /// Seconds practised on each of the last seven days, today last.
+    private(set) var week: [(day: Date, seconds: Double)] = []
+    /// Days in a row with practice, up to today, or up to yesterday while today has none yet.
+    private(set) var streak = 0
+    /// The book lessons completed, and when: enough of it recited right, or marked by a parent.
+    private(set) var completed: [Int: Date] = [:]
+    /// The book lessons the child already knew when they started here.
+    private(set) var known: Set<Int> = []
+    /// The place in the book the child started from.
+    private var startsAt = 0
+    private(set) var started: Date?
+    private(set) var days = 0
+    private(set) var seconds = 0.0
+
+    /// The part of a book lesson that has to be recited right to complete it.
+    static let enough = 0.8
+
+    init(_ lessons: [QaidaLessonPlan], track: QaidaTrack, now: Date = .now, calendar: Calendar = .current) {
+        // A practice in which nothing was recited does not count.
+        let attempts = lessons.flatMap(\.attempts)
+            .filter { $0.items.contains { $0.result != .skipped } }
+            .sorted { $0.date < $1.date }
+        startsAt = track.start.flatMap { QaidaBook.order[$0] } ?? 0
+        var counts: [Int: Int] = [:]
+        if startsAt > 0 {
+            for (number, marks) in Dictionary(grouping: QaidaBook.marks, by: QaidaBook.number) {
+                let items = QaidaBook.items[number] ?? []
+                counts[number] = items.count { isBeforeStart($0.id) }
+                // Some lessons have nothing to practise, only explanations or long lines.
+                if (items.isEmpty ? marks : items).allSatisfy({ isBeforeStart($0.id) }) { known.insert(number) }
+            }
+        }
+        for attempt in attempts {
+            for item in attempt.items where item.result == .right && learnt.insert(item.mark).inserted && !isBeforeStart(item.mark) {
+                guard let number = QaidaBook.mark(item.mark).map(QaidaBook.number) else { continue }
+                counts[number, default: 0] += 1
+                if completed[number] == nil, !known.contains(number), QaidaBook.checkable(number),
+                   Double(counts[number]!) >= Double(QaidaBook.items[number]?.count ?? 0) * Self.enough {
+                    completed[number] = attempt.date
+                }
+            }
+        }
+        for (number, date) in track.marked where !known.contains(number) { completed[number] = min(date, completed[number] ?? date) }
+
+        var latest: Set<String> = []
+        for item in attempts.reversed().flatMap(\.items) where item.result != .skipped {
+            guard latest.insert(item.mark).inserted, item.result != .right, let mark = QaidaBook.mark(item.mark) else { continue }
+            weak.append(mark)
+        }
+
+        let practised = Dictionary(grouping: attempts) { calendar.startOfDay(for: $0.date) }
+        started = attempts.first?.date
+        days = practised.count
+        seconds = attempts.reduce(0) { $0 + $1.seconds }
+        let today = calendar.startOfDay(for: now)
+        func day(_ back: Int) -> Date { calendar.date(byAdding: .day, value: -back, to: today) ?? today }
+        week = (0..<7).reversed().map { back in (day(back), practised[day(back)]?.reduce(0) { $0 + $1.seconds } ?? 0) }
+        var back = practised[today] == nil ? 1 : 0
+        while practised[day(back)] != nil { streak += 1; back += 1 }
+    }
+
+    private func isBeforeStart(_ id: String) -> Bool { (QaidaBook.order[id] ?? 0) < startsAt }
+    func isLearnt(_ id: String) -> Bool { learnt.contains(id) || isBeforeStart(id) }
+    func learnt(in marks: [QaidaMark]) -> Int { marks.count { isLearnt($0.id) } }
+
+    /// Whether a book lesson is behind the child: completed here, or known before.
+    func isDone(_ number: Int) -> Bool { completed[number] != nil || known.contains(number) }
+    var doneCount: Int { completed.count + known.count }
+
+    /// The book lesson the child is on: the first not completed. nil once the whole book is.
+    var current: QaidaLesson? { QaidaBook.lessons.first { !isDone($0.number) } }
+
+    /// The next few items from this page on that are not learnt yet; the page itself once everything after it is.
+    func next(from page: Int, count: Int = 10) -> [QaidaMark] {
+        let ahead = QaidaBook.marks.filter { $0.page >= page && QaidaBook.practisable($0) && !isLearnt($0.id) }
+        return Array((ahead.isEmpty ? QaidaBook.practisable(onPage: page) : ahead).prefix(count))
+    }
+
+    /// The next few items of one book lesson, those not learnt yet first.
+    func next(in lesson: QaidaLesson, count: Int = 10) -> [QaidaMark] {
+        let items = QaidaBook.items[lesson.number] ?? []
+        let ahead = items.filter { !isLearnt($0.id) }
+        return Array((ahead.isEmpty ? items : ahead).prefix(count))
     }
 }
 
@@ -258,21 +499,180 @@ final class QaidaLessonStore {
     static let shared = QaidaLessonStore()
 
     private(set) var lessons: [QaidaLessonPlan] = []
+    private var tracks: [String: QaidaTrack] = [:]
 
     nonisolated static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("QaidaLessons", isDirectory: true)
     private var file: URL { Self.folder.appendingPathComponent("lessons.json") }
+    private var tracksFile: URL { Self.folder.appendingPathComponent("tracks.json") }
     nonisolated static let recordings = folder.appendingPathComponent("Recordings", isDirectory: true)
 
     init() {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        if let data = try? Data(contentsOf: tracksFile) {
+            tracks = (try? decoder.decode([String: QaidaTrack].self, from: data)) ?? [:]
+        }
         if let data = try? Data(contentsOf: file) {
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
             lessons = (try? decoder.decode([QaidaLessonPlan].self, from: data)) ?? []
+        }
+        if !ChildStore.shared.isKept { addChildrenFromLessons() }
+    }
+
+    /// Lessons used to hold only a typed name. Once, make a child of each.
+    private func addChildrenFromLessons() {
+        for index in lessons.indices {
+            let name = lessons[index].child.trimmingCharacters(in: .whitespaces)
+            guard !name.isEmpty else { continue }
+            let known = children.first { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }
+            let child = known ?? Child(name: name)
+            if known == nil { ChildStore.shared.add(child) }
+            lessons[index].childID = child.id
+        }
+        if !children.isEmpty { write() }
+    }
+
+    private var children: [Child] { ChildStore.shared.children }
+    /// The child whose track is shown; nil for lessons without one.
+    private var child: Child? { ChildStore.shared.child }
+
+    /// The child's lessons follow a new name.
+    func renamed(_ child: Child) {
+        guard lessons.contains(where: { $0.childID == child.id && $0.child != child.name }) else { return }
+        for index in lessons.indices where lessons[index].childID == child.id { lessons[index].child = child.name }
+        write()
+    }
+
+    /// The track of a child taken off the list goes; the lessons made for them stay, under the same name.
+    func removed(_ child: Child) {
+        lessons.removeAll { $0.childID == child.id && $0.quick != nil }
+        tracks[child.id.uuidString] = nil
+        write()
+    }
+
+    /// Lessons without a child, or of one no longer on the list.
+    var others: [QaidaLessonPlan] {
+        let known = Set(children.map(\.id))
+        return lessons.filter { $0.quick == nil && !($0.childID.map(known.contains) ?? false) }
+    }
+
+    /// The lessons a parent made for the child shown, without the quick practices.
+    var made: [QaidaLessonPlan] { child == nil ? others : lessons.filter { $0.quick == nil && $0.childID == child?.id } }
+
+    var progress: QaidaProgress { progress(of: child) }
+
+    func progress(of child: Child?) -> QaidaProgress {
+        QaidaProgress(lessons.filter { $0.childID == child?.id }, track: tracks[child?.id.uuidString ?? "none"] ?? QaidaTrack())
+    }
+
+    var track: QaidaTrack { tracks[trackKey] ?? QaidaTrack() }
+    private var trackKey: String { child?.id.uuidString ?? "none" }
+
+    // MARK: The plan
+
+    /// How lessons are practised unless one has a setup of its own.
+    var defaults: QaidaLessonSetup = UserDefaults.standard.data(forKey: "qaida-setup")
+        .flatMap { try? JSONDecoder().decode(QaidaLessonSetup.self, from: $0) } ?? QaidaLessonSetup() {
+        didSet {
+            guard defaults != oldValue else { return }
+            UserDefaults.standard.set(try? JSONEncoder().encode(defaults), forKey: "qaida-setup")
+            for index in lessons.indices where lessons[index].own == false && lessons[index].attempts.isEmpty { lessons[index].setup = defaults }
+            write()
         }
     }
 
+    func track(of id: UUID?) -> QaidaTrack { tracks[id?.uuidString ?? "none"] ?? QaidaTrack() }
+
+    /// Sets where the child is today: the first item they have not learnt yet.
+    func setStart(_ mark: String, for id: UUID?) {
+        tracks[id?.uuidString ?? "none", default: QaidaTrack()].start = mark
+        tracks[id?.uuidString ?? "none"]?.startSet = Date()
+        tracks[id?.uuidString ?? "none"]?.page = QaidaBook.mark(mark)?.page
+        write()
+    }
+
+    /// The child's lessons with a day that are not passed yet, earliest first.
+    func planned(for id: UUID?) -> [QaidaLessonPlan] {
+        lessons.filter { $0.quick == nil && $0.childID == id && $0.due != nil && !$0.passed }.sorted { $0.due! < $1.due! }
+    }
+
+    func today(for id: UUID?, calendar: Calendar = .current) -> QaidaToday {
+        let planned = planned(for: id), today = calendar.startOfDay(for: .now)
+        let open = planned.filter { calendar.startOfDay(for: $0.due!) <= today }
+        if let first = open.first { return .lesson(first, late: open.count { !calendar.isDateInToday($0.due!) }) }
+        let done = lessons.last { lesson in
+            lesson.quick == nil && lesson.childID == id && lesson.due != nil && lesson.passed
+                && (lesson.attempts.last.map { calendar.isDateInToday($0.date) } ?? false)
+        }
+        if let done { return .done(done) }
+        return planned.first.map { .free(next: $0) } ?? .nothing
+    }
+
+    /// Where new lessons go on from: after the furthest lesson made since the start was set, or the first item not learnt.
+    func position(of id: UUID?) -> Int {
+        let track = track(of: id)
+        let start = track.start.flatMap { QaidaBook.place(of: $0) } ?? 0
+        let last = lessons
+            .filter { $0.quick == nil && $0.childID == id && $0.created >= track.startSet ?? .distantPast }
+            .compactMap { max(QaidaBook.place(of: $0.to) ?? -1, QaidaBook.place(of: $0.from) ?? -1) }.max()
+        return min(max(start, (last ?? -1) + 1), QaidaBook.all.count - 1)
+    }
+
+    /// Adds the lessons of a plan, and remembers how it was made for the next one.
+    func assign(_ new: [QaidaLessonPlan], amount: Int, daysOff: Set<Int>, for id: UUID?) {
+        lessons += new
+        tracks[id?.uuidString ?? "none", default: QaidaTrack()].amount = amount
+        tracks[id?.uuidString ?? "none"]?.daysOff = daysOff
+        write()
+    }
+
+    /// A day off: its lesson and those after it each move on to the next day.
+    func takeOff(_ day: Date, for id: UUID?, calendar: Calendar = .current) {
+        let moving = planned(for: id).filter { calendar.isDateInToday(day) || calendar.startOfDay(for: $0.due!) >= calendar.startOfDay(for: day) }
+        move(moving, after: day, including: false, daysOff: track(of: id).daysOff ?? [])
+    }
+
+    /// Behind: the first open lesson moves to today, and the others follow.
+    func catchUp(for id: UUID?) { move(planned(for: id), after: .now, including: true, daysOff: track(of: id).daysOff ?? []) }
+
+    private func move(_ moving: [QaidaLessonPlan], after day: Date, including: Bool, daysOff: Set<Int>) {
+        let slots = QaidaPlanner.slots(moving.count, after: day, including: including, planned: moving.compactMap(\.due), daysOff: daysOff)
+        for (lesson, slot) in zip(moving, slots) {
+            guard let index = lessons.firstIndex(where: { $0.id == lesson.id }) else { continue }
+            lessons[index].due = Self.noon(slot)
+        }
+        write()
+    }
+
+    /// Lessons keep noon, so that a change of time zone does not move them to another day.
+    static func noon(_ day: Date) -> Date { Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day }
+
+    /// The page the child shown is on.
+    func remember(page: Int) {
+        guard track.page != page else { return }
+        tracks[trackKey, default: QaidaTrack()].page = page
+        write()
+    }
+
+    /// Marks a book lesson complete by hand, or takes that back.
+    func mark(_ number: Int, complete: Bool) {
+        tracks[trackKey, default: QaidaTrack()].marked[number] = complete ? Date() : nil
+        write()
+    }
+
     func lesson(_ id: UUID) -> QaidaLessonPlan? { lessons.first { $0.id == id } }
+
+    /// A quick practice of these items. Its results count towards progress, but no recordings are kept.
+    func quick(_ title: String, _ marks: [QaidaMark]) -> QaidaLessonPlan? {
+        guard let first = marks.first, let last = marks.last else { return nil }
+        lessons.removeAll { $0.quick != nil && $0.attempts.isEmpty } // started, never finished
+        let chosen = marks.map(\.id)
+        if let same = lessons.first(where: { $0.quick == title && $0.chosen == chosen && $0.childID == child?.id }) { return same }
+        let plan = QaidaLessonPlan(child: child?.name ?? "", childID: child?.id, from: first.id, to: last.id, quick: title, chosen: chosen)
+        lessons.append(plan)
+        write()
+        return plan
+    }
 
     func save(_ lesson: QaidaLessonPlan) {
         if let index = lessons.firstIndex(where: { $0.id == lesson.id }) {
@@ -364,6 +764,7 @@ final class QaidaLessonStore {
             let encoder = JSONEncoder()
             encoder.dateEncodingStrategy = .iso8601
             try encoder.encode(lessons).write(to: file, options: .atomic)
+            try encoder.encode(tracks).write(to: tracksFile, options: .atomic)
         } catch {
             // Kept in memory; the next change tries again.
         }

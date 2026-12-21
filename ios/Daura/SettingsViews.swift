@@ -57,7 +57,29 @@ struct SettingsView: View {
                 .listRowInsets(EdgeInsets())
             }
 
+            Section("Learning") {
+                NavigationLink { ChildrenView() } label: {
+                    HStack {
+                        FeatureRow(title: "Children", subtitle: nil, symbol: "person.2.fill", tint: Palette.gold)
+                        Spacer()
+                        Text(ChildStore.shared.children.isEmpty ? "Add" : "\(ChildStore.shared.children.count)")
+                            .foregroundStyle(Palette.muted)
+                    }
+                }
+            }
+
+            Section {
+                NavigationLink { QaidaDefaultsView() } label: {
+                    FeatureRow(title: "Lesson Setup", subtitle: QaidaLessonStore.shared.defaults.summary, symbol: "slider.horizontal.3", tint: Palette.green)
+                }
+            } header: {
+                Text("Noorani Qaida")
+            }
+
             Section("Qur'an") {
+                NavigationLink { TajweedRulesView() } label: {
+                    Label("Recitation Checking", systemImage: "checkmark.bubble")
+                }
                 NavigationLink {
                     ArabicFontPicker()
                 } label: {
@@ -193,6 +215,15 @@ private struct StoreListing: Decodable {
 struct WhatsNewView: View {
     var body: some View {
         List {
+            Section("Version 1.1.0") {
+                whatsNew("Tajweed mode", "Nazra Quran and Practice Hifz can also give tips on madd, ghunnah, qalqalah and more. Choose the rules in Settings.", "text.badge.checkmark", Palette.green)
+                whatsNew("Qaida lessons for your children", "Add each child, plan their lessons day by day, and follow their scores and progress.", "figure.2.and.child.holdinghands", Palette.gold)
+                whatsNew("Better reports", "See which words and rules to practise, tap a word to hear it, and share the report.", "doc.text.magnifyingglass", .blue)
+                whatsNew("Choose your ayat", "Pick the first and last ayah to practise, handy for long surahs.", "list.number", .red)
+                whatsNew("Widgets", "Prayer times, the prayer tracker, the Qur’an and lessons on your Home Screen and Lock Screen.", "square.grid.2x2.fill", .orange)
+                whatsNew("Roomier on iPad", "Nazra Quran and Practice Hifz use the whole screen.", "ipad.landscape", .indigo)
+                whatsNew("A shorter list of translations", "Two in English and two in Urdu.", "character.bubble.fill", .gray)
+            }
             Section("Version 1.0.0") {
                 whatsNew("A fresh design", "A Today screen with the next prayer, and a cleaner look on every screen.", "sparkles", .orange)
                 whatsNew("Nazra Quran and Practice Hifz", "Recite and have each word checked, right on your \(Device.name).", "mic.fill", .red)
@@ -219,8 +250,8 @@ struct PrivacyView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Daura has no accounts, no ads and no analytics. It does not collect or sell your information.")
                 Text("Location is used on this \(Device.name) to work out prayer times and the Qibla. It is not sent to Daura.")
-                Text("In Nazra Quran and Practice Hifz, your recitation is checked on this \(Device.name) and never leaves it. A recording is held in memory for your report, and saved as a temporary file only when you share it.")
-                Text("Recite-along in the Noorani Qaida uses Apple’s speech recognition. Where Arabic is not available on the device, Apple processes the audio under its own privacy policy.")
+                Text("In the Noorani Qaida, Nazra Quran and Practice Hifz, your recitation is checked on this \(Device.name) and never leaves it. In Nazra and Hifz, a recording is held in memory for your report, and saved as a temporary file only when you share it.")
+                Text("Recite-along on the Qur’an pages uses Apple’s speech recognition. Where Arabic is not available on the device, Apple processes the audio under its own privacy policy.")
                 Text("Search sends the words you type to Daura’s server to find matching ayat. They are not kept with anything that identifies you.")
                 Text("Qur’an text, translations, recitations and lesson audio are downloaded from Quran.com, QuranEnc.com, EveryAyah.com and Daura’s own audio server. Like any website, those servers see your internet address when you download.")
                 Text("Your settings, reading place, prayer log and downloads stay on this \(Device.name). You can turn off location, microphone and speech recognition in the Settings app.")
@@ -310,7 +341,7 @@ private struct Credits: View {
 
     Recitations, word timings and reciters’ photos: Quran.com. Ayah recordings: EveryAyah.com.
 
-    Translations: Quran.com and QuranEnc.com. Recorded translations: EveryAyah.com and QuranEnc.com. Translators’ photos are credited on the translations screen.
+    Translations: Quran.com and QuranEnc.com. Recorded translations: EveryAyah.com and QuranEnc.com.
 
     Noorani Qaida pages: original by Qamar Apps (qamarapps.com), cover redesigned and some pages removed, licensed under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).
 

@@ -21,6 +21,7 @@ struct NazraView: View {
                     Text("Full Surah").tag(true)
                 }
                 .pickerStyle(.segmented)
+                .readableBar(440)
                 .padding(.horizontal)
                 .padding(.vertical, 8)
                 .background(Palette.canvas)
@@ -58,7 +59,7 @@ private struct AyahLessonView: View {
         let number: Int
         let heard: [Int: Follower.Word]
         var recording: Recording?
-        var correct: Int { heard.values.count { $0.level == .ok } }
+        var correct: Int { heard.values.count { $0.level.isCorrect } }
     }
 
     /// The word in the panel: of the ayah, or of an attempt.
@@ -69,9 +70,8 @@ private struct AyahLessonView: View {
     /// How often to practise each ayah before the next one; 0 to stay on it.
     /// How many times each ayah is recited; a new key, so everyone starts at the new default of once.
     @AppStorage("lesson.repeat") private var times = 1
+    @AppStorage(Checking.Practice.nazra.key) private var checkMode = CheckMode.basic
     @AppStorage("lesson.speed") private var speed = 1.0
-    @AppStorage("quran.translation") private var translationID = 20
-    @AppStorage("quran.showTranslation") private var showTranslation = true
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
     @Environment(\.scenePhase) private var scenePhase
 
@@ -90,7 +90,6 @@ private struct AyahLessonView: View {
     @State private var unheard = 0
     @State private var heard: [Int: Follower.Word] = [:]
     @State private var attempts: [Attempt] = []
-    @State private var translations: [String] = []
     @State private var message: String?
     @State private var problem: String?
     @State private var loadError: String?
@@ -105,6 +104,9 @@ private struct AyahLessonView: View {
     @State private var showSurahs = false
     @State private var showAyat = false
     @State private var showReciters = false
+    /// The words are beside the controls, on an iPad.
+    @State private var wide = false
+    @State private var pageHeight: CGFloat = 0
 
     private var audio: MushafAudio { .shared }
     private var speech: ReciteModel { .shared }
@@ -116,7 +118,6 @@ private struct AyahLessonView: View {
     private var plan: [Int] { ticked.isEmpty ? Array(1...max(count, 1)) : ticked.sorted() }
     private var previous: Int? { plan.last { $0 < ayah } }
     private var next: Int? { plan.first { $0 > ayah } }
-    private var translationKey: String { showTranslation ? "\(surah)-\(translationID)" : "" }
 
     private func words(_ ayah: Int) -> [String] {
         guard let ayat = sounds?.ayat, ayat.indices.contains(ayah - 1) else { return [] }
@@ -141,19 +142,66 @@ private struct AyahLessonView: View {
 
     private var scrolling: some View {
         VStack(spacing: 0) {
-            if phase != .setup { // stays in sight while the page follows the recitation
-                place.padding(.horizontal).padding(.bottom, 10).layoutPriority(1)
+            if wide {
+                PracticeSplit { widePage } panel: {
+                    widePlace
+                    settings.card(padding: 14)
+                } controls: { controls }
+            } else {
+                narrow
             }
-            content
         }
-        .dauraScreen()
-        .safeAreaInset(edge: .bottom) { controls }
+        .practiceWidth($wide)
+        .dauraScreen(readable: !wide)
         .sheet(isPresented: $showSurahs) { SurahPicker(chapters: chapters, selection: $surah) }
         .sheet(isPresented: $showAyat) { AyahPicker(ayat: (1...max(count, 1)).map { spelled($0).joined(separator: " ") }, ayah: ayah, ticked: ticked, choose: choose) }
         .sheet(isPresented: $showReciters) {
             ReciterPickerSheet(selection: $reciterID)
         }
         .sheet(isPresented: showWord) { wordPanel }
+    }
+
+    private var narrow: some View {
+        VStack(spacing: 0) {
+            if phase != .setup { // stays in sight while the page follows the recitation
+                place.padding(.horizontal).padding(.bottom, 10).layoutPriority(1)
+            }
+            content
+        }
+        .safeAreaInset(edge: .bottom) { controls.practiceBar() }
+    }
+
+    /// The ayah fills the page; once there are attempts, the newest show below it.
+    private var widePage: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                if !running, !attempts.isEmpty { summary }
+                lesson
+                if !attempts.isEmpty { history }
+            }
+            .animation(.easeInOut(duration: 0.25), value: attempts.count)
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
+    }
+
+    /// Where we are and what is selected, in the panel: open all the time, as nothing needs its room.
+    private var widePlace: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 4) {
+                arrow("chevron.left", label: "Previous ayah", enabled: previous != nil) { if let previous { open(previous) } }
+                VStack(spacing: 2) {
+                    surahButton
+                    ayahButton
+                }
+                .frame(maxWidth: .infinity)
+                arrow("chevron.right", label: "Next ayah", enabled: next != nil) { if let next { open(next) } }
+            }
+            .buttonStyle(.plain)
+            ProgressView(value: Double(plan.count { $0 <= ayah }), total: Double(plan.count))
+                .tint(Palette.green)
+                .accessibilityHidden(true)
+        }
+        .card(padding: 12)
     }
 
     private var content: some View {
@@ -176,7 +224,6 @@ private struct AyahLessonView: View {
         page
             .environment(\.openURL, tap(attempt: nil))
             .task { await prepare() }
-            .task(id: translationKey) { await loadTranslation() }
             .onChange(of: surah) { Task { await load() } }
             .onChange(of: audio.state) { audioChanged() }
             .onChange(of: running) { UIApplication.shared.isIdleTimerDisabled = running } // nobody touches the screen then
@@ -243,7 +290,7 @@ private struct AyahLessonView: View {
     }
 
     private var surahButton: some View {
-        Button { showSurahs = true } label: {
+        Button { choosing { showSurahs = true } } label: {
             HStack(spacing: 5) {
                 Text(chapter?.name ?? "Surah \(surah)").font(.headline).foregroundStyle(Palette.ink)
                 Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Palette.muted)
@@ -296,10 +343,10 @@ private struct AyahLessonView: View {
     }
 
     private var ayahButton: some View {
-        Button { showAyat = true } label: {
+        Button { choosing { showAyat = true } } label: {
             HStack(spacing: 5) {
                 Image(systemName: "checklist")
-                Text(ticked.isEmpty ? "\(ayahTitle) · All selected" : ayahTitle).monospacedDigit()
+                Text(ticked.isEmpty ? "\(ayahTitle) · All selected" : ayahTitle).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
             }
             .font(.subheadline)
             .foregroundStyle(Palette.green)
@@ -325,7 +372,7 @@ private struct AyahLessonView: View {
     // MARK: The ayah
 
     private var lesson: some View {
-        VStack(spacing: phase == .setup ? 14 : 8) {
+        VStack(spacing: roomy ? 14 : 8) {
             if let loadError, sounds == nil {
                 Text("The words could not be loaded").font(.headline)
                 Text(loadError).font(.subheadline).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
@@ -340,18 +387,13 @@ private struct AyahLessonView: View {
                 if phase == .setup {
                     Text("Tap a word to hear it.").font(.caption).foregroundStyle(Palette.muted)
                 }
-                if showTranslation, let translation = QuranTranslation.find(translationID), translations.indices.contains(ayah - 1) {
-                    if phase == .setup { Divider() }
-                    Text(translations[ayah - 1])
-                        .foregroundStyle(Palette.muted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .translationText(translation, font: phase == .setup ? .callout : .footnote)
-                }
             }
         }
-        .frame(maxWidth: .infinity)
-        .card(padding: phase == .setup ? 20 : 14)
+        .frame(maxWidth: .infinity, minHeight: wide ? max(0, pageHeight * (attempts.isEmpty ? 1 : 0.6) - 64) : nil)
+        .card(padding: wide ? 32 : roomy ? 20 : 14)
     }
+
+    private var roomy: Bool { wide || phase == .setup }
 
     /// Whose turn it is: the reciter, or a microphone that moves with the student's voice.
     private var stage: some View {
@@ -400,7 +442,7 @@ private struct AyahLessonView: View {
 
     private var allCorrect: Bool { toImprove == 0 && !heard.isEmpty }
 
-    private var toImprove: Int { words(ayah).indices.filter { heard[$0]?.level != .ok }.count }
+    private var toImprove: Int { words(ayah).indices.filter { !(heard[$0]?.level.isCorrect ?? false) }.count }
 
     private func spelled(_ ayah: Int) -> [String] {
         MushafModel.shared.spelled(words(ayah), surah: surah, ayah: ayah, font: arabicFont)
@@ -449,6 +491,8 @@ private struct AyahLessonView: View {
                 .font(.caption)
                 .foregroundStyle(Palette.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            Divider()
+            CheckModeRow(.nazra) { if running { pause() } }
         }
     }
 
@@ -464,13 +508,7 @@ private struct AyahLessonView: View {
     private var history: some View {
         VStack(alignment: .leading, spacing: 10) {
             SectionTitle(title: "Your Attempts")
-            HStack(spacing: 14) {
-                legend("Correct", Palette.green)
-                legend("Can be improved", Palette.goldDeep)
-                legend("Mistake or missed", .red)
-            }
-            .font(.caption)
-            .foregroundStyle(Palette.muted)
+            MarkLegend(mode: checkMode)
             LazyVStack(spacing: 8) {
                 ForEach(attempts.reversed()) { row($0) }
             }
@@ -498,7 +536,12 @@ private struct AyahLessonView: View {
                 choose(Set(weak))
                 open(weak[0])
                 start()
-            }))
+            }),
+            hear: { row, word in
+                guard let attempt = attempts.first(where: { $0.id == row }) else { return }
+                stopPlayer()
+                chosen = Chosen(word: word, ayah: attempt.ayah, attempt: row)
+            })
         .transition(.opacity)
     }
 
@@ -533,14 +576,16 @@ private struct AyahLessonView: View {
             score: share.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down)), ratio: share,
             headline: right == words ? "Masha'Allah! All correct" : share >= 0.9 ? "Very good" : share >= 0.6 ? "Good, keep going" : "Keep practising",
             lines: Array(lines.prefix(5)),
-            tallies: [.init(count: attempts.reduce(0) { $0 + $1.heard.values.count { $0.level == .ok } }, title: "correct", color: Palette.green),
-                      .init(count: attempts.reduce(0) { $0 + $1.heard.values.count { $0.level == .tip || $0.level == .maybe } }, title: "to improve", color: Palette.goldDeep),
+            tallies: [.init(count: attempts.reduce(0) { $0 + $1.heard.values.count { $0.level == .ok } }, title: "correct", color: Palette.green)]
+                + (checkMode == .tajweed ? [.init(count: attempts.reduce(0) { $0 + $1.heard.values.count { $0.level == .tip } }, title: "with a tip", color: Palette.tip)] : [])
+                + [.init(count: attempts.reduce(0) { $0 + $1.heard.values.count { $0.level == .maybe } }, title: "to improve", color: Palette.goldDeep),
                       .init(count: attempts.reduce(0) { $0 + $1.heard.values.count { $0.level == .likely } }, title: "missed", color: .red)],
             rows: attempts.map { attempt in
                 .init(id: attempt.id, number: attempt.ayah, note: "Ayah \(attempt.ayah) · Attempt \(attempt.number)",
-                      words: spelled(attempt.ayah), levels: attempt.heard.mapValues(\.level))
+                      words: spelled(attempt.ayah), levels: attempt.heard.mapValues(\.level),
+                      tips: attempt.heard.filter { $0.value.level == .tip }.mapValues(\.rules))
             },
-            recording: sound.isEmpty ? nil : Recording(sound: sound))
+            recording: sound.isEmpty ? nil : Recording(sound: sound), mode: checkMode)
     }
 
     private func row(_ attempt: Attempt) -> some View {
@@ -574,13 +619,6 @@ private struct AyahLessonView: View {
         .padding(.vertical, 6)
         .card(padding: 0, radius: 16)
         .transition(.move(edge: .top).combined(with: .opacity))
-    }
-
-    private func legend(_ title: String, _ color: Color) -> some View {
-        HStack(spacing: 5) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            Text(title)
-        }
     }
 
     private func playBack(_ attempt: Attempt) {
@@ -623,19 +661,14 @@ private struct AyahLessonView: View {
                       chosen: Binding(get: { self.chosen?.word }, set: { if let word = $0 { self.chosen?.word = word } }),
                       player: player,
                       play: { playWord($0, of: chosen.ayah, attempt: attempt, clear: $1, own: $2) },
-                      hasOwn: { attempt?.recording != nil && attempt?.heard[$0]?.time != nil })
+                      hasOwn: { attempt?.recording != nil && attempt?.heard[$0]?.time != nil },
+                      help: attempt?.heard ?? [:])
                 .id(chosen.attempt ?? -1)
         }
     }
 
     private func marks(_ heard: [Int: Follower.Word]) -> [Int: (name: String, color: Color)] {
-        heard.mapValues { word in
-            switch word.level {
-            case .ok: ("Correct", Palette.green)
-            case .tip, .maybe: ("Can be improved", Palette.goldDeep)
-            case .likely: ("Mistake or missed", .red)
-            }
-        }
+        heard.mapValues { ($0.level.title, $0.level.color) }
     }
 
     private func playWord(_ index: Int, of ayah: Int, attempt: Attempt?, clear: Bool, own: Bool) {
@@ -686,12 +719,6 @@ private struct AyahLessonView: View {
                     .disabled(sounds == nil)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-        .readableBar()
-        .frame(maxWidth: .infinity)
-        .background(alignment: .top) { Rectangle().fill(.bar).ignoresSafeArea() }
         .sensoryFeedback(.impact(weight: .medium), trigger: phase)
     }
 
@@ -733,16 +760,6 @@ private struct AyahLessonView: View {
             guard wanted == surah else { return }
             loadError = error.localizedDescription
         }
-    }
-
-    private func loadTranslation() async {
-        translations = []
-        guard showTranslation, translationID != 0 else { return }
-        let wanted = surah, id = translationID
-        var found = await FlowingStore.saved("\(wanted)-\(id)")?.map(\.translation)
-        if found == nil { found = try? await QuranAPI.translation(chapter: wanted, id: id) }
-        guard !Task.isCancelled, let found else { return }
-        translations = found
     }
 
     // MARK: The lesson
@@ -867,7 +884,8 @@ private struct AyahLessonView: View {
             do {
                 let result = try await RecitationChecker.shared.feed(piece, id: id)
                 guard mine == go, let result else { return }
-                for word in result.words { heard[word.index] = word }
+                let checking = Checking(.nazra)
+                for word in result.words { heard[word.index] = checking.judge(word) }
                 if silence.ended(after: piece, at: result.at, begun: !heard.isEmpty) || result.state == .finished {
                     mark()
                     return
@@ -894,9 +912,10 @@ private struct AyahLessonView: View {
         } else {
             unheard = 0
             for index in words(ayah).indices where heard[index] == nil { // left out
-                heard[index] = .init(index: index, level: .likely, notes: [])
+                heard[index] = .init(index: index, level: .likely, notes: ["skipped"], rules: [.word])
             }
-            message = toImprove == 0 ? "Masha'Allah! All correct" : toImprove == 1 ? "1 word to work on" : "\(toImprove) words to work on"
+            let tips = heard.values.count { $0.level == .tip }
+            message = toImprove == 0 ? tips == 0 ? "Masha'Allah! All correct" : "All correct, with \(tips == 1 ? "a tajweed tip" : "\(tips) tajweed tips")" : toImprove == 1 ? "1 word to work on" : "\(toImprove) words to work on"
             attempts.append(Attempt(id: (attempts.last?.id ?? 0) + 1, ayah: ayah, number: attempts.count { $0.ayah == ayah } + 1,
                                     heard: heard, recording: recording))
             if attempts.count > 30 { attempts[attempts.count - 31].recording = nil } // only the newest can be heard again
@@ -960,20 +979,58 @@ private struct Silence {
     }
 }
 
-/// The surah's ayat with checkboxes, to choose which ones to practise.
+/// The surah's ayat with checkboxes, to choose which ones to practise. In a long surah, their first and last number can be typed.
 struct AyahPicker: View {
     let ayat: [String]
     let ayah: Int
     @State private var ticked: Set<Int>
     let choose: (Set<Int>) -> Void
-    @State private var query = ""
+    /// What the From and To fields hold; both are empty while the ticked ayat are not one run.
+    @State private var from = ""
+    @State private var to = ""
+    @FocusState private var editing: Edge?
     @Environment(\.dismiss) private var dismiss
+
+    private enum Edge { case from, to }
 
     init(ayat: [String], ayah: Int, ticked: Set<Int>, choose: @escaping (Set<Int>) -> Void) {
         self.ayat = ayat
         self.ayah = ayah
         self.choose = choose
-        _ticked = State(initialValue: ticked.isEmpty ? Set(1...ayat.count) : ticked)
+        let ticked = ticked.isEmpty ? Set(1...ayat.count) : ticked
+        _ticked = State(initialValue: ticked)
+        let run = Self.run(ticked)
+        _from = State(initialValue: run.map { "\($0.lowerBound)" } ?? "")
+        _to = State(initialValue: run.map { "\($0.upperBound)" } ?? "")
+    }
+
+    /// The ayat as one range, unless some between are left out.
+    private static func run(_ ayat: Set<Int>) -> ClosedRange<Int>? {
+        guard let first = ayat.min(), let last = ayat.max(), last - first + 1 == ayat.count else { return nil }
+        return first...last
+    }
+
+    /// The range in the fields. An empty field stands for the surah's first or last ayah, as its placeholder shows.
+    private var typed: ClosedRange<Int>? {
+        guard let first = number(from, empty: 1), let last = number(to, empty: ayat.count), first <= last else { return nil }
+        return first...last
+    }
+
+    /// The ayah in a field, or nil if the surah has none with that number.
+    private func number(_ text: String, empty: Int) -> Int? {
+        guard !text.isEmpty else { return empty }
+        let digits = text.compactMap(\.wholeNumberValue) // also ١٢٣
+        guard digits.count == text.count, let number = Int(digits.map(String.init).joined()), (1...ayat.count).contains(number) else { return nil }
+        return number
+    }
+
+    /// Ticks these ayat, and shows them in the fields.
+    private func tick(_ ayat: Set<Int>) {
+        editing = nil
+        ticked = ayat
+        let run = Self.run(ayat)
+        from = run.map { "\($0.lowerBound)" } ?? ""
+        to = run.map { "\($0.upperBound)" } ?? ""
     }
 
     /// 1, 2, 3, 7 as "1–3, 7".
@@ -986,36 +1043,26 @@ struct AyahPicker: View {
     }
 
     private var all: Bool { ticked.count == ayat.count }
-    private var shown: [Int] {
-        let number = query.trimmingCharacters(in: .whitespaces)
-        return (1...ayat.count).filter { number.isEmpty || String($0).hasPrefix(number) }
-    }
 
     var body: some View {
         NavigationStack {
             ScrollViewReader { scroll in
                 List {
-                    if query.isEmpty {
-                        Section {
-                            Button { ticked = all ? [] : Set(1...ayat.count) } label: {
-                                HStack(spacing: 14) {
-                                    box(all ? "checkmark.square.fill" : ticked.isEmpty ? "square" : "minus.square.fill", on: !ticked.isEmpty)
-                                    Text("All ayat").font(.body.weight(.semibold)).foregroundStyle(Palette.ink)
-                                }
-                            }
-                            .accessibilityAddTraits(all ? .isSelected : [])
-                        } footer: {
-                            Text("Touch and hold an ayah to select only that one, or from it to the end.")
-                        }
-                    }
                     Section {
-                        ForEach(shown, id: \.self) { row($0) }
+                        ForEach(1...ayat.count, id: \.self) { row($0) }
+                    } header: {
+                        Text("Touch and hold an ayah to select only that one, or from it to the end.")
+                            .font(.footnote)
+                            .textCase(nil)
                     }
+                }
+                .scrollDismissesKeyboard(.immediately)
+                // Above the list, which opens at the current ayah.
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    quick { scroll.scrollTo($0, anchor: $1) }
                 }
                 .onAppear { if ayah > 4 { scroll.scrollTo(ayah, anchor: .center) } }
             }
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Ayah number")
-            .keyboardType(.numberPad)
             .navigationTitle(all ? "All \(ayat.count) Ayat" : ticked.count == 1 ? "1 Ayah Selected" : "\(ticked.count) Ayat Selected")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1025,7 +1072,7 @@ struct AyahPicker: View {
                         choose(ticked)
                         dismiss()
                     }
-                    .disabled(ticked.isEmpty)
+                    .disabled(ticked.isEmpty || typed == nil)
                 }
             }
         }
@@ -1033,9 +1080,75 @@ struct AyahPicker: View {
         .presentationDragIndicator(.visible)
     }
 
+    /// All ayat, or from one number to another.
+    private func quick(show: @escaping (Int, UnitPoint) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { tick(all && typed != nil ? [] : Set(1...ayat.count)) } label: {
+                HStack(spacing: 14) {
+                    box(all ? "checkmark.square.fill" : ticked.isEmpty ? "square" : "minus.square.fill", on: !ticked.isEmpty)
+                    Text("All ayat").font(.body.weight(.semibold)).foregroundStyle(Palette.ink)
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: 32)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(all ? .isSelected : [])
+            Divider()
+            HStack(spacing: 10) {
+                field("From", $from, edge: .from, empty: 1, show: show)
+                field("To", $to, edge: .to, empty: ayat.count, show: show)
+            }
+            if typed == nil {
+                Text(number(from, empty: 1) != nil && number(to, empty: ayat.count) != nil ? "“To” must not be before “From”." : "This surah has ayat 1 to \(ayat.count).")
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Color(uiColor: .systemGroupedBackground))
+        .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
+            // Typing replaces the number that is there.
+            guard let field = note.object as? UITextField, Int(field.placeholder ?? "") != nil else { return }
+            DispatchQueue.main.async { field.selectAll(nil) }
+        }
+    }
+
+    private func field(_ title: String, _ text: Binding<String>, edge: Edge, empty: Int, show: @escaping (Int, UnitPoint) -> Void) -> some View {
+        HStack(spacing: 8) {
+            Text(title).font(.subheadline).foregroundStyle(Palette.muted)
+            TextField("\(empty)", text: Binding(get: { text.wrappedValue }, set: { new in
+                guard new != text.wrappedValue else { return }
+                text.wrappedValue = new
+                guard let typed else { return }
+                ticked = Set(typed)
+                // The chosen ayat stay in sight: below the first one, or above the last.
+                if edge == .from { show(typed.lowerBound, .top) } else { show(typed.upperBound, .bottom) }
+            }))
+            .font(.body.weight(.semibold).monospacedDigit())
+            .multilineTextAlignment(.trailing)
+            .focused($editing, equals: edge)
+            // An iPad's number pad floats over the sheet and takes the tap meant for the other field.
+            .keyboardType(Device.isPad ? .numbersAndPunctuation : .numberPad)
+            .submitLabel(edge == .from ? .next : .done)
+            .onSubmit { editing = edge == .from ? .to : nil }
+            .accessibilityLabel("\(title) ayah")
+        }
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay { if editing == edge { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Palette.green, lineWidth: 1.5) } }
+        .contentShape(Rectangle())
+        .onTapGesture { editing = edge }
+    }
+
     private func row(_ number: Int) -> some View {
         let on = ticked.contains(number)
-        return Button { ticked.formSymmetricDifference([number]) } label: {
+        return Button { tick(ticked.symmetricDifference([number])) } label: {
             HStack(spacing: 14) {
                 box(on ? "checkmark.square.fill" : "square", on: on)
                 Text("\(number)").font(.subheadline.monospacedDigit()).foregroundStyle(Palette.muted).frame(minWidth: 26, alignment: .leading)
@@ -1051,8 +1164,8 @@ struct AyahPicker: View {
         .id(number)
         .accessibilityAddTraits(on ? .isSelected : [])
         .contextMenu {
-            Button("Only This Ayah", systemImage: "checkmark.square") { ticked = [number] }
-            Button("From Here to the End", systemImage: "arrow.down.to.line") { ticked = Set(number...ayat.count) }
+            Button("Only This Ayah", systemImage: "checkmark.square") { tick([number]) }
+            Button("From Here to the End", systemImage: "arrow.down.to.line") { tick(Set(number...ayat.count)) }
         }
     }
 

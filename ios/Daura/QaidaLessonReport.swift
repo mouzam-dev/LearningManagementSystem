@@ -9,7 +9,8 @@ struct QaidaItemTile: View {
     var size: CGFloat = 52
     /// For pictures drawn off screen (reports), where `.task` never runs: the crop, made beforehand.
     var crop: UIImage?
-    @State private var loaded: UIImage?
+    /// With the mark it shows, as the tile can be given another one.
+    @State private var loaded: (mark: String, image: UIImage?)?
 
     private var color: Color { result?.color ?? Palette.muted }
     private var arabic: Bool { QaidaBook.isLetter(mark.label) }
@@ -27,7 +28,7 @@ struct QaidaItemTile: View {
                     .minimumScaleFactor(0.4)
                     .lineLimit(1)
                     .padding(.horizontal, 3)
-            } else if let image = crop ?? loaded {
+            } else if let image = crop ?? (loaded?.mark == mark.id ? loaded?.image : nil) {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
@@ -46,12 +47,13 @@ struct QaidaItemTile: View {
                 .strokeBorder(color.opacity(result == nil ? 0.3 : 0.9), lineWidth: result == nil ? 1 : 2)
         )
         .task(id: mark.id) {
-            guard crop == nil, !arabic, loaded == nil else { return }
+            guard crop == nil, !arabic, loaded?.mark != mark.id else { return }
             let mark = mark
-            loaded = await Task.detached(priority: .utility) { QaidaItemTile.image(for: mark) }.value
+            let image = await Task.detached(priority: .utility) { QaidaItemTile.image(for: mark) }.value
+            if !Task.isCancelled { loaded = (mark.id, image) }
         }
         .accessibilityElement()
-        .accessibilityLabel("\(QaidaBook.place(mark))\(result.map { ", \($0.label)" } ?? "")")
+        .accessibilityLabel("\(QaidaBook.placeName(mark))\(result.map { ", \($0.label)" } ?? "")")
     }
 
     /// The highlighted part of the page, for a line or a joined letter. From any thread.

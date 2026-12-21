@@ -7,6 +7,7 @@ import UIKit
 struct ReciteView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
+    @AppStorage(Checking.Practice.nazra.key) private var checkMode = CheckMode.basic
     @State private var chapters: [MushafChapter] = []
     @State private var surah = UserDefaults.standard.integer(forKey: "recite.lastSurah")
     @State private var sounds: SurahSounds?
@@ -25,10 +26,18 @@ struct ReciteView: View {
     @State private var loadError: String?
     @State private var session = ReciteSession()
     @State private var showReciters = false
+    /// The words are beside the controls, on an iPad.
+    @State private var wide = false
+    @State private var pageHeight: CGFloat = 0
     /// The reciter is playing because of this screen.
     @State private var listening = false
     /// What the student recited, one piece for each time the microphone was opened.
     @State private var recordings: [Recording] = []
+    /// The recording each word is in.
+    @State private var recordingOf: [Int: Int] = [:]
+    @State private var player = WordPlayer()
+    /// The word opened from the report.
+    @State private var chosen: Int?
     /// The recitation was finished or stopped: time for the report.
     @State private var ended = false
     /// How often it stopped at a mistake.
@@ -65,94 +74,51 @@ struct ReciteView: View {
     }
 
     private var page: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Button { showSurahs = true } label: {
-                    HStack(spacing: 12) {
-                        IconTile(symbol: "mic.fill", tint: .red, size: 40)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Surah").font(.caption).foregroundStyle(Palette.muted)
-                            Text(chapter.map { "\($0.id). \($0.name)" } ?? "Choose a surah")
-                                .font(.headline)
-                                .foregroundStyle(Palette.ink)
+        VStack(spacing: 0) {
+            if wide {
+                PracticeSplit {
+                    ScrollView {
+                        VStack(spacing: 14) {
+                            summary
+                            words
                         }
-                        Spacer()
-                        if let chapter {
-                            Text(chapter.arabic).arabicFont(size: 21, relativeTo: .title3).foregroundStyle(Palette.green)
-                        }
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Color(uiColor: .tertiaryLabel))
                     }
-                    .card(padding: 14)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
+                } panel: {
+                    surahButton
+                    if !ayat.isEmpty { reciterBar }
+                    if !running { mode }
+                    progress
+                    tip
+                    MarkLegend(mode: checkMode, mistake: "Mistake").frame(maxWidth: .infinity)
+                } controls: {
+                    if speech.ready { controls } else { SpeechDownload() }
                 }
-                .buttonStyle(.plain)
-                .disabled(running)
-                .accessibilityHint("Choose which surah to recite")
-
-                if !ayat.isEmpty { reciterBar }
-
-                if ended, !running, !heard.isEmpty {
-                    PracticeSummaryCard(report: report(sound: false), share: { report(sound: true) },
-                                        hasRecording: recordings.contains { !$0.sound.isEmpty })
-                        .id("report")
-                        .transition(.opacity)
-                }
-
-                if !heard.isEmpty && totalWords > 0 {
-                    ProgressView(value: Double(heard.count), total: Double(totalWords)) {
-                        Text("\(heard.count) of \(totalWords) words").font(.caption).foregroundStyle(Palette.muted)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        surahButton
+                        if !ayat.isEmpty { reciterBar }
+                        if !running { mode }
+                        summary
+                        progress
+                        words
+                        tip
+                        MarkLegend(mode: checkMode, mistake: "Mistake").frame(maxWidth: .infinity)
                     }
-                    .tint(Palette.green)
+                    .padding(.horizontal)
+                    .padding(.bottom, 24)
                 }
-
-                // Lazy: drawing all of a long surah at once takes a second or more.
-                LazyVStack(alignment: .trailing, spacing: 18) {
-                    if let loadError, ayat.isEmpty {
-                        VStack(spacing: 10) {
-                            Image(systemName: "exclamationmark.triangle").font(.largeTitle).foregroundStyle(Palette.muted)
-                            Text("The words could not be loaded").font(.headline)
-                            Text(loadError).font(.subheadline).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
-                            Button("Try Again") { Task { await loadAyat() } }
-                                .buttonStyle(.bordered)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 20)
-                    } else if ayat.isEmpty {
-                        ProgressView().frame(maxWidth: .infinity).padding(30)
-                    }
-                    ForEach(Array(ayat.enumerated()), id: \.offset) { ayahIndex, words in
-                        let base = ayat.prefix(ayahIndex).reduce(0) { $0 + $1.count }
-                        // Each ayah is given only what concerns it, so a new mark redraws one ayah, not the surah.
-                        let own = base..<(base + words.count)
-                        FlowWords(words: MushafModel.shared.spelled(words, surah: surah, ayah: ayahIndex + 1, font: arabicFont), base: base, number: ayahIndex + 1,
-                                  heard: own.reduce(into: [:]) { $0[$1] = heard[$1] },
-                                  marked: !running && place > 0 && own.contains(place) ? place : nil,
-                                  recited: recitedWord.flatMap { own.contains($0) ? $0 : nil })
-                            .equatable()
-                    }
+                .safeAreaInset(edge: .bottom) {
+                    if speech.ready { controls.practiceBar() } else { modelDownload }
                 }
-                .card(padding: 18)
-
-                if !ayat.isEmpty {
-                    Text("Tap any word to hear its ayah recited.")
-                        .font(.caption)
-                        .foregroundStyle(Palette.muted)
-                        .frame(maxWidth: .infinity)
-                }
-
-                Legend()
             }
-            .padding(.horizontal)
-            .padding(.bottom, 24)
         }
-        .dauraScreen()
+        .practiceWidth($wide)
+        .dauraScreen(readable: !wide)
         .navigationTitle("Nazra Quran")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        .safeAreaInset(edge: .bottom) {
-            if speech.ready { controls } else { modelDownload }
-        }
         .sheet(isPresented: $showSurahs) {
             SurahPicker(chapters: chapters, selection: $surah)
         }
@@ -173,6 +139,7 @@ struct ReciteView: View {
             listen(from: ayah, through: ayah)
             return .handled
         })
+        .sheet(isPresented: Binding(get: { chosen != nil }, set: { if !$0 { closeWord() } })) { wordPanel }
         .sheet(isPresented: $showReciters) {
             ReciterPickerSheet(selection: Binding(get: { audio.reciterID }, set: { id in
                 guard id != audio.reciterID else { return }
@@ -188,6 +155,132 @@ struct ReciteView: View {
         .onDisappear {
             halt()
             stopListening()
+            player.stop()
+        }
+    }
+
+    @ViewBuilder private var wordPanel: some View {
+        if let chosen {
+            let number = ayah(of: chosen), words = ayat[number - 1]
+            let first = ayat.prefix(number - 1).reduce(0) { $0 + $1.count }
+            let own = words.indices.reduce(into: [Int: Follower.Word]()) { $0[$1] = heard[first + $1] }
+            WordPanel(words: MushafModel.shared.spelled(words, surah: surah, ayah: number, font: arabicFont),
+                      colors: own.mapValues { ($0.level.title, $0.level.color) },
+                      chosen: Binding(get: { self.chosen.map { $0 - first } }, set: { if let word = $0 { self.chosen = first + word } }),
+                      player: player,
+                      play: { playWord($0, first: first, ayah: number, clear: $1, own: $2) },
+                      hasOwn: { said(first + $0, last: false) != nil },
+                      help: own)
+                .id(number)
+        }
+    }
+
+    private func said(_ word: Int, last: Bool) -> Data? {
+        guard let time = heard[word]?.time, let recording = recordingOf[word], recordings.indices.contains(recording) else { return nil }
+        return recordings[recording].part((time.lowerBound - 0.06)...(time.upperBound + (last ? 0.3 : 0.03)))
+    }
+
+    private func playWord(_ word: Int, first: Int, ayah: Int, clear: Bool, own: Bool) {
+        let count = ayat[ayah - 1].count
+        if clear, let text = MushafModel.shared.text, let verse = text.verseIndex(surah: surah, ayah: ayah), text.verseWords(verse).count - 1 != count {
+            player.noRecording()
+            return
+        }
+        player.play(clear ? .init(surah: surah, ayah: ayah, number: word + 1) : nil, own: own ? said(first + word, last: word == count - 1) : nil)
+    }
+
+    private func closeWord() {
+        chosen = nil
+        player.stop()
+    }
+
+    private var mode: some View { CheckModeRow(.nazra).card(padding: 14) }
+
+    private var surahButton: some View {
+        Button { showSurahs = true } label: {
+            HStack(spacing: 12) {
+                IconTile(symbol: "mic.fill", tint: .red, size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Surah").font(.caption).foregroundStyle(Palette.muted)
+                    Text(chapter.map { "\($0.id). \($0.name)" } ?? "Choose a surah")
+                        .font(.headline)
+                        .foregroundStyle(Palette.ink)
+                }
+                Spacer()
+                if let chapter {
+                    Text(chapter.arabic).arabicFont(size: 21, relativeTo: .title3).foregroundStyle(Palette.green)
+                }
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color(uiColor: .tertiaryLabel))
+            }
+            .card(padding: 14)
+        }
+        .buttonStyle(.plain)
+        .disabled(running)
+        .accessibilityHint("Choose which surah to recite")
+    }
+
+    /// How it went, once it is over.
+    @ViewBuilder private var summary: some View {
+        if ended, !running, !heard.isEmpty {
+            PracticeSummaryCard(report: report(sound: false), share: { report(sound: true) },
+                                hasRecording: recordings.contains { !$0.sound.isEmpty },
+                                hear: { row, word in
+                                    stopListening()
+                                    chosen = ayat.prefix(row).reduce(0) { $0 + $1.count } + word
+                                })
+                .id("report")
+                .transition(.opacity)
+        }
+    }
+
+    @ViewBuilder private var progress: some View {
+        if !heard.isEmpty && totalWords > 0 {
+            ProgressView(value: Double(heard.count), total: Double(totalWords)) {
+                Text("\(heard.count) of \(totalWords) words").font(.caption).foregroundStyle(Palette.muted)
+            }
+            .tint(Palette.green)
+        }
+    }
+
+    private var words: some View {
+        // Lazy: drawing all of a long surah at once takes a second or more.
+        LazyVStack(alignment: .trailing, spacing: 18) {
+            if let loadError, ayat.isEmpty {
+                VStack(spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle").font(.largeTitle).foregroundStyle(Palette.muted)
+                    Text("The words could not be loaded").font(.headline)
+                    Text(loadError).font(.subheadline).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+                    Button("Try Again") { Task { await loadAyat() } }
+                        .buttonStyle(.bordered)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 20)
+            } else if ayat.isEmpty {
+                ProgressView().frame(maxWidth: .infinity).padding(30)
+            }
+            ForEach(Array(ayat.enumerated()), id: \.offset) { ayahIndex, words in
+                let base = ayat.prefix(ayahIndex).reduce(0) { $0 + $1.count }
+                // Each ayah is given only what concerns it, so a new mark redraws one ayah, not the surah.
+                let own = base..<(base + words.count)
+                FlowWords(words: MushafModel.shared.spelled(words, surah: surah, ayah: ayahIndex + 1, font: arabicFont), base: base, number: ayahIndex + 1,
+                          heard: own.reduce(into: [:]) { $0[$1] = heard[$1] },
+                          marked: !running && place > 0 && own.contains(place) ? place : nil,
+                          recited: recitedWord.flatMap { own.contains($0) ? $0 : nil })
+                    .equatable()
+            }
+        }
+        .frame(minHeight: wide ? max(0, pageHeight - 56) : nil, alignment: .top)
+        .card(padding: wide ? 28 : 18)
+    }
+
+    @ViewBuilder private var tip: some View {
+        if !ayat.isEmpty {
+            Text("Tap any word to hear its ayah recited.")
+                .font(.caption)
+                .foregroundStyle(Palette.muted)
+                .frame(maxWidth: .infinity)
         }
     }
 
@@ -201,7 +294,7 @@ struct ReciteView: View {
                         ReciterAvatar(reciter: audio.reciter, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Reciter").font(.caption).foregroundStyle(Palette.muted)
-                            Text(audio.reciter.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink).lineLimit(1)
+                            Text(audio.reciter.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.75)
                         }
                         Spacer(minLength: 0)
                     }
@@ -337,12 +430,6 @@ struct ReciteView: View {
                 .disabled(ayat.isEmpty)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-        .readableBar()
-        .frame(maxWidth: .infinity)
-        .background(alignment: .top) { Rectangle().fill(.bar).ignoresSafeArea() }
         .sensoryFeedback(.impact(weight: .medium), trigger: running)
     }
 
@@ -413,6 +500,7 @@ struct ReciteView: View {
     private func startOver() {
         heard = [:]
         recordings = []
+        recordingOf = [:]
         ended = false
         stops = 0
         place = 0
@@ -509,7 +597,11 @@ struct ReciteView: View {
     }
 
     private func show(_ result: Follower.Answer) {
-        for word in result.words { heard[word.index] = word }
+        let checking = Checking(.nazra)
+        for word in result.words {
+            heard[word.index] = checking.judge(word)
+            recordingOf[word.index] = recordings.count
+        }
         place = min(result.done, max(0, totalWords - 1))
         switch result.state {
         case .mistake:
@@ -543,11 +635,12 @@ extension ReciteView {
         var base = 0
         for (index, words) in ayat.enumerated() where base <= last {
             let levels = words.indices.reduce(into: [Int: Follower.Level]()) { if let word = heard[base + $1] { $0[$1] = word.level } }
+            let tips = words.indices.reduce(into: [Int: [Rule]]()) { if let word = heard[base + $1], word.level == .tip { $0[$1] = word.rules } }
             rows.append(.init(id: index, number: index + 1,
-                              words: MushafModel.shared.spelled(words, surah: surah, ayah: index + 1, font: arabicFont), levels: levels))
+                              words: MushafModel.shared.spelled(words, surah: surah, ayah: index + 1, font: arabicFont), levels: levels, tips: tips))
             base += words.count
         }
-        let checked = heard.count, right = heard.values.count { $0.level == .ok }
+        let checked = heard.count, right = heard.values.count { $0.level.isCorrect }
         let share = checked == 0 ? 0 : Double(right) / Double(checked)
         let complete = last + 1 >= totalWords
         var lines = ["\(right) of \(checked) words correct"]
@@ -566,11 +659,12 @@ extension ReciteView {
                                   : share >= 0.6 ? "Surah complete, keep going" : "Surah complete, keep practising")
                 : share >= 0.9 ? "Very good so far" : share >= 0.6 ? "Good, keep going" : "Keep practising",
             lines: lines,
-            tallies: [.init(count: count([.ok]), title: "correct", color: Palette.green),
-                      .init(count: count([.tip, .maybe]), title: "to improve", color: Palette.goldDeep),
+            tallies: [.init(count: count([.ok]), title: "correct", color: Palette.green)]
+                + (checkMode == .tajweed ? [.init(count: count([.tip]), title: "with a tip", color: Palette.tip)] : [])
+                + [.init(count: count([.maybe]), title: "to improve", color: Palette.goldDeep),
                       .init(count: count([.likely]), title: "missed", color: .red)],
             rows: rows,
-            recording: sound.isEmpty ? nil : Recording(sound: sound))
+            recording: sound.isEmpty ? nil : Recording(sound: sound), mode: checkMode)
     }
 }
 
@@ -631,27 +725,6 @@ struct SurahPicker: View {
     }
 }
 
-private struct Legend: View {
-    var body: some View {
-        HStack(spacing: 16) {
-            item("Correct", Palette.green)
-            item("Can be improved", Palette.goldDeep)
-            item("Mistake", .red)
-        }
-        .font(.caption)
-        .foregroundStyle(Palette.muted)
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func item(_ title: String, _ color: Color) -> some View {
-        HStack(spacing: 5) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            Text(title)
-        }
-    }
-}
-
 struct FlowWords: View, Equatable {
     let words: [String]
     let base: Int
@@ -666,7 +739,11 @@ struct FlowWords: View, Equatable {
     @ScaledMetric(relativeTo: .title) private var standardSize: CGFloat = 26
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
 
-    private var size: CGFloat { large ? standardSize * 1.35 : standardSize }
+    @Environment(\.practiceWide) private var wide
+    /// A short ayah alone on an iPad's page is larger still.
+    private var size: CGFloat {
+        standardSize * (large ? (wide ? (words.count <= 40 ? 1.9 : 1.55) : 1.35) : wide ? 1.25 : 1)
+    }
 
     var body: some View {
         Text(attributed)
@@ -689,11 +766,7 @@ struct FlowWords: View, Equatable {
             let index = base + offset
             var piece = face.styled(word + " ", size: size)
             if let mark = heard[index] {
-                switch mark.level {
-                case .ok: piece.foregroundColor = Palette.green
-                case .tip, .maybe: piece.foregroundColor = Palette.goldDeep
-                case .likely: piece.foregroundColor = .red
-                }
+                piece.foregroundColor = mark.level.color
             } else {
                 piece.foregroundColor = Palette.ink
             }
