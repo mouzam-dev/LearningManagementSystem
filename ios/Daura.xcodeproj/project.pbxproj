@@ -98,6 +98,10 @@
 		A2FA0E22732265BB62BB113D /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E46423C1BC863C7C51B3D77 /* SharedStore.swift */; };
 		A323C8FB0189EFBDDF3DF8B7 /* recite-model in Resources */ = {isa = PBXBuildFile; fileRef = C6478A2BC56D5CC83E42EEC2 /* recite-model */; };
 		A643541CB09E3479A42DE0FE /* QaidaCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1EF86ABCCC7F3CB8B2A2EA0 /* QaidaCheck.swift */; };
+		106FAC547041259DAA9FCFF1 /* QaidaLessonReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = D38841FD049875301D2A8860 /* QaidaLessonReport.swift */; };
+		A3BD4967E4601894723A99F6 /* QaidaLessonRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35DF00EB50CC55C2634B72BE /* QaidaLessonRunner.swift */; };
+		B40E9B7E7D0D06AAD3BEC5D0 /* QaidaLessonViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67B88ED1606369764E1316C4 /* QaidaLessonViews.swift */; };
+		FAE92A6172E4C992E4C3A455 /* QaidaLessons.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAA188A3043F47D4E64DD429 /* QaidaLessons.swift */; };
 		A6EAEED17CCAC1583752E705 /* LearnViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04D6BF3100D5A73528EACED5 /* LearnViews.swift */; };
 		A9F33B699E1FDF020FD98B8B /* PrayerWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B9B689612D806E42FD3F42 /* PrayerWidgets.swift */; };
 		AC2A7CF303D29DEA7CDA17A6 /* p37_x2243.jpg in Resources */ = {isa = PBXBuildFile; fileRef = AFF22EF40F7244FF64D89DAE /* p37_x2243.jpg */; };
@@ -288,6 +292,10 @@
 		BFA0E64F625CABFDAB27F7B7 /* salah.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = salah.json; sourceTree = "<group>"; };
 		C1EB4B3DC79AB49F08579DEE /* p34_x2115.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p34_x2115.jpg; sourceTree = "<group>"; };
 		C1EF86ABCCC7F3CB8B2A2EA0 /* QaidaCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaCheck.swift; sourceTree = "<group>"; };
+		D38841FD049875301D2A8860 /* QaidaLessonReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaLessonReport.swift; sourceTree = "<group>"; };
+		35DF00EB50CC55C2634B72BE /* QaidaLessonRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaLessonRunner.swift; sourceTree = "<group>"; };
+		67B88ED1606369764E1316C4 /* QaidaLessonViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaLessonViews.swift; sourceTree = "<group>"; };
+		EAA188A3043F47D4E64DD429 /* QaidaLessons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaLessons.swift; sourceTree = "<group>"; };
 		C30849959746635C80EA50D9 /* p18_x961.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p18_x961.jpg; sourceTree = "<group>"; };
 		C33B825B835820F44A09AEBF /* FlowingViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowingViews.swift; sourceTree = "<group>"; };
 		C36960325E2A7808F403FE46 /* 09.webp */ = {isa = PBXFileReference; path = 09.webp; sourceTree = "<group>"; };
@@ -437,6 +445,10 @@
 				3F3963D375450E3489C55B5B /* PrivacyInfo.xcprivacy */,
 				9DC8BB9C679B964F05CB5C5D /* QaidaAudio.swift */,
 				C1EF86ABCCC7F3CB8B2A2EA0 /* QaidaCheck.swift */,
+				D38841FD049875301D2A8860 /* QaidaLessonReport.swift */,
+				35DF00EB50CC55C2634B72BE /* QaidaLessonRunner.swift */,
+				67B88ED1606369764E1316C4 /* QaidaLessonViews.swift */,
+				EAA188A3043F47D4E64DD429 /* QaidaLessons.swift */,
 				98EC795E5B6C8324542EF948 /* QaidaView.swift */,
 				09D6656722DB5A8A6A291643 /* QuranTranslation.swift */,
 				CC7224CA3497C47495EF4BF2 /* QuranViews.swift */,
@@ -813,6 +825,10 @@
 				C5DA6BCD775DE68A3D57AB47 /* PrayerViews.swift in Sources */,
 				3F9518E5647B3226FCA76363 /* QaidaAudio.swift in Sources */,
 				A643541CB09E3479A42DE0FE /* QaidaCheck.swift in Sources */,
+				106FAC547041259DAA9FCFF1 /* QaidaLessonReport.swift in Sources */,
+				A3BD4967E4601894723A99F6 /* QaidaLessonRunner.swift in Sources */,
+				B40E9B7E7D0D06AAD3BEC5D0 /* QaidaLessonViews.swift in Sources */,
+				FAE92A6172E4C992E4C3A455 /* QaidaLessons.swift in Sources */,
 				770F8599FCAC3DE685564D07 /* QaidaView.swift in Sources */,
 				B535DFA1644F2F7ADF2CC851 /* QuranTranslation.swift in Sources */,
 				670443A705FC6DC14B175764 /* QuranViews.swift in Sources */,

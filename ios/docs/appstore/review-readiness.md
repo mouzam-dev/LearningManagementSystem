@@ -46,6 +46,7 @@ Not tested on a device after these fixes: I checked them by reading the code and
 | Reciter photos | 5.2.1 | Loaded from Quran.com's image server and credited to Quran.com. Low risk, but they are photos of real people that Daura has no licence for. Initials are shown if you prefer to drop them. |
 | Offline recitation downloads | 5.2.3 | Audio is saved from Quran.com, EveryAyah and QuranEnc, which publish it for free reuse. Low risk. |
 | Search server | 2.1 | `duare-shariye.fly.dev` must stay up during review. It answered in about 1.5 s when checked. |
+| Qaida lesson sharing | 1.3 | Lessons are made by a parent and keep a child's recordings on the device; Share sends the report or audio through the share sheet. Daura is not in the Kids category. If it ever is, add a parental gate before Share. |
 | Unreachable code | — | `MushafReciteFollower` (follow your recitation in a mushaf) can no longer be started from any screen. Harmless; remove it when convenient. |
 
 ## Checklist: App Store Connect
@@ -63,7 +64,7 @@ Not checked. Sign in to App Store Connect in the browser pane and I will go thro
 | Name, subtitle, keywords, description | 2.3.7 | **To do.** Avoid other apps' names (for example Tarteel, Quran.com as a brand in keywords). |
 | Content Rights | — | **To do (you).** The app contains third-party content; answer yes and that you have the rights. |
 | Age rating | 2.3.6 | **To do (you).** |
-| Review notes | 2.1 | **Done.** `docs/appstore/review-notes.md`, 3,949 characters. Section 1 describes the recording as recorded. Entered and saved in App Store Connect. |
+| Review notes | 2.1 | **Done.** `docs/appstore/review-notes.md`, 3,992 characters (updated for Qaida lessons: enter the new text again). Section 1 describes the recording as recorded. Entered and saved in App Store Connect. |
 | Screen recording attachment | 2.1 | **Recorded.** `ScreenRecording_Daura.mp4`: 88 s, 1206 × 2622, HEVC with sound, 99 MB. It shows Today, Learn, Prayer, Al-Fatihah with translation and recitation, a Nazra lesson with its report and Practice Hifz with its report. Not in it: Noorani Qaida, the Lock Screen player, a mushaf page, the Qibla and Settings. Attach it under App Review Information. |
 | Build uploaded | — | **To do.** Archive in Xcode and upload. |
 | Pricing, availability, EU trader status | — | **To do (you).** |

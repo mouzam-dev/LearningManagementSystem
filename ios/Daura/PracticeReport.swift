@@ -104,7 +104,7 @@ struct PracticeReport {
 // MARK: - Pages
 
 /// The page drawn for the report: always light, whatever the app's appearance.
-private enum ReportPage {
+enum ReportPage {
     static let width: CGFloat = 595 // A4, in points
     static let height: CGFloat = 842
     static let margin: CGFloat = 36
@@ -246,20 +246,28 @@ enum ReportExporter {
         let font = ArabicFont.resolve(UserDefaults.standard.string(forKey: ArabicFont.storageKey) ?? ArabicFont.standard.rawValue)
         let header = AnyView(ReportHeader(report: report))
         let rows = report.rows.map { AnyView(ReportRow(ayah: $0, font: font)) }
-        let footer: CGFloat = 24
-        let room = ReportPage.height - ReportPage.margin * 2 - footer
+        return try file(named: report.fileName, blocks: [header] + rows) { page, pages in
+            AnyView(ReportFooter(page: page, pages: pages))
+        }
+    }
+
+    /// Blocks laid out on A4 pages, one after another: a picture when they fit on one page, otherwise a PDF.
+    /// `footer` is given the page number and the number of pages.
+    static func file(named name: String, blocks: [AnyView], footer: (Int, Int) -> AnyView) throws -> URL {
+        let footerHeight: CGFloat = 24
+        let room = ReportPage.height - ReportPage.margin * 2 - footerHeight
 
         // Every block's height, to see what fits on a page.
-        let heights = ([header] + rows).map(height)
-        var pages: [[AnyView]] = [[header]]
-        var used = heights[0]
-        for (row, rowHeight) in zip(rows, heights.dropFirst()) {
-            if used + rowHeight > room, !(pages.last?.isEmpty ?? true) {
+        let heights = blocks.map(height)
+        var pages: [[AnyView]] = [[]]
+        var used: CGFloat = 0
+        for (block, blockHeight) in zip(blocks, heights) {
+            if used + blockHeight > room, !(pages.last?.isEmpty ?? true) {
                 pages.append([])
                 used = 0
             }
-            pages[pages.count - 1].append(row)
-            used += rowHeight
+            pages[pages.count - 1].append(block)
+            used += blockHeight
         }
 
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("reports", isDirectory: true)
@@ -267,21 +275,21 @@ enum ReportExporter {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
         if pages.count == 1 {
-            let view = page(pages[0], number: 1, of: 1, fixedHeight: false)
+            let view = page(pages[0], footer: footer(1, 1), fixedHeight: false)
             let renderer = ImageRenderer(content: view)
             renderer.scale = 3
             guard let data = renderer.uiImage?.pngData() else { throw CocoaError(.fileWriteUnknown) }
-            let url = folder.appendingPathComponent(report.fileName + ".png")
+            let url = folder.appendingPathComponent(name + ".png")
             try data.write(to: url)
             return url
         }
 
-        let url = folder.appendingPathComponent(report.fileName + ".pdf")
+        let url = folder.appendingPathComponent(name + ".pdf")
         var box = CGRect(x: 0, y: 0, width: ReportPage.width, height: ReportPage.height)
-        let info = [kCGPDFContextTitle: report.fileName, kCGPDFContextCreator: "Daura"] as CFDictionary
+        let info = [kCGPDFContextTitle: name, kCGPDFContextCreator: "Daura"] as CFDictionary
         guard let pdf = CGContext(url as CFURL, mediaBox: &box, info) else { throw CocoaError(.fileWriteUnknown) }
         for (index, blocks) in pages.enumerated() {
-            let renderer = ImageRenderer(content: page(blocks, number: index + 1, of: pages.count, fixedHeight: true))
+            let renderer = ImageRenderer(content: page(blocks, footer: footer(index + 1, pages.count), fixedHeight: true))
             renderer.render { _, draw in
                 pdf.beginPDFPage(nil)
                 draw(pdf)
@@ -318,11 +326,11 @@ enum ReportExporter {
         return result
     }
 
-    private static func page(_ blocks: [AnyView], number: Int, of pages: Int, fixedHeight: Bool) -> some View {
+    private static func page(_ blocks: [AnyView], footer: AnyView, fixedHeight: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(blocks.indices, id: \.self) { blocks[$0] }
             if fixedHeight { Spacer(minLength: 0) }
-            ReportFooter(page: number, pages: pages).padding(.top, 8)
+            footer.padding(.top, 8)
         }
         .frame(width: ReportPage.inner, height: fixedHeight ? ReportPage.height - ReportPage.margin * 2 : nil, alignment: .top)
         .padding(ReportPage.margin)
@@ -383,7 +391,7 @@ struct ReportShareButtons: View {
     }
 }
 
-private struct ShareSheet: UIViewControllerRepresentable {
+struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
     func makeUIViewController(context: Context) -> UIActivityViewController {
         UIActivityViewController(activityItems: items, applicationActivities: nil)

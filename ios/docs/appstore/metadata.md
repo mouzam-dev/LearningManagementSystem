@@ -33,6 +33,7 @@ PRACTISE WITH A TEACHER'S VOICE
 NOORANI QAIDA
 • All the Qaida pages, with a recitation for every letter and line.
 • Tap any letter to hear it, play a whole page, or slow it down.
+• Lessons for your child: choose the letters, how many times each plays and the score to pass. Your child recites each one, Daura checks it on your device, and every attempt is kept with a report to share.
 
 READ THE QUR'AN
 • Read by surah with translations in English, Urdu and many other languages.

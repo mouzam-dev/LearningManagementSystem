@@ -52,6 +52,7 @@ struct QaidaView: View {
     @State private var showPages = false
     @State private var showFocus = false
     @State private var showPlayback = false
+    @State private var showLessons = false
     @State private var gap: Task<Void, Never>?
 
     private let marks: [QaidaMark] = Bundle.main.decode("qaida-marks.json")
@@ -154,6 +155,15 @@ struct QaidaView: View {
         .background(QaidaSwipeBackDisabler())
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    stop()
+                    showLessons = true
+                } label: {
+                    Image(systemName: "checklist")
+                }
+                .accessibilityLabel("Lessons")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Button { showPages = true } label: {
                     Image(systemName: "list.bullet")
                 }
@@ -171,6 +181,9 @@ struct QaidaView: View {
                 setPage(chosen)
                 showPages = false
             }
+        }
+        .sheet(isPresented: $showLessons) {
+            QaidaLessonsView(startPage: page)
         }
         .sheet(isPresented: $showPlayback) {
             QaidaPlaybackSheet(
@@ -709,7 +722,7 @@ struct QaidaView: View {
 private let qaidaPageCache = NSCache<NSNumber, UIImage>()
 
 /// A Qaida page picture, decoded once and then kept in memory.
-fileprivate func qaidaPageImage(_ page: Int) -> UIImage? {
+func qaidaPageImage(_ page: Int) -> UIImage? {
     if let cached = qaidaPageCache.object(forKey: page as NSNumber) { return cached }
     let name = String(format: "%02d", page)
     let url = Bundle.main.url(forResource: name, withExtension: "webp", subdirectory: "qaida")
@@ -991,7 +1004,7 @@ private struct QaidaFocusPlayer: View {
 }
 
 /// Shown while a lesson's recitation is downloaded, the first time it is played.
-private struct QaidaAudioLoader: View {
+struct QaidaAudioLoader: View {
     let progress: Double
 
     var body: some View {
@@ -1023,7 +1036,7 @@ private struct QaidaAudioLoader: View {
 }
 
 /// The letter in a popup: its Arabic name on the first pages, otherwise the highlighted part of the page.
-private struct QaidaLetterView: View {
+struct QaidaLetterView: View {
     let letter: String
     var pageImage: UIImage?
     var boxes: [[Double]]
@@ -1071,7 +1084,7 @@ private struct QaidaLetterView: View {
 }
 
 /// Pulsing rings around a microphone while listening, then a thumbs-up once a recitation is heard.
-private struct QaidaListeningIndicator: View {
+struct QaidaListeningIndicator: View {
     var verdict: QaidaVerdict?
     var size: CGFloat = 84
     @State private var pulse = false
@@ -1190,7 +1203,7 @@ private struct QaidaListeningPopup: View {
     }
 }
 
-private enum QaidaGlyph {
+enum QaidaGlyph {
     /// Mark boxes are measured on the 1200×1738 page image.
     static func crop(_ image: UIImage, box: [Double]) -> UIImage? {
         guard box.count == 4, let cg = image.cgImage else { return nil }
@@ -1398,7 +1411,7 @@ private struct QaidaPlaybackSheet: View {
                         if let problem = speech.error, checkRecitation, !speech.ready {
                             Text(problem).foregroundStyle(.red)
                         } else {
-                            Text("Compares your try with the teacher’s, on this iPhone: a green tick when it matches, a brown thumbs-up when it is nearly right, and a red ear to listen again. Your voice is not saved or sent anywhere.")
+                            Text("Compares your try with the teacher’s, on this device: a green tick when it matches, a brown thumbs-up when it is nearly right, and a red ear to listen again. Here your voice is not saved. Lessons keep a child’s best try at each item on this device, and nothing leaves it unless you tap Share.")
                         }
                     }
                     Section {
@@ -1916,6 +1929,8 @@ final class QaidaReciteListener {
             onError("Speech recognition is not available right now.")
             return
         }
+        // Only used to notice speech; keep it on the device where the device can.
+        if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
         task = recognizer.recognitionTask(with: request) { [weak self] result, _ in
             guard let result else { return }
             let text = result.bestTranscription.formattedString
