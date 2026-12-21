@@ -72,7 +72,7 @@ struct QaidaLessonEditor: View {
     }
 
     /// The range cannot change once practised: the history would no longer match it.
-    private var rangeLocked: Bool { !lesson.attempts.isEmpty }
+    private var rangeLocked: Bool { !lesson.attempts.isEmpty || lesson.unfinished != nil }
     private var count: Int { lesson.items.count }
 
     var body: some View {
@@ -230,9 +230,15 @@ private struct QaidaMarkPage: View {
 // MARK: - A lesson
 
 struct QaidaLessonDetailView: View {
+    /// How a lesson is started: going on with an unfinished one, or afresh.
+    private enum Practice: Identifiable {
+        case onward, full, missed
+        var id: Self { self }
+    }
+
     let id: UUID
     @State private var store = QaidaLessonStore.shared
-    @State private var practising: QaidaAttempt.Kind?
+    @State private var practising: Practice?
     @State private var editing = false
     @State private var confirmDelete = false
     @State private var confirmDeleteRecordings = false
@@ -250,10 +256,11 @@ struct QaidaLessonDetailView: View {
         List {
             Section {
                 summary(lesson)
+                let unfinished = lesson.unfinished
                 Button {
-                    practising = .full
+                    practising = unfinished == nil ? .full : .onward
                 } label: {
-                    Label(lesson.attempts.isEmpty ? "Start Lesson" : "Practise Again", systemImage: "play.fill")
+                    Label(unfinished.map { "Continue · \($0.progress)" } ?? (lesson.attempts.isEmpty ? "Start Lesson" : "Practise Again"), systemImage: "play.fill")
                         .font(.headline)
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
@@ -262,8 +269,26 @@ struct QaidaLessonDetailView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(Palette.gold)
                 .listRowSeparator(.hidden)
+                if let unfinished {
+                    Text("\(unfinished.kind == .missed ? "Missed ones" : "Lesson") not finished. Kept until \(unfinished.expires.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))).")
+                        .font(.footnote)
+                        .foregroundStyle(Palette.muted)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
+                        .listRowSeparator(.hidden)
+                    Button {
+                        practising = .full
+                    } label: {
+                        Label("Start Again", systemImage: "arrow.counterclockwise")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 4)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(Palette.goldDeep)
+                }
                 let missed = lesson.missed
-                if !missed.isEmpty {
+                if !missed.isEmpty, unfinished?.kind != .missed {
                     Button {
                         practising = .missed
                     } label: {
@@ -340,8 +365,8 @@ struct QaidaLessonDetailView: View {
         .sheet(isPresented: $editing) {
             QaidaLessonEditor(lesson: lesson) { store.save($0) }
         }
-        .fullScreenCover(item: $practising) { kind in
-            QaidaPracticeView(lesson: lesson, kind: kind)
+        .fullScreenCover(item: $practising) { practice in
+            QaidaPracticeView(lesson: lesson, kind: practice == .missed ? .missed : .full, fresh: practice != .onward)
         }
         .alert("Delete this lesson?", isPresented: $confirmDelete) {
             Button("Delete Lesson", role: .destructive) {
@@ -390,10 +415,6 @@ struct QaidaLessonDetailView: View {
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
     }
-}
-
-extension QaidaAttempt.Kind: Identifiable {
-    var id: String { rawValue }
 }
 
 private struct QaidaAttemptRow: View {
@@ -753,9 +774,9 @@ struct QaidaPracticeView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
 
-    init(lesson: QaidaLessonPlan, kind: QaidaAttempt.Kind) {
+    init(lesson: QaidaLessonPlan, kind: QaidaAttempt.Kind, fresh: Bool = false) {
         self.lesson = lesson
-        _runner = State(initialValue: QaidaLessonRunner(lesson: lesson, kind: kind))
+        _runner = State(initialValue: QaidaLessonRunner(lesson: lesson, kind: kind, fresh: fresh))
     }
 
     var body: some View {
@@ -779,7 +800,8 @@ struct QaidaPracticeView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(runner.phase == .finished ? "Done" : "Close") {
-                        if runner.phase == .finished || runner.results.isEmpty && !runner.running {
+                        // Nothing done since it was opened: there is nothing to ask about.
+                        if runner.phase == .finished || !runner.hasNew {
                             close()
                         } else {
                             runner.pause()
@@ -789,10 +811,16 @@ struct QaidaPracticeView: View {
                 }
             }
             .alert("Stop the lesson?", isPresented: $confirmStop) {
-                Button("Stop Without Saving", role: .destructive) { close() }
+                if runner.canContinueLater { Button("Continue Later") { close() } }
+                Button("Stop Without Saving", role: .destructive) {
+                    runner.discard()
+                    dismiss()
+                }
                 Button("Keep Practising", role: .cancel) {}
             } message: {
-                Text("This attempt is only saved once every item has been practised.")
+                Text(runner.canContinueLater
+                     ? "\(runner.results.count) of \(runner.items.count) done. Continue from here within 7 days."
+                     : "This practice is only saved once every item has been practised.")
             }
         }
         .interactiveDismissDisabled()
@@ -847,7 +875,7 @@ struct QaidaPracticeView: View {
                 Text("\(min(runner.index + 1, total)) of \(total)")
                 Spacer()
                 if runner.kind == .missed { Text("Missed ones") }
-                if lesson.tries > 1, runner.running { Text("Try \(min(runner.tryNumber + 1, lesson.tries)) of \(lesson.tries)") }
+                if runner.lesson.tries > 1, runner.running { Text("Try \(min(runner.tryNumber + 1, runner.lesson.tries)) of \(runner.lesson.tries)") }
             }
             .font(.caption.monospacedDigit())
             .foregroundStyle(Palette.muted)
@@ -931,16 +959,16 @@ struct QaidaPracticeView: View {
 
     private var prompt: String {
         switch runner.phase {
-        case .ready: runner.items.isEmpty ? "Nothing to practise" : "Press Start. Listen, then recite."
+        case .ready: runner.items.isEmpty ? "Nothing to practise" : runner.isContinued ? "Press Start to go on." : "Press Start. Listen, then recite."
         case .playing: "Listen…"
         case .listening: "Now you try"
         case .checking: "Checking…"
         case .verdict(let result):
             switch result {
             case .right: "Well done"
-            case .close: runner.tryNumber < lesson.tries ? "Nearly! Listen once more" : "Nearly!"
-            case .missed: runner.tryNumber < lesson.tries ? "Listen again, then try" : "Let’s go on, and come back to it later"
-            case .skipped: runner.tryNumber < lesson.tries ? "I didn’t hear anything. Listen, then try" : "Let’s go on"
+            case .close: runner.tryNumber < runner.lesson.tries ? "Nearly! Listen once more" : "Nearly!"
+            case .missed: runner.tryNumber < runner.lesson.tries ? "Listen again, then try" : "Let’s go on, and come back to it later"
+            case .skipped: runner.tryNumber < runner.lesson.tries ? "I didn’t hear anything. Listen, then try" : "Let’s go on"
             }
         case .paused: "Paused"
         case .finished: "Done"
@@ -992,7 +1020,7 @@ struct QaidaPracticeView: View {
         QaidaAttemptSummary(lesson: saved, attempt: attempt)
         if !saved.missed.isEmpty {
             Button {
-                runner = QaidaLessonRunner(lesson: saved, kind: .missed)
+                runner = QaidaLessonRunner(lesson: saved, kind: .missed, fresh: true)
             } label: {
                 Label("Practise the Missed Ones (\(saved.missed.count))", systemImage: "target")
                     .font(.subheadline.weight(.semibold))

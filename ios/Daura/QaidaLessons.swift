@@ -229,6 +229,32 @@ struct QaidaAttempt: Codable, Hashable, Identifiable {
     func count(_ result: QaidaItemResult) -> Int { items.filter { $0.result == result }.count }
 }
 
+/// A lesson closed before its end, to go on with later. It becomes an attempt once every item is done.
+struct QaidaUnfinished: Codable, Hashable {
+    /// The attempt it becomes, whose folder has the recordings so far.
+    var id: UUID
+    var kind: QaidaAttempt.Kind
+    /// When the child last practised it.
+    var date = Date()
+    var seconds: Double
+    /// Every item of the attempt, in order.
+    var marks: [String]
+    /// Those done so far, from the first.
+    var items: [QaidaItemOutcome]
+    /// How the lesson was set up when it began, which it keeps.
+    var setup: QaidaLessonSetup
+
+    /// It is kept for a week after it was last practised.
+    static let kept: TimeInterval = 7 * 24 * 60 * 60
+    var expires: Date { date.addingTimeInterval(Self.kept) }
+
+    /// Whether it can still be gone on with.
+    var isOpen: Bool { !items.isEmpty && items.count < marks.count && expires > .now && marks.allSatisfy { QaidaBook.mark($0) != nil } }
+
+    /// Such as "4 of 10 done".
+    var progress: String { "\(items.count) of \(marks.count) done" }
+}
+
 /// How a lesson is practised. The defaults apply to every lesson that has no setup of its own.
 struct QaidaLessonSetup: Codable, Hashable {
     /// How many times each item plays before the child recites, 1...3.
@@ -277,6 +303,8 @@ struct QaidaLessonPlan: Codable, Hashable, Identifiable {
     var minimum = 0.7
     var speed = Speed.normal
     var attempts: [QaidaAttempt] = []
+    /// The attempt not finished yet, as it is stored. Use `unfinished`, which leaves out one that has expired.
+    var started: QaidaUnfinished?
     /// Set for a quick practice, which is not one of the parent's lessons: what it is called.
     var quick: String?
     /// The items of a quick practice, which need not follow each other in the book.
@@ -298,6 +326,9 @@ struct QaidaLessonPlan: Codable, Hashable, Identifiable {
     }
 
     var items: [QaidaMark] { chosen.map { $0.compactMap(QaidaBook.mark) } ?? QaidaBook.range(from: from, to: to) }
+
+    /// The attempt to go on with, if one was closed before its end in the last week.
+    var unfinished: QaidaUnfinished? { started.flatMap { $0.isOpen ? $0 : nil } }
 
     var fullAttempts: [QaidaAttempt] { attempts.filter { $0.kind == .full } }
 
@@ -336,7 +367,7 @@ struct QaidaLessonPlan: Codable, Hashable, Identifiable {
 
     var passed: Bool { (best?.score ?? 0) >= minimum - 0.0001 }
 
-    var status: Status { passed ? .passed : attempts.isEmpty ? .toDo : .inProgress }
+    var status: Status { passed ? .passed : attempts.isEmpty && unfinished == nil ? .toDo : .inProgress }
 
     /// The red and brown items of the last attempt that included them, in the order of the lesson.
     var missed: [QaidaMark] {
@@ -545,6 +576,21 @@ final class QaidaLessonStore {
             lessons = (try? decoder.decode([QaidaLessonPlan].self, from: data)) ?? []
         }
         if !ChildStore.shared.isKept { addChildrenFromLessons() }
+        removeExpired()
+    }
+
+    /// Unfinished attempts go a week after they were last practised, with their recordings.
+    private func removeExpired() {
+        let expired = lessons.indices.filter { lessons[$0].started != nil && lessons[$0].unfinished == nil }
+        guard !expired.isEmpty else { return }
+        for index in expired { removeStarted(at: index) }
+        write()
+    }
+
+    private func removeStarted(at index: Int) {
+        guard let started = lessons[index].started else { return }
+        try? FileManager.default.removeItem(at: Self.folder(for: started.id))
+        lessons[index].started = nil
     }
 
     /// Lessons used to hold only a typed name. Once, make a child of each.
@@ -604,7 +650,7 @@ final class QaidaLessonStore {
         didSet {
             guard defaults != oldValue else { return }
             UserDefaults.standard.set(try? JSONEncoder().encode(defaults), forKey: "qaida-setup")
-            for index in lessons.indices where lessons[index].own == false && lessons[index].attempts.isEmpty { lessons[index].setup = defaults }
+            for index in lessons.indices where lessons[index].own == false && lessons[index].attempts.isEmpty && lessons[index].unfinished == nil { lessons[index].setup = defaults }
             write()
         }
     }
@@ -713,13 +759,32 @@ final class QaidaLessonStore {
 
     func add(_ attempt: QaidaAttempt, to id: UUID) {
         guard let index = lessons.firstIndex(where: { $0.id == id }) else { return }
+        // Finished: it is an attempt now, and one left from before is out of date.
+        if lessons[index].started?.id == attempt.id { lessons[index].started = nil } else { removeStarted(at: index) }
         lessons[index].attempts.append(attempt)
+        write()
+    }
+
+    /// Keeps how far an attempt has come, to go on with later. It takes the place of one left from before.
+    func keep(_ unfinished: QaidaUnfinished, in id: UUID) {
+        guard let index = lessons.firstIndex(where: { $0.id == id }) else { return }
+        if lessons[index].started?.id != unfinished.id { removeStarted(at: index) }
+        lessons[index].started = unfinished
+        write()
+    }
+
+    /// Forgets an attempt stopped before its end, with its recordings.
+    func discard(_ attemptID: UUID, in id: UUID) {
+        guard let index = lessons.firstIndex(where: { $0.id == id }), lessons[index].started?.id == attemptID else { return }
+        removeStarted(at: index)
         write()
     }
 
     func delete(_ id: UUID) {
         guard let lesson = lesson(id) else { return }
-        for attempt in lesson.attempts { try? FileManager.default.removeItem(at: Self.folder(for: attempt.id)) }
+        for attempt in lesson.attempts.map(\.id) + [lesson.started?.id].compactMap({ $0 }) {
+            try? FileManager.default.removeItem(at: Self.folder(for: attempt))
+        }
         lessons.removeAll { $0.id == id }
         write()
     }
@@ -734,6 +799,8 @@ final class QaidaLessonStore {
         for name in ["reports", "recordings", "videos"] {
             try? FileManager.default.removeItem(at: FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true))
         }
+        // Missed ones not finished yet belong to the last full attempt.
+        if lessons[index].started?.kind == .missed, lessons[index].fullAttempts.last?.id == attemptID { removeStarted(at: index) }
         lessons[index].attempts.removeAll { gone.contains($0.id) }
         write()
     }
@@ -751,14 +818,20 @@ final class QaidaLessonStore {
     func deleteRecordings(in lessonID: UUID) {
         guard let lesson = lesson(lessonID) else { return }
         for attempt in lesson.attempts where attempt.hasRecordings { deleteRecordings(of: attempt.id, in: lessonID) }
+        if let index = lessons.firstIndex(where: { $0.id == lessonID }), let started = lessons[index].started {
+            try? FileManager.default.removeItem(at: Self.folder(for: started.id))
+            for item in started.items.indices { lessons[index].started?.items[item].recording = nil }
+            write()
+        }
     }
 
     /// Bytes of recordings kept for a lesson.
     func recordingSize(_ lesson: QaidaLessonPlan) -> Int64 {
-        lesson.attempts.reduce(0) { total, attempt in
-            total + attempt.items.reduce(0) { sum, item in
+        let kept = lesson.attempts.map { ($0.id, $0.items) } + (lesson.started.map { [($0.id, $0.items)] } ?? [])
+        return kept.reduce(0) { total, attempt in
+            total + attempt.1.reduce(0) { sum, item in
                 guard let name = item.recording else { return sum }
-                let url = Self.folder(for: attempt.id).appendingPathComponent(name)
+                let url = Self.folder(for: attempt.0).appendingPathComponent(name)
                 let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
                 return sum + Int64(size)
             }

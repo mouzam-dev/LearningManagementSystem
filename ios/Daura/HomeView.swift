@@ -862,7 +862,7 @@ private struct ChildrenCard: View {
     /// Today's part of the child's plan, if there is one.
     private func plan(_ child: Child) -> String? {
         switch QaidaLessonStore.shared.today(for: child.id) {
-        case .lesson(let lesson, _): "Today: \(QaidaBook.describe(lesson.items)) · \(lesson.topic)"
+        case .lesson(let lesson, _): lesson.unfinished.map { "Not finished: \($0.progress) · \(lesson.topic)" } ?? "Today: \(QaidaBook.describe(lesson.items)) · \(lesson.topic)"
         case .done(let lesson): "Done today · \(lesson.topic)"
         case .free(let next): "Day off · next \(QaidaPlanDate.name(next.due))"
         case .nothing: nil
