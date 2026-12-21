@@ -46,6 +46,7 @@ final class AppModel {
         qaidaPage = page
         UserDefaults.standard.set(page, forKey: "qaida-page")
         markQaidaStarted()
+        WidgetSync.refresh()
     }
 
     func markQaidaStarted() {
@@ -96,6 +97,7 @@ final class AppModel {
         UserDefaults.standard.set(location.coordinate.latitude, forKey: "place.lat")
         UserDefaults.standard.set(location.coordinate.longitude, forKey: "place.lng")
         UserDefaults.standard.set(placeName, forKey: "place.name")
+        WidgetSync.refresh()
     }
 
     private func restorePlace() {

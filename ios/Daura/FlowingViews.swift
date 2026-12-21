@@ -199,7 +199,7 @@ struct FlowingReaderView: View {
         .sheet(isPresented: $showIndex) {
             if let text = model.text, let layout = model.layouts[.fifteen] {
                 MushafIndexSheet(kind: .fifteen, text: text, layout: layout, bookmarks: [],
-                                 ayahBookmarks: ayahBookmarks.sorted(), current: 0, title: "Flowing Text",
+                                 ayahBookmarks: ayahBookmarks.sorted(), current: 0, title: "Qur'an",
                                  showPages: false, onPick: { _, _ in }) { verse, isAyah in
                     go(to: verse, text: text, mark: isAyah)
                 }
@@ -445,8 +445,8 @@ struct FlowingReaderView: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
             VStack(spacing: 0) {
-                Text(model.text?.chapter(surah)?.name ?? "Flowing Text").font(.headline)
-                Text(topAyah.map { $0 > 0 ? "Flowing Text · Ayah \($0)" : "Flowing Text" } ?? "Flowing Text")
+                Text(model.text?.chapter(surah)?.name ?? "Surah \(surah)").font(.headline)
+                Text(topAyah.flatMap { $0 > 0 ? "Ayah \($0)" : nil } ?? model.text?.chapter(surah)?.meaning ?? " ")
                     .font(.caption2)
                     .foregroundStyle(Palette.muted)
             }

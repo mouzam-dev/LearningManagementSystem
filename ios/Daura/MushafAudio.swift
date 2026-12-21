@@ -147,9 +147,13 @@ final class MushafAudio {
 
     enum State { case idle, loading, playing, paused }
 
-    var state: State = .idle
+    var state: State = .idle {
+        didSet { if state != oldValue { WidgetSync.refresh() } }
+    }
     /// The word being recited, as a mushaf word id.
-    var word: Int?
+    var word: Int? {
+        didSet { if word != oldValue { WidgetSync.wordChanged(word) } }
+    }
     var error: String?
     /// True while playing a surah saved on the iPhone, false while streaming.
     var playingOffline = false

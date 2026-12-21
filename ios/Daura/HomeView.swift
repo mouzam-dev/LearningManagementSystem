@@ -1,27 +1,5 @@
 import SwiftUI
 
-struct Verse {
-    var arabic: String
-    var english: String
-    var reference: String
-}
-
-let dailyVerses = [
-    Verse(arabic: "فَٱذْكُرُونِىٓ أَذْكُرْكُمْ", english: "So remember Me; I will remember you.", reference: "Al-Baqarah 2:152"),
-    Verse(arabic: "إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا", english: "Indeed, with hardship comes ease.", reference: "Ash-Sharh 94:6"),
-    Verse(arabic: "أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ", english: "Truly, in the remembrance of Allah hearts find rest.", reference: "Ar-Ra'd 13:28"),
-    Verse(arabic: "رَّبِّ زِدْنِى عِلْمًا", english: "My Lord, increase me in knowledge.", reference: "Ta-Ha 20:114"),
-    Verse(arabic: "وَمَن يَتَوَكَّلْ عَلَى ٱللَّهِ فَهُوَ حَسْبُهُۥٓ", english: "Whoever puts their trust in Allah, He is enough for them.", reference: "At-Talaq 65:3"),
-    Verse(arabic: "لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا", english: "Allah does not burden a soul beyond what it can bear.", reference: "Al-Baqarah 2:286"),
-    Verse(arabic: "لَا تَقْنَطُوا۟ مِن رَّحْمَةِ ٱللَّهِ", english: "Do not despair of the mercy of Allah.", reference: "Az-Zumar 39:53"),
-]
-
-/// The verse for the calendar day `date` falls on in `timeZone`, so it changes at local midnight.
-func dailyVerse(on date: Date, timeZone: TimeZone = .current) -> Verse {
-    let localSeconds = date.timeIntervalSince1970 + Double(timeZone.secondsFromGMT(for: date))
-    return dailyVerses[Int(localSeconds / 86_400) % dailyVerses.count]
-}
-
 /// Remembers when Today was last opened, to tell the first opening of each day.
 private enum VerseOpening {
     private static let key = "today.lastOpened"
@@ -170,6 +148,12 @@ struct HomeView: View {
         case .qaida:
             NavigationLink { QaidaView() } label: { qaidaCard }
                 .buttonStyle(.plain)
+        case .nazra:
+            NavigationLink { NazraView() } label: { PracticeCard(kind: .nazra) }
+                .buttonStyle(.plain)
+        case .hifz:
+            NavigationLink { HifzView() } label: { PracticeCard(kind: .hifz) }
+                .buttonStyle(.plain)
         case .shortcuts:
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(title: "Shortcuts")
@@ -215,7 +199,7 @@ struct HomeView: View {
         case .verse: 2.4
         case .tracker: 2.2
         case .quran: 1.8
-        case .qaida: 1.1
+        case .qaida, .nazra, .hifz: 1.1
         case .shortcuts: 2.6
         }
     }
@@ -571,6 +555,54 @@ enum QuranResume {
     }
 
     static var isFlowing: Bool { UserDefaults.standard.string(forKey: readerKey) == flowing }
+
+    /// The surah read last by surah, or the mushaf read last page by page.
+    @MainActor static var title: String {
+        if let kind { return kind.title }
+        guard isFlowing else { return "Read the Qur'an" }
+        let surah = max(1, UserDefaults.standard.integer(forKey: "flowing.surah"))
+        return MushafModel.shared.text?.chapter(surah)?.name ?? "Surah \(surah)"
+    }
+
+    /// Where reading stopped, named as well as the loaded Qur'an text allows.
+    @MainActor static var place: String {
+        let defaults = UserDefaults.standard
+        let model = MushafModel.shared
+        if let kind {
+            let page = max(1, defaults.integer(forKey: kind.pageKey))
+            if let text = model.text, let layout = model.layouts[kind] {
+                let verse = text.verseIndex(forWord: layout.firstWord(onPage: page))
+                return "Page \(page) · \(text.reference(verse))"
+            }
+            return "Page \(page)"
+        }
+        if isFlowing {
+            let surah = max(1, defaults.integer(forKey: "flowing.surah"))
+            let ayah = max(1, defaults.integer(forKey: "flowing.ayah"))
+            if let chapter = model.text?.chapter(surah) { return "\(chapter.meaning) · Ayah \(ayah)" }
+            return "Surah \(surah) · Ayah \(ayah)"
+        }
+        return "By surah, or page by page in a mushaf"
+    }
+
+    /// Starts the chosen reciter from the place reading stopped.
+    @MainActor static func listen() async {
+        let model = MushafModel.shared
+        await model.load(kind ?? .fifteen)
+        guard let text = model.text else { return }
+        var verse = 0
+        if let kind, let layout = model.layouts[kind] {
+            let page = max(1, UserDefaults.standard.integer(forKey: kind.pageKey))
+            let first = layout.firstWord(onPage: page)
+            verse = text.verseIndex(forWord: first)
+            if text.verseFirst[verse] < first, verse + 1 < text.verseFirst.count { verse += 1 }
+        } else {
+            let surah = max(1, UserDefaults.standard.integer(forKey: "flowing.surah"))
+            let ayah = max(1, UserDefaults.standard.integer(forKey: "flowing.ayah"))
+            verse = text.verseIndex(surah: surah, ayah: ayah) ?? 0
+        }
+        await MushafAudio.shared.play(fromVerse: verse, text: text)
+    }
 }
 
 /// The reader opened last, at the place you stopped, with a button to listen from there.
@@ -581,27 +613,12 @@ private struct QuranResumeCard: View {
 
     private var kind: MushafKind? { QuranResume.kind }
 
+    /// Where reading stopped, on one line: the surah and ayah, or the mushaf and page.
     private var title: String {
-        if let kind { return kind.title }
-        return QuranResume.isFlowing ? "Flowing Text" : "Read the Qur'an"
-    }
-
-    private var subtitle: String {
         let defaults = UserDefaults.standard
-        if let kind {
-            let page = max(1, defaults.integer(forKey: kind.pageKey))
-            if let text = model.text, let layout = model.layouts[kind] {
-                let verse = text.verseIndex(forWord: layout.firstWord(onPage: page))
-                return "Page \(page) · \(text.reference(verse))"
-            }
-            return "Page \(page)"
-        }
-        if QuranResume.isFlowing {
-            let surah = max(1, defaults.integer(forKey: "flowing.surah"))
-            let ayah = max(1, defaults.integer(forKey: "flowing.ayah"))
-            return "\(model.text?.chapter(surah)?.name ?? "Surah \(surah)") \(surah):\(ayah)"
-        }
-        return "By surah, or page by page in a mushaf"
+        if let kind { return "\(kind.title) · Page \(max(1, defaults.integer(forKey: kind.pageKey)))" }
+        guard QuranResume.isFlowing else { return QuranResume.title }
+        return "\(QuranResume.title) · Ayah \(max(1, defaults.integer(forKey: "flowing.ayah")))"
     }
 
     var body: some View {
@@ -610,15 +627,18 @@ private struct QuranResumeCard: View {
                 if let kind { MushafReaderView(kind: kind) } else { FlowingReaderView() }
             } label: {
                 HStack(spacing: 14) {
-                    Image(systemName: kind == nil ? "text.alignright" : "book.closed.fill")
+                    Image(systemName: kind == nil ? "book.fill" : "book.closed.fill")
                         .font(.system(size: 24, weight: .semibold))
                         .foregroundStyle(Palette.green)
                         .frame(width: 56, height: 56)
                         .background(Palette.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(title).font(.headline).foregroundStyle(Palette.ink)
-                        Text(subtitle).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
+                        Text(title).font(.headline).foregroundStyle(Palette.ink).lineLimit(1)
+                        Label(audio.reciter.name, systemImage: "person.wave.2")
+                            .font(.subheadline)
+                            .foregroundStyle(Palette.muted)
+                            .lineLimit(1)
                     }
                     Spacer(minLength: 0)
                 }
@@ -647,24 +667,10 @@ private struct QuranResumeCard: View {
         .task { await model.load(kind ?? .fifteen) }
     }
 
-    /// Starts the chosen reciter from the place reading stopped.
     private func listen() async {
         starting = true
         defer { starting = false }
-        await model.load(kind ?? .fifteen)
-        guard let text = model.text else { return }
-        var verse = 0
-        if let kind, let layout = model.layouts[kind] {
-            let page = max(1, UserDefaults.standard.integer(forKey: kind.pageKey))
-            let first = layout.firstWord(onPage: page)
-            verse = text.verseIndex(forWord: first)
-            if text.verseFirst[verse] < first, verse + 1 < text.verseFirst.count { verse += 1 }
-        } else {
-            let surah = max(1, UserDefaults.standard.integer(forKey: "flowing.surah"))
-            let ayah = max(1, UserDefaults.standard.integer(forKey: "flowing.ayah"))
-            verse = text.verseIndex(surah: surah, ayah: ayah) ?? 0
-        }
-        await audio.play(fromVerse: verse, text: text)
+        await QuranResume.listen()
     }
 }
 
@@ -734,10 +740,64 @@ private struct NowPlayingCard: View {
     }
 }
 
+// MARK: - Practice on Today
+
+/// Nazra or Hifz on Today: the surah practised last and, for Hifz, how much of it is memorised.
+private struct PracticeCard: View {
+    enum Kind { case nazra, hifz }
+    var kind: Kind
+    private var model: MushafModel { .shared }
+
+    private var tint: Color { kind == .nazra ? .red : .purple }
+    private var surah: Int? { PracticeProgress.lastSurah }
+    private var chapter: MushafChapter? { surah.flatMap { model.text?.chapter($0) } }
+    private var surahName: String? { surah.map { chapter?.name ?? "Surah \($0)" } }
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Group {
+                Image(systemName: kind == .nazra ? "mic.fill" : "brain.head.profile.fill")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(tint)
+            }
+            .frame(width: 56, height: 56)
+            .background(tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(kind == .nazra ? "Nazra Quran" : "Practice Hifz").font(.headline).foregroundStyle(Palette.ink)
+                Text(subtitle).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
+                if kind == .hifz, let surah, let chapter {
+                    ProgressView(value: Double(PracticeProgress.memorised(surah: surah)), total: Double(max(1, chapter.ayahs)))
+                        .tint(tint)
+                }
+            }
+            Chevron()
+        }
+        .card(padding: 14)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(kind == .nazra ? "Opens Nazra Quran" : "Opens Practice Hifz")
+        .task { await model.load(.fifteen) }
+    }
+
+    private var subtitle: String {
+        guard let surah, let surahName else {
+            return kind == .nazra ? "Listen to a reciter, then recite" : "Recite a surah from memory"
+        }
+        switch kind {
+        case .nazra:
+            return "Continue \(surahName)"
+        case .hifz:
+            let done = PracticeProgress.memorised(surah: surah)
+            if let chapter { return "\(surahName) · \(done) of \(chapter.ayahs) ayat" }
+            return "\(surahName) · \(done) ayat"
+        }
+    }
+}
+
 // MARK: - Customizable widgets
 
 enum TodayWidget: String, CaseIterable, Identifiable {
-    case prayer, tracker, quran, qaida, shortcuts, verse
+    case prayer, tracker, quran, qaida, nazra, hifz, shortcuts, verse
 
     var id: String { rawValue }
 
@@ -747,6 +807,8 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .tracker: "Prayer Tracker"
         case .quran: "Qur'an"
         case .qaida: "Noorani Qaida"
+        case .nazra: "Nazra Quran"
+        case .hifz: "Practice Hifz"
         case .shortcuts: "Shortcuts"
         case .verse: "Verse of the Day"
         }
@@ -758,6 +820,8 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .tracker: "Tick off the five prayers and keep a streak"
         case .quran: "Now playing, and continue reading or listening"
         case .qaida: "Pick up your lesson. Shows once you've opened the Qaida."
+        case .nazra: "Recite after a reciter, from the surah you practised last"
+        case .hifz: "Recite from memory, with the ayat you've memorised"
         case .shortcuts: "Qibla, duas, Nazra, Hifz and more"
         case .verse: "A new ayah each day. Comes first when you open Today for the first time that day."
         }
@@ -769,6 +833,8 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .tracker: "checkmark.circle.fill"
         case .quran: "book.fill"
         case .qaida: "character.book.closed.fill"
+        case .nazra: "mic.fill"
+        case .hifz: "brain.head.profile.fill"
         case .shortcuts: "square.grid.2x2.fill"
         case .verse: "quote.opening"
         }
@@ -780,6 +846,8 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .tracker: .teal
         case .quran: Palette.green
         case .qaida: Palette.goldDeep
+        case .nazra: .red
+        case .hifz: .purple
         case .shortcuts: .indigo
         case .verse: Palette.gold
         }

@@ -5,17 +5,6 @@ import SwiftUI
 import UIKit
 
 extension PrayerKind {
-    var symbol: String {
-        switch self {
-        case .fajr: "sun.haze.fill"
-        case .sunrise: "sunrise.fill"
-        case .dhuhr: "sun.max.fill"
-        case .asr: "sun.min.fill"
-        case .maghrib: "sunset.fill"
-        case .isha: "moon.stars.fill"
-        }
-    }
-
     var tint: Color {
         switch self {
         case .fajr: .indigo

@@ -1,4 +1,5 @@
 import AVFoundation
+import ReciteEngine
 import Speech
 import CoreImage
 import SwiftUI
@@ -28,6 +29,8 @@ struct QaidaView: View {
     @AppStorage("qaida-letter-delay") private var letterDelay = 0.0
     @AppStorage("qaida-recite-along") private var reciteAlong = false
     @AppStorage("qaida-voice-instructions") private var voiceInstructions = false
+    @AppStorage("qaida-repeat") private var repeatCount = 1
+    @AppStorage("qaida-check") private var checkRecitation = true
     @State private var page = 0
     @State private var active: QaidaMark?
     @State private var player = QaidaPlayer()
@@ -35,6 +38,11 @@ struct QaidaView: View {
     @State private var coach = QaidaVoiceCoach()
     @State private var awaitingRecite = false
     @State private var heardRecitation = false
+    @State private var verdict = QaidaVerdict.heard
+    /// Tries at the letter being practised that did not sound right.
+    @State private var tries = 0
+    /// How many more times the letter playing plays before moving on or listening.
+    @State private var repeatsLeft = 0
     @State private var recitationStarted = false
     @State private var listenTimeout: Task<Void, Never>?
     @State private var listenPrompt = "Listening…"
@@ -97,6 +105,8 @@ struct QaidaView: View {
     }
     private var reciteAlongOn: Bool { UserDefaults.standard.bool(forKey: "qaida-recite-along") }
     private var voiceInstructionsOn: Bool { UserDefaults.standard.bool(forKey: "qaida-voice-instructions") }
+    private var currentRepeat: Int { min(3, max(1, UserDefaults.standard.integer(forKey: "qaida-repeat"))) }
+    private var checkingOn: Bool { UserDefaults.standard.object(forKey: "qaida-check") as? Bool ?? true }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -167,7 +177,9 @@ struct QaidaView: View {
                 speed: $speed,
                 letterDelay: $letterDelay,
                 reciteAlong: $reciteAlong,
-                voiceInstructions: $voiceInstructions
+                voiceInstructions: $voiceInstructions,
+                repeatCount: $repeatCount,
+                checkRecitation: $checkRecitation
             )
                 .presentationDetents([.large])
         }
@@ -187,10 +199,13 @@ struct QaidaView: View {
                 stop()
             }
             player.preload(videos: Set(pageMarks.map(\.video)))
+            prepareChecker()
         }
         .onChange(of: page) { _, _ in
             player.preload(videos: Set(pageMarks.map(\.video)))
+            prepareChecker()
         }
+        .onChange(of: reciteAlong) { _, _ in prepareChecker() }
         .onChange(of: speed) { _, value in
             player.setRate(value)
         }
@@ -205,7 +220,7 @@ struct QaidaView: View {
                     lesson: page == 0 ? "الغلاف" : (lesson?.arabic ?? "القاعدة"),
                     playing: sessionActive,
                     listening: awaitingRecite,
-                    heard: heardRecitation,
+                    verdict: heardRecitation ? verdict : nil,
                     listenPrompt: listenPrompt,
                     onSkipListening: closeListening,
                     error: error,
@@ -227,7 +242,7 @@ struct QaidaView: View {
                     pageImage: pageImage(active.page),
                     boxes: active.boxes,
                     prompt: listenPrompt,
-                    heard: heardRecitation,
+                    verdict: heardRecitation ? verdict : nil,
                     onClose: closeListening
                 )
             }
@@ -396,7 +411,9 @@ struct QaidaView: View {
         model.rememberQaida(page)
     }
 
-    private func play(_ mark: QaidaMark) {
+    private func play(_ mark: QaidaMark, retry: Bool = false) {
+        if !retry || mark != active { tries = 0 }
+        repeatsLeft = retry ? 0 : currentRepeat - 1
         error = nil
         gap?.cancel()
         gap = nil
@@ -466,12 +483,18 @@ struct QaidaView: View {
             if time < current.start - 0.35 || time >= current.end { return }
             player.seeking = false
         }
+        if repeatsLeft > 0 {
+            if time + 0.05 < current.end { return }
+            repeatsLeft -= 1
+            replay(current)
+            return
+        }
         if reciteAlongOn {
             if time + 0.05 < current.end { return }
             beginListen(after: current)
             return
         }
-        if player.followPage, currentDelay <= 0 {
+        if player.followPage, currentDelay <= 0, currentRepeat == 1 {
             var current = current
             while let index = pageMarks.firstIndex(of: current), pageMarks.indices.contains(index + 1) {
                 let next = pageMarks[index + 1]
@@ -575,13 +598,50 @@ struct QaidaView: View {
     }
 
     private func finishListen(after current: QaidaMark) {
+        let attempt = listener.recording
         listener.stop()
         listenTimeout?.cancel()
         listenTimeout = nil
         gap?.cancel()
+        let page = pageMarks
+        let checks = checkingOn && ReciteModel.saved != nil
         gap = Task { @MainActor in
+            var likeness: Likeness?
+            if checks {
+                listenPrompt = "Checking…"
+                likeness = await QaidaChecker.shared.judge(attempt, mark: current, page: page)
+                guard !Task.isCancelled else { return }
+            }
+            switch likeness {
+            case nil:
+                verdict = .heard
+                listenPrompt = "Good"
+            case .same?:
+                verdict = .right
+                listenPrompt = "Well done"
+            case .close?:
+                verdict = .close
+                listenPrompt = "Nearly! Listen once more"
+            case .different?, .nothing?:
+                verdict = .different
+                listenPrompt = likeness == .nothing ? "I couldn’t hear that clearly. Listen again, then try" : "Listen again, then try"
+            }
             heardRecitation = true
-            listenPrompt = "Good"
+            if verdict == .close || verdict == .different {
+                tries += 1
+                if tries < 3 {
+                    try? await Task.sleep(nanoseconds: 1_400_000_000)
+                    guard !Task.isCancelled else { return }
+                    if voiceInstructionsOn {
+                        await coach.speak(verdict == .close ? "Nearly. Listen once more." : "Listen again, then try.")
+                        guard !Task.isCancelled else { return }
+                    }
+                    play(current, retry: true)
+                    return
+                }
+                // Three tries is enough for now; the student can come back to it.
+                listenPrompt = "Let’s go on, and come back to it later"
+            }
             try? await Task.sleep(nanoseconds: 900_000_000)
             guard !Task.isCancelled else { return }
             player.followPage = true
@@ -589,7 +649,7 @@ struct QaidaView: View {
             heardRecitation = false
             recitationStarted = false
             listenPrompt = "Listening…"
-            if voiceInstructionsOn {
+            if voiceInstructionsOn, verdict == .heard || verdict == .right {
                 let praise = praiseIndex.isMultiple(of: 2) ? "Very nice." : "You are doing good."
                 praiseIndex += 1
                 await coach.speak(praise)
@@ -617,8 +677,30 @@ struct QaidaView: View {
             guard !Task.isCancelled, player.followPage else { return }
             gap = nil
             active = next
+            tries = 0
+            repeatsLeft = currentRepeat - 1
             player.play(video: next.video, start: next.start, rate: currentSpeed, followPage: true)
         }
+    }
+
+    /// Plays the letter again, after a short pause.
+    private func replay(_ mark: QaidaMark) {
+        player.pause()
+        player.followPage = true
+        gap?.cancel()
+        gap = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            guard !Task.isCancelled, player.followPage else { return }
+            gap = nil
+            active = mark
+            player.play(video: mark.video, start: mark.start, rate: currentSpeed, followPage: true)
+        }
+    }
+
+    private func prepareChecker() {
+        guard reciteAlong, checkRecitation, ReciteModel.saved != nil else { return }
+        let marks = pageMarks
+        Task.detached(priority: .utility) { await QaidaChecker.shared.prepare(marks) }
     }
 
     private func pageImage(_ page: Int) -> UIImage? { qaidaPageImage(page) }
@@ -782,7 +864,8 @@ private struct QaidaFocusPlayer: View {
     var lesson: String
     var playing: Bool
     var listening: Bool
-    var heard: Bool
+    /// nil while listening.
+    var verdict: QaidaVerdict?
     var listenPrompt: String
     var onSkipListening: () -> Void
     var error: String?
@@ -852,11 +935,12 @@ private struct QaidaFocusPlayer: View {
 
                 if listening {
                     VStack(spacing: 14) {
-                        QaidaListeningIndicator(heard: heard, size: 72)
+                        QaidaListeningIndicator(verdict: verdict, size: 72)
                             .frame(height: 110)
                         Text(listenPrompt)
                             .font(.headline)
                             .foregroundStyle(Palette.ink)
+                            .multilineTextAlignment(.center)
                         Button("Skip", action: onSkipListening)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Palette.goldDeep)
@@ -988,18 +1072,19 @@ private struct QaidaLetterView: View {
 
 /// Pulsing rings around a microphone while listening, then a thumbs-up once a recitation is heard.
 private struct QaidaListeningIndicator: View {
-    var heard: Bool
+    var verdict: QaidaVerdict?
     var size: CGFloat = 84
     @State private var pulse = false
 
     var body: some View {
         ZStack {
-            if heard {
-                Image(systemName: "hand.thumbsup.fill")
+            if let verdict {
+                Image(systemName: verdict.symbol)
                     .font(.system(size: size * 0.75, weight: .semibold))
-                    .foregroundStyle(Color.green)
+                    .foregroundStyle(verdict.color)
                     .transition(.scale.combined(with: .opacity))
-                    .accessibilityLabel("Heard")
+                    .id(verdict)
+                    .accessibilityLabel(verdict.label)
             } else {
                 ForEach(0..<3, id: \.self) { ring in
                     Circle()
@@ -1022,7 +1107,7 @@ private struct QaidaListeningIndicator: View {
                     .accessibilityLabel("Listening")
             }
         }
-        .animation(.spring(duration: 0.35), value: heard)
+        .animation(.spring(duration: 0.35), value: verdict)
         .onAppear { pulse = true }
     }
 }
@@ -1032,7 +1117,7 @@ private struct QaidaListeningPopup: View {
     var pageImage: UIImage?
     var boxes: [[Double]]
     var prompt: String
-    var heard: Bool
+    var verdict: QaidaVerdict?
     var onClose: () -> Void
     @State private var pulse = false
 
@@ -1053,11 +1138,12 @@ private struct QaidaListeningPopup: View {
             VStack(spacing: 22) {
                 QaidaLetterView(letter: letter, pageImage: pageImage, boxes: boxes)
                 ZStack {
-                    if heard {
-                        Image(systemName: "hand.thumbsup.fill")
+                    if let verdict {
+                        Image(systemName: verdict.symbol)
                             .font(.system(size: 64, weight: .semibold))
-                            .foregroundStyle(Color.green)
-                            .accessibilityLabel("Heard")
+                            .foregroundStyle(verdict.color)
+                            .transition(.scale.combined(with: .opacity))
+                            .accessibilityLabel(verdict.label)
                     } else {
                         ForEach(0..<3, id: \.self) { ring in
                             Circle()
@@ -1086,6 +1172,7 @@ private struct QaidaListeningPopup: View {
                 Text(prompt)
                     .font(.headline)
                     .foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.center)
                 Button("Close", action: onClose)
                     .font(.body.weight(.semibold))
             }
@@ -1254,6 +1341,19 @@ private struct QaidaPlaybackSheet: View {
     @Binding var letterDelay: Double
     @Binding var reciteAlong: Bool
     @Binding var voiceInstructions: Bool
+    @Binding var repeatCount: Int
+    @Binding var checkRecitation: Bool
+    private var speech = ReciteModel.shared
+
+    init(speed: Binding<Double>, letterDelay: Binding<Double>, reciteAlong: Binding<Bool>, voiceInstructions: Binding<Bool>,
+         repeatCount: Binding<Int>, checkRecitation: Binding<Bool>) {
+        _speed = speed
+        _letterDelay = letterDelay
+        _reciteAlong = reciteAlong
+        _voiceInstructions = voiceInstructions
+        _repeatCount = repeatCount
+        _checkRecitation = checkRecitation
+    }
 
     var body: some View {
         NavigationStack {
@@ -1266,11 +1366,41 @@ private struct QaidaPlaybackSheet: View {
                     .pickerStyle(.segmented)
                 }
                 Section {
+                    Picker("Repeat", selection: $repeatCount) {
+                        Text("1 time").tag(1)
+                        Text("2 times").tag(2)
+                        Text("3 times").tag(3)
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("Repeat")
+                } footer: {
+                    Text(reciteAlong ? "How many times each letter plays before Daura listens." : "How many times each letter plays before the next one.")
+                }
+                Section {
                     Toggle("Recite along", isOn: $reciteAlong)
                 } footer: {
                     Text("After each letter plays, Daura listens for your recitation, then plays the next letter.")
                 }
                 if reciteAlong {
+                    Section {
+                        Toggle("Check my recitation", isOn: $checkRecitation)
+                        if checkRecitation, !speech.ready {
+                            if let progress = speech.progress {
+                                ProgressView(value: progress) {
+                                    Text("Downloading the speech checker…").font(.subheadline)
+                                }
+                            } else {
+                                Button("Download speech checker (41 MB)") { speech.download() }
+                            }
+                        }
+                    } footer: {
+                        if let problem = speech.error, checkRecitation, !speech.ready {
+                            Text(problem).foregroundStyle(.red)
+                        } else {
+                            Text("Compares your try with the teacher’s, on this iPhone: a green tick when it matches, a brown thumbs-up when it is nearly right, and a red ear to listen again. Your voice is not saved or sent anywhere.")
+                        }
+                    }
                     Section {
                         Toggle("Voice Instructions", isOn: $voiceInstructions)
                     } footer: {
@@ -1728,6 +1858,15 @@ final class QaidaReciteListener {
     private var transcript = ""
     private var onHeard: ((String) -> Void)?
     private var onSpeech: (() -> Void)?
+    private let lock = NSLock()
+    private var sound: [Float] = []
+    private var converter: AVAudioConverter?
+
+    /// What was said since the last start, as 16 kHz mono sound.
+    var recording: [Float] {
+        lock.lock(); defer { lock.unlock() }
+        return sound
+    }
 
     func request() async -> Bool {
         let speech = await withCheckedContinuation { continuation in
@@ -1746,6 +1885,7 @@ final class QaidaReciteListener {
         quietSince = nil
         finished = false
         transcript = ""
+        lock.lock(); sound = []; converter = nil; lock.unlock()
 
         let session = AVAudioSession.sharedInstance()
         do {
@@ -1763,6 +1903,7 @@ final class QaidaReciteListener {
             try microphone.start(bufferSize: 1024) { [weak self] buffer in
                 request.append(buffer)
                 self?.noteLevel(buffer)
+                self?.keep(buffer)
             }
         } catch {
             onError("The microphone could not start.")
@@ -1794,6 +1935,14 @@ final class QaidaReciteListener {
         task = nil
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
+    }
+
+    /// Up to 15 s, on the audio thread.
+    private func keep(_ buffer: AVAudioPCMBuffer) {
+        lock.lock(); defer { lock.unlock() }
+        guard sound.count < 16000 * 15 else { return }
+        if converter?.inputFormat != buffer.format { converter = AVAudioConverter(from: buffer.format, to: QaidaSound.output) }
+        if let part = QaidaSound.resample(buffer, using: converter) { sound += part }
     }
 
     private func noteLevel(_ buffer: AVAudioPCMBuffer) {

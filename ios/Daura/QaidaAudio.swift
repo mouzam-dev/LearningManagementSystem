@@ -16,6 +16,13 @@ final class QaidaAudio {
 
     private func file(_ name: String) -> URL { folder.appendingPathComponent("\(name).m4a") }
 
+    /// The saved file, from any thread.
+    nonisolated static func savedFile(_ name: String) -> URL? {
+        let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("QaidaAudio/\(name).m4a")
+        return FileManager.default.fileExists(atPath: file.path) ? file : nil
+    }
+
     func saved(_ name: String) -> URL? {
         let file = file(name)
         return FileManager.default.fileExists(atPath: file.path) ? file : nil
