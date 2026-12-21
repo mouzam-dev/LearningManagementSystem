@@ -23,3 +23,13 @@ The same app runs on iPad with its own layout; the iPhone's screens are unchange
 - In landscape the mushafs open as a book: two pages side by side, the odd page on the right, turned a spread at a time.
 - Lists and reading screens keep to a readable column (`ReadableWidth` and `ReadableBar` in `Theme.swift`).
 - iPad turns every way and runs in Split View, Slide Over and Stage Manager. A narrow window gets the iPhone's tabs.
+
+## Noorani Qaida lessons
+
+A parent makes lessons inside the Qaida (the checklist button), on the same iPhone or iPad. No account or server.
+
+- A lesson runs from a page and letter or line to another, with how many times each item plays (1–3), tries per item (1–3), a minimum score, an optional child's name and the speed (`QaidaLessons.swift`).
+- Practice plays each item, listens, and checks the try on the device with the speech checker (`QaidaLessonRunner.swift`). Green scores 1, brown ½, red or skipped 0; the lesson's score is the average. Reaching the minimum passes it, with 1–3 stars. "Practise the missed ones" runs the red and brown items again.
+- Every attempt is kept with its date, score, time and the result of each item. The child's best try at each item is kept in Application Support, outside backups, and can be deleted.
+- The report (`QaidaLessonReport.swift`) is an image when it fits on one page and a PDF when longer, like the Nazra and Hifz reports. The audio is the child's tries in order, or teacher then child, as one file.
+- Titles and lines of 30 seconds or more are left out of lessons: the checker cannot compare them. Checking was measured on adult voices, so keep a child's minimum around 60–70%.

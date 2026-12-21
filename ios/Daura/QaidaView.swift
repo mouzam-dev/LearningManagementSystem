@@ -1,6 +1,5 @@
 import AVFoundation
 import ReciteEngine
-import Speech
 import CoreImage
 import SwiftUI
 import UIKit
@@ -12,6 +11,8 @@ struct QaidaMark: Decodable, Identifiable, Hashable {
     var end: Double
     var label: String
     var boxes: [[Double]]
+    /// false for titles and explanations: they are played, not practised.
+    var recite: Bool?
     var id: String { "\(page)-\(start)-\(label)" }
 }
 
@@ -24,6 +25,11 @@ struct QaidaLesson: Identifiable {
 }
 
 struct QaidaView: View {
+    /// Where to open; nil for the page last read.
+    var startPage: Int?
+    /// Plays the page as soon as it opens.
+    var autoplay = false
+    @State private var opened = false
     @Environment(AppModel.self) private var model
     @AppStorage("qaida-speed") private var speed = 1.0
     @AppStorage("qaida-letter-delay") private var letterDelay = 0.0
@@ -43,8 +49,6 @@ struct QaidaView: View {
     @State private var tries = 0
     /// How many more times the letter playing plays before moving on or listening.
     @State private var repeatsLeft = 0
-    @State private var recitationStarted = false
-    @State private var listenTimeout: Task<Void, Never>?
     @State private var listenPrompt = "Listening…"
     @State private var praiseIndex = 0
     @State private var error: String?
@@ -55,35 +59,7 @@ struct QaidaView: View {
     @State private var gap: Task<Void, Never>?
 
     private let marks: [QaidaMark] = Bundle.main.decode("qaida-marks.json")
-    private let lessons: [QaidaLesson] = [
-        QaidaLesson(number: 1, english: "Single letters", arabic: "الحروف المفردة", page: 1),
-        QaidaLesson(number: 2, english: "Joined letters", arabic: "الحروف المركبة", page: 3),
-        QaidaLesson(number: 3, english: "Harakat", arabic: "الحركات", page: 7),
-        QaidaLesson(number: 4, english: "Letters of madd", arabic: "حروف المد", page: 10),
-        QaidaLesson(number: 5, english: "Letters of leen", arabic: "حروف اللين", page: 16),
-        QaidaLesson(number: 6, english: "Practice", arabic: "التمرين", page: 18),
-        QaidaLesson(number: 7, english: "Tanween", arabic: "التنوين", page: 19),
-        QaidaLesson(number: 8, english: "Tanween and noon sakin", arabic: "التنوين والنون الساكنة", page: 20),
-        QaidaLesson(number: 9, english: "Izhar", arabic: "الإظهار", page: 21),
-        QaidaLesson(number: 10, english: "Ikhfa", arabic: "الإخفاء", page: 22),
-        QaidaLesson(number: 11, english: "Jazm", arabic: "الجزم", page: 23),
-        QaidaLesson(number: 12, english: "Practice: sukoon", arabic: "تمرين السكون", page: 24),
-        QaidaLesson(number: 13, english: "Tashdeed", arabic: "التشديد", page: 25),
-        QaidaLesson(number: 14, english: "Rules of raa", arabic: "أحكام الراء", page: 26),
-        QaidaLesson(number: 15, english: "Qamari and shamsi", arabic: "القمرية والشمسية", page: 27),
-        QaidaLesson(number: 16, english: "Name of Allah", arabic: "لفظ الجلالة", page: 27),
-        QaidaLesson(number: 17, english: "Rules of waqf", arabic: "أحكام الوقف", page: 28),
-        QaidaLesson(number: 18, english: "Tashdeed after tashdeed", arabic: "التشديد بعد التشديد", page: 29),
-        QaidaLesson(number: 19, english: "Madd", arabic: "المد", page: 29),
-        QaidaLesson(number: 20, english: "Tashdeed after madd", arabic: "التشديد بعد المد", page: 30),
-        QaidaLesson(number: 21, english: "Huroof muqattaat", arabic: "الحروف المقطعة", page: 30),
-        QaidaLesson(number: 22, english: "Meem sakin", arabic: "الميم الساكنة", page: 31),
-        QaidaLesson(number: 23, english: "Iqlab", arabic: "الإقلاب", page: 32),
-        QaidaLesson(number: 24, english: "Idgham", arabic: "الإدغام", page: 33),
-        QaidaLesson(number: 25, english: "Rasm ul khatt", arabic: "رسم الخط", page: 35),
-        QaidaLesson(number: 26, english: "Signs of waqf", arabic: "علامات الوقف", page: 37),
-        QaidaLesson(number: 27, english: "Applying all the rules", arabic: "تطبيق الأحكام", page: 38),
-    ]
+    private let lessons = QaidaBook.lessons
 
     private var pageMarks: [QaidaMark] { marks.filter { $0.page == page } }
     /// How much of the lesson being started has been downloaded, 0...1. Only the lesson being played is ever downloaded.
@@ -186,7 +162,7 @@ struct QaidaView: View {
         .onAppear {
             if speed < 0.75 { speed = 0.75 }
             letterDelay = Self.snapDelay(letterDelay)
-            page = min(39, max(0, model.qaidaPage))
+            if !opened { page = min(39, max(0, startPage ?? model.qaidaPage)) }
             model.markQaidaStarted()
             player.onTime = { time in tick(time) }
             player.onError = { reason in
@@ -200,6 +176,11 @@ struct QaidaView: View {
             }
             player.preload(videos: Set(pageMarks.map(\.video)))
             prepareChecker()
+            if !opened {
+                opened = true
+                if let startPage { model.rememberQaida(min(39, max(0, startPage))) }
+                if autoplay { playPage() }
+            }
         }
         .onChange(of: page) { _, _ in
             player.preload(videos: Set(pageMarks.map(\.video)))
@@ -249,7 +230,6 @@ struct QaidaView: View {
         }
         .onDisappear {
             gap?.cancel()
-            listenTimeout?.cancel()
             coach.stop()
             listener.stop()
             player.close()
@@ -419,11 +399,8 @@ struct QaidaView: View {
         gap = nil
         coach.stop()
         listener.stop()
-        listenTimeout?.cancel()
-        listenTimeout = nil
         awaitingRecite = false
         heardRecitation = false
-        recitationStarted = false
         listenPrompt = "Listening…"
         active = mark
         player.play(video: mark.video, start: mark.start, rate: currentSpeed, followPage: true)
@@ -439,11 +416,8 @@ struct QaidaView: View {
         gap?.cancel()
         coach.stop()
         listener.stop()
-        listenTimeout?.cancel()
-        listenTimeout = nil
         awaitingRecite = false
         heardRecitation = false
-        recitationStarted = false
         listenPrompt = "Listening…"
         player.followPage = true
         active = current
@@ -465,11 +439,8 @@ struct QaidaView: View {
         gap = nil
         coach.stop()
         listener.stop()
-        listenTimeout?.cancel()
-        listenTimeout = nil
         awaitingRecite = false
         heardRecitation = false
-        recitationStarted = false
         listenPrompt = "Listening…"
         active = nil
         player.followPage = false
@@ -528,11 +499,8 @@ struct QaidaView: View {
         active = current
         awaitingRecite = true
         heardRecitation = false
-        recitationStarted = false
         listenPrompt = "Listening…"
         gap?.cancel()
-        listenTimeout?.cancel()
-        listenTimeout = nil
         gap = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 350_000_000)
             guard !Task.isCancelled, awaitingRecite else { return }
@@ -550,43 +518,27 @@ struct QaidaView: View {
         let allowed = await listener.request()
         guard !Task.isCancelled, awaitingRecite else { return }
         guard allowed else {
-            error = "Allow the microphone and speech recognition to recite along."
+            error = "Allow the microphone in Settings to recite along."
             stop()
             return
         }
-        listener.start(onSpeech: {
-            guard awaitingRecite else { return }
-            recitationStarted = true
-            listenTimeout?.cancel()
-            // If the room never goes quiet, still finish and keep the lesson playing.
-            listenTimeout = Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 7_000_000_000)
-                guard !Task.isCancelled, awaitingRecite else { return }
-                finishListen(after: current)
-            }
-        }, onHeard: { _ in
+        listener.start(length: (current.end - current.start) / min(1, currentSpeed), onHeard: {
             guard awaitingRecite else { return }
             finishListen(after: current)
+        }, onSilent: {
+            guard awaitingRecite else { return }
+            continueAfterSilence(after: current)
         }, onError: { message in
             error = message
             stop()
         })
         gap = nil
-        listenTimeout?.cancel()
-        listenTimeout = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
-            guard !Task.isCancelled, awaitingRecite, !recitationStarted else { return }
-            continueAfterSilence(after: current)
-        }
     }
 
     private func continueAfterSilence(after current: QaidaMark) {
         listener.stop()
-        listenTimeout?.cancel()
-        listenTimeout = nil
         awaitingRecite = false
         heardRecitation = false
-        recitationStarted = false
         listenPrompt = "Listening…"
         guard player.followPage,
               let index = pageMarks.firstIndex(of: current),
@@ -600,8 +552,6 @@ struct QaidaView: View {
     private func finishListen(after current: QaidaMark) {
         let attempt = listener.recording
         listener.stop()
-        listenTimeout?.cancel()
-        listenTimeout = nil
         gap?.cancel()
         let page = pageMarks
         let checks = checkingOn && ReciteModel.saved != nil
@@ -647,7 +597,6 @@ struct QaidaView: View {
             player.followPage = true
             awaitingRecite = false
             heardRecitation = false
-            recitationStarted = false
             listenPrompt = "Listening…"
             if voiceInstructionsOn, verdict == .heard || verdict == .right {
                 let praise = praiseIndex.isMultiple(of: 2) ? "Very nice." : "You are doing good."
@@ -709,7 +658,7 @@ struct QaidaView: View {
 private let qaidaPageCache = NSCache<NSNumber, UIImage>()
 
 /// A Qaida page picture, decoded once and then kept in memory.
-fileprivate func qaidaPageImage(_ page: Int) -> UIImage? {
+func qaidaPageImage(_ page: Int) -> UIImage? {
     if let cached = qaidaPageCache.object(forKey: page as NSNumber) { return cached }
     let name = String(format: "%02d", page)
     let url = Bundle.main.url(forResource: name, withExtension: "webp", subdirectory: "qaida")
@@ -720,10 +669,17 @@ fileprivate func qaidaPageImage(_ page: Int) -> UIImage? {
 }
 
 /// Every page of the Qaida, grouped by lesson, with a thumbnail. Search by page number or lesson name.
-private struct QaidaPagesSheet: View {
+struct QaidaPagesSheet: View {
     let lessons: [QaidaLesson]
     let page: Int
+    var title = "Pages"
+    /// Only these pages; nil for all of them.
+    var only: Set<Int>?
+    /// Where choosing a page leads on, inside the sheet; without it, choosing is all there is to do.
+    var next: ((Int) -> AnyView)?
     var onChoose: (Int) -> Void
+    @State private var chosen: Int?
+    @Environment(\.dismiss) private var dismiss
     @State private var query = ""
 
     private struct Group: Identifiable {
@@ -747,7 +703,11 @@ private struct QaidaPagesSheet: View {
             let end = index + 1 < starts.count ? starts[index + 1] - 1 : 39
             result.append(Group(start: start, pages: Array(start...max(start, end)), lessons: lessons.filter { $0.page == start }))
         }
-        return result
+        guard let only else { return result }
+        return result.compactMap { group in
+            let pages = group.pages.filter(only.contains)
+            return pages.isEmpty ? nil : Group(start: group.start, pages: pages, lessons: group.lessons)
+        }
     }
 
     private var filtered: [Group] {
@@ -770,7 +730,7 @@ private struct QaidaPagesSheet: View {
                     ForEach(filtered) { group in
                         Section {
                             ForEach(group.pages, id: \.self) { number in
-                                Button { onChoose(number) } label: {
+                                Button { if next == nil { onChoose(number) } else { chosen = number } } label: {
                                     HStack(spacing: 14) {
                                         QaidaThumbnail(page: number)
                                         VStack(alignment: .leading, spacing: 3) {
@@ -817,11 +777,14 @@ private struct QaidaPagesSheet: View {
                 .onAppear { proxy.scrollTo(page, anchor: .center) }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Page number or lesson")
-            .navigationTitle("Pages")
+            .navigationTitle(title)
+            .navigationDestination(item: $chosen) { number in next?(number) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { onChoose(page) }
+                if next == nil {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { onChoose(page) } }
+                } else {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 }
             }
         }
@@ -831,7 +794,7 @@ private struct QaidaPagesSheet: View {
 }
 
 /// A small picture of a Qaida page, made off the main thread.
-private struct QaidaThumbnail: View {
+struct QaidaThumbnail: View {
     let page: Int
     @State private var image: UIImage?
 
@@ -991,7 +954,7 @@ private struct QaidaFocusPlayer: View {
 }
 
 /// Shown while a lesson's recitation is downloaded, the first time it is played.
-private struct QaidaAudioLoader: View {
+struct QaidaAudioLoader: View {
     let progress: Double
 
     var body: some View {
@@ -1023,7 +986,7 @@ private struct QaidaAudioLoader: View {
 }
 
 /// The letter in a popup: its Arabic name on the first pages, otherwise the highlighted part of the page.
-private struct QaidaLetterView: View {
+struct QaidaLetterView: View {
     let letter: String
     var pageImage: UIImage?
     var boxes: [[Double]]
@@ -1071,7 +1034,7 @@ private struct QaidaLetterView: View {
 }
 
 /// Pulsing rings around a microphone while listening, then a thumbs-up once a recitation is heard.
-private struct QaidaListeningIndicator: View {
+struct QaidaListeningIndicator: View {
     var verdict: QaidaVerdict?
     var size: CGFloat = 84
     @State private var pulse = false
@@ -1190,7 +1153,7 @@ private struct QaidaListeningPopup: View {
     }
 }
 
-private enum QaidaGlyph {
+enum QaidaGlyph {
     /// Mark boxes are measured on the 1200×1738 page image.
     static func crop(_ image: UIImage, box: [Double]) -> UIImage? {
         guard box.count == 4, let cg = image.cgImage else { return nil }
@@ -1398,7 +1361,7 @@ private struct QaidaPlaybackSheet: View {
                         if let problem = speech.error, checkRecitation, !speech.ready {
                             Text(problem).foregroundStyle(.red)
                         } else {
-                            Text("Compares your try with the teacher’s, on this iPhone: a green tick when it matches, a brown thumbs-up when it is nearly right, and a red ear to listen again. Your voice is not saved or sent anywhere.")
+                            Text("Compares your try with the teacher’s, on this device: a green tick when it matches, a brown thumbs-up when it is nearly right, and a red ear to listen again. Here your voice is not saved. Lessons keep a child’s best try at each item on this device, and nothing leaves it unless you tap Share.")
                         }
                     }
                     Section {
@@ -1433,7 +1396,7 @@ private struct QaidaPlaybackSheet: View {
     @Environment(\.dismiss) private var dismiss
 }
 
-private struct QaidaPageCanvas: View {
+struct QaidaPageCanvas: View {
     let image: UIImage
     let marks: [QaidaMark]
     let active: QaidaMark?
@@ -1849,142 +1812,78 @@ final class QaidaVoiceCoach: NSObject {
 /// Listens for the learner to recite the current letter, then calls back once.
 final class QaidaReciteListener {
     private let microphone = Microphone()
-    private var request: SFSpeechAudioBufferRecognitionRequest?
-    private var task: SFSpeechRecognitionTask?
-    private var heardSpeech = false
-    private var speechStarted: Date?
-    private var quietSince: Date?
-    private var finished = false
-    private var transcript = ""
-    private var onHeard: ((String) -> Void)?
-    private var onSpeech: (() -> Void)?
     private let lock = NSLock()
-    private var sound: [Float] = []
+    // Used on the audio thread, under the lock.
+    private var gate: VoiceGate?
     private var converter: AVAudioConverter?
+    /// How loud the room was the last time.
+    private var room: Float?
+    /// Changes on every start and stop, so a late event cannot end a later try.
+    private var session = 0
+    private var timeout: Task<Void, Never>?
 
-    /// What was said since the last start, as 16 kHz mono sound.
+    /// The last try, from just before the voice began, as 16 kHz mono sound.
     var recording: [Float] {
         lock.lock(); defer { lock.unlock() }
-        return sound
+        return gate?.voice ?? []
     }
 
-    func request() async -> Bool {
-        let speech = await withCheckedContinuation { continuation in
-            SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0 == .authorized) }
-        }
-        let mic = await AVAudioApplication.requestRecordPermission()
-        return speech && mic
-    }
+    func request() async -> Bool { await AVAudioApplication.requestRecordPermission() }
 
-    func start(onSpeech: @escaping () -> Void, onHeard: @escaping (String) -> Void, onError: @escaping (String) -> Void) {
+    /// Listens for one try. `length` is how long the teacher takes for it.
+    func start(length: Double, onHeard: @escaping () -> Void, onSilent: @escaping () -> Void, onError: @escaping (String) -> Void) {
         stop()
-        self.onSpeech = onSpeech
-        self.onHeard = onHeard
-        heardSpeech = false
-        speechStarted = nil
-        quietSince = nil
-        finished = false
-        transcript = ""
-        lock.lock(); sound = []; converter = nil; lock.unlock()
-
-        let session = AVAudioSession.sharedInstance()
+        let audio = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetooth])
-            try session.setActive(true, options: .notifyOthersOnDeactivation)
+            try audio.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetooth])
+            try audio.setActive(true, options: .notifyOthersOnDeactivation)
         } catch {
             onError("The microphone could not start.")
             return
         }
-
-        let request = SFSpeechAudioBufferRecognitionRequest()
-        request.shouldReportPartialResults = true
-        self.request = request
+        let gate = VoiceGate(length: length, room: room)
+        lock.lock(); self.gate = gate; converter = nil; lock.unlock()
+        let id = session
+        let end = { [weak self] (event: VoiceGate.Event) in
+            guard let self, session == id else { return }
+            session += 1
+            timeout?.cancel()
+            event == .silent ? onSilent() : onHeard()
+        }
         do {
             try microphone.start(bufferSize: 1024) { [weak self] buffer in
-                request.append(buffer)
-                self?.noteLevel(buffer)
-                self?.keep(buffer)
+                guard let event = self?.take(buffer), event != .began else { return }
+                DispatchQueue.main.async { end(event) }
             }
         } catch {
             onError("The microphone could not start.")
             return
         }
-
-        let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "ar-SA"))
-            ?? SFSpeechRecognizer(locale: Locale(identifier: "ar"))
-        guard let recognizer, recognizer.isAvailable else {
-            onError("Speech recognition is not available right now.")
-            return
-        }
-        task = recognizer.recognitionTask(with: request) { [weak self] result, _ in
-            guard let result else { return }
-            let text = result.bestTranscription.formattedString
-            guard !text.isEmpty else { return }
-            DispatchQueue.main.async { self?.markSpeech(text) }
+        // In case the microphone gives no sound at all.
+        timeout = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(gate.limit + 2))
+            guard !Task.isCancelled else { return }
+            end(.silent)
         }
     }
 
     func stop() {
-        finished = true
-        onHeard = nil
-        onSpeech = nil
+        session += 1
+        timeout?.cancel()
+        timeout = nil
         microphone.stop()
-        request?.endAudio()
-        task?.cancel()
-        request = nil
-        task = nil
+        lock.lock()
+        if let gate { room = gate.room }
+        lock.unlock()
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
     }
 
-    /// Up to 15 s, on the audio thread.
-    private func keep(_ buffer: AVAudioPCMBuffer) {
+    private func take(_ buffer: AVAudioPCMBuffer) -> VoiceGate.Event? {
         lock.lock(); defer { lock.unlock() }
-        guard sound.count < 16000 * 15 else { return }
         if converter?.inputFormat != buffer.format { converter = AVAudioConverter(from: buffer.format, to: QaidaSound.output) }
-        if let part = QaidaSound.resample(buffer, using: converter) { sound += part }
-    }
-
-    private func noteLevel(_ buffer: AVAudioPCMBuffer) {
-        guard let channel = buffer.floatChannelData?[0] else { return }
-        let count = Int(buffer.frameLength)
-        guard count > 0 else { return }
-        var sum: Float = 0
-        for index in 0..<count {
-            let sample = channel[index]
-            sum += sample * sample
-        }
-        let rms = sqrt(sum / Float(count))
-        DispatchQueue.main.async { [weak self] in
-            self?.consider(level: rms)
-        }
-    }
-
-    private func markSpeech(_ text: String? = nil) {
-        guard !finished else { return }
-        let first = !heardSpeech
-        heardSpeech = true
-        if let text, !text.isEmpty { transcript = text }
-        if speechStarted == nil { speechStarted = Date() }
-        quietSince = nil
-        if first { onSpeech?() }
-    }
-
-    private func consider(level: Float) {
-        guard !finished else { return }
-        if level > 0.06 {
-            markSpeech()
-            return
-        }
-        guard level <= 0.05, heardSpeech, let speechStarted, Date().timeIntervalSince(speechStarted) > 0.35 else { return }
-        if quietSince == nil { quietSince = Date() }
-        if let quietSince, Date().timeIntervalSince(quietSince) > 0.7 {
-            finished = true
-            let callback = onHeard
-            let heard = transcript
-            onHeard = nil
-            callback?(heard)
-        }
+        guard let part = QaidaSound.resample(buffer, using: converter) else { return nil }
+        return gate?.add(part)
     }
 }
 

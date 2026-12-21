@@ -7,14 +7,14 @@ Paste the block below into App Store Connect → version page → App Review Inf
 Attached: recorded on a physical iPhone. It starts on the Home Screen, opens Daura and shows Today, Learn, Prayer and the Qur'an tab; Al-Fatihah with a translation while a reciter plays, and the translation picker; a Nazra Quran lesson where the app plays an ayah, listens through the microphone while the user recites it, and shows the report; and Practice Hifz, where the words appear as they are recited from memory, then the report. Daura has no accounts, no user-generated content and no paid content.
 
 2. PURPOSE AND TARGET AUDIENCE
-Daura is a free Qur'an learning app for Muslim students of any age and their teachers. It helps a learner go from the Arabic alphabet (Noorani Qaida) to reading the Qur'an correctly (Nazra) and memorising it (Hifz), and gives daily prayer times and the Qibla. It needs no account, has no ads and no purchases.
+Daura is a free Qur'an learning app for Muslim students of any age and their teachers. It helps a learner go from the Arabic alphabet (Noorani Qaida) to reading the Qur'an correctly (Nazra) and memorising it (Hifz), and gives daily prayer times and the Qibla.
 
 3. SETUP AND MAIN FEATURES
 No login is needed and there is nothing to set up.
 a) Today: next prayer, prayer tracker, verse of the day, shortcuts. Allow location for prayer times (or deny: Daura then shows a message and a Try Again button).
 b) Qur'an tab: tap a surah to read it with a translation; tap Play to hear a reciter. Audio keeps playing in the background. "15-Line", "16-Line" and "Madinah Mushaf" open page-by-page mushafs.
-c) Learn tab → Noorani Qaida: tap any letter or line to hear it.
-d) Learn tab → Nazra Quran: tap "Download (41 MB)" once (the speech model), then Start. The app plays an ayah, then listens while you recite it, and marks each word correct, to improve or missed. For testing, any recitation of Al-Fatihah played near the device works. A report appears at the end.
+c) Learn tab → Noorani Qaida: tap any letter or line to hear it. Checklist button → Lessons: make one, Start; each letter plays and is checked on the device. Recordings stay local.
+d) Learn tab → Nazra Quran: tap "Download (41 MB)" once (the speech model), then Start. The app plays an ayah, then listens while you recite it, and marks each word correct, to improve or missed. Any recitation of Al-Fatihah played near the device works. A report appears at the end.
 e) Learn tab → Practice Hifz: tap Start, recite from memory, tap Stop for the report.
 f) Learn tab → Duas and Learn Salah: daily supplications and the prayer step by step.
 g) Prayer tab: times, tracker, Qibla compass (needs a physical device) and optional prayer reminders (local notifications).

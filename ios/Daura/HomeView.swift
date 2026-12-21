@@ -29,6 +29,7 @@ struct HomeView: View {
     @AppStorage("today.layout") private var layout = TodayLayout()
     @AppStorage(PrayerCardSize.key) private var prayerSize = PrayerCardSize.big
     @State private var showCustomize = false
+    @State private var showQaida = false
     @Environment(\.horizontalSizeClass) private var sizeClass
     private var isWide: Bool { sizeClass == .regular }
 
@@ -44,7 +45,7 @@ struct HomeView: View {
     private var verse: Verse { dailyVerse(on: today) }
 
     private var widgets: [TodayWidget] {
-        let visible = layout.visible(qaidaStarted: model.qaidaStarted)
+        let visible = layout.visible(qaidaStarted: model.qaidaStarted, hasChildren: !ChildStore.shared.children.isEmpty)
         guard verseLeads, visible.contains(.verse) else { return visible }
         return [.verse] + visible.filter { $0 != .verse }
     }
@@ -113,6 +114,9 @@ struct HomeView: View {
             noteOpening()
         }
         .onChange(of: tab) { noteOpening() }
+        // Names typed on lessons before there was a list of children become children here.
+        .task { _ = QaidaLessonStore.shared }
+        .navigationDestination(isPresented: $showQaida) { QaidaHomeView() }
         .sheet(isPresented: $showCustomize) {
             TodayCustomizeSheet(layout: $layout, prayerSize: $prayerSize)
         }
@@ -145,8 +149,18 @@ struct HomeView: View {
                     QuranResumeCard().transition(.opacity)
                 }
             }
+        case .children:
+            VStack(alignment: .leading, spacing: 12) {
+                SectionTitle(title: "Children")
+                ChildrenCard { child in
+                    ChildStore.shared.select(child.id)
+                    let page = QaidaLessonStore.shared.track.page ?? 1
+                    if model.qaidaPage != page { model.rememberQaida(page) }
+                    showQaida = true
+                }
+            }
         case .qaida:
-            NavigationLink { QaidaView() } label: { qaidaCard }
+            NavigationLink { QaidaHomeView() } label: { qaidaCard }
                 .buttonStyle(.plain)
         case .nazra:
             NavigationLink { NazraView() } label: { PracticeCard(kind: .nazra) }
@@ -200,6 +214,7 @@ struct HomeView: View {
         case .tracker: 2.2
         case .quran: 1.8
         case .qaida, .nazra, .hifz: 1.1
+        case .children: 0.5 + 0.9 * Double(ChildStore.shared.children.count)
         case .shortcuts: 2.6
         }
     }
@@ -771,6 +786,7 @@ private struct PracticeCard: View {
                         .tint(tint)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             Chevron()
         }
         .card(padding: 14)
@@ -794,10 +810,94 @@ private struct PracticeCard: View {
     }
 }
 
+// MARK: - Children on Today
+
+/// Where each child is in the Qaida, and whether they have practised today.
+private struct ChildrenCard: View {
+    var open: (Child) -> Void
+
+    var body: some View {
+        let children = ChildStore.shared.children
+        VStack(spacing: 0) {
+            ForEach(children) { child in
+                Button { open(child) } label: { row(child) }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Opens \(child.firstName)’s Qaida")
+                if child.id != children.last?.id { Divider().padding(.leading, 58) }
+            }
+        }
+        .card(padding: 14)
+    }
+
+    private func row(_ child: Child) -> some View {
+        let progress = QaidaLessonStore.shared.progress(of: child)
+        let done = progress.doneCount, total = QaidaBook.lessons.count
+        let today = progress.week.last?.seconds ?? 0
+        return HStack(spacing: 14) {
+            ChildIcon(child: child, size: 44)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(child.firstName).font(.headline).foregroundStyle(Palette.ink).lineLimit(1)
+                    Spacer(minLength: 4)
+                    status(today: today, streak: progress.streak)
+                }
+                Text(plan(child) ?? progress.current.map { "Lesson \($0.number) · \($0.english)" } ?? "Qaida complete!")
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.muted)
+                    .lineLimit(1)
+                HStack(spacing: 10) {
+                    ProgressView(value: Double(done), total: Double(total)).tint(Palette.green)
+                    Text("\(done) of \(total)").font(.caption.monospacedDigit()).foregroundStyle(Palette.muted)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(done) of \(total) lessons completed")
+            }
+            Chevron()
+        }
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Today's part of the child's plan, if there is one.
+    private func plan(_ child: Child) -> String? {
+        switch QaidaLessonStore.shared.today(for: child.id) {
+        case .lesson(let lesson, _): "Today: \(QaidaBook.describe(lesson.items)) · \(lesson.topic)"
+        case .done(let lesson): "Done today · \(lesson.topic)"
+        case .free(let next): "Day off · next \(QaidaPlanDate.name(next.due))"
+        case .nothing: nil
+        }
+    }
+
+    private func status(today: Double, streak: Int) -> some View {
+        HStack(spacing: 8) {
+            if streak > 1 {
+                Label("\(streak)", systemImage: "flame.fill")
+                    .foregroundStyle(.orange)
+                    .accessibilityLabel("\(streak) days in a row")
+            }
+            if today > 0 {
+                Label("\(max(1, Int((today / 60).rounded()))) min today", systemImage: "checkmark.circle.fill").foregroundStyle(Palette.green)
+            } else {
+                Text("Not yet today").foregroundStyle(Palette.muted)
+            }
+        }
+        .labelStyle(TightLabelStyle())
+        .font(.caption.weight(.semibold))
+        .lineLimit(1)
+    }
+}
+
+private struct TightLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 3) { configuration.icon; configuration.title }
+    }
+}
+
 // MARK: - Customizable widgets
 
 enum TodayWidget: String, CaseIterable, Identifiable {
-    case prayer, tracker, quran, qaida, nazra, hifz, shortcuts, verse
+    case prayer, tracker, quran, children, qaida, nazra, hifz, shortcuts, verse
 
     var id: String { rawValue }
 
@@ -806,6 +906,7 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .prayer: "Next Prayer"
         case .tracker: "Prayer Tracker"
         case .quran: "Qur'an"
+        case .children: "Children"
         case .qaida: "Noorani Qaida"
         case .nazra: "Nazra Quran"
         case .hifz: "Practice Hifz"
@@ -819,6 +920,7 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .prayer: "Hijri date, now and next prayer, and a timeline"
         case .tracker: "Tick off the five prayers and keep a streak"
         case .quran: "Now playing, and continue reading or listening"
+        case .children: "Each child's Qaida lesson, progress and practice today. Shows once you've added a child in Settings."
         case .qaida: "Pick up your lesson. Shows once you've opened the Qaida."
         case .nazra: "Recite after a reciter, from the surah you practised last"
         case .hifz: "Recite from memory, with the ayat you've memorised"
@@ -832,6 +934,7 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .prayer: "clock.fill"
         case .tracker: "checkmark.circle.fill"
         case .quran: "book.fill"
+        case .children: "figure.2.and.child.holdinghands"
         case .qaida: "character.book.closed.fill"
         case .nazra: "mic.fill"
         case .hifz: "brain.head.profile.fill"
@@ -845,6 +948,7 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .prayer: Palette.green
         case .tracker: .teal
         case .quran: Palette.green
+        case .children: .pink
         case .qaida: Palette.goldDeep
         case .nazra: .red
         case .hifz: .purple
@@ -915,8 +1019,8 @@ struct TodayLayout: RawRepresentable, Equatable {
         order.map { hidden.contains($0) ? "-\($0.rawValue)" : $0.rawValue }.joined(separator: ",")
     }
 
-    func visible(qaidaStarted: Bool) -> [TodayWidget] {
-        order.filter { !hidden.contains($0) && (qaidaStarted || $0 != .qaida) }
+    func visible(qaidaStarted: Bool, hasChildren: Bool) -> [TodayWidget] {
+        order.filter { !hidden.contains($0) && (qaidaStarted || $0 != .qaida) && (hasChildren || $0 != .children) }
     }
 }
 

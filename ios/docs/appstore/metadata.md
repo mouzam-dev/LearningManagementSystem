@@ -33,9 +33,10 @@ PRACTISE WITH A TEACHER'S VOICE
 NOORANI QAIDA
 • All the Qaida pages, with a recitation for every letter and line.
 • Tap any letter to hear it, play a whole page, or slow it down.
+• Lessons for your child: choose the letters, how many times each plays and the score to pass. Your child recites each one, Daura checks it on your device, and every attempt is kept with a report to share.
 
 READ THE QUR'AN
-• Read by surah with translations in English, Urdu and many other languages.
+• Read by surah with translations in English and Urdu.
 • Page-by-page mushafs: 15-line and 16-line Indo-Pak, and the Madinah Mushaf.
 • Listen to well-known reciters, with the words highlighted as they are recited. Audio keeps playing in the background.
 • Download recitations and translations to listen offline.
@@ -67,6 +68,20 @@ quran,qaida,noorani,hifz,nazra,tajweed,tilawat,recitation,memorize,prayer times,
 - **Notes:** the block in `review-notes.md`.
 - **Attachment:** `ScreenRecording_Daura.mp4`.
 - **Release:** manual release is the safer choice for a first version.
+
+## Version 1.1.0
+
+**What's New in This Version** (4,000)
+
+```
+• Tajweed mode: Nazra Quran and Practice Hifz can now give tips on madd, ghunnah, qalqalah, ikhfa, iqlab and idgham. Choose the rules in Settings. Tips do not lower the score.
+• Noorani Qaida lessons for your children: add each child, plan lessons day by day, and follow their scores and progress.
+• Better reports: see which words and rules to practise, tap a word to hear it, and share the report.
+• Choose the first and last ayah to practise, handy for long surahs.
+• Widgets for the Home Screen and Lock Screen: prayer times, prayer tracker, the Qur'an and lessons.
+• Nazra Quran and Practice Hifz now use the whole screen on iPad.
+• Translations are now two in English and two in Urdu.
+```
 
 ## App Privacy
 

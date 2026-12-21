@@ -113,7 +113,7 @@ struct PadRootView: View {
         case .mushaf16: MushafReaderView(kind: .sixteen)
         case .mushafMadinah: MushafReaderView(kind: .madinah)
         case .search: LibrarySearchView()
-        case .qaida: QaidaView()
+        case .qaida: QaidaHomeView()
         case .nazra: NazraView()
         case .hifz: HifzView()
         case .prayer: PadPrayerView()
@@ -581,62 +581,29 @@ struct TranslationGrid: View {
     /// The translation in use; 0 for Arabic only.
     let selection: Int
     var choose: (Int) -> Void
-    @State private var language = "All"
-    @State private var search = ""
     private var audio: MushafAudio { .shared }
-
-    private var query: String { search.trimmingCharacters(in: .whitespaces) }
-
-    private var languages: [(id: String, title: String)] {
-        [("All", "All languages")] + QuranTranslation.languages.map {
-            ($0.name, $0.name == $0.native ? $0.name : "\($0.name) · \($0.native)")
-        }
-    }
-
-    /// Each language shown, with the translations in it that match.
-    private var results: [(language: QuranTranslation.Language, translations: [QuranTranslation])] {
-        QuranTranslation.languages.compactMap { item in
-            guard language == "All" || item.name == language else { return nil }
-            guard !query.isEmpty else { return (item, item.translations) }
-            if item.name.localizedStandardContains(query) || item.native.localizedStandardContains(query) {
-                return (item, item.translations)
-            }
-            let found = item.translations.filter {
-                $0.translator.localizedStandardContains(query) || $0.nativeTranslator?.localizedStandardContains(query) == true
-            }
-            return found.isEmpty ? nil : (item, found)
-        }
-    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                if query.isEmpty && language == "All" { current }
-                FilterChips(options: languages, selection: $language)
-                    .padding(.horizontal, -24)
-                ForEach(results, id: \.language.id) { group in
+                current
+                ForEach(QuranTranslation.languages) { language in
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(group.language.name == group.language.native
-                             ? group.language.name : "\(group.language.name) · \(group.language.native)")
+                        Text(language.name == language.native ? language.name : "\(language.name) · \(language.native)")
                             .font(.headline)
                             .foregroundStyle(Palette.ink)
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 12)], spacing: 12) {
-                            ForEach(group.translations) { card($0) }
+                            ForEach(language.translations) { card($0) }
                         }
                     }
                 }
-                if query.isEmpty {
-                    Text("Translations from Quran.com and QuranEnc.com. Recordings from EveryAyah.com and QuranEnc.com.\n\nPhotos from Wikimedia Commons, cropped: Taqi Usmani by Iqra Bangla (CC BY 3.0), Wahiduddin Khan by Goodword (CC BY-SA 3.0), Muhammad Karakunnu by Zuhairali (CC BY-SA 4.0), Abubakar Gumi by Real_avdulmouhd (CC BY-SA 4.0), Abdolmohammad Ayati by Mohsen Norouzi Fard (CC BY 4.0). Others are in the public domain.")
-                        .font(.footnote)
-                        .foregroundStyle(Palette.muted)
-                }
+                Text("Translations from Quran.com. Recordings from EveryAyah.com.")
+                    .font(.footnote)
+                    .foregroundStyle(Palette.muted)
             }
             .padding(24)
         }
         .background(Palette.canvas.ignoresSafeArea())
-        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Language or translator")
-        .autocorrectionDisabled()
-        .overlay { if results.isEmpty { ContentUnavailableView.search(text: query) } }
     }
 
     /// Arabic only, the translation in use, and whether it is read aloud.

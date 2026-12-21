@@ -14,6 +14,11 @@ enum Palette {
         light: UIColor(red: 0.514, green: 0.365, blue: 0.094, alpha: 1),
         dark: UIColor(red: 0.894, green: 0.749, blue: 0.443, alpha: 1)
     )
+    /// A tajweed tip on a word that was right: brighter than the brown of a doubtful word.
+    static let tip = adaptive(
+        light: UIColor(red: 0.80, green: 0.53, blue: 0.0, alpha: 1),
+        dark: UIColor(red: 1.0, green: 0.70, blue: 0.16, alpha: 1)
+    )
     static let green = adaptive(
         light: UIColor(red: 0.122, green: 0.392, blue: 0.220, alpha: 1),
         dark: UIColor(red: 0.408, green: 0.741, blue: 0.518, alpha: 1)

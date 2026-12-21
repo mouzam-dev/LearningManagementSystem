@@ -70,14 +70,18 @@ actor QaidaChecker {
         if let known = teachers[mark.id] { return known }
         guard mark.end - mark.start < 30,
               let file = QaidaAudio.savedFile(mark.video),
-              let audio = Self.read(file, from: mark.start, to: mark.end),
+              let audio = QaidaSound.read(file, from: mark.start, to: mark.end),
               let heard = try? ear.listen(audio), !heard.isEmpty else { return nil }
         teachers[mark.id] = heard
         return heard
     }
+}
+
+enum QaidaSound {
+    static let output = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16000, channels: 1, interleaved: false)!
 
     /// Part of a recording as 16 kHz mono sound.
-    private static func read(_ url: URL, from start: Double, to end: Double) -> [Float]? {
+    static func read(_ url: URL, from start: Double, to end: Double) -> [Float]? {
         guard let file = try? AVAudioFile(forReading: url) else { return nil }
         let format = file.processingFormat
         let first = AVAudioFramePosition(max(0, start) * format.sampleRate)
@@ -88,10 +92,6 @@ actor QaidaChecker {
         guard (try? file.read(into: buffer, frameCount: count)) != nil else { return nil }
         return QaidaSound.resample(buffer)
     }
-}
-
-enum QaidaSound {
-    static let output = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16000, channels: 1, interleaved: false)!
 
     /// Any sound as 16 kHz mono, -1...1.
     static func resample(_ buffer: AVAudioPCMBuffer, using converter: AVAudioConverter? = nil) -> [Float]? {

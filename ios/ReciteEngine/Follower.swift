@@ -15,13 +15,16 @@ public final class Follower {
         public var index: Int
         public var level: Level
         public var notes: [String]
+        /// What each note is about.
+        public var rules: [Rule]
         /// When it was said, in seconds of all the sound given; nil if it was not heard.
         public var time: ClosedRange<Double>?
 
-        public init(index: Int, level: Level, notes: [String], time: ClosedRange<Double>? = nil) {
+        public init(index: Int, level: Level, notes: [String], rules: [Rule] = [], time: ClosedRange<Double>? = nil) {
             self.index = index
             self.level = level
             self.notes = notes
+            self.rules = rules
             self.time = time
         }
     }
@@ -91,7 +94,7 @@ public final class Follower {
         given += chunk.count
         let (state, words) = audio.count >= Ear.rate ? try judge() : (.listening, [])
         return Answer(state: state, done: done + before, at: max(at, passage.intro) + before,
-                      words: words.map { Word(index: $0.index + before, level: $0.level, notes: $0.notes, time: $0.time) }, begun: begun)
+                      words: words.map { Word(index: $0.index + before, level: $0.level, notes: $0.notes, rules: $0.rules, time: $0.time) }, begun: begun)
     }
 
     private func drop(_ count: Int) {
@@ -325,7 +328,7 @@ public final class Follower {
     private func skipped(_ parts: [Part], _ heard: [Sound], _ differ: Double) -> Word? {
         guard let gap = gap(parts, heard, differ) else { return nil }
         done = gap.p
-        return Word(index: gap.p, level: .likely, notes: ["skipped"])
+        return Word(index: gap.p, level: .likely, notes: ["skipped"], rules: [.word])
     }
 
     /// The words p..<q left out, if that explains the audio clearly better, and where q starts in `heard`.
@@ -449,7 +452,7 @@ public final class Follower {
         guard place.word > first else { return [] }
         done = max(done, place.word)
         missed.formUnion(first..<place.word)
-        return (first..<place.word).map { Word(index: $0, level: .likely, notes: ["skipped"]) }
+        return (first..<place.word).map { Word(index: $0, level: .likely, notes: ["skipped"], rules: [.word]) }
     }
 
     // MARK: Silence
@@ -506,7 +509,7 @@ public final class Follower {
         }
         if level == .ok, !notes.isEmpty { level = .tip }
         let start = real(h.times[place[span.s]]), end = real(h.times[place[span.e]])
-        return Word(index: index, level: level, notes: notes.map(\.text), time: start < end ? start...end : nil)
+        return Word(index: index, level: level, notes: notes.map(\.text), rules: notes.map(\.rule), time: start < end ? start...end : nil)
     }
 
     private func trim(_ ref: Phrase, _ place: [Int], _ h: Heard, reached: Int) {

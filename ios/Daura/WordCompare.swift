@@ -1,4 +1,5 @@
 import AVFoundation
+import ReciteEngine
 import SwiftUI
 
 /// A student's recitation: 16 kHz, 16-bit mono sound. Never saved or sent anywhere.
@@ -118,7 +119,11 @@ struct WordPanel: View {
     /// Plays the clear reading, the student's voice, or one after the other.
     let play: (_ word: Int, _ clear: Bool, _ own: Bool) -> Void
     let hasOwn: (Int) -> Bool
+    /// The marked words, to say what each remark is about.
+    var help: [Int: Follower.Word] = [:]
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
+
+    private var hasHelp: Bool { help.values.contains { !$0.rules.isEmpty } }
 
     var body: some View {
         let word = max(0, min(chosen ?? 0, words.count - 1)), own = hasOwn(word), mark = colors[word]
@@ -157,12 +162,15 @@ struct WordPanel: View {
                     .multilineTextAlignment(.center)
             }
             if let problem = player.problem { Text(problem).font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center) }
+            if let marked = help[word], !marked.rules.isEmpty {
+                ScrollView { WordHelp(word: marked) }.scrollBounceBehavior(.basedOnSize)
+            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 26)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Palette.canvas.ignoresSafeArea())
-        .presentationDetents([.height(330)])
+        .presentationDetents([.height(hasHelp ? 490 : 330)])
         .presentationDragIndicator(.visible)
         .presentationBackgroundInteraction(.enabled) // another word can be tapped above
         .onChange(of: chosen, initial: true) { _, word in

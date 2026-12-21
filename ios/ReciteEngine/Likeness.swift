@@ -28,21 +28,27 @@ extension Ear {
 }
 
 extension Listening {
-    /// Per frame, how much worse the teacher's sounds fit this recording than its own best reading (0 is a perfect fit).
-    func fit(_ teacher: Listening) -> Double {
-        guard !teacher.sounds.isEmpty, heard.frames > 0 else { return -99 }
-        return (heard.likelihood(teacher.sounds) - heard.likelihood(sounds)) / Double(heard.frames)
+    /// How much worse the teacher's sounds fit this recording than its own best reading (0 is a perfect fit).
+    private func fit(_ teacher: Listening, own: Double) -> Double {
+        guard !teacher.sounds.isEmpty, heard.frames > 0 else { return -.infinity }
+        return heard.likelihood(teacher.sounds) - own
     }
 
-    /// Measured on the Qaida's own recordings (lesson 1 letters against each other and another voice): with these limits
-    /// 71 of 72 right letters were taken as the same and 1 as close; of other letters, 4% passed as the same (mostly ones
-    /// that sound alike), 10% as close and 86% as different.
+    /// The try has to fit the teacher, and to fit the teacher clearly better than anything else on the page. Both limits
+    /// grow with the number of sounds, not with the length of the recording, so quiet before and after does not matter.
+    ///
+    /// Measured on 2,600 tries at 258 letters and words: the teacher's own voice made higher, deeper, softer or echoing,
+    /// with fans, talking and knocks behind it, other reciters, and a computer voice. No child's voice was tested.
+    /// Averaged over those conditions, 86% of right tries are taken as the same and 9% as close; of tries at something
+    /// else on the page 3% and 12%; of plain talk 2% and 26%. Steady noise makes little difference (92% right beside a
+    /// loud fan). Other people talking does: 45% the same and 44% close, less when they are nearly as loud.
     public func likeness(to teacher: Listening, among others: [Listening]) -> Likeness {
         guard !isEmpty else { return .nothing }
-        let own = fit(teacher)
-        let best = others.map { fit($0) }.max() ?? -99
-        if own >= -0.3, own >= best - 0.05 { return .same }
-        if own >= -0.6, own >= best - 0.1 { return .close }
+        let reading = heard.likelihood(sounds), frames = Double(heard.frames), count = Double(teacher.sounds.count)
+        let own = fit(teacher, own: reading)
+        let lead = own - (others.map { fit($0, own: reading) }.max() ?? -.infinity)
+        if own >= -5 * count - 2, lead >= -3 - 0.5 * count { return .same }
+        if own >= min(-9 * count - 18, -0.6 * frames), lead >= -12 - 0.8 * count { return .close }
         return .different
     }
 }

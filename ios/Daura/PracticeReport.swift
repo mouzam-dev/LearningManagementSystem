@@ -14,6 +14,17 @@ struct PracticeReport {
         var words: [String]
         /// The words that were checked, by their place in the ayah.
         var levels: [Int: Follower.Level]
+        /// The rules of tajweed to polish, by the word's place in the ayah.
+        var tips: [Int: [Rule]] = [:]
+    }
+
+    /// A rule of tajweed that came up, by the last recitation of each ayah.
+    struct TajweedItem: Identifiable {
+        let rule: Rule
+        let words: [FocusWord]
+        /// How many words it was in the first time those ayat were recited.
+        let before: Int
+        var id: Rule { rule }
     }
 
     struct Tally {
@@ -36,6 +47,7 @@ struct PracticeReport {
     var rows: [Ayah] = []
     /// What the student recited, as heard.
     var recording: Recording?
+    var mode = CheckMode.basic
 
     /// How an ayah went, by its last recitation.
     enum Outcome {
@@ -54,6 +66,9 @@ struct PracticeReport {
     /// A word that was not right, to go over.
     struct FocusWord: Identifiable {
         let id: String
+        /// Where it is: the row's id, and the place in the ayah.
+        let row: Int
+        let index: Int
         let ayah: Int
         let word: String
         let level: Follower.Level
@@ -66,12 +81,36 @@ struct PracticeReport {
         return last.keys.sorted().compactMap { last[$0] }
     }
 
+    private var firstRows: [Ayah] {
+        var first: [Int: Ayah] = [:]
+        for row in rows where first[row.number] == nil { first[row.number] = row }
+        return Array(first.values)
+    }
+
+    /// The rules of tajweed to practise, the most frequent first, and then those that were put right.
+    var tajweed: [TajweedItem] {
+        let last = lastRows, first = firstRows
+        return Rule.tajweed.compactMap { rule in
+            let words = last.flatMap { row in
+                row.tips.filter { $0.value.contains(rule) && row.words.indices.contains($0.key) }.keys.sorted().map {
+                    FocusWord(id: "\(row.number)-\($0)", row: row.id, index: $0, ayah: row.number, word: row.words[$0], level: .tip)
+                }
+            }
+            let before = first.reduce(0) { $0 + $1.tips.values.count { $0.contains(rule) } }
+            return words.isEmpty && before == 0 ? nil : TajweedItem(rule: rule, words: words, before: before)
+        }
+        .sorted { $0.words.count > $1.words.count }
+    }
+
+    /// The part of the report about tajweed is there when it was asked for.
+    var showsTajweed: Bool { mode == .tajweed || rows.contains { !$0.tips.isEmpty } }
+
     var outcomes: [(number: Int, outcome: Outcome)] {
         lastRows.map { row in
             let levels = row.levels.values
             let outcome: Outcome = levels.contains(.likely) ? .missed
                 : row.levels.count < row.words.count ? .partial
-                : levels.contains { $0 == .tip || $0 == .maybe } ? .improve : .correct
+                : levels.contains(.maybe) ? .improve : .correct
             return (row.number, outcome)
         }
     }
@@ -79,21 +118,15 @@ struct PracticeReport {
     /// The words still to work on, by the last recitation of each ayah: missed ones first.
     var focusWords: [FocusWord] {
         let all = lastRows.flatMap { row in
-            row.levels.filter { $0.value != .ok }.keys.sorted().compactMap { index -> FocusWord? in
+            row.levels.filter { !$0.value.isCorrect }.keys.sorted().compactMap { index -> FocusWord? in
                 guard row.words.indices.contains(index), let level = row.levels[index] else { return nil }
-                return FocusWord(id: "\(row.number)-\(index)", ayah: row.number, word: row.words[index], level: level)
+                return FocusWord(id: "\(row.number)-\(index)", row: row.id, index: index, ayah: row.number, word: row.words[index], level: level)
             }
         }
         return all.filter { $0.level == .likely } + all.filter { $0.level != .likely }
     }
 
-    static func color(_ level: Follower.Level) -> Color {
-        switch level {
-        case .ok: Palette.green
-        case .tip, .maybe: Palette.goldDeep
-        case .likely: .red
-        }
-    }
+    static func color(_ level: Follower.Level) -> Color { level.color }
 
     /// The file's name, without its extension.
     var fileName: String {
@@ -104,7 +137,7 @@ struct PracticeReport {
 // MARK: - Pages
 
 /// The page drawn for the report: always light, whatever the app's appearance.
-private enum ReportPage {
+enum ReportPage {
     static let width: CGFloat = 595 // A4, in points
     static let height: CGFloat = 842
     static let margin: CGFloat = 36
@@ -141,7 +174,7 @@ private struct ReportHeader: View {
                             .rotationEffect(.degrees(-90)))
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(report.headline).font(.system(size: 17, weight: .semibold))
+                    Text(report.headline).font(.system(size: 17, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
                     ForEach(report.lines, id: \.self) { Text($0).font(.system(size: 13)).foregroundStyle(.secondary) }
                 }
                 Spacer(minLength: 0)
@@ -177,6 +210,51 @@ private struct ReportHeader: View {
     }
 }
 
+/// The rules of tajweed to practise, one block each so that they can go on to the next page.
+private struct ReportTajweedTitle: View {
+    let clear: Bool
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Text("Tajweed to practise").font(.system(size: 14, weight: .semibold))
+                Text("تجويد").arabicFont(size: 15).foregroundStyle(Palette.green)
+            }
+            Text(clear ? "No tips on the rules that were checked. Masha'Allah!"
+                 : "These do not lower the score. Tips can be wrong, so ask your teacher when unsure.")
+                .font(.system(size: 11)).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 8)
+    }
+}
+
+private struct ReportTajweedRow: View {
+    let item: PracticeReport.TajweedItem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                RuleName(rule: item.rule, size: 13)
+                Spacer()
+                Text(item.progress).font(.system(size: 11, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(item.words.isEmpty ? Palette.green : Palette.tip)
+            }
+            Text(item.rule.meaning).font(.system(size: 11)).foregroundStyle(.secondary)
+            if !item.words.isEmpty {
+                Text("Tip: \(item.rule.tip)").font(.system(size: 11, weight: .medium))
+                Text(item.words.prefix(12).map(\.word).joined(separator: "   "))
+                    .font(ArabicFont.resolve(UserDefaults.standard.string(forKey: ArabicFont.storageKey) ?? "").font(size: 18))
+                    .foregroundStyle(Palette.tip)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .environment(\.layoutDirection, .rightToLeft)
+            }
+        }
+        .padding(12)
+        .background(Palette.tip.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+        .padding(.bottom, 8)
+    }
+}
+
 private struct ReportRow: View {
     let ayah: PracticeReport.Ayah
     let font: ArabicFont
@@ -196,7 +274,7 @@ private struct ReportRow: View {
             HStack {
                 Text(ayah.note ?? "Ayah \(ayah.number)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                 Spacer()
-                let checked = ayah.levels.count, right = ayah.levels.values.count { $0 == .ok }
+                let checked = ayah.levels.count, right = ayah.levels.values.count { $0.isCorrect }
                 if checked > 0 {
                     Text("\(right) of \(ayah.words.count) correct")
                         .font(.system(size: 11, weight: .semibold).monospacedDigit())
@@ -219,10 +297,11 @@ private struct ReportRow: View {
 private struct ReportFooter: View {
     let page: Int
     let pages: Int
+    var tajweed = false
     var body: some View {
         HStack {
             HStack(spacing: 12) {
-                ForEach([("Correct", Palette.green), ("Can be improved", Palette.goldDeep), ("Mistake or missed", Color.red)], id: \.0) { item in
+                ForEach([("Correct", Palette.green)] + (tajweed ? [("Tajweed tip", Palette.tip)] : []) + [("Can be improved", Palette.goldDeep), ("Mistake or missed", Color.red)], id: \.0) { item in
                     HStack(spacing: 4) {
                         Circle().fill(item.1).frame(width: 7, height: 7)
                         Text(item.0)
@@ -246,20 +325,30 @@ enum ReportExporter {
         let font = ArabicFont.resolve(UserDefaults.standard.string(forKey: ArabicFont.storageKey) ?? ArabicFont.standard.rawValue)
         let header = AnyView(ReportHeader(report: report))
         let rows = report.rows.map { AnyView(ReportRow(ayah: $0, font: font)) }
-        let footer: CGFloat = 24
-        let room = ReportPage.height - ReportPage.margin * 2 - footer
+        let items = report.tajweed
+        let tajweed = report.showsTajweed ? [AnyView(ReportTajweedTitle(clear: items.isEmpty))] + items.map { AnyView(ReportTajweedRow(item: $0)) } : []
+        return try file(named: report.fileName, blocks: [header] + tajweed + rows) { page, pages in
+            AnyView(ReportFooter(page: page, pages: pages, tajweed: report.showsTajweed))
+        }
+    }
+
+    /// Blocks laid out on A4 pages, one after another: a picture when they fit on one page, otherwise a PDF.
+    /// `footer` is given the page number and the number of pages.
+    static func file(named name: String, blocks: [AnyView], footer: (Int, Int) -> AnyView) throws -> URL {
+        let footerHeight: CGFloat = 24
+        let room = ReportPage.height - ReportPage.margin * 2 - footerHeight
 
         // Every block's height, to see what fits on a page.
-        let heights = ([header] + rows).map(height)
-        var pages: [[AnyView]] = [[header]]
-        var used = heights[0]
-        for (row, rowHeight) in zip(rows, heights.dropFirst()) {
-            if used + rowHeight > room, !(pages.last?.isEmpty ?? true) {
+        let heights = blocks.map(height)
+        var pages: [[AnyView]] = [[]]
+        var used: CGFloat = 0
+        for (block, blockHeight) in zip(blocks, heights) {
+            if used + blockHeight > room, !(pages.last?.isEmpty ?? true) {
                 pages.append([])
                 used = 0
             }
-            pages[pages.count - 1].append(row)
-            used += rowHeight
+            pages[pages.count - 1].append(block)
+            used += blockHeight
         }
 
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("reports", isDirectory: true)
@@ -267,21 +356,21 @@ enum ReportExporter {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
         if pages.count == 1 {
-            let view = page(pages[0], number: 1, of: 1, fixedHeight: false)
+            let view = page(pages[0], footer: footer(1, 1), fixedHeight: false)
             let renderer = ImageRenderer(content: view)
             renderer.scale = 3
             guard let data = renderer.uiImage?.pngData() else { throw CocoaError(.fileWriteUnknown) }
-            let url = folder.appendingPathComponent(report.fileName + ".png")
+            let url = folder.appendingPathComponent(name + ".png")
             try data.write(to: url)
             return url
         }
 
-        let url = folder.appendingPathComponent(report.fileName + ".pdf")
+        let url = folder.appendingPathComponent(name + ".pdf")
         var box = CGRect(x: 0, y: 0, width: ReportPage.width, height: ReportPage.height)
-        let info = [kCGPDFContextTitle: report.fileName, kCGPDFContextCreator: "Daura"] as CFDictionary
+        let info = [kCGPDFContextTitle: name, kCGPDFContextCreator: "Daura"] as CFDictionary
         guard let pdf = CGContext(url as CFURL, mediaBox: &box, info) else { throw CocoaError(.fileWriteUnknown) }
         for (index, blocks) in pages.enumerated() {
-            let renderer = ImageRenderer(content: page(blocks, number: index + 1, of: pages.count, fixedHeight: true))
+            let renderer = ImageRenderer(content: page(blocks, footer: footer(index + 1, pages.count), fixedHeight: true))
             renderer.render { _, draw in
                 pdf.beginPDFPage(nil)
                 draw(pdf)
@@ -318,11 +407,11 @@ enum ReportExporter {
         return result
     }
 
-    private static func page(_ blocks: [AnyView], number: Int, of pages: Int, fixedHeight: Bool) -> some View {
+    private static func page(_ blocks: [AnyView], footer: AnyView, fixedHeight: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(blocks.indices, id: \.self) { blocks[$0] }
             if fixedHeight { Spacer(minLength: 0) }
-            ReportFooter(page: number, pages: pages).padding(.top, 8)
+            footer.padding(.top, 8)
         }
         .frame(width: ReportPage.inner, height: fixedHeight ? ReportPage.height - ReportPage.margin * 2 : nil, alignment: .top)
         .padding(ReportPage.margin)
@@ -383,7 +472,7 @@ struct ReportShareButtons: View {
     }
 }
 
-private struct ShareSheet: UIViewControllerRepresentable {
+struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
     func makeUIViewController(context: Context) -> UIActivityViewController {
         UIActivityViewController(activityItems: items, applicationActivities: nil)
@@ -402,6 +491,8 @@ struct PracticeSummaryCard: View {
     var hasRecording: Bool
     /// Such as practising the weak ayat again.
     var again: (title: String, action: () -> Void)?
+    /// Opens a word, by its row and place, to hear it and compare it with the student's own voice.
+    var hear: ((_ row: Int, _ word: Int) -> Void)?
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
     @State private var allWords = false
 
@@ -419,6 +510,7 @@ struct PracticeSummaryCard: View {
             if outcomes.count > 1 { ayat(outcomes) }
             let focus = report.focusWords
             if !focus.isEmpty { words(focus) }
+            if report.showsTajweed { TajweedSection(items: report.tajweed, hear: hear) }
             if let again {
                 Button(action: again.action) {
                     Label(again.title, systemImage: "target")
@@ -475,7 +567,7 @@ struct PracticeSummaryCard: View {
                 }
             }
             .frame(height: 10)
-            HStack(spacing: 16) {
+            WordFlow(spacing: 16, lineSpacing: 6) {
                 ForEach(report.tallies, id: \.title) { tally in
                     HStack(spacing: 5) {
                         Circle().fill(tally.color).frame(width: 8, height: 8)
@@ -528,18 +620,10 @@ struct PracticeSummaryCard: View {
         let shown = allWords ? focus : Array(focus.prefix(12))
         return VStack(alignment: .leading, spacing: 8) {
             Text("Words to work on").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
+            if hear != nil { Text("Tap a word to hear it and see what to improve.").font(.caption).foregroundStyle(Palette.muted) }
             WordFlow(spacing: 8, lineSpacing: 8) {
                 ForEach(shown) { word in
-                    let color = PracticeReport.color(word.level)
-                    VStack(spacing: 2) {
-                        Text(face.styled(word.word, size: 21)).foregroundStyle(color)
-                        Text("\(word.ayah)").font(.caption2.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.muted)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(color.opacity(0.09), in: RoundedRectangle(cornerRadius: 10))
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(word.word), ayah \(word.ayah), \(word.level == .likely ? "a mistake or missed" : "can be improved")")
+                    WordChip(word: word, face: face, hear: hear)
                 }
             }
             .environment(\.layoutDirection, .rightToLeft)
@@ -549,5 +633,100 @@ struct PracticeSummaryCard: View {
                     .tint(Palette.green)
             }
         }
+    }
+}
+
+extension PracticeReport.TajweedItem {
+    /// How many words, and how it came along since the first try.
+    var progress: String {
+        if words.isEmpty { return "Corrected" }
+        if before > words.count { return "\(before) → \(words.count) \(words.count == 1 ? "word" : "words")" }
+        return words.count == 1 ? "1 word" : "\(words.count) words"
+    }
+}
+
+/// A word of the report; tapping it opens the word.
+private struct WordChip: View {
+    let word: PracticeReport.FocusWord
+    let face: ArabicFont
+    var hear: ((Int, Int) -> Void)?
+
+    var body: some View {
+        Button { hear?(word.row, word.index) } label: {
+            VStack(spacing: 2) {
+                Text(face.styled(word.word, size: 21)).foregroundStyle(word.level.color)
+                HStack(spacing: 3) {
+                    Text("\(word.ayah)").font(.caption2.weight(.semibold).monospacedDigit())
+                    if hear != nil { Image(systemName: "speaker.wave.2.fill").font(.system(size: 8)) }
+                }
+                .foregroundStyle(Palette.muted)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(word.level.color.opacity(0.09), in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(hear != nil)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel("\(word.word), ayah \(word.ayah), \(word.level.title)")
+        .accessibilityHint("Hear the word")
+        .accessibilityAction { hear?(word.row, word.index) }
+    }
+}
+
+/// The rules of tajweed to practise: what each is, how to do it, and its words to hear.
+private struct TajweedSection: View {
+    let items: [PracticeReport.TajweedItem]
+    var hear: ((Int, Int) -> Void)?
+    @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
+    @State private var all = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text("Tajweed to practise").foregroundStyle(Palette.ink)
+                Text("تجويد").arabicFont(size: 17, relativeTo: .subheadline).foregroundStyle(Palette.green)
+            }
+            .font(.subheadline.weight(.semibold))
+            Text(items.isEmpty ? "No tips on the rules that were checked. Masha'Allah!"
+                 : "Tap a word to hear it and compare it with your voice. Tips do not lower the score and can be wrong, so ask your teacher when unsure.")
+                .font(.caption)
+                .foregroundStyle(Palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(all ? items : Array(items.prefix(4))) { row($0) }
+            if items.count > 4 {
+                Button(all ? "Show Fewer" : "Show All \(items.count) Rules") { withAnimation { all.toggle() } }
+                    .font(.caption.weight(.semibold))
+                    .tint(Palette.green)
+            }
+        }
+    }
+
+    private func row(_ item: PracticeReport.TajweedItem) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                RuleName(rule: item.rule).foregroundStyle(Palette.ink)
+                Spacer(minLength: 8)
+                Text(item.progress)
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(item.words.isEmpty ? Palette.green : Palette.tip)
+                    .fixedSize()
+            }
+            Text(item.rule.meaning).font(.footnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            if !item.words.isEmpty {
+                Label(item.rule.tip, systemImage: "lightbulb.fill")
+                    .font(.footnote)
+                    .foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                WordFlow(spacing: 8, lineSpacing: 8) {
+                    ForEach(item.words.prefix(8)) { WordChip(word: $0, face: ArabicFont.resolve(arabicFont), hear: hear) }
+                }
+                .environment(\.layoutDirection, .rightToLeft)
+            }
+        }
+        .padding(12)
+        .background(Palette.tip.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
     }
 }

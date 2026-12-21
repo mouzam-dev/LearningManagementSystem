@@ -19,6 +19,7 @@ final class AppModel {
     private let locator = Locator()
 
     init() {
+        QuranTranslation.keepToOffered()
         // Earlier versions had a sign-in; forget any that was saved.
         Keychain.delete("access")
         UserDefaults.standard.removeObject(forKey: "user")
@@ -33,6 +34,11 @@ final class AppModel {
             self?.locationError = message
         }
         restorePlace()
+        if ChildStore.closedOnChild {
+            ChildStore.shared.select(nil)
+            qaidaPage = QaidaLessonStore.shared.track.page ?? 1
+            UserDefaults.standard.set(qaidaPage, forKey: "qaida-page")
+        }
     }
 
     /// True when location is turned off for Daura, so only the Settings app can turn it on.
@@ -46,6 +52,7 @@ final class AppModel {
         qaidaPage = page
         UserDefaults.standard.set(page, forKey: "qaida-page")
         markQaidaStarted()
+        QaidaLessonStore.shared.remember(page: page)
         WidgetSync.refresh()
     }
 
