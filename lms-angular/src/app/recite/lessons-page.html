@@ -1,0 +1,125 @@
+<section class="mx-auto w-full max-w-3xl px-4 pb-24 pt-5 sm:px-6 sm:pt-8 lg:pb-8">
+  <header class="mb-4">
+    <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-4xl">Qur'an lessons</h1>
+    <p class="mt-2 text-sm text-muted">A lesson a day. Recite it to the end; {{ pass * 100 }}% of the words right passes it.</p>
+  </header>
+
+  <div role="tablist" class="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-line bg-surface p-1">
+    @for (p of [{ id: 'hifz', label: 'Hifz · by heart' }, { id: 'nazra', label: 'Nazra · reading' }]; track p.id) {
+      <button type="button" role="tab" [attr.aria-selected]="practice() === p.id" (click)="choose($any(p.id))"
+        class="min-h-11 rounded-xl text-sm font-semibold transition"
+        [class]="practice() === p.id ? 'bg-primary-600 text-white' : 'text-ink-soft hover:text-ink'">{{ p.label }}</button>
+    }
+  </div>
+
+  @if (editing()) {
+    <form (submit)="$event.preventDefault(); save()" class="rounded-2xl border border-line bg-surface p-4">
+      <h2 class="font-semibold text-ink">{{ track() ? 'Change the plan' : 'Where are you now?' }}</h2>
+      <p class="mt-1 text-sm text-muted">
+        {{ practice() === 'hifz' ? 'Hifz goes from An-Nas back to Al-Fatihah.' : 'Nazra reads on from Al-Fatihah.' }} Pick the first ayah you have not done yet.
+      </p>
+      <div class="mt-3 grid grid-cols-[1fr_auto] gap-2">
+        <select aria-label="Surah" (change)="formSurah.set(+$any($event.target).value); formAyah.set(1)"
+          class="min-h-11 min-w-0 rounded-xl border border-line bg-surface px-3 text-sm text-ink">
+          @for (c of chapters(); track c.id) {
+            <option [value]="c.id" [selected]="c.id === formSurah()">{{ c.id }}. {{ c.nameSimple }}</option>
+          } @empty {
+            <option [value]="formSurah()">Surah {{ formSurah() }}</option>
+          }
+        </select>
+        <select aria-label="Ayah" (change)="formAyah.set(+$any($event.target).value)"
+          class="min-h-11 rounded-xl border border-line bg-surface px-3 text-sm text-ink">
+          @for (a of ayatOf(formSurah()); track a) {
+            <option [value]="a" [selected]="a === formAyah()">Ayah {{ a }}</option>
+          }
+        </select>
+      </div>
+      <label class="mt-3 block text-sm font-semibold text-ink" for="amount">Each day</label>
+      <select id="amount" (change)="formLines.set(+$any($event.target).value)"
+        class="mt-1 min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink">
+        @for (n of amounts; track n) {
+          <option [value]="n" [selected]="n === formLines()">About {{ n }} lines</option>
+        }
+      </select>
+      <div class="mt-4 flex gap-2">
+        <button type="submit" class="min-h-12 flex-1 rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700">Save</button>
+        @if (track()) {
+          <button type="button" (click)="editing.set(false)" class="min-h-12 rounded-xl border border-line px-4 text-sm font-semibold text-ink">Cancel</button>
+        }
+      </div>
+    </form>
+  } @else {
+    <div class="rounded-2xl border border-line bg-surface p-4">
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-muted">Today</h2>
+      @if (current(); as l) {
+        <p class="mt-1 text-lg font-bold text-ink">{{ title(l) }}</p>
+        <p class="text-sm text-muted">{{ l.attempts.length ? 'Best so far ' + percent(best(l)) + ', not passed yet.' : 'Not started yet.' }}</p>
+        <button type="button" (click)="open(l)" class="mt-3 min-h-12 w-full rounded-xl bg-primary-600 px-4 text-base font-semibold text-white hover:bg-primary-700">
+          {{ l.attempts.length ? 'Try again' : 'Start the lesson' }}
+        </button>
+      } @else if (finished()) {
+        <p class="mt-1 text-lg font-bold text-ink">You have reached the end of the Qur'an, al-hamdu lillah.</p>
+      } @else {
+        @if (doneToday()) {
+          <p class="mt-1 text-lg font-bold text-accent-600 dark:text-accent-300">Today's lesson is done ✓</p>
+        }
+        @if (track(); as t) {
+          <p class="text-sm text-muted">Next: {{ name(t.surah) }}, from ayah {{ t.ayah }} · about {{ t.words / 10 }} lines.</p>
+        }
+        <button type="button" (click)="next()" [disabled]="busy()"
+          class="mt-3 min-h-12 w-full rounded-xl px-4 text-base font-semibold transition disabled:opacity-50"
+          [class]="doneToday() ? 'border border-line text-ink' : 'bg-primary-600 text-white hover:bg-primary-700'">
+          {{ busy() ? 'Getting it ready…' : doneToday() ? 'Do the next lesson too' : "Start today's lesson" }}
+        </button>
+      }
+      @if (message()) { <p role="alert" class="mt-2 text-sm text-rose-600">{{ message() }}</p> }
+      <button type="button" (click)="editing.set(true)" class="mt-2 min-h-11 text-sm font-semibold text-primary-700 hover:underline dark:text-primary-300">Change where I am or how much</button>
+    </div>
+
+    @if (revise().recent.length || revise().older) {
+      <div class="mt-3 rounded-2xl border border-line bg-surface p-4">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-muted">Revise today</h2>
+        <ul class="mt-2 divide-y divide-line">
+          @for (l of revise().recent; track l.id) {
+            <li class="flex items-center gap-3 py-2">
+              <span class="min-w-0 flex-1 text-sm text-ink">{{ title(l) }} <span class="text-muted">· recent</span></span>
+              <button type="button" (click)="open(l)" class="min-h-11 rounded-xl border border-line px-4 text-sm font-semibold text-ink">Revise</button>
+            </li>
+          }
+          @if (revise().older; as l) {
+            <li class="flex items-center gap-3 py-2">
+              <span class="min-w-0 flex-1 text-sm text-ink">{{ title(l) }} <span class="text-muted">· older</span></span>
+              <button type="button" (click)="open(l)" class="min-h-11 rounded-xl border border-line px-4 text-sm font-semibold text-ink">Revise</button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+      <div class="rounded-2xl border border-line bg-surface p-3"><p class="text-2xl font-bold text-ink">{{ stats().lessons }}</p><p class="text-xs text-muted">lessons passed</p></div>
+      <div class="rounded-2xl border border-line bg-surface p-3"><p class="text-2xl font-bold text-ink">{{ stats().ayat }}</p><p class="text-xs text-muted">ayat {{ practice() === 'hifz' ? 'learnt' : 'read' }}</p></div>
+      <div class="rounded-2xl border border-line bg-surface p-3"><p class="text-2xl font-bold text-ink">{{ stats().streak }}</p><p class="text-xs text-muted">days in a row</p></div>
+    </div>
+
+    @if (history().length) {
+      <div class="mt-3 rounded-2xl border border-line bg-surface p-4">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-muted">All lessons</h2>
+        <ul class="mt-2 divide-y divide-line">
+          @for (l of history(); track l.id) {
+            <li class="flex items-center gap-2 py-2">
+              <button type="button" (click)="open(l)" class="min-w-0 flex-1 text-start text-sm text-ink hover:underline">{{ title(l) }}</button>
+              <span class="rounded-full px-2 py-0.5 text-xs font-semibold"
+                [class]="passed(l) ? 'bg-accent-100 text-accent-700 dark:bg-accent-900/50 dark:text-accent-300' : 'bg-surface-2 text-muted'">
+                {{ passed(l) ? 'Passed ' + percent(best(l)) : l.attempts.length ? percent(best(l)) : 'To do' }}
+              </span>
+              <button type="button" (click)="remove(l)" [attr.aria-label]="'Delete ' + title(l)" class="min-h-11 min-w-11 text-muted hover:text-rose-600">✕</button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  }
+
+  <p class="mt-4 text-center text-xs text-muted">Lessons are kept in this browser. The checker is a practice aid and does not replace a teacher.</p>
+</section>

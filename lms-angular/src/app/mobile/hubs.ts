@@ -13,7 +13,7 @@ interface HubItem { id: string; title: string; text: string; link: string; tone:
   standalone: true,
   imports: [RouterLink, FeatureIcon],
   template: `
-    @for (i of items(); track i.id) {
+    @for (i of items(); track i.link) {
       <a [routerLink]="i.link" class="mb-2.5 flex items-center gap-3.5 rounded-2xl border border-line bg-surface p-4 shadow-sm">
         <app-feature-icon [id]="i.id" [tone]="i.tone" />
         <span class="min-w-0 flex-1">
@@ -41,6 +41,7 @@ export class LearnHub {
   readonly items = computed<HubItem[]>(() => [
     { id: 'qaida', title: 'Noorani Qaida', text: '27 lessons · tap any letter to hear it', link: '/qaida', tone: 'gold' },
     { id: 'memorize', title: 'Memorize the Qur\'an', text: 'Recite from memory, the words appear as you go', link: '/memorize', tone: 'green' },
+    { id: 'memorize', title: 'Qur\'an lessons', text: 'A Hifz or Nazra lesson each day, with revision', link: '/memorize/lessons', tone: 'green' },
     { id: 'arabic', title: 'Learn Arabic', text: 'Units with dialogues and audio', link: '/arabic', tone: 'gold' },
     { id: 'hadith', title: 'Hadith', text: 'Bukhari, Muslim and more', link: `${deenBase(this.auth.user()?.role)}/hadith`, tone: 'gold' },
   ]);

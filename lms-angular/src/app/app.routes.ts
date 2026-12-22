@@ -85,6 +85,7 @@ export const routes: Routes = [
   { path: 'mosques', loadComponent: () => import('./mobile/mosques').then((m) => m.MosquesPage) },
   { path: 'translate', loadComponent: () => import('./mobile/translate').then((m) => m.TranslatePage) },
   { path: 'prayer-times', loadComponent: () => import('./mobile/prayer-times').then((m) => m.PrayerTimesPage) },
+  { path: 'memorize/lessons', canActivate: [authGuard], loadComponent: () => import('./recite/lessons-page').then((m) => m.LessonsPage) },
   { path: 'memorize', canActivate: [authGuard], loadComponent: () => import('./recite/recite').then((m) => m.RecitePage), data: { memorize: true } },
   // Recitation checker: signed-in users only, because listening uses a paid server.
   {
