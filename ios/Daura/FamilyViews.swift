@@ -197,6 +197,7 @@ struct FamilyView: View {
         case .failed(let message): return message
         case .idle:
             if sync.waiting > 0 { return "\(sync.waiting) waiting to send" }
+            if sync.transferring { return "Syncing recordings…" }
             if let last = sync.lastSynced { return last.formatted(date: .omitted, time: .shortened) }
             return "Not yet"
         }
@@ -219,14 +220,22 @@ struct FamilyView: View {
                 }
             }
             .padding(.vertical, 4)
-            LabeledContent("Synced", value: status)
+            if sync.lastSynced == nil, sync.status == .syncing {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text("Getting \(name)'s lessons…").foregroundStyle(Palette.muted)
+                }
+            } else {
+                LabeledContent("Synced", value: status)
+            }
         }
         Section {
             Button("Disconnect This \(Device.name)", role: .destructive) { confirmDisconnect = true }
-                .confirmationDialog("Disconnect this \(Device.name)?", isPresented: $confirmDisconnect, titleVisibility: .visible) {
+                .alert("Disconnect this \(Device.name)?", isPresented: $confirmDisconnect) {
+                    Button("Cancel", role: .cancel) {}
                     Button("Disconnect", role: .destructive) { Task { await session.disconnectThisDevice() } }
                 } message: {
-                    Text("It stops receiving lessons and sending results. What was practised here stays on it. A parent can connect it again with a new code.")
+                    Text("Lessons stop arriving and results are no longer sent. What was practised here stays on this \(Device.name).\n\nA parent can connect it again with a new code.")
                 }
         } footer: {
             Text("A parent can also disconnect it from their own device, for example if it is lost.")
@@ -369,12 +378,15 @@ struct FamilyChildView: View {
             }
             Section {
                 ForEach(devices) { device in row(device) }
-                Button(action: connect) { Label(devices.isEmpty ? "Connect a Device" : "Connect Another Device", systemImage: "qrcode") }
+                // One device at a time: the one that is connected is removed before another takes its place.
+                if devices.isEmpty {
+                    Button(action: connect) { Label("Connect a Device", systemImage: "qrcode") }
+                }
             } header: {
                 Text(devices.count > 1 ? "Connected Devices" : "Connected Device")
             } footer: {
                 Text(devices.isEmpty ? "None yet. Shows a code to scan with \(child.firstName)'s iPad or iPhone."
-                     : "Removing a device disconnects it on \(child.firstName)'s side too. What was practised on it stays there.")
+                     : "One device at a time. To use another, disconnect this one first. That disconnects it on \(child.firstName)'s side too; what was practised on it stays there.")
             }
             if let problem {
                 Section { Text(problem).foregroundStyle(.red) }
@@ -403,9 +415,9 @@ struct FamilyChildView: View {
         .task { await session.refresh() }
         .task { await QuranLessonStore.shared.prepare() } // the names of the surahs
         .refreshable { await session.refresh() }
-        .alert("Remove \(removing?.name ?? "this device")?", isPresented: Binding { removing != nil } set: { if !$0 { removing = nil } },
+        .alert("Disconnect \(removing?.name ?? "this device")?", isPresented: Binding { removing != nil } set: { if !$0 { removing = nil } },
                presenting: removing) { device in
-            Button("Remove", role: .destructive) { remove(device) }
+            Button("Disconnect", role: .destructive) { remove(device) }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("It stops receiving \(child.firstName)'s lessons and sending results, and goes back to being a device of its own. You can connect it again with a new code.")
@@ -426,34 +438,51 @@ struct FamilyChildView: View {
         return "\(name) · Ayah \(lines.ayahs[here])"
     }
 
+    /// Laid out as the child at the top of the page: a round icon, then the name with what is known below it.
     private func row(_ device: FamilyInfo.ConnectedDevice) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 14) {
             Image(systemName: device.platform == "iPadOS" ? "ipad" : "iphone")
-                .font(.title2).foregroundStyle(Palette.green).frame(width: 30).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(device.name).foregroundStyle(Palette.ink)
-                Label("Connected\(device.connectedAt.map { " since \($0.formatted(.dateTime.day().month(.abbreviated)))" } ?? "")", systemImage: "checkmark.circle.fill")
-                    .labelStyle(TightLabel()).font(.footnote).foregroundStyle(Palette.green)
+                .font(.system(size: 22, weight: .medium)).foregroundStyle(Palette.green)
+                .frame(width: 48, height: 48)
+                .background(Palette.green.opacity(0.12), in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(device.name).font(.body.weight(.medium)).foregroundStyle(Palette.ink)
+                Text("Connected\(device.connectedAt.map { " since \($0.formatted(.dateTime.day().month(.abbreviated)))" } ?? "")")
+                    .font(.footnote).foregroundStyle(Palette.green)
                 if let seen = device.lastSeenAt {
-                    Text("Last online \(seen.formatted(.relative(presentation: .named)))").font(.footnote).foregroundStyle(Palette.muted)
+                    Text(seen.timeIntervalSinceNow > -60 ? "Online just now" : "Last online \(seen.formatted(.relative(presentation: .named)))")
+                        .font(.footnote).foregroundStyle(Palette.muted)
                 }
             }
+            .accessibilityElement(children: .combine)
             Spacer(minLength: 8)
             if working == device.id {
-                ProgressView()
+                ProgressView().frame(width: 44, height: 44)
             } else {
-                Button("Remove", role: .destructive) { removing = device }
-                    .font(.subheadline.weight(.semibold))
-                    .buttonStyle(.bordered).tint(.red)
-                    .accessibilityLabel("Remove \(device.name)")
+                Button { removing = device } label: {
+                    DisconnectIcon().frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Disconnect \(device.name)")
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 4)
     }
 
-    private struct TightLabel: LabelStyle {
-        func makeBody(configuration: Configuration) -> some View {
-            HStack(spacing: 4) { configuration.icon; configuration.title }
+    /// A link with a line through it. The ready-made symbol like it is Apple's for Personal Hotspot only.
+    private struct DisconnectIcon: View {
+        var body: some View {
+            Image(systemName: "link").font(.system(size: 19, weight: .semibold))
+                .overlay {
+                    ZStack {
+                        Capsule().frame(width: 6, height: 27).blendMode(.destinationOut)
+                        Capsule().frame(width: 2.2, height: 27)
+                    }
+                    .rotationEffect(.degrees(-45))
+                }
+                .compositingGroup()
+                .foregroundStyle(.red)
         }
     }
 
@@ -533,6 +562,11 @@ struct ConnectDeviceView: View {
                 await session.refresh()
                 if Set(devices).subtracting(before).isEmpty == false { connected = true }
             }
+            // Long enough to read, then back to the child, where the device is listed.
+            guard connected else { return }
+            UIAccessibility.post(notification: .announcement, argument: "Connected")
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            if !Task.isCancelled { dismiss() }
         }
     }
 
@@ -563,9 +597,15 @@ struct PairDeviceView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var session = FamilySession.shared
     @State private var typed = ""
+    /// The code of a link, which waits for a yes: a link can come from anywhere.
     @State private var found: String?
     @State private var working = false
     @State private var problem: String?
+    /// The last code that was tried, so that neither the camera nor the field tries it over and over.
+    @State private var tried: String?
+    /// A code that could not be checked, to try again.
+    @State private var again: String?
+    @State private var typing = false
 
     private var canScan: Bool { DataScannerViewController.isSupported && DataScannerViewController.isAvailable }
 
@@ -575,14 +615,18 @@ struct PairDeviceView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Make this \(Device.name) your child's?").font(.headline).foregroundStyle(Palette.ink)
-                        Text("It will show only that child. Lessons come from the parent, and results are sent to them: when your child practised, their score, and what they missed. Planning and deleting stay with the parent.")
+                        Text(Self.meaning)
                             .font(.subheadline).foregroundStyle(Palette.muted)
                     }
                     .padding(.vertical, 4)
                     Button {
                         connect(found)
                     } label: {
-                        Text(working ? "Connecting…" : "Connect").font(.body.weight(.semibold)).frame(maxWidth: .infinity)
+                        HStack(spacing: 8) {
+                            if working { ProgressView() }
+                            Text(working ? "Connecting…" : "Connect").font(.body.weight(.semibold))
+                        }
+                        .frame(maxWidth: .infinity)
                     }
                     .disabled(working)
                     Button("Use Another Code") {
@@ -592,10 +636,10 @@ struct PairDeviceView: View {
                     .disabled(working)
                 }
             } else {
-                if canScan {
+                if canScan, !working {
                     Section {
                         CodeScanner { text in
-                            if let code = FamilyLink.code(in: text) { found = code }
+                            if let code = FamilyLink.code(in: text), code != tried { connect(code) }
                         }
                         .frame(height: 260)
                         .listRowInsets(EdgeInsets())
@@ -605,16 +649,30 @@ struct PairDeviceView: View {
                     }
                 }
                 Section {
-                    TextField("8 letters and numbers", text: $typed)
-                        .textInputAutocapitalization(.characters).autocorrectionDisabled().font(.system(.title3, design: .monospaced))
-                    Button("Continue") { found = FamilyLink.code(in: typed) }
-                        .disabled(FamilyLink.code(in: typed) == nil)
+                    HStack {
+                        CodeField(text: $typed, typing: typing, enabled: !working)
+                        if working { ProgressView() }
+                    }
+                    .onChange(of: typed) { _, new in
+                        if let code = FamilyLink.code(in: new) {
+                            if code != tried { connect(code) }
+                        } else {
+                            tried = nil
+                            if !new.isEmpty { (problem, again) = (nil, nil) }
+                        }
+                    }
                 } header: {
                     Text(canScan ? "Or type the code" : "Type the code from the parent's device")
+                } footer: {
+                    Text(working ? "Checking the code…" : "It connects by itself once the code is complete. \(Self.meaning)")
                 }
             }
             if let problem {
-                Section { Text(problem).foregroundStyle(.red) }
+                Section {
+                    Text(problem).foregroundStyle(.red)
+                    // The code may be fine: it was the connection that failed.
+                    if let again { Button("Try Again") { connect(again) } }
+                }
             }
         }
         .navigationTitle("Connect to a Parent")
@@ -622,23 +680,100 @@ struct PairDeviceView: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
         }
-        .onAppear { if found == nil { found = code } }
+        .onAppear {
+            if found == nil { found = code }
+            if found == nil, !canScan { typing = true }
+        }
+    }
+
+    private static var meaning: String {
+        "This \(Device.name) will show only that child. Lessons come from the parent, and results are sent to them: when your child practised, their score, and what they missed. Planning and deleting stay with the parent."
     }
 
     private func connect(_ code: String) {
+        guard !working else { return }
         working = true
+        tried = code
+        typing = false
+        again = nil
         problem = nil
         Task {
             do {
                 try await session.connect(code: code)
                 dismiss()
             } catch {
-                problem = (error as? FamilyError)?.code == "wrong_code"
+                let wrong = (error as? FamilyError)?.code == "wrong_code"
+                problem = wrong
                     ? "That code did not work. Codes work once and for a few minutes: ask the parent to make a new one."
                     : error.localizedDescription
+                again = wrong ? nil : code
                 found = nil
+                working = false
+                typing = !typed.isEmpty
             }
             working = false
+        }
+    }
+}
+
+/// The code as it is typed. Each key is tidied before it lands, which a SwiftUI field cannot do: it loses letters
+/// when its text is changed during fast typing.
+private struct CodeField: UIViewRepresentable {
+    @Binding var text: String
+    /// Turning true brings up the keyboard.
+    var typing: Bool
+    var enabled: Bool
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UITextField {
+        let field = UITextField()
+        field.placeholder = "8 letters and numbers"
+        field.font = UIFontMetrics(forTextStyle: .title3).scaledFont(for: .monospacedSystemFont(ofSize: 20, weight: .regular))
+        field.adjustsFontForContentSizeCategory = true
+        field.autocapitalizationType = .allCharacters
+        field.autocorrectionType = .no
+        field.spellCheckingType = .no
+        field.keyboardType = .asciiCapable
+        field.returnKeyType = .done
+        field.delegate = context.coordinator
+        field.setContentHuggingPriority(.required, for: .vertical)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return field
+    }
+
+    func updateUIView(_ field: UITextField, context: Context) {
+        context.coordinator.view = self
+        if field.text != text { field.text = text }
+        field.isEnabled = enabled
+        guard typing != context.coordinator.typing else { return }
+        context.coordinator.typing = typing
+        if typing { Task { field.becomeFirstResponder() } }
+    }
+
+    @MainActor final class Coordinator: NSObject, UITextFieldDelegate {
+        var view: CodeField
+        var typing = false
+
+        init(_ view: CodeField) { self.view = view }
+
+        func textField(_ field: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
+            let old = field.text ?? ""
+            guard let changed = Range(range, in: old) else { return false }
+            let tidy = FamilyLink.spaced(old.replacingCharacters(in: changed, with: string), was: old)
+            // The cursor stays after the letter that was typed, also in the middle of the code.
+            let left = FamilyLink.spaced(old[..<changed.lowerBound] + string, was: changed.upperBound == old.endIndex ? old : "").count
+            field.text = tidy
+            if let place = field.position(from: field.beginningOfDocument, offset: min(left, tidy.count)) {
+                field.selectedTextRange = field.textRange(from: place, to: place)
+            }
+            view.text = tidy
+            return false
+        }
+
+        func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            field.resignFirstResponder()
+            return false
         }
     }
 }
@@ -768,8 +903,9 @@ struct FamilyAccountView: View {
             if session.info?.isOwner == true {
                 Section {
                     Button("Delete My Family's Data", role: .destructive) { confirmErase = true }
-                        .confirmationDialog("Delete your family's data?", isPresented: $confirmErase, titleVisibility: .visible) {
-                            Button("Delete Everything We Keep", role: .destructive) {
+                        .alert("Delete your family's data?", isPresented: $confirmErase) {
+                            Button("Cancel", role: .cancel) {}
+                            Button("Delete Data", role: .destructive) {
                                 run("Your family's data was deleted from our servers.") { try await session.deleteFamilyData() }
                             }
                         } message: {
@@ -782,7 +918,8 @@ struct FamilyAccountView: View {
 
             Section {
                 Button("Delete My Account", role: .destructive) { confirmDelete = true }
-                    .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                    .alert("Delete your account?", isPresented: $confirmDelete) {
+                        Button("Cancel", role: .cancel) {}
                         Button("Delete Account", role: .destructive) { run(nil) { try await session.deleteAccount() } }
                     } message: {
                         Text(session.info?.isOwner == true

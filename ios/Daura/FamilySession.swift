@@ -246,7 +246,8 @@ final class FamilySession {
         // The child is on the device from the first moment, before the first sync.
         FamilySync.shared.local?.apply([FamilyChange(type: "child", id: id.uuidString.lowercased(), changedAt: nil, deleted: nil, data: paired.child)])
         FamilyDevice.locked(to: id)
-        await FamilySync.shared.sync()
+        // The device is the child's now. Their lessons follow, without anyone waiting on the code.
+        Task { await FamilySync.shared.sync() }
     }
 
     /// Disconnects this device itself. What the child did stays on it.

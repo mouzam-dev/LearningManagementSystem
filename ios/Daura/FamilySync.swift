@@ -57,6 +57,8 @@ final class FamilySync {
 
     private(set) var status = Status.idle
     private(set) var lastSynced: Date?
+    /// Recordings are on their way. Lessons and results are already here.
+    private(set) var transferring = false
     /// How many changes wait to be sent.
     private(set) var waiting = 0
 
@@ -88,6 +90,8 @@ final class FamilySync {
     @ObservationIgnored private var again = false
     @ObservationIgnored private var applying = false
     @ObservationIgnored private var timer: Task<Void, Never>?
+    @ObservationIgnored private var transfers: Task<Void, Never>?
+    @ObservationIgnored private var transferAgain = false
 
     private static let order = ["child", "lesson", "attempt", "track", "comment"]
     private static let batch = 50
@@ -114,6 +118,10 @@ final class FamilySync {
     /// is deleted.
     func reset() {
         timer?.cancel()
+        transfers?.cancel()
+        transfers = nil
+        transferAgain = false
+        transferring = false
         state = State()
         try? FileManager.default.removeItem(at: Self.file)
         status = .idle
@@ -189,6 +197,7 @@ final class FamilySync {
     // MARK: Sync
 
     /// Sends what changed here and fetches what changed elsewhere. Returns whether it reached the service.
+    /// The recordings follow on their own, since there can be many: nobody waits for them on a screen.
     @discardableResult
     func sync() async -> Bool {
         let session = FamilySession.shared
@@ -211,10 +220,10 @@ final class FamilySync {
 
         do {
             try await exchange(local, session: session)
-            try? await transferRecordings(local, session: session)
             save()
             status = .idle
             lastSynced = Date()
+            startTransfers(local, session: session)
             return true
         } catch let error as FamilyError {
             save()
@@ -332,6 +341,30 @@ final class FamilySync {
     /// The service keeps videos this long.
     private static let videoLife: TimeInterval = 30 * 24 * 3600
 
+    /// Starts on the recordings, or has the round that is under way followed by another.
+    private func startTransfers(_ local: FamilyLocal, session: FamilySession) {
+        guard session.recordingsOn else { return }
+        guard transfers == nil else {
+            transferAgain = true
+            return
+        }
+        transferring = true
+        transfers = Task {
+            repeat {
+                transferAgain = false
+                try? await transferRecordings(local, session: session)
+                // Stopped by `reset`, which has cleared everything for whoever comes next.
+                guard !Task.isCancelled else { return }
+                save()
+            } while transferAgain
+            transfers = nil
+            transferring = false
+        }
+    }
+
+    /// Until the recordings are done: iOS lets the app sleep again after a quiet notification.
+    func finishTransfers() async { await transfers?.value }
+
     /// Sends the child's recordings when a parent has turned that on, and fetches the ones made on other devices.
     /// The voices go first; videos have their own switch and wait for Wi-Fi.
     private func transferRecordings(_ local: FamilyLocal, session: FamilySession) async throws {
@@ -354,6 +387,7 @@ final class FamilySync {
                       let data = videos ? await FamilyClip.small(file.url) : await FamilyClip.smallVoice(file.url) else { continue }
                 do {
                     try await api.upload("v1/recordings/\(file.attempt)/\(file.sentName)", file: data, type: videos ? "video/mp4" : "audio/mp4", free: videos)
+                    try Task.checkCancellation()
                     state.uploaded.insert(id)
                 } catch let error as FamilyError where error.code == "recordings_off" || error.code == "videos_off" {
                     return
@@ -368,17 +402,20 @@ final class FamilySync {
         // A few attempts at a time, the latest first, so that a long history does not hold up a sync.
         for (attempt, missing) in wanted.sorted(by: { $0.value[0].date > $1.value[0].date }).prefix(12) {
             let listed: FamilyRecordingList = try await api.get("v1/recordings/\(attempt)")
+            try Task.checkCancellation()
             let offered = Set(listed.recordings.map(\.name))
             // Recordings sent before they were made small are there under their own names.
             for file in missing {
                 guard let name = [file.sentName, file.name].first(where: offered.contains) else { continue }
                 let data = try await api.download("v1/recordings/\(attempt)/\(name)", free: videos)
+                try Task.checkCancellation()
                 try? FileManager.default.createDirectory(at: file.url.deletingLastPathComponent(), withIntermediateDirectories: true)
                 if name == file.name {
                     try? data.write(to: file.url, options: .atomic)
                 } else {
                     guard await FamilyClip.keepVoice(data, at: file.url) else { continue }
                 }
+                try Task.checkCancellation()
                 state.uploaded.insert("\(attempt)/\(file.name)")
             }
             // Some still missing may only mean the child's device is not done sending: asked again for two days.
