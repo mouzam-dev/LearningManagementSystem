@@ -40,7 +40,8 @@ export async function sync(request: Request, env: Env, ctx: ExecutionContext, no
 
   const applied = await apply(db, actor, sent, now);
   await enqueue(env, applied.jobs, ctx);
-  const pulled = await pull(db, actor, cursor, applied.corrections);
+  // A device starting again (new, restored, or having lost its data) asks for everything, its own changes included.
+  const pulled = await pull(db, actor, cursor, applied.corrections, body.full === true);
   const family = await db.family(actor.familyId);
   return json({ cursor: pulled.cursor, more: pulled.more, changes: pulled.changes, rejected: applied.rejected, family: { recordings: !!family?.recordings } });
 }
@@ -280,9 +281,10 @@ async function apply(db: Database, actor: Actor, sent: unknown[], now: Date) {
 
 // MARK: Sending a device what changed elsewhere
 
-async function pull(db: Database, actor: Actor, cursor: number, corrections: { type: Type; id: string }[]) {
+async function pull(db: Database, actor: Actor, cursor: number, corrections: { type: Type; id: string }[], full: boolean) {
   const scope = childScope(actor), family = actor.familyId;
-  const { changes: rows, end } = await db.changesSince(family, scope, cursor, actor.tag, PAGE + 1);
+  // Otherwise what the caller itself sent is left out: it has it.
+  const { changes: rows, end } = await db.changesSince(family, scope, cursor, full ? "" : actor.tag, PAGE + 1);
   const more = rows.length > PAGE, page = rows.slice(0, PAGE);
 
   // Only where each record stands now matters, not every step on the way.

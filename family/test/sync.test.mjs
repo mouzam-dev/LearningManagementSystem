@@ -236,6 +236,17 @@ test("a long history comes in pages", async () => {
   assert.equal((await app.sync(key, Array.from({ length: 101 }, () => lesson(child)))).status, 400);
 });
 
+test("a device starting again is sent its own changes too", async () => {
+  const key = await app.parent("again@example.com");
+  const child = await app.child(key, "Bilal");
+  const planned = lesson(child);
+  const sent = await app.sync(key, [planned]);
+  assert.deepEqual((await app.sync(key, [], 0)).body.changes, [], "its own changes are not echoed");
+  const all = await app.call("POST", "/v1/sync", { key, body: { cursor: 0, full: true, changes: [] } });
+  assert.deepEqual(all.body.changes.map((change) => change.type).sort(), ["child", "lesson"]);
+  assert.equal(all.body.cursor, sent.body.cursor);
+});
+
 test("what a device sends is checked", async () => {
   const planned = lesson(ahmad);
   await app.sync(parent, [planned]);

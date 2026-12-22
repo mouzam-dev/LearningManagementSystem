@@ -49,15 +49,19 @@ struct Child: Codable, Hashable, Identifiable {
 final class ChildStore {
     static let shared = ChildStore()
 
-    /// By name.
-    private(set) var children: [Child] = []
+    /// Every child kept on this device, by name.
+    private var kept: [Child] = []
+    /// On a child's own device (issue #15): the one child it shows. nil everywhere else.
+    private(set) var only: UUID? = FamilySession.pairedChild
+    /// The children shown: all of them, or on a child's own device only that child.
+    var children: [Child] { only.map { id in kept.filter { $0.id == id } } ?? kept }
     /// The app always opens on "Myself".
     private var selected: UUID?
     /// Whether a list was ever saved on this device.
     private(set) var isKept = false
 
-    /// The child practising; nil for practice without one.
-    var child: Child? { children.first { $0.id == selected } }
+    /// The child practising; nil for practice without one. A child's own device is always theirs.
+    var child: Child? { children.first { $0.id == (only ?? selected) } }
 
     private static let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     private static let file = support.appendingPathComponent("children.json")
@@ -66,7 +70,7 @@ final class ChildStore {
 
     private init() {
         guard let data = (try? Data(contentsOf: Self.file)) ?? (try? Data(contentsOf: Self.oldFile)) else { return }
-        children = (try? JSONDecoder().decode([Child].self, from: data)) ?? []
+        kept = (try? JSONDecoder().decode([Child].self, from: data)) ?? []
         isKept = true
         write()
     }
@@ -81,20 +85,22 @@ final class ChildStore {
     func children(in stage: Child.Stage) -> [Child] { children.filter { $0.places.contains(stage) } }
 
     func select(_ id: UUID?) {
+        guard only == nil else { return }
         selected = id
         UserDefaults.standard.set(id?.uuidString ?? "", forKey: "child")
     }
 
     func add(_ child: Child) {
-        children.append(child)
-        children.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        kept.append(child)
+        kept.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         write()
     }
 
     /// Adds a child, or changes one. A new child is chosen at once.
     func save(_ child: Child) {
-        let new = !children.contains { $0.id == child.id }
-        children.removeAll { $0.id == child.id }
+        guard Family.canPlan else { return }
+        let new = !kept.contains { $0.id == child.id }
+        kept.removeAll { $0.id == child.id }
         add(child)
         if new { select(child.id) }
         QaidaLessonStore.shared.renamed(child)
@@ -103,21 +109,53 @@ final class ChildStore {
 
     /// Takes a child off the list, with their progress in every practice area.
     func remove(_ child: Child) {
-        children.removeAll { $0.id == child.id }
+        guard Family.canPlan else { return }
+        kept.removeAll { $0.id == child.id }
         write()
         QaidaLessonStore.shared.removed(child)
         QuranLessonStore.shared.removed(child)
         if selected == child.id { select(nil) }
     }
 
+    // MARK: Family
+
+    /// Makes this a child's own device, showing only that child, or with nil a device of its own again.
+    func lock(to id: UUID?) {
+        only = id
+        if id == nil { select(nil) }
+    }
+
+    /// Takes in children added, changed or removed on another device of the family.
+    func merge(_ changed: [Child], removed: Set<UUID>) {
+        guard !changed.isEmpty || !removed.isEmpty else { return }
+        for child in changed {
+            kept.removeAll { $0.id == child.id }
+            kept.append(child)
+        }
+        let gone = kept.filter { removed.contains($0.id) }
+        kept.removeAll { removed.contains($0.id) }
+        kept.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        write()
+        for child in changed {
+            QaidaLessonStore.shared.renamed(child)
+            QuranLessonStore.shared.renamed(child)
+        }
+        for child in gone {
+            QaidaLessonStore.shared.removed(child)
+            QuranLessonStore.shared.removed(child)
+            if selected == child.id { select(nil) }
+        }
+    }
+
     private func write() {
         do {
             try FileManager.default.createDirectory(at: Self.support, withIntermediateDirectories: true)
-            try JSONEncoder().encode(children).write(to: Self.file, options: .atomic)
+            try JSONEncoder().encode(kept).write(to: Self.file, options: .atomic)
             isKept = true
         } catch {
             // Kept in memory; the next change tries again.
         }
+        FamilySync.shared.changed()
     }
 }
 

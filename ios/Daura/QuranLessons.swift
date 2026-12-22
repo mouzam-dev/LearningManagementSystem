@@ -414,6 +414,7 @@ final class QuranLessonStore {
 
     /// Sets where the child is today: the first ayah they have not read yet.
     func setStart(_ practice: QuranPractice, surah: Int, ayah: Int, for id: UUID?) {
+        guard Family.canPlan else { return }
         tracks[Self.key(practice, id), default: QuranTrack()].surah = surah
         tracks[Self.key(practice, id)]?.ayah = ayah
         tracks[Self.key(practice, id)]?.startSet = Date()
@@ -422,6 +423,7 @@ final class QuranLessonStore {
 
     /// Adds the lessons of a plan, and remembers how it was made for the next one.
     func assign(_ new: [QuranLessonPlan], practice: QuranPractice, amount: Int, daysOff: Set<Int>, setup: QuranLessonSetup, for id: UUID?) {
+        guard Family.canPlan else { return }
         lessons += new
         tracks[Self.key(practice, id), default: QuranTrack()].amount = amount
         tracks[Self.key(practice, id)]?.daysOff = daysOff
@@ -441,6 +443,7 @@ final class QuranLessonStore {
     }
 
     private func move(_ moving: [QuranLessonPlan], after day: Date, including: Bool, daysOff: Set<Int>) {
+        guard Family.canPlan else { return }
         let slots = QaidaPlanner.slots(moving.count, after: day, including: including, planned: moving.compactMap(\.due), daysOff: daysOff)
         for (lesson, slot) in zip(moving, slots) {
             guard let index = lessons.firstIndex(where: { $0.id == lesson.id }) else { continue }
@@ -450,6 +453,7 @@ final class QuranLessonStore {
     }
 
     func save(_ lesson: QuranLessonPlan) {
+        guard Family.canPlan else { return }
         if let index = lessons.firstIndex(where: { $0.id == lesson.id }) { lessons[index] = lesson } else { lessons.append(lesson) }
         write()
     }
@@ -461,7 +465,7 @@ final class QuranLessonStore {
     }
 
     func delete(_ id: UUID) {
-        guard let lesson = lesson(id) else { return }
+        guard Family.canPlan, let lesson = lesson(id) else { return }
         for attempt in lesson.attempts { try? FileManager.default.removeItem(at: Self.folder(for: attempt.id)) }
         lessons.removeAll { $0.id == id }
         write()
@@ -469,7 +473,7 @@ final class QuranLessonStore {
 
     /// Deletes an attempt with its results and recordings, and the missed ayat practised to complete it.
     func deleteAttempt(_ attemptID: UUID, in lessonID: UUID) {
-        guard let index = lessons.firstIndex(where: { $0.id == lessonID }),
+        guard Family.canPlan, let index = lessons.firstIndex(where: { $0.id == lessonID }),
               let attempt = lessons[index].attempts.first(where: { $0.id == attemptID }) else { return }
         let gone = Set([attempt.id] + lessons[index].rounds(after: attempt).map(\.id))
         for id in gone { try? FileManager.default.removeItem(at: Self.folder(for: id)) }
@@ -529,5 +533,48 @@ final class QuranLessonStore {
         } catch {
             // Kept in memory; the next change tries again.
         }
+        FamilySync.shared.changed()
     }
+}
+
+// MARK: - Family
+
+extension QuranLessonStore {
+    /// Takes in what changed on another device of the family: a parent's lessons on the child's device, the child's
+    /// results on the parent's. The recordings made here stay.
+    func merge(lessons changed: [QuranLessonPlan], removed: Set<UUID>, attempts added: [(lesson: UUID, attempt: QuranAttempt)],
+               removedAttempts: Set<UUID>, tracks changedTracks: [(practice: QuranPractice, child: UUID, track: QuranTrack)]) {
+        for id in removed {
+            guard let lesson = lesson(id) else { continue }
+            for attempt in lesson.attempts { try? FileManager.default.removeItem(at: Self.folder(for: attempt.id)) }
+            lessons.removeAll { $0.id == id }
+        }
+        for var lesson in changed {
+            if let index = lessons.firstIndex(where: { $0.id == lesson.id }) {
+                lesson.attempts = lessons[index].attempts
+                lessons[index] = lesson
+            } else {
+                lesson.attempts = []
+                lessons.append(lesson)
+            }
+        }
+        for (lessonID, attempt) in added {
+            guard let index = lessons.firstIndex(where: { $0.id == lessonID }), !lessons[index].attempts.contains(where: { $0.id == attempt.id }) else { continue }
+            lessons[index].attempts.append(attempt)
+            lessons[index].attempts.sort { $0.date < $1.date }
+        }
+        if !removedAttempts.isEmpty {
+            for index in lessons.indices where lessons[index].attempts.contains(where: { removedAttempts.contains($0.id) }) {
+                for attempt in lessons[index].attempts where removedAttempts.contains(attempt.id) {
+                    try? FileManager.default.removeItem(at: Self.folder(for: attempt.id))
+                }
+                lessons[index].attempts.removeAll { removedAttempts.contains($0.id) }
+            }
+        }
+        for changed in changedTracks { tracks[Self.key(changed.practice, changed.child)] = changed.track }
+        write()
+    }
+
+    /// Whether anything is kept about where a child is, so that an untouched track is not shared.
+    func hasTrack(_ practice: QuranPractice, of id: UUID) -> Bool { tracks[Self.key(practice, id)] != nil }
 }
