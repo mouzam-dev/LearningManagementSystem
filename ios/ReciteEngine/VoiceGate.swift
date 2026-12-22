@@ -57,9 +57,12 @@ public struct VoiceGate {
 
     /// The try: from a little before the voice began.
     public var voice: [Float] {
-        let start = max(0, (begun ?? 0) * Self.frame - Self.rate / 2)
+        let start = voiceStart
         return start < sound.count ? Array(sound[start...]) : []
     }
+
+    /// Where `voice` starts, in samples from the first one given.
+    public var voiceStart: Int { max(0, (begun ?? 0) * Self.frame - Self.rate / 2) }
 
     public mutating func add(_ piece: [Float]) -> Event? {
         guard !over else { return nil }

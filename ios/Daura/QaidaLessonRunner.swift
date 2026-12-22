@@ -31,6 +31,9 @@ final class QaidaLessonRunner {
     private(set) var results: [QaidaItemOutcome] = []
     /// Set once the lesson is done, and saved.
     private(set) var attempt: QaidaAttempt?
+    /// The front camera, while the lesson is filmed. nil when it is not, or was turned off.
+    private(set) var camera: QaidaCamera?
+    @ObservationIgnored private var cameraOff = false
 
     /// Made when first needed: making one sets the audio session, which would turn the microphone off in the runner in use
     /// each time the screen is built again.
@@ -65,7 +68,7 @@ final class QaidaLessonRunner {
         } else {
             self.lesson = lesson
             self.kind = kind
-            items = kind == .missed ? lesson.missed : lesson.items
+            items = lesson.isQuiz ? lesson.quizItems() : kind == .missed ? lesson.missed : lesson.items
             attemptID = UUID()
             before = 0
         }
@@ -133,10 +136,21 @@ final class QaidaLessonRunner {
         wake(.skipped)
     }
 
+    /// A quiz that has to be filmed: the camera cannot be turned off, and it does not start without it.
+    var cameraRequired: Bool { lesson.quiz?.camera == true }
+
+    /// Stops filming for the rest of this sitting. What was filmed so far is kept.
+    func turnCameraOff() {
+        cameraOff = true
+        camera?.stop()
+        camera = nil
+    }
+
     private func halt() {
         task?.cancel()
         task = nil
         wake(.cancelled)
+        camera?.stop()
         listener.stop()
         player.pause()
         if let since { elapsed += Date().timeIntervalSince(since) }
@@ -151,6 +165,21 @@ final class QaidaLessonRunner {
             halt()
             phase = .paused
             return
+        }
+        // Only a lesson that asks for it, and only once the camera was allowed in its setup.
+        if lesson.camera == true || cameraRequired, lesson.quick == nil, !cameraOff {
+            // A quiz asks for the camera here if its setup could not.
+            if cameraRequired { _ = await QaidaCamera.request() }
+            let lens = camera ?? QaidaCamera()
+            camera = await lens.start() ? lens : nil
+            guard !Task.isCancelled else { return }
+            if cameraRequired, camera == nil {
+                problem = QaidaCamera.front == nil ? "This quiz has to be filmed, and there is no front camera here."
+                    : "This quiz has to be filmed. Allow the camera for Daura in Settings, then start again."
+                halt()
+                phase = .paused
+                return
+            }
         }
         while let mark = current {
             guard !Task.isCancelled else { return }
@@ -167,11 +196,12 @@ final class QaidaLessonRunner {
     /// nil when stopped or something went wrong.
     private func practise(_ mark: QaidaMark) async -> QaidaItemOutcome? {
         let page = QaidaBook.marks(onPage: mark.page)
-        var best: (result: QaidaItemResult, sound: [Float])?
+        var best: (result: QaidaItemResult, sound: [Float], clip: QaidaCamera.Clip?, at: Double?)?
         var recited = 0
         tries: while tryNumber < lesson.tries {
             // The first time it plays as many times as the lesson asks; after a wrong try, once more.
-            let plays = tryNumber == 0 ? max(1, lesson.repeats) : 1
+            // A quiz asks without the teacher.
+            let plays = lesson.isQuiz ? 0 : tryNumber == 0 ? max(1, lesson.repeats) : 1
             for play in 0..<plays {
                 if play > 0, !(await pauseFor(0.6)) { return nil }
                 switch await playOnce(mark) {
@@ -186,9 +216,11 @@ final class QaidaLessonRunner {
             }
 
             // Straight away: children answer the moment the teacher stops.
+            camera?.begin()
             let heard = await listen(for: mark)
-            let sound = listener.recording
+            let sound = listener.recording, at = listener.voiceTime
             listener.rest()
+            let clip = await camera?.end()
             let result: QaidaItemResult
             switch heard {
             case .heard:
@@ -215,7 +247,10 @@ final class QaidaLessonRunner {
                 return nil
             }
             if best == nil || result.rank >= best!.result.rank {
-                best = (result, result == .skipped ? [] : sound)
+                if let old = best?.clip { try? FileManager.default.removeItem(at: old.url) }
+                best = (result, result == .skipped ? [] : sound, clip, at)
+            } else if let clip {
+                try? FileManager.default.removeItem(at: clip.url)
             }
             phase = .verdict(result)
             tryNumber += 1
@@ -231,7 +266,15 @@ final class QaidaLessonRunner {
                 QaidaLessonStore.keep(kept, attempt: attempt, index: number)
             }.value
         }
-        return QaidaItemOutcome(mark: mark.id, result: best?.result ?? .skipped, tries: recited, recording: file)
+        // The clip of the same try, and where in it the kept sound starts.
+        var film: String?, filmStart: Double?
+        if file != nil, let clip = best?.clip, let at = best?.at {
+            film = await Task.detached(priority: .utility) { QaidaLessonStore.keepClip(clip.url, attempt: attempt, index: number) }.value
+            if film != nil { filmStart = max(0, at + Double(QaidaWave.lead(kept)) / QaidaWave.rate - clip.start) }
+        } else if let clip = best?.clip {
+            try? FileManager.default.removeItem(at: clip.url)
+        }
+        return QaidaItemOutcome(mark: mark.id, result: best?.result ?? .skipped, tries: recited, recording: file, clip: film, clipStart: filmStart)
     }
 
     /// Keeps what is done so far, until the last item.
@@ -253,6 +296,8 @@ final class QaidaLessonRunner {
         task = nil
         player.close()
         listener.stop()
+        camera?.stop()
+        camera = nil
         let done = QaidaAttempt(id: attemptID, kind: kind, seconds: elapsed, items: results)
         QaidaLessonStore.shared.add(done, to: lesson.id)
         attempt = done

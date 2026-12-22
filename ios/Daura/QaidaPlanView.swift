@@ -5,6 +5,7 @@ import SwiftUI
 /// Repeat, tries, passing score and speed.
 struct QaidaSetupFields: View {
     @Binding var setup: QaidaLessonSetup
+    @State private var cameraRefused = false
 
     var body: some View {
         choice("Repeat", "How many times each item plays before your child recites", value: $setup.repeats, unit: "time")
@@ -17,6 +18,31 @@ struct QaidaSetupFields: View {
         }
         Picker("Speed", selection: $setup.speed) {
             ForEach(QaidaLessonPlan.Speed.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        // Off until a parent turns it on, which is when the camera is asked for.
+        Toggle(isOn: Binding { setup.camera == true } set: { on in
+            guard on else { return setup.camera = nil }
+            setup.camera = true
+            Task {
+                guard !(await QaidaCamera.request()) else { return }
+                setup.camera = nil
+                cameraRefused = true
+            }
+        }) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Record video")
+                Text("Films your child on the front camera while they recite, to show in a corner of the shared video. The clips stay on this \(Device.name).")
+                    .font(.caption).foregroundStyle(Palette.muted)
+            }
+        }
+        .tint(Palette.green)
+        .alert("Daura cannot use the camera", isPresented: $cameraRefused) {
+            if QaidaCamera.front != nil, let settings = URL(string: UIApplication.openSettingsURLString) {
+                Button("Open Settings") { UIApplication.shared.open(settings) }
+            }
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(QaidaCamera.front == nil ? "This \(Device.name) has no front camera." : "Allow the camera for Daura in Settings, then turn this on again.")
         }
     }
 
@@ -58,7 +84,7 @@ struct QaidaDefaultsView: View {
     }
 }
 
-/// The setup inside a lesson: closed, it says what applies; open, the lesson can have its own.
+/// The setup inside a lesson: closed, it says what applies; open, it can be changed for this lesson.
 struct QaidaSetupPanel: View {
     /// nil while the defaults apply.
     @Binding var own: QaidaLessonSetup?
@@ -67,21 +93,13 @@ struct QaidaSetupPanel: View {
     var body: some View {
         Section {
             DisclosureGroup(isExpanded: $open) {
-                Toggle("Use the default setup", isOn: Binding {
-                    own == nil
-                } set: { useDefault in
-                    withAnimation { own = useDefault ? nil : QaidaLessonStore.shared.defaults }
+                // It starts as the default setup, and is the lesson's own once anything in it is changed.
+                QaidaSetupFields(setup: Binding { own ?? QaidaLessonStore.shared.defaults } set: { changed in
+                    own = changed == QaidaLessonStore.shared.defaults ? nil : changed
                 })
-                .tint(Palette.green)
-                if own != nil {
-                    QaidaSetupFields(setup: Binding { own ?? QaidaLessonSetup() } set: { own = $0 })
-                }
             } label: {
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 8) {
-                        Label("Lesson setup", systemImage: "slider.horizontal.3").foregroundStyle(Palette.ink)
-                        Badge(text: own == nil ? "Default" : "Own", tint: own == nil ? Palette.muted : Palette.goldDeep)
-                    }
+                    Label("Lesson setup", systemImage: "slider.horizontal.3").foregroundStyle(Palette.ink)
                     Text((own ?? QaidaLessonStore.shared.defaults).summary).font(.caption).foregroundStyle(Palette.muted)
                 }
             }

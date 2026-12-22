@@ -22,6 +22,7 @@
 		2182B5C980141BD4A13D6624 /* WordCompare.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AF4F3B57076A783D8ACE656 /* WordCompare.swift */; };
 		21F87280E1D0FC8A2D300FF9 /* p34_x2115.jpg in Resources */ = {isa = PBXBuildFile; fileRef = C1EB4B3DC79AB49F08579DEE /* p34_x2115.jpg */; };
 		2723FBFB7CEA40D19378F519 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40F209D80FBC261780D74691 /* Theme.swift */; };
+		285630B77D6E0DA94EB53AD5 /* QaidaCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E6687E2F9ADA99CDF39B186 /* QaidaCamera.swift */; };
 		28A1077645721AE648FCA1BC /* p31_x2017.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 591D23D486AE131AA27FD1B9 /* p31_x2017.jpg */; };
 		2993BE57D700135D2638EEAF /* Teacher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2B83245EB937FC532968316 /* Teacher.swift */; };
 		2B642262F64F66907AE9907D /* QuranLessonVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9044B17A85D2E12E8DFF6A51 /* QuranLessonVideo.swift */; };
@@ -68,6 +69,7 @@
 		66B5B8ACB544F4A7869B98F5 /* VoiceGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF473D7FF2FD4F79065574EC /* VoiceGate.swift */; };
 		670443A705FC6DC14B175764 /* QuranViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC7224CA3497C47495EF4BF2 /* QuranViews.swift */; };
 		6A99D495FE7E33BEC0257584 /* 12.webp in Resources */ = {isa = PBXBuildFile; fileRef = 46C64DFFC4F632909A4E1019 /* 12.webp */; };
+		6ED5E2F5029B8E3C4AD840EA /* QuranQuiz.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E0603FDFEDFAB450E5EE831 /* QuranQuiz.swift */; };
 		7012ACAB0C290AEA64C55390 /* QaidaLessonVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5CF82F08910FA8FE4A10891 /* QaidaLessonVideo.swift */; };
 		708612CCECEE33291912A897 /* p23_x1146.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 3EBADA295B4A87769EB37C76 /* p23_x1146.jpg */; };
 		73D045FCA7F456BDBEB4745F /* 02.webp in Resources */ = {isa = PBXBuildFile; fileRef = CEF0225F16D6125582C4E6AF /* 02.webp */; };
@@ -270,6 +272,8 @@
 		5B57C68A828F83C98FA0FF62 /* LessonReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonReview.swift; sourceTree = "<group>"; };
 		5C8AF4AE47679C3C324E9B84 /* translator-32.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-32.jpg"; sourceTree = "<group>"; };
 		5CC01FBD65DA86473AB069E3 /* p45_x2480.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p45_x2480.jpg; sourceTree = "<group>"; };
+		5E0603FDFEDFAB450E5EE831 /* QuranQuiz.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranQuiz.swift; sourceTree = "<group>"; };
+		5E6687E2F9ADA99CDF39B186 /* QaidaCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaCamera.swift; sourceTree = "<group>"; };
 		601B2891F762DC8D11A331A5 /* p47_x2566.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p47_x2566.jpg; sourceTree = "<group>"; };
 		638F0E501742F288DD678F28 /* p38_x2277.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p38_x2277.jpg; sourceTree = "<group>"; };
 		64744C7DB9090FE78B0257CC /* MushafViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MushafViews.swift; sourceTree = "<group>"; };
@@ -487,6 +491,7 @@
 				FC105355B8BD301FA11A1F62 /* PrayerViews.swift */,
 				3F3963D375450E3489C55B5B /* PrivacyInfo.xcprivacy */,
 				9DC8BB9C679B964F05CB5C5D /* QaidaAudio.swift */,
+				5E6687E2F9ADA99CDF39B186 /* QaidaCamera.swift */,
 				C1EF86ABCCC7F3CB8B2A2EA0 /* QaidaCheck.swift */,
 				2C29C1ED8CBFCED5315B3403 /* QaidaHomeView.swift */,
 				587387B3318A332863B79B28 /* QaidaLessonReport.swift */,
@@ -502,6 +507,7 @@
 				4C6D1171C00AB0B09AD9F609 /* QuranLessons.swift */,
 				9044B17A85D2E12E8DFF6A51 /* QuranLessonVideo.swift */,
 				68BE7330848D363C6A190886 /* QuranLessonViews.swift */,
+				5E0603FDFEDFAB450E5EE831 /* QuranQuiz.swift */,
 				09D6656722DB5A8A6A291643 /* QuranTranslation.swift */,
 				CC7224CA3497C47495EF4BF2 /* QuranViews.swift */,
 				19F5ED3698408B6BC4381D7E /* RecitationChecker.swift */,
@@ -889,6 +895,7 @@
 				B5854830AF686B61A1398C6D /* PrayerTrackerViews.swift in Sources */,
 				C5DA6BCD775DE68A3D57AB47 /* PrayerViews.swift in Sources */,
 				3F9518E5647B3226FCA76363 /* QaidaAudio.swift in Sources */,
+				285630B77D6E0DA94EB53AD5 /* QaidaCamera.swift in Sources */,
 				A643541CB09E3479A42DE0FE /* QaidaCheck.swift in Sources */,
 				CB3F59FEF546AF09073983E6 /* QaidaHomeView.swift in Sources */,
 				C1A5B12B44E1FE98BBF1DE40 /* QaidaLessonReport.swift in Sources */,
@@ -904,6 +911,7 @@
 				2B642262F64F66907AE9907D /* QuranLessonVideo.swift in Sources */,
 				8479BF4FF6C9E6E0F41A7AAC /* QuranLessonViews.swift in Sources */,
 				2BB4A81678518BE008577520 /* QuranLessons.swift in Sources */,
+				6ED5E2F5029B8E3C4AD840EA /* QuranQuiz.swift in Sources */,
 				B535DFA1644F2F7ADF2CC851 /* QuranTranslation.swift in Sources */,
 				670443A705FC6DC14B175764 /* QuranViews.swift in Sources */,
 				B49806E64081A9F13FE5FC4F /* RecitationChecker.swift in Sources */,
@@ -1022,7 +1030,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = KMW97A6XG2;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -1042,7 +1050,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.1.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -1067,6 +1075,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Daura;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Daura films your child during a lesson or a quiz, when you turn that on, to show them when you review it and in the video you share.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Daura uses your location for prayer times and the Qibla.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Daura uses the microphone so you can recite and have each word checked.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Daura turns speech into text to follow your recitation.";
@@ -1123,6 +1132,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Daura;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Daura films your child during a lesson or a quiz, when you turn that on, to show them when you review it and in the video you share.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Daura uses your location for prayer times and the Qibla.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Daura uses the microphone so you can recite and have each word checked.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Daura turns speech into text to follow your recitation.";
@@ -1199,7 +1209,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = KMW97A6XG2;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -1213,7 +1223,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.1.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

@@ -12,8 +12,8 @@ settings:
     TARGETED_DEVICE_FAMILY: "1,2"
     SWIFT_VERSION: "5.0"
     IPHONEOS_DEPLOYMENT_TARGET: "18.0"
-    MARKETING_VERSION: "1.1.0"
-    CURRENT_PROJECT_VERSION: "4"
+    MARKETING_VERSION: "1.1.1"
+    CURRENT_PROJECT_VERSION: "5"
 targets:
   Daura:
     type: application
@@ -68,6 +68,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleDefault
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Daura uses your location for prayer times and the Qibla.
+        INFOPLIST_KEY_NSCameraUsageDescription: Daura films your child during a lesson or a quiz, when you turn that on, to show them when you review it and in the video you share.
         INFOPLIST_KEY_NSMicrophoneUsageDescription: Daura uses the microphone so you can recite and have each word checked.
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Daura turns speech into text to follow your recitation.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO

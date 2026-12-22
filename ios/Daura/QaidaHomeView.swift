@@ -11,6 +11,7 @@ struct QaidaHomeView: View {
     @State private var reading: Reading?
     @State private var opened: UUID?
     @State private var making = false
+    @State private var makingQuiz = false
     @State private var planning = false
     @State private var placing = false
     @State private var showingSetup = false
@@ -112,6 +113,7 @@ struct QaidaHomeView: View {
                 Menu {
                     Button { planning = true } label: { Label("Plan Lessons", systemImage: "calendar.badge.plus") }
                     Button { making = true } label: { Label("Make One Lesson", systemImage: "plus") }
+                    Button { makingQuiz = true } label: { Label("New Quiz", systemImage: "checklist") }
                     Button { placing = true } label: { Label(child.map { "Where \($0.firstName) Is" } ?? "Where I Am", systemImage: "mappin") }
                     if simple {
                         Button { showingTrack = true } label: { Label("My Progress", systemImage: "chart.bar.fill") }
@@ -133,6 +135,14 @@ struct QaidaHomeView: View {
         }
         .sheet(isPresented: $making) {
             QaidaLessonEditor(lesson: nil) { made in
+                store.save(made)
+                show(made.childID)
+                filter = .toDo
+                opened = made.id
+            }
+        }
+        .sheet(isPresented: $makingQuiz) {
+            QaidaLessonEditor(lesson: nil, quiz: true) { made in
                 store.save(made)
                 show(made.childID)
                 filter = .toDo
@@ -256,7 +266,7 @@ struct QaidaHomeView: View {
     private var lessons: some View {
         let history = child != nil
         let made = store.made.filter {
-            history ? LessonHistoryTab.reached($0.due) || !$0.attempts.isEmpty || $0.unfinished != nil : !$0.passed && ($0.due == nil || $0.childID != nil)
+            history ? $0.isQuiz || LessonHistoryTab.reached($0.due) || !$0.attempts.isEmpty || $0.unfinished != nil : !$0.passed && ($0.due == nil || $0.childID != nil)
         }
         let shown = made.filter { !history || tab($0) == filter }.sorted { a, b in
             // What to do next first, and what is passed last.
@@ -268,9 +278,14 @@ struct QaidaHomeView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
                     SectionTitle(title: history ? "Lesson history" : "My lessons")
-                    Button { making = true } label: { Label("New", systemImage: "plus").font(.subheadline.weight(.semibold)) }
-                        .tint(Palette.goldDeep)
-                        .accessibilityLabel("Make a lesson")
+                    Menu {
+                        Button { making = true } label: { Label("New Lesson", systemImage: "book") }
+                        Button { makingQuiz = true } label: { Label("New Quiz", systemImage: "checklist") }
+                    } label: {
+                        Label("New", systemImage: "plus").font(.subheadline.weight(.semibold))
+                    }
+                    .tint(Palette.goldDeep)
+                    .accessibilityLabel("Make a lesson or a quiz")
                 }
                 if history {
                     Picker("Show", selection: $filter) {
@@ -288,7 +303,10 @@ struct QaidaHomeView: View {
                     VStack(spacing: 0) {
                         ForEach(shown) { lesson in
                             if lesson.id != shown.first?.id { Divider().padding(.leading, 62) }
-                            QaidaLessonRow(lesson: lesson) { opened = lesson.id } play: { practising = Practice(lesson: lesson) }
+                            QaidaLessonRow(lesson: lesson) { opened = lesson.id } play: {
+                                // A quiz with no turn left can only be looked at.
+                                if lesson.canStart { practising = Practice(lesson: lesson) } else { opened = lesson.id }
+                            }
                         }
                     }
                     .card(padding: 12)
@@ -400,7 +418,7 @@ private struct QaidaLessonRow: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             Button(action: play) {
-                Image(systemName: again ? "arrow.counterclockwise" : "play.fill")
+                Image(systemName: !lesson.canStart ? "chevron.right" : again ? "arrow.counterclockwise" : "play.fill")
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(again ? Palette.goldDeep : .white)
                     .frame(width: 44, height: 44)
@@ -443,7 +461,8 @@ private struct QaidaLessonRow: View {
             return "\(unfinished.kind == .missed ? "Missed ones: " : "")\(unfinished.progress) · continue by \(unfinished.expires.formatted(.dateTime.day().month(.abbreviated)))"
         }
         guard let last = lesson.attempts.last else {
-            return "Not started · pass at \(QaidaLessonReport.percent(lesson.minimum))"
+            let due = lesson.isQuiz ? lesson.due.map { " · due \($0.formatted(.dateTime.day().month(.abbreviated)))" } ?? "" : ""
+            return "Not started\(due) · pass at \(QaidaLessonReport.percent(lesson.minimum))"
         }
         let count = lesson.fullAttempts.count
         let day = Calendar.current.isDateInToday(last.date) ? "today" : last.date.formatted(.dateTime.day().month(.abbreviated))

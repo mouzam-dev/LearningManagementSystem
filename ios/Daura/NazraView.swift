@@ -105,11 +105,15 @@ private struct AyahLessonView: View {
         let number: Int
         let heard: [Int: Follower.Word]
         var recording: Recording?
+        /// When the microphone opened for it.
+        var began = Date()
         var correct: Int { heard.values.count { $0.level.isCorrect } }
     }
 
     /// The word in the panel: of the ayah, or of an attempt.
     private struct Chosen { var word: Int, ayah: Int, attempt: Int? }
+    /// When the microphone last opened.
+    @State private var micBegan = Date()
 
     /// The lesson being practised; nil for free practice.
     let run: NazraLessonRun?
@@ -789,6 +793,8 @@ private struct AyahLessonView: View {
     }
 
     private func playWord(_ index: Int, of ayah: Int, attempt: Attempt?, clear: Bool, own: Bool) {
+        // In a quiz the reciter does not help.
+        if run?.quiz != nil, !own { return }
         let count = words(ayah).count
         var said: Data?
         if own, let time = attempt?.heard[index]?.time {
@@ -951,6 +957,12 @@ private struct AyahLessonView: View {
     /// The reciter's turn.
     private func listen() {
         guard let text = MushafModel.shared.text, let verse = text.verseIndex(surah: surah, ayah: ayah) else { return }
+        // A quiz asks without the reciter.
+        if run?.quiz != nil {
+            closeWord()
+            recite()
+            return
+        }
         halt()
         closeWord()
         heard = [:]
@@ -988,6 +1000,7 @@ private struct AyahLessonView: View {
                 guard mine == go else { return }
                 session.keeps = true
                 try session.start()
+                micBegan = Date()
                 hearing = true
                 await check(id: id, go: mine)
             } catch {
@@ -1031,7 +1044,7 @@ private struct AyahLessonView: View {
                 problem = "Your recitation was not heard. Move closer to your \(Device.name), then tap Start."
                 return
             }
-            message = "Not heard. Listen once more."
+            message = run?.quiz != nil ? "Not heard. Recite once more." : "Not heard. Listen once more."
         } else {
             unheard = 0
             for index in words(ayah).indices where heard[index] == nil { // left out
@@ -1040,7 +1053,7 @@ private struct AyahLessonView: View {
             let tips = heard.values.count { $0.level == .tip }
             message = toImprove == 0 ? tips == 0 ? "Masha'Allah! All correct" : "All correct, with \(tips == 1 ? "a tajweed tip" : "\(tips) tajweed tips")" : toImprove == 1 ? "1 word to work on" : "\(toImprove) words to work on"
             attempts.append(Attempt(id: (attempts.last?.id ?? 0) + 1, ayah: ayah, number: attempts.count { $0.ayah == ayah } + 1,
-                                    heard: heard, recording: recording))
+                                    heard: heard, recording: recording, began: micBegan))
             if attempts.count > 30 { attempts[attempts.count - 31].recording = nil } // only the newest can be heard again
         }
         let again = heard.isEmpty, mine = go
@@ -1066,6 +1079,10 @@ private struct AyahLessonView: View {
             ayah = first // the next time from the beginning
             if run == nil { UserDefaults.standard.set(first, forKey: Self.placeKey(surah)) }
             message = saved ?? "\(done). Masha'Allah!"
+            if let quiz = run?.quiz {
+                message = "Answer saved."
+                quiz.next()
+            }
         }
     }
 
@@ -1083,14 +1100,15 @@ private struct AyahLessonView: View {
                 return QuranAyahOutcome(ayah: number, levels: Array(repeating: Follower.Level.likely.rawValue, count: count), tries: 0)
             }
             let tips = best.heard.filter { $0.value.level == .tip }.mapValues { $0.rules.map(\.rawValue) }
-            var file: String?
+            var file: String?, at: Double?
             let times = best.heard.values.compactMap(\.time)
             if let from = times.map(\.lowerBound).min(), let to = times.map(\.upperBound).max(),
                let wave = best.recording?.part((from - 0.3)...(to + 0.6)) {
                 file = QuranLessonStore.keep(wave, attempt: id, ayah: number)
+                at = best.began.timeIntervalSinceReferenceDate + max(0, from - 0.3)
             }
             return QuranAyahOutcome(ayah: number, levels: (0..<count).map { (best.heard[$0]?.level ?? .likely).rawValue },
-                                    tips: tips.isEmpty ? nil : tips, tries: tries.count, recording: file)
+                                    tips: tips.isEmpty ? nil : tips, tries: tries.count, recording: file, at: file == nil ? nil : at)
         }
         let store = QuranLessonStore.shared
         let attempt = QuranAttempt(id: id, kind: kind, seconds: seconds, ayat: outcomes, tajweed: checkMode == .tajweed)
@@ -1110,6 +1128,15 @@ struct NazraLessonRun: Identifiable {
     let lesson: QuranLessonPlan
     let kind: QuranAttempt.Kind
     let ayat: [Int]
+    /// Set when it is a question of a quiz.
+    var quiz: Question?
+
+    /// A question of a quiz: asked once, without the reciter, and followed by the next.
+    struct Question {
+        let number: Int
+        let of: Int
+        let next: () -> Void
+    }
 
     init(_ lesson: QuranLessonPlan, kind: QuranAttempt.Kind = .full) {
         self.lesson = lesson
@@ -1126,7 +1153,7 @@ struct NazraLessonPractice: View {
     var body: some View {
         NavigationStack {
             AyahLessonView(busy: $busy, run: run)
-                .navigationTitle(run.kind == .missed ? "Missed Ayat" : run.lesson.child.isEmpty ? "Lesson" : run.lesson.child)
+                .navigationTitle(run.quiz.map { "Question \($0.number) of \($0.of)" } ?? (run.kind == .missed ? "Missed Ayat" : run.lesson.child.isEmpty ? "Lesson" : run.lesson.child))
                 .navigationBarTitleDisplayMode(.inline)
         }
     }
