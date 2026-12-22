@@ -122,6 +122,7 @@ struct QaidaHomeView: View {
                     Image(systemName: "ellipsis.circle")
                 }
                 .accessibilityLabel("Qaida options")
+                .parentOnly() // planning and setup are a parent's
             }
         }
         .sheet(isPresented: $planning) { QaidaPlanView(child: child) }
@@ -175,6 +176,7 @@ struct QaidaHomeView: View {
                     SectionTitle(title: "Coming up")
                     Button { planning = true } label: { Label("Plan More", systemImage: "calendar.badge.plus").font(.subheadline.weight(.semibold)) }
                         .tint(Palette.goldDeep)
+                        .parentOnly()
                 }
                 QaidaScheduleCard(child: child, planned: planned, shownAbove: {
                     if case .lesson(let lesson, _) = store.today(for: child?.id) { lesson.id } else { nil }
@@ -271,6 +273,7 @@ struct QaidaHomeView: View {
                     Button { making = true } label: { Label("New", systemImage: "plus").font(.subheadline.weight(.semibold)) }
                         .tint(Palette.goldDeep)
                         .accessibilityLabel("Make a lesson")
+                        .parentOnly()
                 }
                 if history {
                     Picker("Show", selection: $filter) {

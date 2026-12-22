@@ -148,7 +148,9 @@ struct QaidaTrackList: View {
             Menu {
                 Button { act(.open, lesson) } label: { Label("Open Page \(lesson.page)", systemImage: "book") }
                 if !items.isEmpty { Button { act(.practise, lesson) } label: { Label("Practise", systemImage: "mic") } }
-                if !done {
+                if !Family.canPlan {
+                    // Marking by hand is a parent's.
+                } else if !done {
                     Button { act(.mark(true), lesson) } label: { Label("Mark as Complete", systemImage: "checkmark.circle") }
                 } else if QaidaLessonStore.shared.track.marked[lesson.number] != nil {
                     Button { act(.mark(false), lesson) } label: { Label("Undo Mark as Complete", systemImage: "arrow.uturn.backward") }

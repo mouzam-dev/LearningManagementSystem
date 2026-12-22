@@ -43,6 +43,14 @@ struct SettingsView: View {
         return "\(version) (\(build))"
     }
 
+    private var familySubtitle: String {
+        switch FamilySession.shared.role {
+        case .none: "Share lessons with your child's device"
+        case .parent: FamilySession.shared.needsConsent ? "One more step" : "Children's devices and progress"
+        case .child: "Connected to a parent"
+        }
+    }
+
     var body: some View {
         Form {
             Section("Appearance") {
@@ -58,22 +66,32 @@ struct SettingsView: View {
             }
 
             Section("Learning") {
-                NavigationLink { ChildrenView() } label: {
-                    HStack {
-                        FeatureRow(title: "Children", subtitle: nil, symbol: "person.2.fill", tint: Palette.gold)
-                        Spacer()
-                        Text(ChildStore.shared.children.isEmpty ? "Add" : "\(ChildStore.shared.children.count)")
-                            .foregroundStyle(Palette.muted)
+                // On a child's own device the children and the lesson setup are the parent's.
+                if Family.canPlan {
+                    NavigationLink { ChildrenView() } label: {
+                        HStack {
+                            FeatureRow(title: "Children", subtitle: nil, symbol: "person.2.fill", tint: Palette.gold)
+                            Spacer()
+                            Text(ChildStore.shared.children.isEmpty ? "Add" : "\(ChildStore.shared.children.count)")
+                                .foregroundStyle(Palette.muted)
+                        }
+                    }
+                }
+                if FamilyAPI.isSetUp {
+                    NavigationLink { FamilyView() } label: {
+                        FeatureRow(title: "Family", subtitle: familySubtitle, symbol: "person.2.badge.gearshape.fill", tint: Palette.green)
                     }
                 }
             }
 
-            Section {
-                NavigationLink { QaidaDefaultsView() } label: {
-                    FeatureRow(title: "Lesson Setup", subtitle: QaidaLessonStore.shared.defaults.summary, symbol: "slider.horizontal.3", tint: Palette.green)
+            if Family.canPlan {
+                Section {
+                    NavigationLink { QaidaDefaultsView() } label: {
+                        FeatureRow(title: "Lesson Setup", subtitle: QaidaLessonStore.shared.defaults.summary, symbol: "slider.horizontal.3", tint: Palette.green)
+                    }
+                } header: {
+                    Text("Noorani Qaida")
                 }
-            } header: {
-                Text("Noorani Qaida")
             }
 
             Section("Qur'an") {
@@ -220,6 +238,9 @@ struct WhatsNewView: View {
     var body: some View {
         List {
             Section("Version 1.1.0") {
+                if FamilyAPI.isSetUp {
+                    whatsNew("Family", "Plan a lesson on your phone and it appears on your child’s iPad. See who practised today, their scores and what they missed. In Settings, under Family.", "person.2.badge.gearshape.fill", Palette.green)
+                }
                 whatsNew("Lessons in Nazra Quran and Practice Hifz", "Plan lessons day by day for each child, by lines of the mushaf. Hifz starts from An-Nas and adds revision every day.", "calendar.badge.plus", Palette.green)
                 whatsNew("Review the recitation", "Play a finished lesson back over the whole screen: your child’s own voice, with every word or letter lighting up in its colour.", "play.rectangle.fill", Palette.green)
                 whatsNew("One child, several tracks", "A child can learn in the Noorani Qaida, Nazra Quran and Practice Hifz at once. Choose them in Settings, under Children.", "person.2.fill", .blue)
@@ -260,13 +281,21 @@ struct PrivacyView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Daura has no accounts, no ads and no analytics. It does not collect or sell your information.")
+                Text("Daura has no ads and no analytics, and does not sell your information. It works fully without an account; nothing below about families applies unless a parent signs in.")
                 Text("Location is used on this \(Device.name) to work out prayer times and the Qibla. It is not sent to Daura.")
                 Text("In the Noorani Qaida, Nazra Quran and Practice Hifz, your recitation is checked on this \(Device.name) and never leaves it. In practice on your own, a recording is held in memory for your report, and saved as a temporary file only when you share it. Recordings of lessons are kept on this \(Device.name) so you can review them, until you delete them, and leave it only when you share.")
                 Text("Recite-along on the Qur’an pages uses Apple’s speech recognition. Where Arabic is not available on the device, Apple processes the audio under its own privacy policy.")
                 Text("Search sends the words you type to Daura’s server to find matching ayat. They are not kept with anything that identifies you.")
                 Text("Qur’an text, translations, recitations and lesson audio are downloaded from Quran.com, QuranEnc.com, EveryAyah.com and Daura’s own audio server. Like any website, those servers see your internet address when you download.")
                 Text("Your settings, reading place, prayer log and downloads stay on this \(Device.name). You can turn off location, microphone and speech recognition in the Settings app.")
+                if FamilyAPI.isSetUp {
+                    Text("Family").font(.headline).padding(.top, 6)
+                    Text("A parent can sign in, with Apple, Google or an email address, to share lessons with a child’s device. Daura then keeps on its server: the parent’s email address and name; each child’s name and age as the parent entered them; the lessons planned; and each result, which is when the child practised, for how long, the score, and which letters, words or ayat were missed. A parent agrees to this before anything about a child is sent.")
+                    Text("A child does not sign in and gives no email address. Their device is connected with a one-time code from the parent’s device, and a parent can disconnect it at any time.")
+                    Text("Voice recordings stay on the child’s device unless a parent turns on Send Voice Recordings. They are then kept on Daura’s server so the parent can listen, until the attempt or the family’s data is deleted.")
+                    Text("Only the parents of a family and each child’s own device can see this. It is not used for advertising or tracking and is not shared with anyone else. To alert a parent when a lesson is finished, the device’s notification address is kept and Apple delivers the alert.")
+                    Text("A parent can delete the family’s data, or their account, in Settings under Family, Account and Data. It is removed from the server at once and from backups within 30 days.")
+                }
             }
             .foregroundStyle(Palette.ink)
             .padding()

@@ -420,14 +420,17 @@ struct QaidaTodayCard: View {
                 .accessibilityHint("Opens the lesson")
                 if let next = store.planned(for: child?.id).first {
                     main("Do the Next One Early", symbol: "play.fill") { start(next) }
-                } else {
+                } else if Family.canPlan {
                     main("Plan the Next Lessons", symbol: "calendar.badge.plus", action: plan)
                 }
             case .free(let next):
                 heading("Today", "Day off", "Next: \(QaidaPlanDate.name(next.due)) · \(next.topic)", symbol: "moon.zzz.fill")
                 main("Practise It Today", symbol: "play.fill") { start(next) }
             case .nothing:
-                if placed {
+                if Family.isChildDevice {
+                    // A child's own device: the parent plans.
+                    heading("Today", "No lesson today", "Lessons a parent plans appear here.", symbol: "calendar")
+                } else if placed {
                     heading("Today", "No lessons planned", "Assign the next days in one go.", symbol: "calendar")
                     main("Plan Lessons", symbol: "calendar.badge.plus", action: plan)
                 } else {
@@ -469,7 +472,7 @@ struct QaidaTodayCard: View {
             .buttonStyle(.plain)
             .accessibilityHint("Opens the lesson")
             Menu {
-                Button { withAnimation { store.takeOff(.now, for: child?.id) } } label: { Label("Day Off Today", systemImage: "moon.zzz") }
+                Button { withAnimation { store.takeOff(.now, for: child?.id) } } label: { Label("Day Off Today", systemImage: "moon.zzz") }.parentOnly()
                 Button { open(lesson) } label: { Label("Lesson Details", systemImage: "info.circle") }
             } label: {
                 Image(systemName: "ellipsis").font(.body.weight(.semibold)).frame(width: 40, height: 40).background(.white.opacity(0.14), in: Circle())
@@ -483,7 +486,7 @@ struct QaidaTodayCard: View {
         }
         .environment(\.layoutDirection, .rightToLeft)
         main(lesson.unfinished.map { "Continue · \($0.progress)" } ?? (lesson.attempts.isEmpty ? "Start Lesson" : "Try Again · best \(QaidaLessonReport.percent(lesson.best?.score ?? 0))"), symbol: "play.fill") { start(lesson) }
-        if late > 0 {
+        if late > 0, Family.canPlan {
             Button { withAnimation { store.catchUp(for: child?.id) } } label: {
                 Label(late == 1 ? "1 lesson behind. Move the plan to today" : "\(late) lessons behind. Move the plan to today", systemImage: "arrow.right.to.line")
                     .font(.subheadline.weight(.semibold))
@@ -613,9 +616,9 @@ struct QaidaScheduleCard: View {
         .accessibilityElement(children: .combine)
         Menu {
             Button { open(lesson) } label: { Label("Open Lesson", systemImage: "book") }
-            Button { withAnimation { QaidaLessonStore.shared.takeOff(lesson.due!, for: child?.id) } } label: { Label("Make It a Day Off", systemImage: "moon.zzz") }
+            Button { withAnimation { QaidaLessonStore.shared.takeOff(lesson.due!, for: child?.id) } } label: { Label("Make It a Day Off", systemImage: "moon.zzz") }.parentOnly()
             // One with history is deleted from its own screen, which asks first.
-            if lesson.attempts.isEmpty, lesson.unfinished == nil {
+            if lesson.attempts.isEmpty, lesson.unfinished == nil, Family.canPlan {
                 Button(role: .destructive) { withAnimation { QaidaLessonStore.shared.delete(lesson.id) } } label: { Label("Delete Lesson", systemImage: "trash") }
             }
         } label: {

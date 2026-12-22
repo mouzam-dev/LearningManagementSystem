@@ -51,8 +51,8 @@ final class ChildStore {
 
     /// Every child kept on this device, by name.
     private var kept: [Child] = []
-    /// On a child's own device (issue #15): the one child it shows. nil everywhere else.
-    private(set) var only: UUID? = FamilySession.pairedChild
+    /// On a child's own device (issue #15): the one child it shows. nil everywhere else. Set as the app starts.
+    private(set) var only: UUID?
     /// The children shown: all of them, or on a child's own device only that child.
     var children: [Child] { only.map { id in kept.filter { $0.id == id } } ?? kept }
     /// The app always opens on "Myself".
@@ -121,8 +121,9 @@ final class ChildStore {
 
     /// Makes this a child's own device, showing only that child, or with nil a device of its own again.
     func lock(to id: UUID?) {
+        guard only != id else { return }
         only = id
-        if id == nil { select(nil) }
+        if id == nil { selected = nil }
     }
 
     /// Takes in children added, changed or removed on another device of the family.

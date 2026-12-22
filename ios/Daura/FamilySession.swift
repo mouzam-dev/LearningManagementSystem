@@ -51,14 +51,21 @@ final class FamilySession {
     nonisolated static var pairedChild: UUID? { UserDefaults.standard.string(forKey: childKey).flatMap(UUID.init) }
 
     private init() {
-        guard FamilyAPI.isSetUp, let saved = FamilyKeychain.read() else { return }
+        guard FamilyAPI.isSetUp, let saved = FamilyKeychain.read() else {
+            // Without its key (after restoring from a backup, say) the device is on its own again.
+            UserDefaults.standard.removeObject(forKey: Self.roleKey)
+            UserDefaults.standard.removeObject(forKey: Self.childKey)
+            return
+        }
         key = saved
         if let child = Self.pairedChild {
             role = .child(child)
         } else if UserDefaults.standard.string(forKey: Self.roleKey) == "parent" {
             role = .parent
         } else {
+            // A key left in the Keychain by an earlier install.
             key = nil
+            FamilyKeychain.delete()
             return
         }
         if let data = try? Data(contentsOf: Self.infoFile) { info = try? FamilyJSON.decoder.decode(FamilyInfo.self, from: data) }
