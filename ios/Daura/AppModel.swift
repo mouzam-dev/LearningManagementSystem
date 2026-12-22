@@ -56,6 +56,12 @@ final class AppModel {
         WidgetSync.refresh()
     }
 
+    /// The Qaida opens where the person now using the app left it.
+    func showQaidaPageOfProfile() {
+        qaidaPage = QaidaLessonStore.shared.track.page ?? (qaidaStarted ? 1 : 0)
+        UserDefaults.standard.set(qaidaPage, forKey: "qaida-page")
+    }
+
     func markQaidaStarted() {
         guard !qaidaStarted else { return }
         qaidaStarted = true

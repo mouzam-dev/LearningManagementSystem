@@ -1,6 +1,6 @@
 # Daura family service
 
-The server behind **Settings → Family** in the Daura app ([ios/](../ios/)): a parent signs in, connects each child's
+The server behind **Settings → Account Setup** in the Daura app ([ios/](../ios/)): a parent signs in, connects each child's
 device with a one-time code, plans lessons that appear on the child's device, and sees the results. It implements
 issues #15 (what it does) and #16 (Stage 1: everything on Cloudflare).
 

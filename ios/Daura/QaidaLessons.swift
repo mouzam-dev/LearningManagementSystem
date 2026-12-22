@@ -682,7 +682,7 @@ final class QaidaLessonStore {
 
     /// Lessons without a child, or of one no longer on the list.
     var others: [QaidaLessonPlan] {
-        let known = Set(children.map(\.id))
+        let known = Set(ChildStore.shared.all.map(\.id))
         return lessons.filter { $0.quick == nil && !($0.childID.map(known.contains) ?? false) }
     }
 

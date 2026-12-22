@@ -1,10 +1,12 @@
 import SwiftUI
 import VisionKit
 
-// Family: a parent's and the children's devices sharing lessons and results (issue #15). Reached from Settings.
+// Account Setup in Settings, and Family behind it: a parent's and the children's devices sharing lessons and results
+// (issue #15).
 
-/// Settings → Family.
-struct FamilyView: View {
+/// Settings → Account Setup: the one home for people. Who uses Daura, where each child practises, the parents and the
+/// account (issues #15 and #33). A device shared by a parent and the children needs no account.
+struct AccountSetupView: View {
     @Environment(AppModel.self) private var model
     @State private var session = FamilySession.shared
     @State private var sync = FamilySync.shared
@@ -14,25 +16,33 @@ struct FamilyView: View {
     @State private var removing: Child?
     @State private var pairing = false
     @State private var confirmDisconnect = false
-    @State private var confirmVideos = false
+    @State private var profiles = Profiles.shared
+    @State private var signingIn: SignIn?
+    /// The child whose own device is connected once the parent has signed in.
+    @State private var next: Child?
+
+    /// Why the parent signs in: for a child's own device, or in general.
+    private struct SignIn: Identifiable {
+        var child: Child?
+        let id = UUID()
+    }
 
     var body: some View {
         Form {
-            switch session.role {
-            case .none: signedOut
-            case .parent:
-                if session.needsConsent {
-                    FamilyConsentSections()
-                } else {
-                    parent
+            if case .child(let id) = session.role {
+                child(id)
+            } else {
+                people
+                if FamilyAPI.isSetUp {
+                    if session.managesChildren { parents; account } else { signedOut }
                 }
-            case .child(let id): child(id)
             }
             if let problem {
                 Section { Text(problem).foregroundStyle(.red) }
             }
         }
-        .navigationTitle("Family")
+        .dauraScreen()
+        .navigationTitle("Account Setup")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: session.role) { await load() }
         .refreshable { await load() }
@@ -52,6 +62,17 @@ struct FamilyView: View {
         .sheet(isPresented: $pairing) {
             NavigationStack { PairDeviceView() }
         }
+        .sheet(item: $signingIn, onDismiss: {
+            if session.managesChildren, let child = next { connecting = child }
+            next = nil
+        }) { reason in
+            NavigationStack { FamilySignInScreen(child: reason.child) }
+        }
+    }
+
+    /// Shows the code for a child's own device. That is what needs an account, so this is where signing in comes up.
+    private func connect(_ child: Child) {
+        if session.managesChildren { connecting = child } else { (next, signingIn) = (child, SignIn(child: child)) }
     }
 
     private func load() async {
@@ -69,42 +90,18 @@ struct FamilyView: View {
         }
     }
 
-    // MARK: Not in a family
+    // MARK: People
 
-    @ViewBuilder private var signedOut: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 10) {
-                Label("Plan on your phone, practise on theirs", systemImage: "person.2.badge.gearshape.fill")
-                    .font(.headline).foregroundStyle(Palette.ink)
-                Text("Plan a lesson here and it appears under Today on your child's \(Device.name == "iPad" ? "device" : "iPad or iPhone"). When they finish, you see their score and what they missed.")
-                    .font(.subheadline).foregroundStyle(Palette.muted)
-                Text("Daura works fully without this. Nothing leaves this \(Device.name) unless you sign in.")
-                    .font(.subheadline).foregroundStyle(Palette.muted)
-            }
-            .padding(.vertical, 4)
-        }
-
-        FamilySignInView()
-
-        Section {
-            Button { pairing = true } label: {
-                FeatureRow(title: "This Is My Child's \(Device.name)", subtitle: "Connect it with the code on a parent's device", symbol: "qrcode.viewfinder", tint: Palette.gold)
-            }
-        } header: {
-            Text("For a child")
-        } footer: {
-            Text("No email and no password. The \(Device.name) opens as theirs.")
-        }
-    }
-
-    // MARK: A parent
-
-    @ViewBuilder private var parent: some View {
+    @ViewBuilder private var people: some View {
         let children = ChildStore.shared.children
+        // Not when opened from a child's profile, for one visit.
+        if profiles.childID == nil, profiles.isTurnedOn || !profiles.children.isEmpty { SharingSection() }
+
         Section {
+            myself
             ForEach(children) { child in
                 NavigationLink {
-                    FamilyChildView(opened: child, connect: { connecting = child })
+                    FamilyChildView(opened: child, connect: { connect(child) })
                 } label: {
                     FamilyChildRow(child: child, devices: session.info?.devices(of: child.id) ?? [])
                 }
@@ -118,14 +115,64 @@ struct FamilyView: View {
                 }
             }
             Button { editing = Child(name: "") } label: {
-                Label("Add Child", systemImage: "plus.circle.fill").foregroundStyle(Palette.goldDeep)
+                HStack(spacing: 12) {
+                    Image(systemName: "plus").font(.body.weight(.semibold)).frame(width: 40, height: 40)
+                        .background(Palette.goldDeep.opacity(0.12), in: Circle()).accessibilityHidden(true)
+                    Text("Add Child").font(.body.weight(.medium))
+                }
+                .foregroundStyle(Palette.goldDeep)
             }
         } header: {
-            Text("Children")
+            Text("People")
         } footer: {
-            Text(children.isEmpty ? "Add your children, then connect each child's device." : "A phone or iPad beside a name means their own device is connected. Swipe a name to edit or remove it.")
+            Text(children.isEmpty ? "Each child has their own lessons and progress." : "Open a name to choose where they practise. Swipe it to edit or remove.")
+        }
+    }
+
+    private var myself: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "person.fill").font(.title3).foregroundStyle(Palette.green)
+                .frame(width: 40, height: 40).background(Palette.green.opacity(0.12), in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Myself").font(.body.weight(.medium)).foregroundStyle(Palette.ink)
+                Text(profiles.isTurnedOn && profiles.isLocked ? "This \(Device.name) · \(Biometrics.lock)" : "This \(Device.name)")
+                    .font(.footnote).foregroundStyle(Palette.muted)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    // MARK: No account
+
+    @ViewBuilder private var signedOut: some View {
+        Section {
+            Button { signingIn = SignIn() } label: {
+                FeatureRow(title: session.needsConsent ? "One More Step" : "Sign In",
+                           subtitle: session.needsConsent ? "Before your children's results are shared" : "For a child's own device, or another parent",
+                           symbol: "person.2.badge.gearshape.fill", tint: Palette.green)
+            }
+        } header: {
+            Text("Account")
+        } footer: {
+            Text("Daura works fully without an account. Nothing leaves this \(Device.name) unless you sign in.")
         }
 
+        // A device already shared is not one child's.
+        if session.role == .none, !profiles.isTurnedOn {
+            Section {
+                Button { pairing = true } label: {
+                    FeatureRow(title: "This Is My Child's \(Device.name)", subtitle: "Connect it with the code on a parent's device", symbol: "qrcode.viewfinder", tint: Palette.gold)
+                }
+            } footer: {
+                Text("No email and no password. The \(Device.name) opens as theirs.")
+            }
+        }
+    }
+
+    // MARK: Signed in
+
+    private var parents: some View {
         Section {
             ForEach(session.info?.members ?? []) { member in
                 HStack {
@@ -151,43 +198,14 @@ struct FamilyView: View {
         } footer: {
             Text("Another parent sees the same children and can plan lessons too.")
         }
+    }
 
-        Section {
-            Toggle("A Lesson Is Finished", isOn: Binding(get: { session.info?.account?.notifyLessons ?? true }, set: { on in
-                if on { FamilyDevice.askForAlerts() }
-                run { try await session.setAlerts(lessons: on) }
-            }))
-            Toggle("Weekly Summary", isOn: Binding(get: { session.info?.account?.notifyWeekly ?? true }, set: { on in
-                if on { FamilyDevice.askForAlerts() }
-                run { try await session.setAlerts(weekly: on) }
-            }))
-        } header: {
-            Text("Alerts")
-        } footer: {
-            Text("The weekly summary comes on Sunday evening.")
-        }
-
-        Section {
-            Toggle("Sync Voice Recording", isOn: Binding(get: { session.recordingsOn }, set: { on in run { try await session.setRecordings(on) } }))
-            Toggle("Sync Video Recording", isOn: Binding(get: { session.videosOn }, set: { on in
-                if on { confirmVideos = true } else { run { try await session.setVideos(false) } }
-            }))
-            .alert("Sync your child's videos?", isPresented: $confirmVideos) {
-                Button("Sync Videos") { run { try await session.setVideos(true) } }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Camera clips of your child will be kept on Daura's server for 30 days, where only your family's parents and that child's device can get them. Voice recordings are synced with them.")
-            }
-        } header: {
-            Text("Recordings")
-        } footer: {
-            Text("Off: only scores and what was missed leave a child's device.\n\nVoice: you can listen to their practice and leave a comment. Recordings stay until you delete the attempt or your family's data.\n\nVideo: small copies of the camera clips of Noorani Qaida lessons and quizzes, sent over Wi-Fi and kept on the server for 30 days. Turning either off stops sending; turning voice off also turns video off.")
-        }
-
-        Section {
-            LabeledContent("Synced", value: status)
+    private var account: some View {
+        Section("Account") {
+            NavigationLink { FamilyAlertsView() } label: { Label("Alerts and Recordings", systemImage: "bell.badge") }
+            NavigationLink { FamilyAccountView() } label: { Label("Account and Data", systemImage: "person.text.rectangle") }
             if let email = session.info?.account?.email { LabeledContent("Signed in as", value: email) }
-            NavigationLink { FamilyAccountView() } label: { Text("Account and Data") }
+            LabeledContent("Synced", value: status)
         }
     }
 
@@ -250,6 +268,100 @@ struct FamilyView: View {
             } catch {
                 problem = error.localizedDescription
             }
+        }
+    }
+}
+
+// MARK: - Signing in
+
+/// Signing in, and then the parent's consent. It closes by itself once both are done.
+struct FamilySignInScreen: View {
+    /// The child whose own device is to be connected, if that is why.
+    var child: Child?
+    @Environment(\.dismiss) private var dismiss
+    @State private var session = FamilySession.shared
+
+    var body: some View {
+        Form {
+            if session.needsConsent {
+                FamilyConsentSections()
+            } else {
+                Section {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(child.map { "To send lessons to \($0.firstName)'s own device, sign in first" } ?? "Plan here, practise on another device")
+                            .font(.headline).foregroundStyle(Palette.ink)
+                        Text("Plan a lesson here and it appears on your child's iPad or iPhone. When they finish, you see their score and what they missed. Another parent can plan too.")
+                            .font(.subheadline).foregroundStyle(Palette.muted)
+                    }
+                    .padding(.vertical, 4)
+                }
+                FamilySignInView()
+            }
+        }
+        .dauraScreen()
+        .navigationTitle(session.needsConsent ? "One More Step" : "Sign In")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+        }
+        .task { if session.role == .none { await session.loadOptions() } }
+        .onChange(of: session.managesChildren) { _, done in if done { dismiss() } }
+    }
+}
+
+// MARK: - Alerts and recordings
+
+struct FamilyAlertsView: View {
+    @State private var session = FamilySession.shared
+    @State private var confirmVideos = false
+    @State private var problem: String?
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("A Lesson Is Finished", isOn: Binding(get: { session.info?.account?.notifyLessons ?? true }, set: { on in
+                    if on { FamilyDevice.askForAlerts() }
+                    run { try await session.setAlerts(lessons: on) }
+                }))
+                Toggle("Weekly Summary", isOn: Binding(get: { session.info?.account?.notifyWeekly ?? true }, set: { on in
+                    if on { FamilyDevice.askForAlerts() }
+                    run { try await session.setAlerts(weekly: on) }
+                }))
+            } header: {
+                Text("Alerts")
+            } footer: {
+                Text("The weekly summary comes on Sunday evening.")
+            }
+
+            Section {
+                Toggle("Sync Voice Recording", isOn: Binding(get: { session.recordingsOn }, set: { on in run { try await session.setRecordings(on) } }))
+                Toggle("Sync Video Recording", isOn: Binding(get: { session.videosOn }, set: { on in
+                    if on { confirmVideos = true } else { run { try await session.setVideos(false) } }
+                }))
+                .alert("Sync your child's videos?", isPresented: $confirmVideos) {
+                    Button("Sync Videos") { run { try await session.setVideos(true) } }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Camera clips of your child will be kept on Daura's server for 30 days, where only your family's parents and that child's device can get them. Voice recordings are synced with them.")
+                }
+            } header: {
+                Text("Recordings")
+            } footer: {
+                Text("Off: only scores and what was missed leave a child's device.\n\nVoice: you can listen to their practice and leave a comment. Recordings stay until you delete the attempt or your family's data.\n\nVideo: small copies of the camera clips of Noorani Qaida lessons and quizzes, sent over Wi-Fi and kept on the server for 30 days. Turning either off stops sending; turning voice off also turns video off.")
+            }
+            if let problem {
+                Section { Text(problem).foregroundStyle(.red) }
+            }
+        }
+        .dauraScreen()
+        .navigationTitle("Alerts and Recordings")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func run(_ work: @escaping () async throws -> Void) {
+        problem = nil
+        Task {
+            do { try await work() } catch { problem = error.localizedDescription }
         }
     }
 }
@@ -325,7 +437,7 @@ struct FamilyChildRow: View {
             ChildIcon(child: child, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(child.name).font(.body.weight(.medium)).foregroundStyle(Palette.ink)
-                Text(([child.age.map { "Age \($0)" }].compactMap { $0 } + child.places.map(\.short)).joined(separator: " · "))
+                Text(([place] + child.places.map(\.short)).joined(separator: " · "))
                     .font(.footnote).foregroundStyle(Palette.muted)
             }
             Spacer(minLength: 8)
@@ -333,6 +445,12 @@ struct FamilyChildRow: View {
             if devices.contains(where: { $0.platform == "iPadOS" }) { icon("ipad", "iPad connected") }
         }
         .padding(.vertical, 2)
+    }
+
+    /// Where the child practises.
+    private var place: String {
+        guard let device = devices.first else { return "This \(Device.name)" }
+        return device.platform == "iPadOS" ? "Own iPad" : "Own iPhone"
     }
 
     private func icon(_ symbol: String, _ label: String) -> some View {
@@ -352,6 +470,8 @@ struct FamilyChildView: View {
     @State private var editing: Child?
     @State private var removingChild: Child?
     @State private var removing: FamilyInfo.ConnectedDevice?
+    @State private var bringingBack = false
+    @State private var returning = false
     /// The device being removed, until the service has answered.
     @State private var working: String?
 
@@ -377,16 +497,28 @@ struct FamilyChildView: View {
                 }
             }
             Section {
+                Button { if !devices.isEmpty { bringingBack = true } } label: {
+                    HStack {
+                        Label("This \(Device.name)", systemImage: Device.name == "iPad" ? "ipad" : "iphone").foregroundStyle(Palette.ink)
+                        Spacer()
+                        if returning { ProgressView() } else if devices.isEmpty {
+                            Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Palette.green)
+                        }
+                    }
+                }
+                .disabled(returning)
+                .accessibilityAddTraits(devices.isEmpty ? .isSelected : [])
                 ForEach(devices) { device in row(device) }
                 // One device at a time: the one that is connected is removed before another takes its place.
-                if devices.isEmpty {
-                    Button(action: connect) { Label("Connect a Device", systemImage: "qrcode") }
+                if devices.isEmpty, FamilyAPI.isSetUp {
+                    Button(action: connect) { Label("Their Own Device", systemImage: "qrcode").foregroundStyle(Palette.ink) }
+                        .accessibilityHint("Shows a code to connect it")
                 }
             } header: {
-                Text(devices.count > 1 ? "Connected Devices" : "Connected Device")
+                Text("Where \(child.firstName) Practises")
             } footer: {
-                Text(devices.isEmpty ? "None yet. Shows a code to scan with \(child.firstName)'s iPad or iPhone."
-                     : "One device at a time. To use another, disconnect this one first. That disconnects it on \(child.firstName)'s side too; what was practised on it stays there.")
+                Text(devices.isEmpty ? "Their own device shows only \(child.firstName)'s lessons, and sends you the results. Nothing is lost when you change this."
+                     : "\(child.firstName) uses their own device. Choose this \(Device.name) to have them practise here instead.")
             }
             if let problem {
                 Section { Text(problem).foregroundStyle(.red) }
@@ -412,9 +544,16 @@ struct FamilyChildView: View {
             model.showQaidaPage()
             dismiss()
         }
-        .task { await session.refresh() }
+        .alert("Have \(child.firstName) practise on this \(Device.name)?", isPresented: $bringingBack) {
+            Button("Use This \(Device.name)") { bringBack() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("\(devices.map(\.name).formatted()) is disconnected from \(child.firstName). Lessons and results already sent are here; anything not sent yet stays on it.")
+        }
+        .task { if session.isParent { await session.refresh() } }
         .task { await QuranLessonStore.shared.prepare() } // the names of the surahs
-        .refreshable { await session.refresh() }
+        .refreshable { if session.isParent { await session.refresh() } }
+        .dauraScreen()
         .alert("Disconnect \(removing?.name ?? "this device")?", isPresented: Binding { removing != nil } set: { if !$0 { removing = nil } },
                presenting: removing) { device in
             Button("Disconnect", role: .destructive) { remove(device) }
@@ -486,6 +625,23 @@ struct FamilyChildView: View {
         }
     }
 
+    /// The child moves to this device: what they had of their own is disconnected.
+    private func bringBack() {
+        problem = nil
+        returning = true
+        Task {
+            for device in devices {
+                do { try await session.disconnect(device) } catch {
+                    if case .server(404, _, _)? = error as? FamilyError { await session.refresh() } else {
+                        problem = error.localizedDescription
+                        break
+                    }
+                }
+            }
+            returning = false
+        }
+    }
+
     private func remove(_ device: FamilyInfo.ConnectedDevice) {
         problem = nil
         working = device.id
@@ -520,7 +676,7 @@ struct ConnectDeviceView: View {
                     Text("The device is now \(child.name)'s. Lessons you plan for \(child.name) appear on it under Today.")
                         .font(.subheadline).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
                 } else if let pairing {
-                    Text("On \(child.name)'s iPad or iPhone, open Daura, then Settings, Family, and choose \"This Is My Child's Device\". Scan this code, or type the letters.")
+                    Text("On \(child.name)'s iPad or iPhone, open Daura, then Settings, Account Setup, and choose \"This Is My Child's iPad\" (or iPhone). Scan this code, or type the letters.")
                         .font(.subheadline).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
                     if let image = QRCode.image(pairing.link) {
                         Image(uiImage: image).interpolation(.none).resizable().scaledToFit().frame(maxWidth: 240)
@@ -645,7 +801,7 @@ struct PairDeviceView: View {
                         .listRowInsets(EdgeInsets())
                         .accessibilityLabel("Camera, looking for the code on the parent's device")
                     } footer: {
-                        Text("Point the camera at the code on the parent's device: Settings, Family, the child, Connect a Device.")
+                        Text("Point the camera at the code on the parent's device: Settings, Account Setup, the child, Their Own Device.")
                     }
                 }
                 Section {
@@ -824,7 +980,7 @@ struct FamilyInviteView: View {
                 if let invite {
                     Text(invite.code).font(.system(.title, design: .monospaced).weight(.bold)).foregroundStyle(Palette.ink)
                         .frame(maxWidth: .infinity).padding(.vertical, 10).textSelection(.enabled)
-                    ShareLink(item: "Join our family in Daura: sign in under Settings, Family, then choose \"Join a Family With a Code\" and enter \(invite.code).") {
+                    ShareLink(item: "Join our family in Daura: sign in under Settings, Account Setup, then choose \"Join a Family With a Code\" and enter \(invite.code).") {
                         Label("Send the Code", systemImage: "square.and.arrow.up")
                     }
                 } else if let problem {
@@ -833,7 +989,7 @@ struct FamilyInviteView: View {
                     ProgressView().frame(maxWidth: .infinity)
                 }
             } footer: {
-                Text("The other parent signs in on their own device under Settings, Family, then chooses \"Join a Family With a Code\". The code works once, for two days. They will see the children and their results, and can plan lessons.")
+                Text("The other parent signs in on their own device under Settings, Account Setup, then chooses \"Join a Family With a Code\". The code works once, for two days. They will see the children and their results, and can plan lessons.")
             }
         }
         .navigationTitle("Add Another Parent")

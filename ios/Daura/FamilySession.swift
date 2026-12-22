@@ -14,8 +14,11 @@ enum FamilyRole: Equatable {
 /// Short questions the rest of the app asks.
 @MainActor
 enum Family {
-    /// A child's own device: it practises and shows the child's progress, and leaves planning to the parent.
-    static var isChildDevice: Bool { FamilySession.shared.isChildDevice }
+    /// The child's view: a child's own device, or a child's profile on a shared one (issue #33). It practises and shows
+    /// the child's progress, and leaves planning to the parent.
+    static var isChildDevice: Bool { isPairedDevice || Profiles.shared.isLimited }
+    /// Only a device connected with a parent's code.
+    static var isPairedDevice: Bool { FamilySession.shared.isPairedDevice }
     /// Whether lessons can be planned, changed or deleted here, and results deleted (issue #15's table).
     static var canPlan: Bool { !isChildDevice }
 }
@@ -34,8 +37,13 @@ final class FamilySession {
     @ObservationIgnored private var key: String?
 
     var api: FamilyAPI { FamilyAPI(key: key) }
-    var isChildDevice: Bool { if case .child = role { true } else { false } }
+    var isPairedDevice: Bool { if case .child = role { true } else { false } }
     var isParent: Bool { role == .parent }
+    /// The full name on the parent's account. nil without an account, or one made with an email that has no name.
+    var parentName: String? {
+        guard let name = info?.account?.name, !name.isEmpty else { return nil }
+        return name
+    }
     /// A parent agrees before anything about a child is kept on the service.
     var needsConsent: Bool { role == .parent && info?.family.consentAt == nil }
     /// A parent's device with the family ready: the children are then added and changed on the Family screen.
@@ -77,6 +85,7 @@ final class FamilySession {
 
     private func keep(_ info: FamilyInfo?) {
         self.info = info
+        defer { Profiles.shared.childrenChanged() } // a child may have a device of their own now, or no longer
         guard let info, let data = try? FamilyJSON.encoder.encode(info) else {
             try? FileManager.default.removeItem(at: Self.infoFile)
             return
@@ -261,7 +270,7 @@ final class FamilySession {
     /// The service refused the key: the parent's session ended, or a parent disconnected this device.
     func keyRefused(_ error: FamilyError) {
         guard role != .none else { return }
-        notice = isChildDevice
+        notice = isPairedDevice
             ? "A parent disconnected this \(FamilyDevice.kind). What was practised here stays on it."
             : "You were signed out of your family. Sign in again to go on sharing lessons."
         leave()

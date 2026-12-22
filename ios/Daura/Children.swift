@@ -51,17 +51,23 @@ final class ChildStore {
 
     /// Every child kept on this device, by name.
     private var kept: [Child] = []
-    /// On a child's own device (issue #15): the one child it shows. nil everywhere else. Set as the app starts.
+    /// On a child's own device (issue #15) or in a child's profile (issue #33): the one child shown. nil otherwise.
     private(set) var only: UUID?
-    /// The children shown: all of them, or on a child's own device only that child.
-    var children: [Child] { only.map { id in kept.filter { $0.id == id } } ?? kept }
+    /// Every child on the device, whoever is using it. For the sync above all: a child it does not see counts as deleted.
+    var all: [Child] { kept }
+    /// The children shown: all of them, or in a child's view only that child. A parent who opened a locked setting
+    /// from a child's profile sees them all.
+    var children: [Child] {
+        guard let only, !Profiles.shared.isVisiting else { return kept }
+        return kept.filter { $0.id == only }
+    }
     /// The app always opens on "Myself".
     private var selected: UUID?
     /// Whether a list was ever saved on this device.
     private(set) var isKept = false
 
     /// The child practising; nil for practice without one. A child's own device is always theirs.
-    var child: Child? { children.first { $0.id == (only ?? selected) } }
+    var child: Child? { kept.first { $0.id == (only ?? selected) } }
 
     private static let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     private static let file = support.appendingPathComponent("children.json")
@@ -79,6 +85,12 @@ final class ChildStore {
     static var closedOnChild: Bool {
         let defaults = UserDefaults.standard
         return (defaults.string(forKey: "child") ?? defaults.string(forKey: "qaida-child")).flatMap(UUID.init) != nil
+    }
+
+    /// The places to learn in that are shown: a child sees only those a parent chose for them; everyone else sees all.
+    var places: [Child.Stage] {
+        guard only != nil, !Profiles.shared.isVisiting, let child else { return Child.Stage.allCases }
+        return child.places
     }
 
     /// The children learning in one place.
@@ -115,11 +127,12 @@ final class ChildStore {
         QaidaLessonStore.shared.removed(child)
         QuranLessonStore.shared.removed(child)
         if selected == child.id { select(nil) }
+        Profiles.shared.childrenChanged()
     }
 
     // MARK: Family
 
-    /// Makes this a child's own device, showing only that child, or with nil a device of its own again.
+    /// Shows only one child, on their own device or in their profile, or with nil everyone again.
     func lock(to id: UUID?) {
         guard only != id else { return }
         only = id
@@ -146,6 +159,7 @@ final class ChildStore {
             QuranLessonStore.shared.removed(child)
             if selected == child.id { select(nil) }
         }
+        Profiles.shared.childrenChanged()
     }
 
     private func write() {
@@ -205,60 +219,6 @@ struct ChildRelationPicker: View {
             }
         }
         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-    }
-}
-
-/// The children learning with the app, in Settings until a family is set up. Then they are on the Family screen.
-struct ChildrenView: View {
-    @Environment(AppModel.self) private var model
-    @State private var store = ChildStore.shared
-    @State private var editing: Child?
-    @State private var removing: Child?
-
-    var body: some View {
-        Form {
-            Section {
-                ForEach(store.children) { child in
-                    Button { editing = child } label: {
-                        HStack(spacing: 12) {
-                            ChildIcon(child: child)
-                            Text(child.name).foregroundStyle(Palette.ink)
-                            Spacer()
-                            Text([child.age.map { "Age \($0)" }, child.places.map(\.short).joined(separator: ", ")].compactMap { $0 }.joined(separator: " · "))
-                                .font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .accessibilityHint("Edits this child")
-                    .swipeActions {
-                        Button("Remove") { removing = child }.tint(.red)
-                    }
-                    .contextMenu {
-                        Button { editing = child } label: { Label("Edit", systemImage: "pencil") }
-                        Button(role: .destructive) { removing = child } label: { Label("Remove", systemImage: "trash") }
-                    }
-                }
-                Button { editing = Child(name: "") } label: {
-                    Label("Add Child", systemImage: "plus.circle.fill").foregroundStyle(Palette.goldDeep)
-                }
-            } footer: {
-                Text("Each child has their own lessons and progress, and can learn in more than one place: the Noorani Qaida, Nazra Quran and Practice Hifz. Swipe a name to remove it.")
-            }
-        }
-        .dauraScreen()
-        .navigationTitle("Children")
-        .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $editing) { child in
-            ChildEditor(child: child) { saved in
-                store.save(saved)
-                model.showQaidaPage()
-            }
-        }
-        .removeChildAlert($removing) { child in
-            store.remove(child)
-            model.showQaidaPage()
-        }
     }
 }
 

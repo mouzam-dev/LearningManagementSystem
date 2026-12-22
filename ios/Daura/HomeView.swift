@@ -47,7 +47,7 @@ struct HomeView: View {
     private var verse: Verse { dailyVerse(on: today) }
 
     private var widgets: [TodayWidget] {
-        let visible = layout.visible(qaidaStarted: model.qaidaStarted, hasChildren: !ChildStore.shared.children.isEmpty)
+        let visible = layout.visible(qaidaStarted: model.qaidaStarted, hasChildren: !ChildStore.shared.children.isEmpty, places: ChildStore.shared.places)
         guard verseLeads, visible.contains(.verse) else { return visible }
         return [.verse] + visible.filter { $0 != .verse }
     }
@@ -61,7 +61,12 @@ struct HomeView: View {
         if verseLeads { scroll.scrollTo(edge: .top) }
     }
 
-    private let shortcuts: [Shortcut] = [
+    private var shortcuts: [Shortcut] {
+        let places = ChildStore.shared.places
+        return Self.allShortcuts.filter { $0.target == .recite ? places.contains(.nazra) : $0.target == .memorize ? places.contains(.hifz) : true }
+    }
+
+    private static let allShortcuts: [Shortcut] = [
         Shortcut(target: .qibla, title: "Qibla", symbol: "location.north.line.fill", tint: Palette.green),
         Shortcut(target: .duas, title: "Duas", symbol: "hands.and.sparkles.fill", tint: .teal),
         Shortcut(target: .salah, title: "Salah", symbol: "figure.stand", tint: .orange),
@@ -948,6 +953,9 @@ enum TodayWidget: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// The place to learn in that this opens, if it is one.
+    var place: Child.Stage? { self == .qaida ? .qaida : self == .nazra ? .nazra : self == .hifz ? .hifz : nil }
+
     var title: String {
         switch self {
         case .prayer: "Next Prayer"
@@ -1066,8 +1074,11 @@ struct TodayLayout: RawRepresentable, Equatable {
         order.map { hidden.contains($0) ? "-\($0.rawValue)" : $0.rawValue }.joined(separator: ",")
     }
 
-    func visible(qaidaStarted: Bool, hasChildren: Bool) -> [TodayWidget] {
-        order.filter { !hidden.contains($0) && (qaidaStarted || $0 != .qaida) && (hasChildren || $0 != .children) }
+    func visible(qaidaStarted: Bool, hasChildren: Bool, places: [Child.Stage]) -> [TodayWidget] {
+        order.filter {
+            !hidden.contains($0) && (qaidaStarted || $0 != .qaida) && (hasChildren || $0 != .children)
+                && ($0.place.map(places.contains) ?? true)
+        }
     }
 }
 

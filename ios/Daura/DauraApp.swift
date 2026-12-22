@@ -13,6 +13,7 @@ struct DauraApp: App {
         _model = State(initialValue: model)
         WidgetSync.start(model)
         FamilyDevice.start()
+        Profiles.shared.start(model)
     }
 
     var body: some Scene {
@@ -24,6 +25,7 @@ struct DauraApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             // A widget may have ticked a prayer; and the widgets should show where reading and lessons stopped.
+            if phase == .background { Profiles.shared.wentToBackground() } else { Profiles.shared.cameBack() }
             if phase == .active {
                 PrayerLog.shared.reload()
                 FamilyDevice.opened()
@@ -45,40 +47,102 @@ struct RootView: View {
     @State private var family = FamilySession.shared
     /// The code of a "Connect a device" link that opened the app.
     @State private var pairing: PairingCode?
+    @State private var profiles = Profiles.shared
+    @State private var alerts = FamilyAlerts.shared
+    /// A finished lesson that was tapped in an alert.
+    @State private var result: FamilyAlerts.Result?
+    /// Something for the parent, opened while a child's profile or the profile screen shows. It waits for the check.
+    @State private var waiting: ForParent?
+    @State private var asking = false
+    @State private var started = false
+    /// A widget's link opened the app before a profile was chosen, and says where to go after.
+    @State private var linked = false
 
     private struct PairingCode: Identifiable {
         var code: String
         var id: String { code }
     }
 
+    private enum ForParent {
+        case pair(String)
+        case result(FamilyAlerts.Result)
+    }
+
+    private func open(_ item: ForParent) {
+        guard profiles.isMyself else {
+            waiting = item
+            asking = profiles.childID != nil // on the profile screen the parent chooses Myself there
+            return
+        }
+        waiting = nil
+        switch item {
+        case .pair(let code): pairing = PairingCode(code: code)
+        case .result(let found): result = found
+        }
+    }
+
     var body: some View {
         Group {
             // A full iPad window gets the sidebar; the iPhone, and an iPad window too narrow for it, keep the tabs.
-            if sizeClass == .regular {
-                PadRootView(section: $section)
+            if profiles.isChoosing {
+                ProfilesScreen()
+            } else if sizeClass == .regular {
+                PadRootView(section: $section).id(profiles.turn)
             } else {
-                tabs
+                tabs.id(profiles.turn)
             }
         }
+        .onAppear {
+            // On a shared device the app starts on Today, not where the last person, maybe a child, left it.
+            guard !started else { return }
+            started = true
+            if profiles.isOn { (tab, section) = (.today, .today) }
+        }
+        .onChange(of: profiles.current) { _, now in
+            guard now != .choosing else { return }
+            // A child starts on their lessons, a parent on Today; never in the last person's settings.
+            if !linked { (tab, section) = now == .myself ? (.today, .today) : (.learn, PadSection.qaida.allowed) }
+            linked = false
+        }
+        .onChange(of: profiles.current) { _, now in
+            guard let item = waiting, !asking else { return }
+            if now == .myself { open(item) } else if now != .choosing { waiting = nil }
+        }
+        .onChange(of: alerts.tapped, initial: true) { _, tapped in
+            guard let tapped else { return }
+            alerts.tapped = nil
+            open(.result(tapped))
+        }
+        .fullScreenCover(isPresented: $asking, onDismiss: {
+            guard let item = waiting else { return }
+            profiles.isMyself ? open(item) : (waiting = nil)
+        }) {
+            ParentGate {
+                profiles.openMyself()
+                asking = false
+            } cancel: { asking = false }
+        }
+        .sheet(item: $result) { FinishedLessonView(result: $0) }
         .onOpenURL { url in
             // The Camera app read a parent's "Connect a device" code.
             if let code = FamilyLink.code(from: url) {
-                if FamilyAPI.isSetUp, family.role == .none { pairing = PairingCode(code: code) }
+                if FamilyAPI.isSetUp, family.role == .none { open(.pair(code)) }
                 return
             }
             guard let link = DauraLink(url: url) else { return }
             tab = AppTab(link)
             section = PadSection(link)
+            linked = profiles.isChoosing
         }
         .task {
             if model.location == nil { model.locate() }
             await model.renewAzan()
         }
-        .task(id: family.isChildDevice) {
+        .task(id: family.isPairedDevice) {
             // A child's device left open learns within half a minute that a parent removed it.
-            while family.isChildDevice, !Task.isCancelled {
+            while family.isPairedDevice, !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
-                if UIApplication.shared.applicationState == .active, family.isChildDevice { await family.refresh() }
+                if UIApplication.shared.applicationState == .active, family.isPairedDevice { await family.refresh() }
             }
         }
         .sheet(item: $pairing) { pairing in
