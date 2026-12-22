@@ -1,0 +1,6 @@
+<!-- For what is drawn before or outside Glance. The same as in the app's theme. -->
+<resources>
+    <color name="widget_card">#FFFFFFFF</color>
+    <color name="widget_muted">#FF6A6C70</color>
+    <color name="widget_green">#FF1F6438</color>
+</resources>

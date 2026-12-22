@@ -1,0 +1,14 @@
+<resources>
+    <string name="widget_prayer">Prayer Times</string>
+    <string name="widget_prayer_about">The next prayer with a countdown, and today\'s times.</string>
+    <string name="widget_tracker">Salah Tracker</string>
+    <string name="widget_tracker_about">Tick off today\'s prayers and keep your streak.</string>
+    <string name="widget_quran">Qur\'an</string>
+    <string name="widget_quran_about">Carry on reading, or listen from where you stopped.</string>
+    <string name="widget_learning">Learning</string>
+    <string name="widget_learning_about">Your progress in the Noorani Qaida, Nazra and Hifz.</string>
+    <string name="widget_verse">Verse of the Day</string>
+    <string name="widget_verse_about">A new ayah each day, with its meaning.</string>
+    <string name="widget_qibla">Qibla</string>
+    <string name="widget_qibla_about">The direction of the Qibla from true north.</string>
+</resources>

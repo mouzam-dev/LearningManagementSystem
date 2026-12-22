@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Phones without a microphone can still install the app. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <application>
+        <!-- ONNX Runtime reports its use to Microsoft through this, and loads its whole library while the app starts. Nothing
+             about a recitation leaves the phone, so it is taken out. OnnxEar switches the reports off as well. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
+    </application>
+</manifest>

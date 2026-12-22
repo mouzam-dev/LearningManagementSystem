@@ -1,0 +1,93 @@
+package com.mujassir.daura.core.audio
+
+import com.mujassir.daura.core.data.settings.setting
+import java.util.Locale
+
+/** Somebody whose recordings can be played and downloaded: a reciter of the Qur'an, or the voice of a translation. */
+sealed interface Speaker {
+    /** Below 1000 for reciters (Quran.com's numbers), above for voices: downloads are kept by this number for both. */
+    val id: Int
+    val name: String
+
+    companion object {
+        fun find(id: Int): Speaker? = Voice.find(id) ?: Reciter.all.firstOrNull { it.id == id }
+    }
+}
+
+data class Reciter(override val id: Int, override val name: String, val arabic: String, val style: String, val photo: String) : Speaker {
+    val photoUrl get() = "https://static.qurancdn.com/images/reciters/$photo"
+    val isMurattal get() = style == "Murattal"
+
+    companion object {
+        /** He leaves time to repeat after every ayah. Lessons use him unless another was chosen. */
+        const val MUALLIM = 12
+        val all = listOf(
+            Reciter(7, "Mishary Rashid Alafasy", "مشاري راشد العفاسي", "Murattal", "6/mishary-rashid-alafasy-profile.jpeg"),
+            Reciter(2, "AbdulBaset AbdulSamad", "عبد الباسط عبد الصمد", "Murattal", "1/abdelbasset-profile.jpeg"),
+            Reciter(1, "AbdulBaset AbdulSamad", "عبد الباسط عبد الصمد", "Mujawwad", "1/abdelbasset-profile.jpeg"),
+            Reciter(3, "Abdur-Rahman as-Sudais", "عبد الرحمن السديس", "Murattal", "2/abdul-rahman-al-sudais-profile.jpeg"),
+            Reciter(10, "Sa'ud ash-Shuraim", "سعود الشريم", "Murattal", "8/saoud-shuraim-profile.jpeg"),
+            Reciter(6, "Mahmoud Khalil Al-Husary", "محمود خليل الحصري", "Murattal", "5/mahmoud-khalil-al-hussary-profile.png"),
+            Reciter(12, "Mahmoud Khalil Al-Husary", "محمود خليل الحصري", "Muallim", "5/mahmoud-khalil-al-hussary-profile.png"),
+            Reciter(9, "Mohamed Siddiq al-Minshawi", "محمد صديق المنشاوي", "Murattal", "7/mohamed-siddiq-el-minshawi-profile.jpeg"),
+            Reciter(4, "Abu Bakr al-Shatri", "أبو بكر الشاطري", "Murattal", "3/abu-bakr-al-shatri-pofile.jpeg"),
+            Reciter(5, "Hani ar-Rifai", "هاني الرفاعي", "Murattal", "4/hani-ar-rifai-profile.jpeg"),
+            Reciter(97, "Yasser Ad-Dussary", "ياسر الدوسري", "Murattal", "20/yasser-profile.png"),
+            Reciter(161, "Khalifah Al-Tunaiji", "خليفة الطنيجي", "Murattal", "11/khalifa-al-tunaiji-profile.jpeg"),
+        )
+        /** An unknown number is the first. */
+        fun find(id: Int) = all.firstOrNull { it.id == id } ?: all.first()
+    }
+}
+
+/** A translation read aloud, one recording for each ayah, from EveryAyah.com. */
+data class Voice(
+    override val id: Int, val language: String, override val name: String, /** The translation's number and translator. */ val translation: Int, val translator: String,
+    private val path: String, /** Kilobytes of each surah. */ val sizes: List<Int>,
+) : Speaker {
+    fun url(surah: Int, ayah: Int) = "https://everyayah.com/data/$path/${file(surah, ayah)}"
+
+    companion object {
+        fun file(surah: Int, ayah: Int) = String.format(Locale.ROOT, "%03d%03d.mp3", surah, ayah)
+        fun find(id: Int) = all.firstOrNull { it.id == id }
+        fun of(translation: Int) = all.firstOrNull { it.translation == translation }
+        val all by lazy {
+            listOf(
+                Voice(1001, "English", "Ibrahim Walk", 20, "Saheeh International", "English/Sahih_Intnl_Ibrahim_Walk_192kbps", walk),
+                Voice(1002, "Urdu", "Shamshad Ali Khan", 234, "Fateh Muhammad Jalandhari", "translations/urdu_shamshad_ali_khan_46kbps", khan),
+            )
+        }
+
+        private val walk = listOf(
+        957, 118786, 68880, 71964, 52137, 59648, 63552, 23479, 49405, 34297, 36594, 32267, 15944, 15831, 14074, 34761, 31119, 31459, 20374,
+        27321, 23288, 24461, 21364, 25434, 18653, 29353, 23748, 28253, 20609, 17463, 11230, 7651, 26940, 17383, 15852, 15718, 20226, 16315,
+        23635, 24773, 16591, 17756, 18173, 8057, 9870, 12721, 10667, 11625, 6634, 8029, 7979, 6917, 7295, 7419, 7903, 9121, 11579, 9527,
+        9175, 7084, 3934, 3510, 3641, 5074, 5529, 5075, 6243, 6513, 5900, 4593, 4642, 5570, 4035, 5530, 3711, 5133, 4350, 3915, 4139, 3238,
+        2549, 1765, 3714, 2389, 2371, 1358, 1522, 2043, 3133, 1714, 1381, 1690, 911, 689, 783, 1567, 568, 1745, 715, 972, 887, 669, 353,
+        737, 458, 424, 556, 303, 450, 402, 498, 326, 452, 498,
+        )
+        private val khan = listOf(
+        251, 41712, 22243, 25954, 18972, 20648, 23802, 9284, 16189, 12070, 13014, 11963, 5821, 5559, 4720, 11847, 8894, 10004, 5590, 8421,
+        8570, 9352, 7470, 8709, 6100, 8413, 7904, 8963, 6399, 4826, 3271, 2431, 8596, 5510, 4391, 4410, 5548, 4425, 6884, 8086, 5301, 5094,
+        5191, 2079, 2753, 3750, 3537, 3447, 2011, 2589, 2362, 1899, 2174, 2190, 2512, 2307, 3492, 2779, 2704, 1800, 1188, 930, 1116, 1563,
+        1823, 1776, 1932, 1928, 1678, 1377, 1237, 1581, 1188, 1643, 1098, 1481, 1106, 1153, 1248, 940, 774, 531, 1039, 770, 719, 457, 543,
+        625, 1032, 504, 504, 543, 346, 227, 211, 594, 170, 500, 242, 303, 264, 227, 98, 227, 145, 127, 180, 129, 262, 143, 148, 117, 164,
+        191,
+        )
+    }
+}
+
+/** The settings of listening and reading. Everyone on the phone shares them. */
+object ListenSettings {
+    val reciter = setting("mushaf.reciter", 7)
+    /** How fast the readers' reciter speaks. Lessons have a speed of their own. */
+    val speed = setting("mushaf.speed", 1.0)
+    /** One translation for both readers. */
+    val translation = setting("quran.translation", 20)
+    val showTranslation = setting("quran.showTranslation", true)
+    /** Somebody chose the translation, so that it also shows over the mushaf and is read aloud. Until then only the flowing reader has one. */
+    val listenTranslation = setting("mushaf.listenTranslation", false)
+    val readAloud = setting("mushaf.readTranslation", true)
+    /** Of the Arabic in the flowing reader, 20 to 52 sp. */
+    val arabicSize = setting("quran.arabicSize", 28)
+}
