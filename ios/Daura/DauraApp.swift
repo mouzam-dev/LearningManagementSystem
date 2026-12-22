@@ -91,9 +91,10 @@ struct RootView: View {
                 tabs.id(profiles.turn)
             }
         }
-        .onChange(of: profiles.turn) {
-            // Whoever comes next starts on Today, not in the last person's settings.
-            if !linked { (tab, section) = (.today, .today) }
+        .onChange(of: profiles.current) { _, now in
+            guard now != .choosing else { return }
+            // A child starts on their lessons, a parent on Today; never in the last person's settings.
+            if !linked { (tab, section) = now == .myself ? (.today, .today) : (.learn, PadSection.qaida.allowed) }
             linked = false
         }
         .onChange(of: profiles.current) { _, now in

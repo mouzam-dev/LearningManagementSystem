@@ -300,9 +300,16 @@ struct QuranMoreMenu: View {
     var body: some View {
         Menu {
             Button(action: search) { Label(searchTitle, systemImage: "magnifyingglass") }
-            Section("Practice") {
-                Button { practise(.nazra) } label: { Label("Nazra Quran", systemImage: "mic.fill") }
-                Button { practise(.hifz) } label: { Label("Practice Hifz", systemImage: "brain.head.profile.fill") }
+            let places = ChildStore.shared.places
+            if places.contains(where: { $0 != .qaida }) {
+                Section("Practice") {
+                    if places.contains(.nazra) {
+                        Button { practise(.nazra) } label: { Label("Nazra Quran", systemImage: "mic.fill") }
+                    }
+                    if places.contains(.hifz) {
+                        Button { practise(.hifz) } label: { Label("Practice Hifz", systemImage: "brain.head.profile.fill") }
+                    }
+                }
             }
         } label: {
             Image(systemName: "ellipsis")

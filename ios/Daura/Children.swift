@@ -87,6 +87,12 @@ final class ChildStore {
         return (defaults.string(forKey: "child") ?? defaults.string(forKey: "qaida-child")).flatMap(UUID.init) != nil
     }
 
+    /// The places to learn in that are shown: a child sees only those a parent chose for them; everyone else sees all.
+    var places: [Child.Stage] {
+        guard only != nil, !Profiles.shared.isVisiting, let child else { return Child.Stage.allCases }
+        return child.places
+    }
+
     /// The children learning in one place.
     func children(in stage: Child.Stage) -> [Child] { children.filter { $0.places.contains(stage) } }
 

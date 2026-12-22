@@ -231,7 +231,7 @@ struct ProfileSection: View {
 
 // MARK: - Settings
 
-/// In Account Setup: one switch shares this device with the children, and locks the parent's part.
+/// In Account Setup: one switch shares this device with the children, and a second locks the parent's part.
 struct SharingSection: View {
     @State private var profiles = Profiles.shared
     @State private var turningOff = false
@@ -243,7 +243,7 @@ struct SharingSection: View {
         // Read again when the parent comes back from the device's Settings.
         let _ = scenePhase
         Section {
-            Toggle(isOn: Binding(get: { profiles.isTurnedOn }, set: { $0 ? turnOn() : (turningOff = true) })) {
+            Toggle(isOn: Binding(get: { profiles.isTurnedOn }, set: { $0 ? profiles.turnOn() : (turningOff = true) })) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Share With My Children").font(.body.weight(.medium)).foregroundStyle(Palette.ink)
                     Text("Each child opens their own lessons with a tap")
@@ -258,7 +258,7 @@ struct SharingSection: View {
             .alert("Set a passcode first", isPresented: $needsPasscode) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("Your part of Daura is locked with Face ID, Touch ID or the passcode. Set one up in this \(Device.name)'s Settings, then turn this on.")
+                Text("The lock uses Face ID, Touch ID or the passcode. Set one up in this \(Device.name)'s Settings, then turn this on.")
             }
             if profiles.isTurnedOn {
                 Toggle(isOn: Binding(get: { profiles.isLocked }, set: setLocked)) {
@@ -273,19 +273,18 @@ struct SharingSection: View {
     }
 
     private var footer: String {
-        guard !profiles.isTurnedOn || profiles.isLocked else {
-            return "Anyone can open any profile, Myself too, and plan or delete lessons there."
+        guard profiles.isTurnedOn else { return "Daura asks who is using it. You plan the lessons in Myself." }
+        guard profiles.isLocked else {
+            return "Anyone can open any profile, Myself too, and plan or delete lessons there. Turn on \(Biometrics.lock) to keep Myself to you."
         }
         return "Planning stays with you, behind \(Biometrics.lock)." + (Biometrics.name.map { " If \($0) does not work, this \(Device.name)'s passcode opens it, so keep the passcode from your children." } ?? " Keep it from your children.")
     }
 
-    /// Off needs the parent, so that a child cannot do it; on needs Face ID to work.
+    /// Off needs the parent, so that a child cannot do it. On needs it too, so that iOS asks about Face ID here and not
+    /// at the lock.
     private func setLocked(_ locked: Bool) {
         afterCheck { profiles.setLocked(locked) }
     }
-
-    /// The check comes now, so that iOS asks the parent about Face ID here and not at the lock.
-    private func turnOn() { afterCheck { profiles.turnOn() } }
 
     private func afterCheck(_ work: @escaping () -> Void) {
         guard Biometrics.hasPasscode else {

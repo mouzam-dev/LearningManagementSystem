@@ -243,7 +243,7 @@ struct WhatsNewView: View {
     var body: some View {
         List {
             Section("Version 1.1.1") {
-                whatsNew("Profiles on one device", "Share one \(Device.name) with your children. Each opens their own lessons with a tap; planning stays with you, behind Face ID. In Settings, under Account Setup.", "person.crop.circle.badge.checkmark", .blue)
+                whatsNew("Profiles on one device", "Share one \(Device.name) with your children. Each opens their own lessons with a tap; you plan in Myself, which you can lock with Face ID. In Settings, under Account Setup.", "person.crop.circle.badge.checkmark", .blue)
                 if FamilyAPI.isSetUp {
                     whatsNew("Family", "Plan a lesson on your phone and it appears on your child’s iPad. See who practised today, their scores and what they missed. In Settings, under Account Setup.", "person.2.badge.gearshape.fill", Palette.green)
                 }
@@ -299,7 +299,7 @@ struct PrivacyView: View {
                 Text("Search sends the words you type to Daura’s server to find matching ayat. They are not kept with anything that identifies you.")
                 Text("Qur’an text, translations, recitations and lesson audio are downloaded from Quran.com, QuranEnc.com, EveryAyah.com and Daura’s own audio server. Like any website, those servers see your internet address when you download.")
                 Text("Your settings, reading place, prayer log and downloads stay on this \(Device.name). You can turn off location, microphone, camera and speech recognition in the Settings app.")
-                Text("If you share this \(Device.name) with your children, your part is locked with Face ID, Touch ID or the passcode, unless you turn that off. They are checked by iOS; Daura only learns whether it was you.")
+                Text("If you share this \(Device.name) with your children, you can lock your part with Face ID, Touch ID or the passcode. They are checked by iOS; Daura only learns whether it was you.")
                 if FamilyAPI.isSetUp {
                     Text("Family").font(.headline).padding(.top, 6)
                     Text("A parent can sign in, with Apple, Google or an email address, to share lessons with a child’s device. Daura then keeps on its server: the parent’s email address and name; each child’s name and age as the parent entered them; the lessons planned; and each result, which is when the child practised, for how long, the score, and which letters, words or ayat were missed. A parent agrees to this before anything about a child is sent.")

@@ -57,11 +57,13 @@ account and no server.
 - **A child's profile is the view of a connected child's device.** `Family.isChildDevice` and `Family.canPlan` are
   true and false for both, so `.parentOnly()` and the stores' own checks cover it. `Family.isPairedDevice` means
   only a device connected with a code, which never has profiles.
+- **A child sees only the places a parent chose for them** (`ChildStore.places`): in Learn, Today, the iPad sidebar and
+  the reader's menu. Duas and Learn Salah are not in a child's Learn, only among Today's shortcuts. Opening a child's profile lands on Learn, and Myself on Today.
 - **`ChildStore.children` is what is shown; `ChildStore.all` is what is kept.** Anything that must not lose a child
   when a profile is open reads `all`. The sync above all: a child it does not see counts as deleted for the family.
-- **Myself** opens with Face ID or Touch ID, checked by iOS and once when sharing is turned on. Where that does not
-  work, iOS offers the device's passcode, so a parent is never locked out. There is no PIN of the app's own.
-  A parent can turn the lock off (`Profiles.isLocked`): then anyone opens any profile, and Myself does not close by itself.
+- **The lock is off until a parent turns on "Use Face ID"** (`Profiles.isLocked`). Without it anyone opens any profile,
+  and Myself does not close by itself. With it, Myself opens with Face ID or Touch ID, checked by iOS; where that does
+  not work, iOS offers the device's passcode, so a parent is never locked out. There is no PIN of the app's own.
 - **Locked settings** (Account Setup, Lesson Setup, Recitation Checking) open from a child's profile after the
   same check, for one visit. The screens are in `ProfileViews.swift`.
 - A child whose own device is connected is not on the profile screen. With every child elsewhere there is no lock.

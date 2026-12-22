@@ -76,6 +76,17 @@ enum PadSection: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The place to learn in that this opens, if it is one.
+    var place: Child.Stage? { self == .qaida ? .qaida : self == .nazra ? .nazra : self == .hifz ? .hifz : nil }
+
+    /// This, or where a child does not have it under Learn, the first place they learn in.
+    @MainActor var allowed: PadSection {
+        let places = ChildStore.shared.places
+        let hidden = place.map { !places.contains($0) } ?? (Family.isChildDevice && (self == .duas || self == .salah))
+        guard hidden else { return self }
+        return places.first == .nazra ? .nazra : places.first == .hifz ? .hifz : .qaida
+    }
+
     /// Where a tab of the iPhone app is on iPad, for links that open another tab.
     init(_ tab: AppTab) {
         switch tab {
@@ -94,18 +105,18 @@ struct PadRootView: View {
 
     var body: some View {
         NavigationSplitView {
-            PadSidebar(selection: Binding(get: { section }, set: { if let chosen = $0 { section = chosen } }))
+            PadSidebar(selection: Binding(get: { section.allowed }, set: { if let chosen = $0 { section = chosen } }))
                 .navigationSplitViewColumnWidth(min: 250, ideal: 290, max: 340)
         } detail: {
             // A fresh stack for each section, so a section opens at its start.
             NavigationStack { detail }
-                .id(section)
+                .id(section.allowed)
         }
     }
 
     @ViewBuilder
     private var detail: some View {
-        switch section {
+        switch section.allowed {
         case .today: HomeView(tab: Binding(get: { .today }, set: { section = PadSection($0) }))
         case .quran: PadQuranLibraryView()
         case .flowing: FlowingReaderView()
@@ -144,7 +155,7 @@ private struct PadSidebar: View {
                 ForEach([PadSection.quran, .mushaf15, .mushaf16, .mushafMadinah]) { row($0) }
             }
             Section("Learn") {
-                ForEach(learn) { row($0) }
+                ForEach(learn.filter { $0.allowed == $0 }) { row($0) }
             }
             Section("Prayer") {
                 ForEach([PadSection.prayer, .tracker, .qibla]) { row($0) }

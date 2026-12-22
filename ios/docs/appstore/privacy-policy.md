@@ -9,7 +9,7 @@ Daura is a Qur'an learning app for iPhone and iPad. It has no advertising and no
 - **Location.** If you allow it, Daura uses your location on the device to work out prayer times and the Qibla. It is not sent to us.
 - **Your recitation.** In Nazra Quran and Practice Hifz your recitation is checked on the device and never leaves it. A recording is held in memory for your report and saved as a temporary file only when you choose to share it.
 - **Noorani Qaida lessons.** Lessons, scores, what you add about each child (name, and if you like age and son or daughter), and your child's best try at each item are kept on the device. The recordings are left out of iCloud and computer backups, and you can delete them at any time; lessons, scores and names are part of your own device backup, if you make one. Nothing leaves the device unless you tap Share, or a parent has signed in to Family (below).
-- **Profiles.** If you share a device with your children, your part of the app is locked with Face ID, Touch ID or the device passcode, unless you turn that off. They are checked by iOS; Daura only learns whether it was you.
+- **Profiles.** If you share a device with your children, you can lock your part of the app with Face ID, Touch ID or the device passcode. They are checked by iOS; Daura only learns whether it was you.
 - **Your settings and progress.** Appearance, reading place, prayer log, lesson progress and downloads are stored on the device only.
 
 ## What uses the internet

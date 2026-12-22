@@ -23,8 +23,8 @@ final class Profiles {
     private(set) var current = Current.myself
     /// A parent opened a locked setting from a child's profile. Planning works until it is closed.
     private(set) var isVisiting = false
-    /// Face ID guards Myself and the parent's settings. A parent may turn it off: then anyone opens any profile.
-    private(set) var isLocked = UserDefaults.standard.object(forKey: lockedKey) as? Bool ?? true
+    /// Face ID guards Myself and the parent's settings. Off until a parent turns it on: anyone opens any profile.
+    private(set) var isLocked = UserDefaults.standard.bool(forKey: lockedKey)
     /// Goes up when somebody else starts using the app, so that no screen of the last person stays open.
     private(set) var turn = 0
     /// Why the profile screen came back by itself. Shown there once.
@@ -74,10 +74,10 @@ final class Profiles {
 
     // MARK: Turning it on and off
 
-    /// The parent is using the app now, and stays in Myself. Only after the parent's check.
+    /// The parent is using the app now, and stays in Myself. The lock is a choice of its own, made after this.
     func turnOn() {
         guard !Family.isPairedDevice else { return }
-        setLocked(true)
+        setLocked(false)
         // The Qaida page open now is found again after a child used the app.
         if let model, model.qaidaPage > 0 { QaidaLessonStore.shared.remember(page: model.qaidaPage) }
         UserDefaults.standard.set(true, forKey: Self.onKey)
