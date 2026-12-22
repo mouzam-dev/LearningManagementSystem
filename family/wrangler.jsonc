@@ -1,0 +1,62 @@
+// The family API for Daura: parents, children, paired devices, lessons and results.
+// Everything marked "REPLACE" needs a Cloudflare resource; see README.md, "Cloudflare resources".
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "daura-family",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+
+  // Our own address, so the app never depends on a workers.dev name. REPLACE, then uncomment.
+  // "routes": [{ "pattern": "family.example.com", "custom_domain": true }],
+
+  "vars": {
+    "ENVIRONMENT": "production",
+    // The app's bundle id: the audience of Sign in with Apple tokens, and the topic of its notifications.
+    "APPLE_BUNDLE_ID": "com.mujassir.daura",
+    // Google's OAuth client ids for the app, separated by commas. Empty turns Google sign-in off.
+    "GOOGLE_CLIENT_IDS": "",
+    // Who sign-in codes come from. Empty turns email sign-in off. The domain must be set up for Email Sending.
+    "EMAIL_FROM": "",
+    // Warn when the database reaches this size: 4 GB, which leaves time before D1's 10 GB limit.
+    "SIZE_ALERT_BYTES": "4000000000",
+    "EXPORT_KEEP_DAYS": "30"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "daura-family",
+      "database_id": "REPLACE-WITH-D1-DATABASE-ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Voice recordings, when a parent turns them on, and the daily exports.
+  "r2_buckets": [
+    { "binding": "RECORDINGS", "bucket_name": "daura-family-recordings" },
+    { "binding": "EXPORTS", "bucket_name": "daura-family-exports" }
+  ],
+
+  // Notifications and large clean-ups run after the request that caused them.
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "daura-family-jobs" }],
+    "consumers": [{ "queue": "daura-family-jobs", "max_batch_size": 20, "max_batch_timeout": 5, "max_retries": 5 }]
+  },
+
+  // Sign-in codes by email.
+  "send_email": [{ "name": "EMAIL" }],
+
+  "triggers": {
+    // Every hour: weekly summaries for the families whose Sunday evening it is, and clearing expired codes.
+    // 02:20 UTC: the daily export and the database size check.
+    "crons": ["0 * * * *", "20 2 * * *"]
+  }
+
+  // Secrets, set with `wrangler secret put`:
+  //   APNS_KEY       the .p8 key for Apple's push service
+  //   APNS_KEY_ID    its key id
+  //   APNS_TEAM_ID   the Apple developer team
+  //   ADMIN_TOKEN    for /admin/status and /admin/restore
+  //   ALERT_WEBHOOK  optional: a URL that receives the database size warning
+}
