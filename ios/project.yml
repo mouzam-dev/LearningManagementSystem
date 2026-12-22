@@ -12,7 +12,7 @@ settings:
     # Empty: the app has no Family screen and works as it always did, on one device.
     FAMILY_API_URL: ""
     # The iOS client id for Sign in with Google (…apps.googleusercontent.com). Empty: no Google button.
-    GOOGLE_CLIENT_ID: ""
+    GOOGLE_CLIENT_ID: "650749499638-crstdtdf55cr7v0a9onv5p9qpptn40ra.apps.googleusercontent.com"
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1,2"
     SWIFT_VERSION: "5.0"

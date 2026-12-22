@@ -15,7 +15,7 @@
     // The app's bundle id: the audience of Sign in with Apple tokens, and the topic of its notifications.
     "APPLE_BUNDLE_ID": "com.mujassir.daura",
     // Google's OAuth client ids for the app, separated by commas. Empty turns Google sign-in off.
-    "GOOGLE_CLIENT_IDS": "",
+    "GOOGLE_CLIENT_IDS": "650749499638-crstdtdf55cr7v0a9onv5p9qpptn40ra.apps.googleusercontent.com",
     // Who sign-in codes come from. Empty turns email sign-in off. The domain must be set up for Email Sending.
     "EMAIL_FROM": "",
     // Warn when the database reaches this size: 4 GB, which leaves time before D1's 10 GB limit.
