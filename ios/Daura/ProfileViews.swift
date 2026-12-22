@@ -216,6 +216,46 @@ struct PINPad<Extra: View>: View {
     }
 }
 
+/// Whether Face ID or Touch ID opens Myself. Shown on every device that has it, with the reason when it cannot be used.
+struct BiometricsToggle: View {
+    @State private var profiles = Profiles.shared
+    @State private var checking = false
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        // Read again when the parent comes back from the device's Settings.
+        let _ = scenePhase
+        let device = Biometrics.device
+        if let name = device.name {
+            Toggle(isOn: Binding(get: { profiles.usesBiometrics && device.isReady }, set: turn)) {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Use \(name)").foregroundStyle(Palette.ink)
+                        if !device.isReady {
+                            Text("Turn it on for Daura in the \(Device.name)'s Settings first.").font(.footnote).foregroundStyle(Palette.muted)
+                        }
+                    }
+                } icon: { Image(systemName: Biometrics.symbol).foregroundStyle(Palette.green) }
+            }
+            .tint(Palette.green)
+            .disabled(!device.isReady || checking)
+        }
+    }
+
+    /// Once Myself is locked, it has to work before it counts. While setting up, that is checked before the PIN.
+    private func turn(on: Bool) {
+        guard on, profiles.isTurnedOn else {
+            profiles.usesBiometrics = on
+            return
+        }
+        checking = true
+        Task {
+            profiles.usesBiometrics = await Biometrics.check()
+            checking = false
+        }
+    }
+}
+
 /// Chooses a PIN and types it again.
 struct NewPINView: View {
     var chosen: (String) -> Void
@@ -226,7 +266,7 @@ struct NewPINView: View {
     var body: some View {
         NavigationStack {
             PINPad(title: first == nil ? "Choose a PIN" : "Type it again",
-                   message: differed ? "The two were not the same. Start again." : "4 digits your children do not know.",
+                   message: differed ? "The two were not the same. Start again." : "4 digits your children do not know.\(Biometrics.name.map { " For when \($0) does not work." } ?? "")",
                    isWrong: differed) { pin in
                 guard let first else {
                     first = pin
@@ -292,20 +332,10 @@ struct SwitchProfileButton: View {
 
     var body: some View {
         if profiles.isOn {
-            if profiles.isMyself {
-                Menu {
-                    ForEach(profiles.children) { child in
-                        Button { profiles.open(child) } label: { Label("Hand to \(child.firstName)", systemImage: child.relation?.symbol ?? "person.fill") }
-                    }
-                    Divider()
-                    Button { profiles.choose() } label: { Label("Switch Profile", systemImage: "person.2.fill") }
-                } label: { label("Myself", symbol: "person.fill") }
-                    .accessibilityLabel("Myself. Switch profile")
-            } else {
-                let child = ChildStore.shared.child
-                Button { profiles.choose() } label: { label(child?.firstName ?? "Profile", symbol: child?.relation?.symbol ?? "person.fill") }
-                    .accessibilityLabel("\(child?.firstName ?? "Profile"). Switch profile")
-            }
+            let child = profiles.isMyself ? nil : ChildStore.shared.child
+            let name = profiles.isMyself ? "Myself" : child?.firstName ?? "Profile"
+            Button { profiles.choose() } label: { label(name, symbol: child?.relation?.symbol ?? "person.fill") }
+                .accessibilityLabel("\(name). Switch profile")
         }
     }
 
@@ -320,7 +350,7 @@ struct SwitchProfileButton: View {
     }
 }
 
-/// At the top of Settings: who is using the app, and switching. In Myself, one tap hands the device to a child.
+/// At the top of Settings: who is using the app, and switching.
 struct ProfileSection: View {
     @State private var profiles = Profiles.shared
 
@@ -334,15 +364,6 @@ struct ProfileSection: View {
                     }
                 } else {
                     FeatureRow(title: "Myself", subtitle: nil, symbol: "person.fill", tint: Palette.green)
-                    ForEach(profiles.children) { child in
-                        Button { profiles.open(child) } label: {
-                            HStack(spacing: 14) {
-                                ChildIcon(child: child, size: 34)
-                                Text("Hand to \(child.firstName)")
-                            }
-                        }
-                        .accessibilityHint("Opens \(child.firstName)'s profile")
-                    }
                 }
                 Button { profiles.choose() } label: {
                     HStack(spacing: 14) {
@@ -376,6 +397,7 @@ struct ProfileSettingsView: View {
                 Toggle("Share With My Children", isOn: Binding(get: { profiles.isTurnedOn }, set: { sheet = $0 ? .newPIN : .turnOff }))
                     .tint(Palette.green)
                     .disabled(!profiles.isTurnedOn && profiles.children.isEmpty)
+                BiometricsToggle()
                 if profiles.isTurnedOn {
                     Button("Change PIN") { sheet = .checkForPIN }
                 }
@@ -399,7 +421,7 @@ struct ProfileSettingsView: View {
                 }
             }
             Section {
-                Label("If you forget the PIN and \(Biometrics.name ?? "Face ID or Touch ID") does not work, the only way back is to delete Daura and install it again. Lessons and results that are only on this \(Device.name) are then lost.", systemImage: "exclamationmark.triangle.fill")
+                Label("If you forget the PIN\(Biometrics.name.map { " and \($0) does not work" } ?? ""), the only way back is to delete Daura and install it again. Lessons and results that are only on this \(Device.name) are then lost.", systemImage: "exclamationmark.triangle.fill")
                     .font(.subheadline).foregroundStyle(Palette.muted)
             } footer: {
                 Text("This keeps children out of your planning. It does not stop them leaving or deleting the app.")

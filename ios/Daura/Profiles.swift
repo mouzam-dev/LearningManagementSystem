@@ -25,6 +25,10 @@ final class Profiles {
     private(set) var current = Current.myself
     /// A parent opened a locked setting from a child's profile. Planning works until it is closed.
     private(set) var isVisiting = false
+    /// The parent opens Myself with Face ID or Touch ID as well as the PIN. Their choice; on unless turned off.
+    var usesBiometrics = UserDefaults.standard.object(forKey: biometricsKey) as? Bool ?? true {
+        didSet { UserDefaults.standard.set(usesBiometrics, forKey: Self.biometricsKey) }
+    }
     /// Goes up when somebody else starts using the app, so that no screen of the last person stays open.
     private(set) var turn = 0
     /// Why the profile screen came back by itself. Shown there once.
@@ -37,6 +41,7 @@ final class Profiles {
 
     private static let onKey = "profiles.on"
     private static let childKey = "profiles.child"
+    private static let biometricsKey = "profiles.biometrics"
     /// How long Myself stays open while the app is in the background.
     private static let grace: TimeInterval = 60
 
@@ -189,18 +194,21 @@ final class Profiles {
 /// Face ID or Touch ID, checked by iOS. The app only hears yes or no.
 @MainActor
 enum Biometrics {
-    /// "Face ID" or "Touch ID"; nil where it is not set up, or not allowed for Daura.
-    static var name: String? {
+    /// "Face ID" or "Touch ID" where it opens Myself: this device has it ready, and the parent wants it.
+    static var name: String? { Profiles.shared.usesBiometrics && device.isReady ? device.name : nil }
+
+    /// What this device has, and whether it can be used: not when it is not set up, or not allowed for Daura.
+    static var device: (name: String?, isReady: Bool) {
         let context = LAContext()
-        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else { return nil }
+        let isReady = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
         switch context.biometryType {
-        case .faceID: return "Face ID"
-        case .touchID: return "Touch ID"
-        default: return nil
+        case .faceID: return ("Face ID", isReady)
+        case .touchID: return ("Touch ID", isReady)
+        default: return (nil, false)
         }
     }
 
-    static var symbol: String { name == "Touch ID" ? "touchid" : "faceid" }
+    static var symbol: String { device.name == "Touch ID" ? "touchid" : "faceid" }
 
     /// Never falls back to the device passcode, which children often know.
     static func check() async -> Bool {

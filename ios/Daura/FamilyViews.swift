@@ -28,6 +28,8 @@ struct AccountSetupView: View {
         let id = UUID()
     }
     @State private var pinFailed = false
+    /// "Face ID" or "Touch ID", when it did not work while setting up.
+    @State private var biometricsFailed: String?
 
     var body: some View {
         Form {
@@ -76,10 +78,30 @@ struct AccountSetupView: View {
                 choosingPIN = false
             } cancel: { choosingPIN = false }
         }
+        .alert("\(biometricsFailed ?? "Face ID") did not work", isPresented: Binding(get: { biometricsFailed != nil }, set: { if !$0 { biometricsFailed = nil } })) {
+            Button("Use Only a PIN") {
+                profiles.usesBiometrics = false
+                choosingPIN = true
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Nothing was changed. You can try again, or use only a PIN and turn it on later under Myself.")
+        }
         .alert("The PIN could not be saved", isPresented: $pinFailed) {
             Button("OK", role: .cancel) {}
         } message: {
             Text("Nothing was changed. Try again.")
+        }
+    }
+
+    /// Face ID first, if it is wanted, so that iOS asks the parent about it now and not at the lock. Then the PIN.
+    private func setUpSharing() {
+        guard let name = Biometrics.name else {
+            choosingPIN = true
+            return
+        }
+        Task {
+            if await Biometrics.check() { choosingPIN = true } else { biometricsFailed = name }
         }
     }
 
@@ -116,8 +138,9 @@ struct AccountSetupView: View {
                         .font(.subheadline).foregroundStyle(Palette.muted)
                 }
                 .padding(.vertical, 4)
-                Button { choosingPIN = true } label: {
-                    Text("Choose a PIN").font(.body.weight(.semibold)).frame(maxWidth: .infinity)
+                BiometricsToggle()
+                Button(action: setUpSharing) {
+                    Text(Biometrics.name.map { "Set Up \($0) and PIN" } ?? "Choose a PIN").font(.body.weight(.semibold)).frame(maxWidth: .infinity)
                 }
             } footer: {
                 Text("Remember the PIN: without it\(Biometrics.name.map { " or \($0)" } ?? ""), the only way back is to delete Daura and install it again, which loses what is only on this \(Device.name).")

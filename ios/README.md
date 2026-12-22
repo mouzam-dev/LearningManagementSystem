@@ -59,7 +59,7 @@ account and no server.
   only a device connected with a code, which never has profiles.
 - **`ChildStore.children` is what is shown; `ChildStore.all` is what is kept.** Anything that must not lose a child
   when a profile is open reads `all`. The sync above all: a child it does not see counts as deleted for the family.
-- **Myself** opens with Face ID or Touch ID, or a 4-digit PIN kept in this device's Keychain as a salted hash. After
+- **Myself** opens with Face ID or Touch ID (a switch, on by default), or a 4-digit PIN kept in this device's Keychain as a salted hash. After
   three wrong tries there is a wait that grows. A forgotten PIN means reinstalling the app, and the setup says so.
 - **Locked settings** (Account Setup, Lesson Setup, Recitation Checking) open from a child's profile after the
   same check, for one visit. The screens are in `ProfileViews.swift`.
