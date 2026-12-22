@@ -447,7 +447,10 @@ struct QaidaLessonDetailView: View {
                 } header: {
                     Text("Recordings")
                 } footer: {
-                    Text("Your child’s best try at each item is kept on this device only (\(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))), and leaves it only when you tap Share. Scores stay when recordings are deleted.")
+                    Text(FamilySession.shared.recordingsOn
+                        ? "The best try at each item is kept on this device (\(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))). Your family has \(FamilySession.shared.videosOn ? "Sync Voice and Video Recording turned on, so the parents can listen and watch too" : "Sync Voice Recording turned on, so the parents can listen too")."
+                        + " Scores stay when recordings are deleted."
+                        : "Your child’s best try at each item is kept on this device only (\(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))), and leaves it only when you tap Share. Scores stay when recordings are deleted.")
                 }
             }
         }
@@ -608,12 +611,14 @@ struct QaidaAttemptContent: View {
     var body: some View {
         VStack(spacing: 16) {
             QaidaAttemptSummary(lesson: lesson, attempt: attempt, review: review)
+            FamilyCommentsSection(attempt: attempt.id, child: lesson.childID)
             Button(role: .destructive) { confirmDelete = true } label: {
                 Label("Delete Attempt", systemImage: "trash").font(.body.weight(.semibold)).foregroundStyle(.red)
                     .frame(maxWidth: .infinity).padding(.vertical, 4)
             }
             .buttonStyle(.bordered)
             .tint(.red)
+            .parentOnly() // only a parent deletes results
         }
         .alert("Delete this attempt?", isPresented: $confirmDelete) {
             Button("Delete", role: .destructive) {
@@ -784,7 +789,7 @@ struct QaidaAttemptSummary: View {
                     }
                 }
                 shareGroup("Share the video", "Each item on screen, with the voice", symbol: "video", note: "Made on this device, with the full report at the end. Keep the app open while it is made.") {
-                    if report.attempt.hasClips {
+                    if report.attempt.items.contains(where: { QaidaLessonStore.clipURL($0, attempt: report.attempt.id) != nil }) { // a clip may not be on this device
                         Toggle(isOn: $showChild) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(mine ? "Show me" : "Show my child").font(.body.weight(.semibold)).foregroundStyle(Palette.ink)

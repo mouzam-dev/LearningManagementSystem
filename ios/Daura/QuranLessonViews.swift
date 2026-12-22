@@ -19,6 +19,7 @@ struct ChildChips: View {
             }
         }
         .scrollClipDisabled()
+        .parentOnly() // a child's own device has one child and nobody to switch to
     }
 
     private func chip(_ name: String, symbol: String? = nil, chosen: Bool, action: @escaping () -> Void) -> some View {
@@ -142,6 +143,7 @@ struct QuranLessonsView: View {
                     Image(systemName: "ellipsis.circle")
                 }
                 .accessibilityLabel("Lesson options")
+                .parentOnly() // planning is a parent's
             }
         }
     }
@@ -214,7 +216,7 @@ struct QuranLessonsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
                     SectionTitle(title: "Coming up")
-                    Button { planning = true } label: { Label("Plan More", systemImage: "calendar.badge.plus").font(.subheadline.weight(.semibold)) }
+                    Button { planning = true } label: { Label("Plan More", systemImage: "calendar.badge.plus").font(.subheadline.weight(.semibold)) }.parentOnly()
                         .tint(Palette.goldDeep)
                 }
                 QuranScheduleCard(practice: practice, child: child, planned: planned, shownAbove: {
@@ -308,14 +310,17 @@ private struct QuranTodayCard: View {
                 .accessibilityHint("Opens the lesson")
                 if let next {
                     main("Do the Next One Early", symbol: "play.fill") { start(next) }
-                } else {
+                } else if Family.canPlan {
                     main("Plan the Next Lessons", symbol: "calendar.badge.plus", action: plan)
                 }
             case .free(let next):
                 heading("Today", "Day off", "Next: \(QaidaPlanDate.name(next.due)) · \(next.title)", symbol: "moon.zzz.fill")
                 main("Practise It Today", symbol: "play.fill") { start(next) }
             case .nothing:
-                if placed {
+                if Family.isChildDevice {
+                    // A child's own device: the parent plans.
+                    heading("Today", "No lesson today", "Lessons a parent plans appear here.", symbol: "calendar")
+                } else if placed {
                     heading("Today", "No lessons planned", "Assign the next days in one go.", symbol: "calendar")
                     main("Plan Lessons", symbol: "calendar.badge.plus", action: plan)
                 } else {
@@ -354,7 +359,7 @@ private struct QuranTodayCard: View {
             .buttonStyle(.plain)
             .accessibilityHint("Opens the lesson")
             Menu {
-                Button { withAnimation { store.takeOff(.now, practice, for: child?.id) } } label: { Label("Day Off Today", systemImage: "moon.zzz") }
+                Button { withAnimation { store.takeOff(.now, practice, for: child?.id) } } label: { Label("Day Off Today", systemImage: "moon.zzz") }.parentOnly()
                 Button { open(lesson) } label: { Label("Lesson Details", systemImage: "info.circle") }
             } label: {
                 Image(systemName: "ellipsis").font(.body.weight(.semibold)).frame(width: 40, height: 40).background(.white.opacity(0.14), in: Circle())
@@ -362,7 +367,7 @@ private struct QuranTodayCard: View {
             .accessibilityLabel("Options for today’s lesson")
         }
         main(lesson.attempts.isEmpty ? "Start Lesson" : "Try Again · best \(QaidaLessonReport.percent(lesson.best?.score ?? 0))", symbol: "play.fill") { start(lesson) }
-        if late > 0 {
+        if late > 0, Family.canPlan {
             Button { withAnimation { store.catchUp(practice, for: child?.id) } } label: {
                 Label(late == 1 ? "1 lesson behind. Move the plan to today" : "\(late) lessons behind. Move the plan to today", systemImage: "arrow.right.to.line")
                     .font(.subheadline.weight(.semibold))
@@ -474,9 +479,9 @@ private struct QuranScheduleCard: View {
         .buttonStyle(.plain)
         Menu {
             Button { open(lesson) } label: { Label("Open Lesson", systemImage: "book") }
-            Button { withAnimation { QuranLessonStore.shared.takeOff(lesson.due!, practice, for: child?.id) } } label: { Label("Make It a Day Off", systemImage: "moon.zzz") }
+            Button { withAnimation { QuranLessonStore.shared.takeOff(lesson.due!, practice, for: child?.id) } } label: { Label("Make It a Day Off", systemImage: "moon.zzz") }.parentOnly()
             // One with history is deleted from its own screen, which asks first.
-            if lesson.attempts.isEmpty {
+            if lesson.attempts.isEmpty, Family.canPlan {
                 Button(role: .destructive) { withAnimation { QuranLessonStore.shared.delete(lesson.id) } } label: { Label("Delete Lesson", systemImage: "trash") }
             }
         } label: {
@@ -1151,7 +1156,9 @@ struct QuranLessonDetailView: View {
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 } footer: {
-                    Text("Your child’s best recitation of each ayah is kept on this \(Device.name) only, and leaves it only when you tap Share.")
+                    Text(FamilySession.shared.recordingsOn
+                        ? "Your child’s best recitation of each ayah is kept on this \(Device.name), and synced to the family’s parents."
+                        : "Your child’s best recitation of each ayah is kept on this \(Device.name) only, and leaves it only when you tap Share.")
                 }
             } else if !lesson.attempts.isEmpty {
                 Section {
@@ -1165,7 +1172,9 @@ struct QuranLessonDetailView: View {
                 } header: {
                     Text("History")
                 } footer: {
-                    Text("Your child’s best recitation of each ayah is kept on this \(Device.name) only, and leaves it only when you tap Share.")
+                    Text(FamilySession.shared.recordingsOn
+                        ? "Your child’s best recitation of each ayah is kept on this \(Device.name), and synced to the family’s parents."
+                        : "Your child’s best recitation of each ayah is kept on this \(Device.name) only, and leaves it only when you tap Share.")
                 }
             }
         }
@@ -1275,6 +1284,7 @@ struct QuranAttemptContent: View {
                     }
                     QuranAttemptShare(report: { report(lesson, attempt, sounds, sound: false) },
                                       sounds: { QuranVideoExporter.sounds(lesson, attempt) }, name: lesson.child, hasRecording: whole.hasRecordings)
+                    FamilyCommentsSection(attempt: attempt.id, child: lesson.childID)
                     // The answer to a quiz question goes with the quiz result, and is deleted there.
                     if lesson.quiz == nil {
                         Button(role: .destructive) { confirmDelete = true } label: {
@@ -1283,6 +1293,7 @@ struct QuranAttemptContent: View {
                         }
                         .buttonStyle(.bordered)
                         .tint(.red)
+                        .parentOnly() // only a parent deletes results
                     }
                 }
             } else {

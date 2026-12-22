@@ -8,12 +8,17 @@ options:
 settings:
   base:
     DEVELOPMENT_TEAM: KMW97A6XG2
+    # Family (issue #15). Where the family service is, e.g. https://family.example.com (see family/README.md).
+    # Empty: the app has no Family screen and works as it always did, on one device.
+    FAMILY_API_URL: "https://daura-family.mujassir.com"
+    # The iOS client id for Sign in with Google (…apps.googleusercontent.com). Empty: no Google button.
+    GOOGLE_CLIENT_ID: "650749499638-crstdtdf55cr7v0a9onv5p9qpptn40ra.apps.googleusercontent.com"
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1,2"
     SWIFT_VERSION: "5.0"
     IPHONEOS_DEPLOYMENT_TARGET: "18.0"
     MARKETING_VERSION: "1.1.1"
-    CURRENT_PROJECT_VERSION: "5"
+    CURRENT_PROJECT_VERSION: "6"
 targets:
   Daura:
     type: application
@@ -40,12 +45,20 @@ targets:
       properties:
         com.apple.security.application-groups:
           - group.com.mujassir.daura
+        # Family: parents sign in with Apple, and are alerted when a child finishes a lesson.
+        com.apple.developer.applesignin:
+          - Default
+        aps-environment: development
     # Keys the generated Info.plist cannot express; Xcode merges them with the INFOPLIST_KEY_ settings below.
     info:
       path: Daura/Info.plist
       properties:
         UIBackgroundModes:
           - audio
+          # A quiet notification tells a device that lessons or results changed.
+          - remote-notification
+        FamilyAPIURL: $(FAMILY_API_URL)
+        GoogleClientID: $(GOOGLE_CLIENT_ID)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # The widgets open the app with daura:// links.
@@ -68,7 +81,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleDefault
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Daura uses your location for prayer times and the Qibla.
-        INFOPLIST_KEY_NSCameraUsageDescription: Daura films your child during a lesson or a quiz, when you turn that on, to show them when you review it and in the video you share.
+        INFOPLIST_KEY_NSCameraUsageDescription: Daura films your child during a lesson or a quiz, when you turn that on, to show them when you review it and in the video you share. It also scans the code that connects a device to a parent.
         INFOPLIST_KEY_NSMicrophoneUsageDescription: Daura uses the microphone so you can recite and have each word checked.
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Daura turns speech into text to follow your recitation.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO

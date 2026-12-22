@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct DauraApp: App {
     @State private var model: AppModel
+    @UIApplicationDelegateAdaptor(FamilyAppDelegate.self) private var familyDelegate
     @AppStorage("appearance") private var appearance = Appearance.system.rawValue
     @Environment(\.scenePhase) private var scenePhase
 
@@ -11,6 +12,7 @@ struct DauraApp: App {
         let model = AppModel()
         _model = State(initialValue: model)
         WidgetSync.start(model)
+        FamilyDevice.start()
     }
 
     var body: some Scene {
@@ -22,7 +24,10 @@ struct DauraApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             // A widget may have ticked a prayer; and the widgets should show where reading and lessons stopped.
-            if phase == .active { PrayerLog.shared.reload() }
+            if phase == .active {
+                PrayerLog.shared.reload()
+                FamilyDevice.opened()
+            }
             WidgetSync.refresh()
         }
     }
@@ -37,6 +42,14 @@ struct RootView: View {
     @SceneStorage("tab") private var tab: AppTab = .today
     @SceneStorage("pad.section") private var section: PadSection = .today
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var family = FamilySession.shared
+    /// The code of a "Connect a device" link that opened the app.
+    @State private var pairing: PairingCode?
+
+    private struct PairingCode: Identifiable {
+        var code: String
+        var id: String { code }
+    }
 
     var body: some View {
         Group {
@@ -48,6 +61,11 @@ struct RootView: View {
             }
         }
         .onOpenURL { url in
+            // The Camera app read a parent's "Connect a device" code.
+            if let code = FamilyLink.code(from: url) {
+                if FamilyAPI.isSetUp, family.role == .none { pairing = PairingCode(code: code) }
+                return
+            }
             guard let link = DauraLink(url: url) else { return }
             tab = AppTab(link)
             section = PadSection(link)
@@ -55,6 +73,14 @@ struct RootView: View {
         .task {
             if model.location == nil { model.locate() }
             await model.renewAzan()
+        }
+        .sheet(item: $pairing) { pairing in
+            NavigationStack { PairDeviceView(code: pairing.code) }
+        }
+        .alert("Family", isPresented: Binding(get: { family.notice != nil }, set: { if !$0 { family.notice = nil } })) {
+            Button("OK") { family.notice = nil }
+        } message: {
+            Text(family.notice ?? "")
         }
     }
 

@@ -1,5 +1,7 @@
 # App Review notes: Daura 1.0
 
+> **For the version that adds Family** (issue #15), replace "Daura has no accounts, no user-generated content and no paid content" in section 1 with the block under "Family" at the end of this file, and give the reviewer a way to sign in.
+
 Paste the block below into App Store Connect → version page → App Review Information → Notes. It is plain text and under 4,000 characters.
 
 ```
@@ -38,3 +40,20 @@ Not a regulated industry. Third-party material is credited in Settings → Terms
 Permissions: Location (when in use) for prayer times and Qibla; Microphone and Speech Recognition for recitation practice; Notifications only if prayer reminders are turned on. No camera, photos, contacts or tracking.
 Privacy policy: https://mujassir.com/daura-ilmiyah/privacy/
 ```
+
+## Family (add when the build has it)
+
+```
+FAMILY (OPTIONAL ACCOUNT)
+The app works fully without an account. Settings > Family lets a parent sign in to share lessons with a child's device. Sign in with Apple is offered, with Google and an email code beside it.
+- To review: sign in with Sign in with Apple, or with the email REVIEW-EMAIL (the 6-digit code for it is REVIEW-CODE).
+- Parental consent: before anything about a child is sent, the parent reads what is kept and agrees.
+- A child never signs in. On a second device choose Settings > Family > This Is My Child's iPad and scan the code the parent's device shows under Family > the child > Connect a Device.
+- Account deletion (5.1.1(v)): Settings > Family > Account and Data > Delete My Account. "Delete My Family's Data" removes everything kept for the children.
+- Voice recordings are sent only if the parent turns on "Sync Voice Recording", and camera clips only with "Sync Video Recording". Both are off by default. Clips are deleted from the server after 30 days.
+- Notifications: a parent is alerted when a child finishes a lesson, and gets a weekly summary. Both can be turned off under Family.
+- Camera: scans the connection code, and films the child in a lesson or quiz when the parent turns that on.
+```
+
+A fixed review code needs a reviewer account on the service; set one up before submitting, or give Sign in with Apple as the way in.
+

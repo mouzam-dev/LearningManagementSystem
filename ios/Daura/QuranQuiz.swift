@@ -78,6 +78,7 @@ struct QuranQuizSection: View {
                 Button { making = true } label: { Label("New", systemImage: "plus").font(.subheadline.weight(.semibold)) }
                     .tint(Palette.goldDeep)
                     .accessibilityLabel("Make a quiz")
+                    .parentOnly()
             }
             if quizzes.isEmpty {
                 Text(practice == .hifz ? "A quiz recites an ayah picked at random, and \(child?.firstName ?? "the student") goes on from there by heart for some ayat, before another place is picked."
@@ -419,7 +420,9 @@ struct QuranQuizDetailView: View {
                 Section {
                     // The only result is shown here whole, and not behind a row for each question.
                     ForEach(Array(take.parts.enumerated()), id: \.offset) { index, part in question(index + 1, part, open: quiz.takes.count == 1) }
-                    if quiz.takes.count == 1 {
+                    if !Family.canPlan {
+                        EmptyView() // only a parent deletes results
+                    } else if quiz.takes.count == 1 {
                         // As the button that deletes an attempt of a lesson, which this stands for.
                         Button(role: .destructive) { deleting = take.id } label: {
                             Label("Delete Quiz Result", systemImage: "trash").font(.body.weight(.semibold)).foregroundStyle(.red)
@@ -445,7 +448,7 @@ struct QuranQuizDetailView: View {
                 }
             }
             // With one result its own button is enough: once that is gone, the quiz can be deleted.
-            if quiz.takes.count != 1 { Section {
+            if quiz.takes.count != 1, Family.canPlan { Section {
                 Button("Delete Quiz", role: .destructive) { confirmDelete = true }
             } footer: {
                 Text("Answers and camera recordings are kept on this \(Device.name) only, are left out of backups, and are deleted with the quiz.")
