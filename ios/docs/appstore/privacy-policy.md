@@ -9,6 +9,7 @@ Daura is a Qur'an learning app for iPhone and iPad. It has no advertising and no
 - **Location.** If you allow it, Daura uses your location on the device to work out prayer times and the Qibla. It is not sent to us.
 - **Your recitation.** In Nazra Quran and Practice Hifz your recitation is checked on the device and never leaves it. A recording is held in memory for your report and saved as a temporary file only when you choose to share it.
 - **Noorani Qaida lessons.** Lessons, scores, what you add about each child (name, and if you like age and son or daughter), and your child's best try at each item are kept on the device. The recordings are left out of iCloud and computer backups, and you can delete them at any time; lessons, scores and names are part of your own device backup, if you make one. Nothing leaves the device unless you tap Share, or a parent has signed in to Family (below).
+- **Profiles.** If you turn on profiles to share a device with your children, your PIN is kept only in that device's Keychain, in a form that cannot be read back. Face ID and Touch ID are checked by iOS; Daura only learns whether it was you.
 - **Your settings and progress.** Appearance, reading place, prayer log, lesson progress and downloads are stored on the device only.
 
 ## What uses the internet
@@ -19,7 +20,7 @@ Daura is a Qur'an learning app for iPhone and iPad. It has no advertising and no
 
 ## Family
 
-A parent can sign in (Settings, Family) so that lessons planned on the parent's device appear on a child's device, and the child's results come back. This is optional.
+A parent can sign in (Settings, Account Setup) so that lessons planned on the parent's device appear on a child's device, and the child's results come back. This is optional.
 
 **What we keep when a parent signs in**
 
@@ -39,7 +40,7 @@ A parent can sign in (Settings, Family) so that lessons planned on the parent's 
 
 **Where it is kept.** On Cloudflare's servers, which run the service for us, with daily backups kept for 30 days. Apple delivers the notifications.
 
-**Seeing, correcting and deleting.** A parent sees and can change the children's details, lessons and results in the app. "Delete My Family's Data" (Settings, Family, Account and Data) removes everything kept for the family from our servers at once, and "Delete My Account" removes the account as well; backups that still hold it expire within 30 days, and a restored backup is cleaned of it. A parent can disconnect a child's device at any time. You can also write to us at the address below and we will delete it for you.
+**Seeing, correcting and deleting.** A parent sees and can change the children's details, lessons and results in the app. "Delete My Family's Data" (Settings, Account Setup, Account and Data) removes everything kept for the family from our servers at once, and "Delete My Account" removes the account as well; backups that still hold it expire within 30 days, and a restored backup is cleaned of it. A parent can disconnect a child's device at any time. You can also write to us at the address below and we will delete it for you.
 
 **How long.** Until a parent deletes it. Sign-in codes and connection codes last minutes.
 

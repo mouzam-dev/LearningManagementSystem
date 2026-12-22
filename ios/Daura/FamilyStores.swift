@@ -85,11 +85,15 @@ final class FamilyStores: FamilyLocal {
     private static func text(_ id: UUID) -> String { id.uuidString.lowercased() }
     private static func unit(_ value: Double) -> JSONValue { .number(min(1, max(0, value.isFinite ? value : 0))) }
 
+    /// The children this device answers for.
+    private var shared: [Child] { Family.isPairedDevice ? ChildStore.shared.children : ChildStore.shared.all }
+
     // MARK: Reading
 
     func records() -> [FamilyRecord] {
-        // On a child's own device this is only that child.
-        let children = ChildStore.shared.children
+        // On a child's own device this is only that child. On a parent's it is every child, also while one child's
+        // profile is open there: those left out would be deleted for the whole family.
+        let children = shared
         let known = Set(children.map(\.id))
         var records: [FamilyRecord] = []
 
@@ -250,7 +254,7 @@ final class FamilyStores: FamilyLocal {
 
         ChildStore.shared.merge(children, removed: goneChildren)
         // The names lessons carry follow the children as they are now.
-        let names = Dictionary(ChildStore.shared.children.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        let names = Dictionary(ChildStore.shared.all.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         for index in qaidaLessons.indices { qaidaLessons[index].child = qaidaLessons[index].childID.flatMap { names[$0] } ?? qaidaLessons[index].child }
         for index in quranLessons.indices { quranLessons[index].child = quranLessons[index].childID.flatMap { names[$0] } ?? quranLessons[index].child }
 
@@ -267,7 +271,7 @@ final class FamilyStores: FamilyLocal {
     // MARK: Recordings
 
     func recordings() -> [FamilyRecordingFile] {
-        let known = Set(ChildStore.shared.children.map(\.id))
+        let known = Set(shared.map(\.id))
         var files: [FamilyRecordingFile] = []
         for lesson in QaidaLessonStore.shared.lessons where lesson.childID.map(known.contains) ?? false {
             for attempt in lesson.attempts {

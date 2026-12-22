@@ -26,12 +26,14 @@ The same app runs on iPad with its own layout; the iPhone's screens are unchange
 
 ## Family
 
-Settings → Family (issue #15) lets a parent's device and the children's share lessons and results through the
-family service in [`family/`](../family/README.md). The app stays fully usable without it, and the Family screen is
+Settings → Account Setup (issues #15 and #33) is the one place for people: who uses Daura, where each child
+practises (this device or their own), the parents and the account. A device shared by a parent and the children needs
+no account. Signing in lets a parent's device and the children's share lessons and results through the
+family service in [`family/`](../family/README.md). The app stays fully usable without it, and the sign-in part of the screen is
 only there when the build has `FAMILY_API_URL` set in `project.yml`.
 
 - **A parent** signs in (Apple, Google or an emailed code: `FamilySignIn.swift`), agrees to what is kept, and adds
-  children as before. "Connect a Device" shows a QR code and a short code for one child (`FamilyViews.swift`).
+  children as before. "Their Own Device" on a child's page shows a QR code and a short code for one child (`FamilyViews.swift`).
 - **A child's device** scans or types the code and becomes that child's: no email, no password. It shows only that
   child, and planning, changing and deleting are hidden (`.parentOnly()`, and the stores refuse them too).
 - **Sync** (`FamilySync.swift`, `FamilyStores.swift`): the lesson stores stay the one place lessons and results
@@ -44,6 +46,25 @@ only there when the build has `FAMILY_API_URL` set in `project.yml`.
 
 To turn it on: set `FAMILY_API_URL` (and `GOOGLE_CLIENT_ID` if Google is offered) in `project.yml`, run
 `xcodegen generate`, and give the app id the Sign in with Apple and Push Notifications capabilities.
+
+## Profiles on one device
+
+Settings → Account Setup → Myself (issue #33) is for a parent and children sharing one device. Off by default; no
+account and no server.
+
+- **`Profiles.swift`** is the one source for who is using the app: Myself, a child, or nobody yet (the profile
+  screen). A child's profile stays after a relaunch; Myself does not, and closes after a minute in the background.
+- **A child's profile is the view of a connected child's device.** `Family.isChildDevice` and `Family.canPlan` are
+  true and false for both, so `.parentOnly()` and the stores' own checks cover it. `Family.isPairedDevice` means
+  only a device connected with a code, which never has profiles.
+- **`ChildStore.children` is what is shown; `ChildStore.all` is what is kept.** Anything that must not lose a child
+  when a profile is open reads `all`. The sync above all: a child it does not see counts as deleted for the family.
+- **Myself** opens with Face ID or Touch ID, or a 4-digit PIN kept in this device's Keychain as a salted hash. After
+  three wrong tries there is a wait that grows. A forgotten PIN means reinstalling the app, and the setup says so.
+- **Locked settings** (Account Setup, Lesson Setup, Recitation Checking) open from a child's profile after the
+  same check, for one visit. The screens are in `ProfileViews.swift`.
+- A child whose own device is connected is not on the profile screen. With every child elsewhere there is no lock.
+- It is a convenience, not security: a child can still delete the app.
 
 ## Noorani Qaida lessons
 

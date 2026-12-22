@@ -371,7 +371,7 @@ final class QuranLessonStore {
 
     /// The lessons of one child in one practice.
     func lessons(_ practice: QuranPractice, of id: UUID?) -> [QuranLessonPlan] {
-        let known = Set(ChildStore.shared.children.map(\.id))
+        let known = Set(ChildStore.shared.all.map(\.id))
         // "Myself" also keeps the lessons of a child no longer on the list.
         return lessons.filter { $0.quiz == nil && $0.practice == practice && (id == nil ? !($0.childID.map(known.contains) ?? false) : $0.childID == id) }
     }
@@ -499,7 +499,7 @@ final class QuranLessonStore {
     // MARK: Quizzes
 
     func quizzes(_ practice: QuranPractice, of id: UUID?) -> [QuranQuiz] {
-        let known = Set(ChildStore.shared.children.map(\.id))
+        let known = Set(ChildStore.shared.all.map(\.id))
         return quizzes.filter { $0.practice == practice && (id == nil ? !($0.childID.map(known.contains) ?? false) : $0.childID == id) }
     }
 

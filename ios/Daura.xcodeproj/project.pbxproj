@@ -104,6 +104,7 @@
 		8B897E611316B142E3044032 /* PracticeSplit.swift in Sources */ = {isa = PBXBuildFile; fileRef = D878BED83327A7A80CD06203 /* PracticeSplit.swift */; };
 		8C72012D9C8D917739A7A895 /* 16.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2AC220474316D00EED56DA68 /* 16.webp */; };
 		8E9128DCD970FB51218A64E0 /* islam-basics-license.txt in Resources */ = {isa = PBXBuildFile; fileRef = E59E75C083296A3D1BCDC9F8 /* islam-basics-license.txt */; };
+		9118802A72E87CFBE290BEA4 /* ProfileViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D77D21DACFA603AC9EB5D22C /* ProfileViews.swift */; };
 		9224819983DF93B218171012 /* duas.json in Resources */ = {isa = PBXBuildFile; fileRef = 26DC99170AB94E8B9B0D4CE8 /* duas.json */; };
 		93B74DFAB7432B371BF7D216 /* 33.webp in Resources */ = {isa = PBXBuildFile; fileRef = E5D6804411995829ACB7AF7F /* 33.webp */; };
 		9627F00CA70BEB8D2C2BDEA9 /* PrayerLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67C243094D3F7D42CFDF4CE1 /* PrayerLog.swift */; };
@@ -166,6 +167,7 @@
 		E2592D638499DE1AFFEA8C80 /* SurahSounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD656381D0B90C4A0C7CFD55 /* SurahSounds.swift */; };
 		E42734E0A04660A6BEAE7428 /* 38.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2F4454EB1F1AD1C4B20DFF9E /* 38.webp */; };
 		E49EB3DCFA50A3A11D27A87E /* 09.webp in Resources */ = {isa = PBXBuildFile; fileRef = C36960325E2A7808F403FE46 /* 09.webp */; };
+		E55AE910EA453C5A332D6D6F /* Profiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2BA68D57C2A13BBA32F5D44 /* Profiles.swift */; };
 		E931FE9C2913B0E3925773AE /* 34.webp in Resources */ = {isa = PBXBuildFile; fileRef = 1B3FE6E1D43416F6E41CF245 /* 34.webp */; };
 		EB4FCEAEE914311CC8AE99D2 /* 05.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2B572164C033F111AC866DCC /* 05.webp */; };
 		EB78874936D5160828002C61 /* ReciteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D3C14F153E346E8EBAD711E /* ReciteView.swift */; };
@@ -353,6 +355,7 @@
 		BFA0E64F625CABFDAB27F7B7 /* salah.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = salah.json; sourceTree = "<group>"; };
 		C1EB4B3DC79AB49F08579DEE /* p34_x2115.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p34_x2115.jpg; sourceTree = "<group>"; };
 		C1EF86ABCCC7F3CB8B2A2EA0 /* QaidaCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaCheck.swift; sourceTree = "<group>"; };
+		C2BA68D57C2A13BBA32F5D44 /* Profiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Profiles.swift; sourceTree = "<group>"; };
 		C30849959746635C80EA50D9 /* p18_x961.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p18_x961.jpg; sourceTree = "<group>"; };
 		C33B825B835820F44A09AEBF /* FlowingViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowingViews.swift; sourceTree = "<group>"; };
 		C36960325E2A7808F403FE46 /* 09.webp */ = {isa = PBXFileReference; path = 09.webp; sourceTree = "<group>"; };
@@ -367,6 +370,7 @@
 		D4296549CA142F829722FF23 /* p25_x1209.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p25_x1209.jpg; sourceTree = "<group>"; };
 		D4C73AD19290FE30775F9B02 /* SalahVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalahVoice.swift; sourceTree = "<group>"; };
 		D511E0D8829DDCD65B98C8AA /* 14.webp */ = {isa = PBXFileReference; path = 14.webp; sourceTree = "<group>"; };
+		D77D21DACFA603AC9EB5D22C /* ProfileViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileViews.swift; sourceTree = "<group>"; };
 		D878BED83327A7A80CD06203 /* PracticeSplit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeSplit.swift; sourceTree = "<group>"; };
 		D89260F5FA12BADD779C4763 /* HifzView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HifzView.swift; sourceTree = "<group>"; };
 		D9E9B9459BD0C669BC9A40BE /* p39_x2313.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p39_x2313.jpg; sourceTree = "<group>"; };
@@ -517,6 +521,8 @@
 				791E3DC567C2ED257835F3C5 /* PrayerTrackerViews.swift */,
 				FC105355B8BD301FA11A1F62 /* PrayerViews.swift */,
 				3F3963D375450E3489C55B5B /* PrivacyInfo.xcprivacy */,
+				C2BA68D57C2A13BBA32F5D44 /* Profiles.swift */,
+				D77D21DACFA603AC9EB5D22C /* ProfileViews.swift */,
 				9DC8BB9C679B964F05CB5C5D /* QaidaAudio.swift */,
 				5E6687E2F9ADA99CDF39B186 /* QaidaCamera.swift */,
 				C1EF86ABCCC7F3CB8B2A2EA0 /* QaidaCheck.swift */,
@@ -930,6 +936,8 @@
 				74D2E128259BE5009CBF82F1 /* PrayerLog.swift in Sources */,
 				B5854830AF686B61A1398C6D /* PrayerTrackerViews.swift in Sources */,
 				C5DA6BCD775DE68A3D57AB47 /* PrayerViews.swift in Sources */,
+				9118802A72E87CFBE290BEA4 /* ProfileViews.swift in Sources */,
+				E55AE910EA453C5A332D6D6F /* Profiles.swift in Sources */,
 				3F9518E5647B3226FCA76363 /* QaidaAudio.swift in Sources */,
 				285630B77D6E0DA94EB53AD5 /* QaidaCamera.swift in Sources */,
 				A643541CB09E3479A42DE0FE /* QaidaCheck.swift in Sources */,
@@ -1114,6 +1122,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Daura films your child during a lesson or a quiz, when you turn that on, to show them when you review it and in the video you share. It also scans the code that connects a device to a parent.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Daura uses Face ID so that only you can open the parent's part of the app.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Daura uses your location for prayer times and the Qibla.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Daura uses the microphone so you can recite and have each word checked.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Daura turns speech into text to follow your recitation.";
@@ -1171,6 +1180,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Daura films your child during a lesson or a quiz, when you turn that on, to show them when you review it and in the video you share. It also scans the code that connects a device to a parent.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Daura uses Face ID so that only you can open the parent's part of the app.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Daura uses your location for prayer times and the Qibla.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Daura uses the microphone so you can recite and have each word checked.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Daura turns speech into text to follow your recitation.";

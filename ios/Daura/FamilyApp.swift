@@ -13,12 +13,16 @@ enum FamilyDevice {
     static func start() {
         FamilySync.shared.local = FamilyStores.shared
         // Only a device that still holds its key is a child's: one restored from a backup does not.
+        // A shared device's profiles lock it to a child afterwards (`Profiles.start`).
         if case .child(let id) = FamilySession.shared.role { ChildStore.shared.lock(to: id) } else { ChildStore.shared.lock(to: nil) }
+        UNUserNotificationCenter.current().delegate = FamilyAlerts.shared
     }
 
     /// The device became a child's, or stopped being one.
     static func locked(to id: UUID?) {
-        ChildStore.shared.lock(to: id)
+        // A connected device has one child and no Myself, so no profiles. Signing out leaves an open profile as it is.
+        if id != nil { Profiles.shared.turnOff() }
+        ChildStore.shared.lock(to: id ?? Profiles.shared.childID)
         if id != nil { UIApplication.shared.registerForRemoteNotifications() }
     }
 
@@ -82,8 +86,34 @@ final class FamilyAppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
+/// "Sara finished a lesson" was tapped: the lesson to open, once a parent is the one looking.
+@MainActor @Observable
+final class FamilyAlerts: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = FamilyAlerts()
+
+    struct Result: Hashable, Identifiable {
+        var lesson: UUID
+        var isQaida: Bool
+        var id: UUID { lesson }
+    }
+
+    var tapped: Result?
+
+    // Not the async form: it finishes off the main thread, where UIKit stops the app.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler done: @escaping @Sendable () -> Void) {
+        let info = response.notification.request.content.userInfo
+        let isQaida = info["practice"] as? String == "qaida"
+        let lesson = info["kind"] as? String == "attempt" ? (info["lessonId"] as? String).flatMap(UUID.init) : nil
+        DispatchQueue.main.async {
+            if let lesson { FamilyAlerts.shared.tapped = Result(lesson: lesson, isQaida: isQaida) }
+            done()
+        }
+    }
+}
+
 extension View {
-    /// Hidden on a child's own device: planning, changing and deleting are a parent's (issue #15).
+    /// Hidden on a child's own device and in a child's profile: planning, changing and deleting are a parent's (issue #15).
     @ViewBuilder func parentOnly() -> some View {
         if !Family.isChildDevice { self }
     }

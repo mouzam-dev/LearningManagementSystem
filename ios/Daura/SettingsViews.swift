@@ -34,6 +34,8 @@ struct SettingsView: View {
     @State private var updateMessage: String?
     @State private var checking = false
     @State private var showUpdate = false
+    /// A parent's setting opened from a child's profile.
+    @State private var locked: LockedSetting?
     /// Off where Settings is a page of its own (the iPad sidebar) rather than a sheet.
     var showsDone = true
 
@@ -43,16 +45,33 @@ struct SettingsView: View {
         return "\(version) (\(build))"
     }
 
-    private var familySubtitle: String {
-        switch FamilySession.shared.role {
-        case .none: "Share lessons with your child's device"
-        case .parent: FamilySession.shared.needsConsent ? "One more step" : "Children and their devices"
-        case .child: "Connected to a parent"
-        }
+    /// How the app is set up now, such as "You and 3 children on this iPhone".
+    private var accountSubtitle: String {
+        if Family.isPairedDevice { return "Connected to a parent" }
+        if FamilySession.shared.needsConsent { return "One more step" }
+        let all = ChildStore.shared.all.count, away = all - Profiles.shared.children.count
+        guard all > 0 else { return "Just me" }
+        let people = "You and \(all) \(all == 1 ? "child" : "children")"
+        return away == 0 ? "\(people) on this \(Device.name)" : "\(people), \(away) on their own device"
     }
 
     var body: some View {
         Form {
+            ProfileSection()
+            if Profiles.shared.childID == nil {
+                Section {
+                    NavigationLink { AccountSetupView() } label: {
+                        FeatureRow(title: "Account Setup", subtitle: accountSubtitle, symbol: "person.2.badge.gearshape.fill", tint: Palette.green)
+                    }
+                }
+            } else {
+                // In a child's profile these are the parent's, behind Face ID or the PIN.
+                Section("For Parents") {
+                    lockedRow("Account Setup", "person.2.badge.gearshape.fill", Palette.green, .account)
+                    lockedRow("Lesson Setup", "slider.horizontal.3", Palette.goldDeep, .lessonSetup)
+                    lockedRow("Recitation Checking", "checkmark.bubble.fill", .purple, .checking)
+                }
+            }
             Section("Appearance") {
                 Picker("Theme", selection: $appearance) {
                     ForEach(Appearance.allCases) { option in
@@ -65,28 +84,11 @@ struct SettingsView: View {
                 .listRowInsets(EdgeInsets())
             }
 
-            Section("Learning") {
-                // On a child's own device the children are the parent's; with a family set up they are under Family.
-                if Family.canPlan, !FamilySession.shared.managesChildren {
-                    NavigationLink { ChildrenView() } label: {
-                        HStack {
-                            FeatureRow(title: "Children", subtitle: nil, symbol: "person.2.fill", tint: Palette.gold)
-                            Spacer()
-                            Text(ChildStore.shared.children.isEmpty ? "Add" : "\(ChildStore.shared.children.count)")
-                                .foregroundStyle(Palette.muted)
-                        }
-                    }
-                }
-                if FamilyAPI.isSetUp {
-                    NavigationLink { FamilyView() } label: {
-                        FeatureRow(title: "Family", subtitle: familySubtitle, symbol: "person.2.badge.gearshape.fill", tint: Palette.green)
-                    }
-                }
-            }
-
             Section("Qur'an") {
-                NavigationLink { TajweedRulesView() } label: {
-                    Label("Recitation Checking", systemImage: "checkmark.bubble")
+                if Profiles.shared.childID == nil {
+                    NavigationLink { TajweedRulesView() } label: {
+                        Label("Recitation Checking", systemImage: "checkmark.bubble")
+                    }
                 }
                 NavigationLink {
                     ArabicFontPicker()
@@ -179,12 +181,25 @@ struct SettingsView: View {
                 }
             }
         }
+        .fullScreenCover(item: $locked) { LockedSettingView(setting: $0) }
         .remindersBlockedAlert()
         .alert("Check for Updates", isPresented: $showUpdate) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(updateMessage ?? "")
         }
+    }
+
+    private func lockedRow(_ title: String, _ symbol: String, _ tint: Color, _ setting: LockedSetting) -> some View {
+        Button { locked = setting } label: {
+            HStack {
+                FeatureRow(title: title, subtitle: nil, symbol: symbol, tint: tint)
+                Spacer()
+                Image(systemName: "lock.fill").font(.footnote.weight(.semibold)).foregroundStyle(Palette.muted).accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .accessibilityHint("Asks for a parent")
     }
 
     private func checkForUpdates() async {
@@ -228,8 +243,9 @@ struct WhatsNewView: View {
     var body: some View {
         List {
             Section("Version 1.1.1") {
+                whatsNew("Profiles on one device", "Share one \(Device.name) with your children. Each opens their own lessons with a tap; planning stays with you, behind Face ID or a PIN. In Settings, under Account Setup.", "person.crop.circle.badge.checkmark", .blue)
                 if FamilyAPI.isSetUp {
-                    whatsNew("Family", "Plan a lesson on your phone and it appears on your child’s iPad. See who practised today, their scores and what they missed. In Settings, under Family.", "person.2.badge.gearshape.fill", Palette.green)
+                    whatsNew("Family", "Plan a lesson on your phone and it appears on your child’s iPad. See who practised today, their scores and what they missed. In Settings, under Account Setup.", "person.2.badge.gearshape.fill", Palette.green)
                 }
                 whatsNew("Quizzes", "Set a quiz in the Noorani Qaida, Nazra Quran or Practice Hifz: what it covers, how much to ask, the passing marks, retries and a due date. The app picks at random, and your child answers without the reciter’s help.", "checklist.checked", .orange)
                 whatsNew("Your child on camera", "A quiz can film your child while they answer, and a Qaida lesson can too with Record video. They appear in a corner of the video you share, and when you review the recitation.", "video.badge.plus", .red)
@@ -278,11 +294,12 @@ struct PrivacyView: View {
                 Text("Daura has no ads and no analytics, and does not sell your information. It works fully without an account; nothing below about families applies unless a parent signs in.")
                 Text("Location is used on this \(Device.name) to work out prayer times and the Qibla. It is not sent to Daura.")
                 Text("In the Noorani Qaida, Nazra Quran and Practice Hifz, your recitation is checked on this \(Device.name) and never leaves it. In practice on your own, a recording is held in memory for your report, and saved as a temporary file only when you share it. Recordings of lessons are kept on this \(Device.name) so you can review them, until you delete them, and leave it only when you share.")
-                Text("The camera is used only if you turn on Record video for a Noorani Qaida lesson, or Require camera for a quiz, or to scan the code that connects a child’s device. The clips of your child are kept on this \(Device.name) with the lesson’s recordings, are left out of backups, and leave it only inside a lesson video that you choose to share, or if a parent turns on Sync Video Recording under Family. Deleting an attempt or its recordings deletes them.")
+                Text("The camera is used only if you turn on Record video for a Noorani Qaida lesson, or Require camera for a quiz, or to scan the code that connects a child’s device. The clips of your child are kept on this \(Device.name) with the lesson’s recordings, are left out of backups, and leave it only inside a lesson video that you choose to share, or if a parent turns on Sync Video Recording under Account Setup. Deleting an attempt or its recordings deletes them.")
                 Text("Recite-along on the Qur’an pages uses Apple’s speech recognition. Where Arabic is not available on the device, Apple processes the audio under its own privacy policy.")
                 Text("Search sends the words you type to Daura’s server to find matching ayat. They are not kept with anything that identifies you.")
                 Text("Qur’an text, translations, recitations and lesson audio are downloaded from Quran.com, QuranEnc.com, EveryAyah.com and Daura’s own audio server. Like any website, those servers see your internet address when you download.")
                 Text("Your settings, reading place, prayer log and downloads stay on this \(Device.name). You can turn off location, microphone, camera and speech recognition in the Settings app.")
+                Text("If you turn on profiles, your PIN is kept only on this \(Device.name), in a form that cannot be read back. Face ID and Touch ID are checked by iOS; Daura only learns whether it was you.")
                 if FamilyAPI.isSetUp {
                     Text("Family").font(.headline).padding(.top, 6)
                     Text("A parent can sign in, with Apple, Google or an email address, to share lessons with a child’s device. Daura then keeps on its server: the parent’s email address and name; each child’s name and age as the parent entered them; the lessons planned; and each result, which is when the child practised, for how long, the score, and which letters, words or ayat were missed. A parent agrees to this before anything about a child is sent.")
@@ -290,7 +307,7 @@ struct PrivacyView: View {
                     Text("Voice recordings stay on the child’s device unless a parent turns on Sync Voice Recording. They are then kept on Daura’s server so the parent can listen, until the attempt or the family’s data is deleted.")
                     Text("Camera clips stay on the child’s device unless a parent turns on Sync Video Recording. Small copies of the clips of Noorani Qaida lessons and quizzes are then sent over Wi-Fi so the parent can watch, and are deleted from Daura’s server after 30 days, or sooner with the attempt or the family’s data.")
                     Text("Only the parents of a family and each child’s own device can see this. It is not used for advertising or tracking and is not shared with anyone else. To alert a parent when a lesson is finished, the device’s notification address is kept and Apple delivers the alert.")
-                    Text("A parent can delete the family’s data, or their account, in Settings under Family, Account and Data. It is removed from the server at once and from backups within 30 days.")
+                    Text("A parent can delete the family’s data, or their account, in Settings under Account Setup, Account and Data. It is removed from the server at once and from backups within 30 days.")
                 }
             }
             .foregroundStyle(Palette.ink)

@@ -97,7 +97,7 @@ Applies to the first build with `FAMILY_API_URL` set. Until then the notes above
 | Item | Guideline | Status |
 |---|---|---|
 | Sign in with Apple beside Google | 4.8 | **Done.** Apple is always offered; Google only if configured. |
-| Account deletion in the app | 5.1.1(v) | **Done.** Settings → Family → Account and Data → Delete My Account. |
+| Account deletion in the app | 5.1.1(v) | **Done.** Settings → Account Setup → Account and Data → Delete My Account. |
 | App usable without an account | 5.1.1(v) | **Done.** Nothing outside Family needs one. |
 | Parental consent before a child's data is sent | 5.1.4 | **Done** in the app. **To do (you):** have the consent wording and the privacy policy checked against the children's privacy law where you publish (COPPA, GDPR-K and others). |
 | Privacy manifest | 5.1.1 | **Done.** Lists name, email, user id, device id, audio and other user content, not for tracking. |

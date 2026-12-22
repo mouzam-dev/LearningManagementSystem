@@ -52,5 +52,6 @@ struct LearnHubView: View {
         .listStyle(.insetGrouped)
         .dauraScreen()
         .navigationTitle("Learn")
+        .toolbar { if Profiles.shared.isOn { ToolbarItem(placement: .primaryAction) { SwitchProfileButton() } } }
     }
 }

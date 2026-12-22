@@ -45,13 +45,13 @@ Privacy policy: https://mujassir.com/daura-ilmiyah/privacy/
 
 ```
 FAMILY (OPTIONAL ACCOUNT)
-The app works fully without an account. Settings > Family lets a parent sign in to share lessons with a child's device. Sign in with Apple is offered, with Google and an email code beside it.
+The app works fully without an account. Settings > Account Setup lets a parent sign in to share lessons with a child's device. Sign in with Apple is offered, with Google and an email code beside it.
 - To review: sign in with Sign in with Apple, or with the email REVIEW-EMAIL (the 6-digit code for it is REVIEW-CODE).
 - Parental consent: before anything about a child is sent, the parent reads what is kept and agrees.
-- A child never signs in. On a second device choose Settings > Family > This Is My Child's iPad and scan the code the parent's device shows under Family > the child > Connect a Device.
-- Account deletion (5.1.1(v)): Settings > Family > Account and Data > Delete My Account. "Delete My Family's Data" removes everything kept for the children.
+- A child never signs in. On a second device choose Settings > Account Setup > This Is My Child's iPad and scan the code the parent's device shows under Account Setup > the child > Their Own Device.
+- Account deletion (5.1.1(v)): Settings > Account Setup > Account and Data > Delete My Account. "Delete My Family's Data" removes everything kept for the children.
 - Voice recordings are sent only if the parent turns on "Sync Voice Recording", and camera clips only with "Sync Video Recording". Both are off by default. Clips are deleted from the server after 30 days.
-- Notifications: a parent is alerted when a child finishes a lesson, and gets a weekly summary. Both can be turned off under Family.
+- Notifications: a parent is alerted when a child finishes a lesson, and gets a weekly summary. Both can be turned off under Account Setup > Alerts and Recordings.
 - Camera: scans the connection code, and films the child in a lesson or quiz when the parent turns that on.
 ```
 

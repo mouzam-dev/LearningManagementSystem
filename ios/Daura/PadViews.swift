@@ -155,6 +155,7 @@ private struct PadSidebar: View {
         }
         .listStyle(.sidebar)
         .navigationTitle("Daura")
+        .toolbar { if Profiles.shared.isOn { ToolbarItem(placement: .primaryAction) { SwitchProfileButton() } } }
     }
 
     private func row(_ section: PadSection) -> some View {
