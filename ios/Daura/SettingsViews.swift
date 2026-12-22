@@ -242,8 +242,11 @@ private struct StoreListing: Decodable {
 struct WhatsNewView: View {
     var body: some View {
         List {
-            Section("Version 1.1.1") {
+            Section("Version 1.1.2") {
                 whatsNew("Profiles on one device", "Share one \(Device.name) with your children. Each opens their own lessons with a tap; you plan in Myself, which you can lock with Face ID. In Settings, under Account Setup.", "person.crop.circle.badge.checkmark", .blue)
+                whatsNew("Just their own lessons", "In a child’s profile, Learn shows only the tracks you chose for them.", "graduationcap.fill", Palette.green)
+            }
+            Section("Version 1.1.1") {
                 if FamilyAPI.isSetUp {
                     whatsNew("Family", "Plan a lesson on your phone and it appears on your child’s iPad. See who practised today, their scores and what they missed. In Settings, under Account Setup.", "person.2.badge.gearshape.fill", Palette.green)
                 }
