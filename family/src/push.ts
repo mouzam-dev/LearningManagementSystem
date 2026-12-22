@@ -1,26 +1,32 @@
-// Notifications on iPhone and iPad, through Apple's push service.
+// Notifications: on iPhone and iPad through Apple's push service, on Android through Firebase (fcm.ts).
 
 import { importPKCS8, SignJWT } from "jose";
 import { authenticate } from "./access";
 import { Database, type PushTokenRow } from "./db";
 import type { Env, Job } from "./env";
+import { sendFcm } from "./fcm";
 import { badRequest, empty, readJson } from "./http";
 
 /** A device tells where its notifications go. */
 export async function register(request: Request, env: Env, now: Date): Promise<Response> {
   const actor = await authenticate(request, env, now);
   const body = await readJson(request);
-  const token = typeof body.token === "string" ? body.token.toLowerCase() : "";
-  if (!/^[0-9a-f]{32,200}$/.test(token)) throw badRequest("The notification token is not valid.");
+  // The iOS app names no provider.
+  const provider = body.provider ?? "apns";
+  if (provider !== "apns" && provider !== "fcm") throw badRequest("Unknown kind of notification token.");
+  const sent = typeof body.token === "string" ? body.token : "";
+  // Apple's tokens are hexadecimal; in Firebase's, capitals matter.
+  const token = provider === "apns" ? sent.toLowerCase() : sent;
+  if (!(provider === "apns" ? /^[0-9a-f]{32,200}$/ : /^[A-Za-z0-9_:.-]{32,4096}$/).test(token)) throw badRequest("The notification token is not valid.");
   const environment = body.environment === "sandbox" ? "sandbox" : "production";
   const owner = actor.kind === "parent"
     ? { familyId: actor.familyId, accountId: actor.accountId, sessionId: actor.sessionId }
     : { familyId: actor.familyId, deviceId: actor.deviceId };
-  await new Database(env.DB).putPushToken(token, owner, environment, now.toISOString());
+  await new Database(env.DB).putPushToken(token, owner, environment, now.toISOString(), provider);
   return empty();
 }
 
-interface Notice {
+export interface Notice {
   /** Shown to the person. Without it the push only wakes the app to fetch what changed. */
   alert?: { title: string; body: string };
   /** Replaces an earlier notice about the same thing. */
@@ -42,6 +48,18 @@ async function providerToken(env: Env, now: number): Promise<string> {
 
 /** Sends one notice to some devices. A device that no longer has the app is forgotten. */
 export async function send(env: Env, db: Database, tokens: PushTokenRow[], notice: Notice): Promise<void> {
+  const apple = tokens.filter((token) => token.provider !== "fcm"), android = tokens.filter((token) => token.provider === "fcm");
+  // Each service gets its notices whatever becomes of the other's.
+  const [toApple, toAndroid] = await Promise.allSettled([sendApns(env, db, apple, notice), sendFcm(env, db, android, notice)]);
+  if (toApple.status === "rejected") throw toApple.reason;
+  if (toAndroid.status === "rejected") {
+    // Trying the whole job again would alert the iPhones a second time.
+    if (apple.length === 0) throw toAndroid.reason;
+    console.error("android push failed", toAndroid.reason instanceof Error ? toAndroid.reason.message : toAndroid.reason);
+  }
+}
+
+async function sendApns(env: Env, db: Database, tokens: PushTokenRow[], notice: Notice): Promise<void> {
   if (tokens.length === 0) return;
   if (!env.APNS_KEY || !env.APNS_KEY_ID || !env.APNS_TEAM_ID) {
     console.log("push not set up; skipped", tokens.length);

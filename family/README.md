@@ -1,6 +1,6 @@
 # Daura family service
 
-The server behind **Settings → Account Setup** in the Daura app ([ios/](../ios/)): a parent signs in, connects each child's
+The server behind **Settings → Account Setup** in the Daura apps ([ios/](../ios/) and [android-native/](../android-native/)): a parent signs in, connects each child's
 device with a one-time code, plans lessons that appear on the child's device, and sees the results. It implements
 issues #15 (what it does) and #16 (Stage 1: everything on Cloudflare).
 
@@ -57,8 +57,20 @@ Everything is developed and tested against local stand-ins. To go live, these ha
 9. **Optional: Google sign-in.** Create an iOS OAuth client for bundle id `com.mujassir.daura` in Google Cloud,
    put its client id in `GOOGLE_CLIENT_IDS` here and in `GOOGLE_CLIENT_ID` in `ios/project.yml`. Left empty, the
    app offers no Google button. (App Store rule: offering Google requires offering Apple, which is always on.)
+   For **Android**, also create a *Web* OAuth client, plus one Android client for the package `com.mujassir.daura` with
+   each signing SHA-1 (debug, upload and Play). Add the **Web** client id to `GOOGLE_CLIENT_IDS`, separated by a comma,
+   and set it as `daura.googleWebClientId` in `android-native/gradle.properties`. The Android app has no Apple button, so
+   it needs Google or email sign-in to be on.
 10. **Optional: a size warning.** `ALERT_WEBHOOK` (a secret) receives a JSON message when the database passes
     `SIZE_ALERT_BYTES` (4 GB). Without it the warning only goes to the logs.
+11. **Optional: notifications on Android.** In a Firebase project with the Android app `com.mujassir.daura`: Project
+    settings → Service accounts → Generate new private key. The whole JSON file is one secret:
+    ```bash
+    npx wrangler secret put FCM_SERVICE_ACCOUNT < service-account.json
+    ```
+    Delete the file afterwards. Without the secret everything else works; Android phones then sync when they are opened
+    and in the background now and then. The app needs its half too: see the `daura.firebase…` lines in
+    `android-native/gradle.properties`.
 
 In the Apple Developer account, the app id `com.mujassir.daura` needs the **Sign in with Apple** and
 **Push Notifications** capabilities. In the app, set `FAMILY_API_URL` in `ios/project.yml` to the address from
@@ -85,7 +97,8 @@ npm run migrate
 npm run deploy
 ```
 
-`migrate` applies `migrations/` to the live database; run it before the first `deploy` and after adding a migration.
+`migrate` applies `migrations/` to the live database; run it before the first `deploy`, and **before** the `deploy` that
+needs a new migration (`0003_push_provider.sql` is needed by the version that sends to Android).
 
 ## How it is built
 
@@ -101,7 +114,10 @@ npm run deploy
 - `src/family.ts` — families, consent, the second parent, connecting and disconnecting devices, deleting data.
 - `src/sync.ts` — the one sync route (below).
 - `src/overview.ts` — who practised today, streaks, missed items, from the daily summaries.
-- `src/push.ts`, `src/jobs.ts` — notifications through Apple's push service, and the queue.
+- `src/push.ts`, `src/fcm.ts`, `src/jobs.ts` — notifications through Apple's push service and, for Android, Firebase
+  Cloud Messaging; and the queue. `POST /v1/push` takes `{token, provider, environment}`; `provider` is `fcm` on Android
+  and may be left out for Apple's (`apns`). Android gets data messages only: the notice's `data`, with `title` and
+  `body` in it when there is something to show, and the app builds the notification.
 - `src/recordings.ts` — voice recordings and camera clips in R2, refused unless the family turned them on. Clips
   are deleted after 30 days (`VIDEO_DAYS`).
 - `src/maintenance.ts` — the daily export, restore, and the size check.
@@ -156,13 +172,14 @@ recording of the family. `DELETE /v1/account` deletes the account, and the famil
 ## Tests
 
 `npm test` runs the Worker as Cloudflare does, locally (Miniflare), with a real D1 and R2 and stand-ins for
-Apple's push service and for Apple's and Google's signing keys: sign-in, consent, pairing, permissions between
+Apple's and Google's push services and for Apple's and Google's signing keys: sign-in, consent, pairing, permissions between
 families and between a parent and a device, sync conflicts and paging, summaries and streaks, notifications,
-recordings, deletion, export and restore.
+recordings, deletion, export and restore. `test/android-records.json` holds records written by the Android app's own
+code (its tests keep the file up to date), and `test/android-records.test.mjs` sends them through the service.
 
 ## Not built yet
 
 - **Teachers** (the end of phase 4 in issue #15). The roles are in one place (`access.ts`) to add one.
 - **Stage 2** of issue #16 (Supabase). Deliberately left: nothing here depends on it.
-- Not tried against the real services from this repository: Apple's push service, Email Sending, and real Apple
-  and Google sign-in tokens. They are tested against stand-ins that follow the documented formats.
+- Not tried against the real services from this repository: Apple's push service, Firebase, Email Sending, and real
+  Apple and Google sign-in tokens. They are tested against stand-ins that follow the documented formats.

@@ -158,8 +158,9 @@ export async function pair(request: Request, env: Env, now: Date): Promise<Respo
   if (!child || !family) throw new HttpError(404, "wrong_code", "That code is not right, or it has run out. Ask a parent for a new one.");
 
   const key = randomKey("d"), id = crypto.randomUUID();
-  await db.createDevice(id, pairing.family_id, child.id, optionalText(body.name, "The device name", 80) ?? "iPhone",
-    optionalText(body.platform, "The platform", 20), await sha256(key), now.toISOString());
+  const platform = optionalText(body.platform, "The platform", 20); // iOS, iPadOS or Android
+  await db.createDevice(id, pairing.family_id, child.id, optionalText(body.name, "The device name", 80) ?? (platform === "Android" ? "Android phone" : "iPhone"),
+    platform, await sha256(key), now.toISOString());
   return json({ key, device: { id }, child: profile(child), family: { recordings: !!family.recordings, videos: !!family.videos } });
 }
 
