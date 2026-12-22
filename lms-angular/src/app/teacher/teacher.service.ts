@@ -44,6 +44,7 @@ import {
   UpdateLessonBody,
   UpdateModuleBody,
   UpdateQuestionBody,
+  YouTubeImportResult,
 } from './models/teacher.models';
 
 @Injectable({ providedIn: 'root' })
@@ -77,6 +78,15 @@ export class TeacherService {
       `${this.baseUrl}/courses/${courseId}/duplicate`,
       { newTitle: newTitle ?? null },
     );
+  }
+
+  /** A playlist link makes one course; a channel link makes one per public playlist. */
+  importYouTube(url: string, category: string): Observable<YouTubeImportResult> {
+    return this.http.post<YouTubeImportResult>(`${this.baseUrl}/youtube/import`, { url, category });
+  }
+
+  syncYouTubeCourse(courseId: string): Observable<YouTubeImportResult> {
+    return this.http.post<YouTubeImportResult>(`${this.baseUrl}/courses/${courseId}/youtube/sync`, {});
   }
 
   // ---- Co-instructors --------------------------------------------------

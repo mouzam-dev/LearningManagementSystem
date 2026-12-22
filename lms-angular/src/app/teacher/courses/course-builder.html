@@ -172,6 +172,25 @@
       }
     </header>
 
+    @if (c.youTubePlaylistId; as list) {
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-5 py-4 shadow-sm">
+        <p class="min-w-0 flex-1 text-sm text-muted">
+          Linked to a
+          <a [href]="'https://www.youtube.com/playlist?list=' + list" target="_blank" rel="noopener"
+             class="font-semibold text-primary-600 hover:underline">YouTube playlist</a>:
+          new videos are added as lessons about once an hour, in playlist order. To hide a video, edit its lesson and
+          unpublish it; a deleted one comes back.
+          @if (syncResult(); as r) {
+            <span class="font-semibold text-emerald-700" role="status">{{ r }}</span>
+          }
+        </p>
+        <button type="button" (click)="syncYouTube()" [disabled]="busy() === 'youtube'"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink-soft shadow-sm transition hover:border-primary-300 hover:text-primary-700 disabled:cursor-not-allowed disabled:opacity-50">
+          {{ busy() === 'youtube' ? 'Syncing…' : 'Sync now' }}
+        </button>
+      </div>
+    }
+
     <!-- Inline error banner (for non-publish errors) -->
     @if (error()) {
       <div class="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">

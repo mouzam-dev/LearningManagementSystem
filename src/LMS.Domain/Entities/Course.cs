@@ -24,6 +24,9 @@ public class Course
     public Guid? OrganizationId { get; set; }
     public Guid? BranchId { get; set; }
 
+    // Set when the course mirrors a YouTube playlist; its new videos are synced in as lessons.
+    public string? YouTubePlaylistId { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 

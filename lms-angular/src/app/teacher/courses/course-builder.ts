@@ -213,6 +213,26 @@ export class TeacherCourseBuilderPage {
   // Publish / unpublish
   // -------------------------------------------------------------------------
 
+  readonly syncResult = signal<string | null>(null);
+
+  syncYouTube(): void {
+    this.busy.set('youtube');
+    this.error.set(null);
+    this.syncResult.set(null);
+    this.teacher.syncYouTubeCourse(this.courseId()).subscribe({
+      next: (r) => {
+        this.busy.set(null);
+        this.syncResult.set(r.lessonsAdded === 0 ? 'No new videos.' : `New lessons added: ${r.lessonsAdded}.`);
+        this.refetch();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.busy.set(null);
+        // A 404 here can mean the playlist is gone, so prefer the server's own message.
+        this.error.set(err.error?.message ?? this.formatError(err));
+      },
+    });
+  }
+
   togglePublished(): void {
     const c = this.course();
     if (!c) return;

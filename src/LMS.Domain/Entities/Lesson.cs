@@ -10,6 +10,7 @@ public class Lesson
     public int? Duration { get; set; }                // minutes
     public int Order { get; set; }
     public bool IsPublished { get; set; }
+    public string? YouTubeVideoId { get; set; }       // set on lessons created by the playlist sync
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 

@@ -7,15 +7,56 @@
         Everything you teach (including courses you co-instruct). Drafts stay private until you publish them.
       </p>
     </div>
-    <a routerLink="/teacher/courses/new"
-       class="inline-flex items-center gap-1.5 rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700">
-      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 5v14"></path><path d="M5 12h14"></path>
-      </svg>
-      New course
-    </a>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" (click)="youTubeOpen.set(!youTubeOpen())" [attr.aria-expanded]="youTubeOpen()"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink-soft shadow-sm transition hover:border-primary-300 hover:text-primary-700">
+        Import from YouTube
+      </button>
+      <a routerLink="/teacher/courses/new"
+         class="inline-flex items-center gap-1.5 rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14"></path><path d="M5 12h14"></path>
+        </svg>
+        New course
+      </a>
+    </div>
   </header>
+
+  @if (youTubeOpen()) {
+    <form (submit)="$event.preventDefault(); importYouTube()"
+          class="mb-6 space-y-3 rounded-2xl border border-primary-200 bg-primary-50/30 p-5">
+      <p class="text-sm text-muted">
+        A playlist becomes one draft course with a lesson per video. A channel link makes a course for every
+        public playlist. New videos are added as lessons about once an hour; for new playlists, import the channel again.
+      </p>
+      <div class="grid gap-3 sm:grid-cols-[2fr_1fr]">
+        <div>
+          <label for="youTubeUrl" class="block text-sm font-semibold text-ink-soft">Playlist or channel link</label>
+          <input id="youTubeUrl" type="url" name="youTubeUrl" [ngModel]="youTubeUrl()" (ngModelChange)="youTubeUrl.set($event)"
+                 class="mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200"
+                 placeholder="https://www.youtube.com/@channel" />
+        </div>
+        <div>
+          <label for="youTubeCategory" class="block text-sm font-semibold text-ink-soft">Category</label>
+          <input id="youTubeCategory" type="text" name="youTubeCategory" maxlength="80"
+                 [ngModel]="youTubeCategory()" (ngModelChange)="youTubeCategory.set($event)"
+                 class="mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200"
+                 placeholder="e.g. Fiqh" />
+        </div>
+      </div>
+      @if (importError(); as e) {
+        <p class="text-sm text-rose-600" role="alert">{{ e }}</p>
+      }
+      @if (importResult(); as r) {
+        <p class="text-sm font-semibold text-emerald-700" role="status">{{ r }}</p>
+      }
+      <button type="submit" [disabled]="importing() || !youTubeUrl().trim() || !youTubeCategory().trim()"
+              class="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50">
+        {{ importing() ? 'Importing…' : 'Import' }}
+      </button>
+    </form>
+  }
 
   <!-- Visibility filter chips: Active (default) / Archived / All -->
   <div class="mb-5 inline-flex rounded-xl border border-line bg-surface p-0.5 shadow-sm">

@@ -40,5 +40,9 @@ public class CourseConfiguration : IEntityTypeConfiguration<Course>
         e.HasIndex(x => x.IsArchived);
         e.HasIndex(x => x.OrganizationId);
         e.HasIndex(x => x.BranchId);
+
+        // One course per playlist per teacher, so importing a channel again never duplicates.
+        e.Property(x => x.YouTubePlaylistId).HasMaxLength(100);
+        e.HasIndex(x => new { x.TeacherId, x.YouTubePlaylistId }).IsUnique();
     }
 }
