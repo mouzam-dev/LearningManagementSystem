@@ -86,7 +86,7 @@ struct HifzLessonPractice: View {
     var body: some View {
         NavigationStack {
             HifzPractice(busy: $busy, run: run)
-                .navigationTitle(run.kind == .missed ? "Missed Ayat" : run.lesson.child.isEmpty ? "Lesson" : run.lesson.child)
+                .navigationTitle(run.quiz.map { "Question \($0.number) of \($0.of)" } ?? (run.kind == .missed ? "Missed Ayat" : run.lesson.child.isEmpty ? "Lesson" : run.lesson.child))
                 .navigationBarTitleDisplayMode(.inline)
         }
     }
@@ -117,6 +117,11 @@ private struct HifzPractice: View {
     /// What became of the lesson's recitation: its score, once saved.
     @State private var message: String?
     @State private var confirmClose = false
+    /// In a quiz: the ayah to go on from is being recited to the child.
+    @State private var leading = false
+    /// When the microphone last opened, and when it did for each of the recordings.
+    @State private var micBegan = Date()
+    @State private var begans: [Date] = []
 
     init(busy: Binding<Bool>, run: NazraLessonRun? = nil) {
         _busy = busy
@@ -296,7 +301,7 @@ private struct HifzPractice: View {
     }
 
     @ViewBuilder private var tip: some View {
-        if !ayat.isEmpty, phase != .reciting {
+        if !ayat.isEmpty, phase != .reciting, run?.quiz == nil {
             Text(phase == .done ? "Tap a word to compare it with your own voice, or an ayah's number to hear the ayah."
                  : "Tap a covered word to peek, or an ayah's number to hear the ayah.")
                 .font(.caption)
@@ -322,6 +327,28 @@ private struct HifzPractice: View {
                     .foregroundStyle(Palette.muted)
                     .multilineTextAlignment(.center)
             }
+            if let quiz = run?.quiz {
+                // The ayah the child goes on from: shown, and recited when the question starts.
+                if let lead = lesson.lead, let all = sounds?.ayat, all.indices.contains(lead - 1) {
+                    VStack(spacing: 6) {
+                        Text("Go on after ayah \(lead)").font(.caption.weight(.bold)).textCase(.uppercase).foregroundStyle(Palette.goldDeep)
+                        Text(all[lead - 1].joined(separator: " "))
+                            .arabicFont(size: 24)
+                            .foregroundStyle(Palette.ink)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(8)
+                            .environment(\.layoutDirection, .rightToLeft)
+                        if leading {
+                            Label("Listen…", systemImage: "speaker.wave.2.fill").font(.caption.weight(.semibold)).foregroundStyle(Palette.green)
+                        }
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity)
+                    .background(Palette.gold.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                Text("Question \(quiz.number) of \(quiz.of): recite the next \(plan.count == 1 ? "ayah" : "\(plan.count) ayat") from memory.")
+                    .font(.caption).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+            } else {
             Button { listening ? stopListening() : listen(to: plan) } label: {
                 HStack(spacing: 6) {
                     if listening && audio.state == .loading {
@@ -341,6 +368,7 @@ private struct HifzPractice: View {
             .disabled(ayat.isEmpty)
             .accessibilityLabel(listening ? "Stop the reciter" : "Listen to the reciter first")
             if let error = audio.error, !listening { Text(error).font(.caption).foregroundStyle(.red) }
+            }
         }
         .frame(maxWidth: .infinity)
         .card(padding: 14)
@@ -458,7 +486,7 @@ private struct HifzPractice: View {
                             next: phase != .setup && phase != .done && own.contains(passed) ? passed - own.lowerBound : nil,
                             highlighted: chosen?.place == place ? chosen?.word : recited?.place == place ? recited?.word : nil,
                             tapWord: { tap($0, in: place) },
-                            tapNumber: { if phase != .reciting { listening ? stopListening() : listen(to: [number]) } })
+                            tapNumber: { if phase != .reciting, run?.quiz == nil { listening ? stopListening() : listen(to: [number]) } })
                     .equatable()
                     .id(number)
             }
@@ -499,6 +527,8 @@ private struct HifzPractice: View {
 
     /// A covered word is uncovered; one that can be read opens, to hear it.
     private func tap(_ word: Int, in place: Int) {
+        // In a quiz nothing is uncovered or played.
+        if run?.quiz != nil { return }
         let index = starts[place] + word
         let covered = !isShown(index, in: place, first: starts[place])
         if phase == .reciting {
@@ -559,7 +589,7 @@ private struct HifzPractice: View {
                     .foregroundStyle(Palette.goldDeep)
                 HStack(spacing: 10) {
                     LessonButton("Stop", "stop.fill", .red) { finish() }
-                    if prompt != .all { LessonButton("Hint", "lightbulb.fill", Palette.goldDeep) { hint() } }
+                    if prompt != .all, run?.quiz == nil { LessonButton("Hint", "lightbulb.fill", Palette.goldDeep) { hint() } }
                     LessonButton("Pause", "pause.fill", Palette.green) { pause() }
                 }
             case .paused:
@@ -574,6 +604,11 @@ private struct HifzPractice: View {
                 HStack(spacing: 10) {
                     LessonButton("Stop", "stop.fill", .red) { finish() }
                     LessonButton("Continue", "play.fill", Palette.green) { recite(from: min(passed, total - 1)) }
+                }
+            case .done where run?.quiz != nil:
+                if let quiz = run?.quiz {
+                    Text(asked > 0 ? "Answer saved." : "Not answered.").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.green)
+                    LessonButton(quiz.number == quiz.of ? "Complete the Quiz" : "Next Question", quiz.number == quiz.of ? "checkmark" : "arrow.right", Palette.green) { quiz.next() }
                 }
             case .done where run != nil:
                 if let message { Text(message).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.green).multilineTextAlignment(.center) }
@@ -718,6 +753,12 @@ private struct HifzPractice: View {
 
     private func audioChanged() {
         guard listening, audio.state == .idle else { return }
+        if leading {
+            // The ayah to go on from has been recited: the child's turn.
+            (leading, listening) = (false, false)
+            recite(from: 0)
+            return
+        }
         if audio.error == nil, !later.isEmpty { listen(to: later) } else { listening = false }
     }
 
@@ -775,6 +816,7 @@ private struct HifzPractice: View {
 
     /// Back to choosing, with nothing recited.
     private func reset() {
+        leading = false
         halt()
         stopListening()
         closeWord()
@@ -784,13 +826,29 @@ private struct HifzPractice: View {
 
     private func clear() {
         (heard, hints, peeked, recordings, recordingOf) = ([:], [], [], [], [:])
+        begans = []
         passed = 0
         problem = nil
         (seconds, since, message) = (0, nil, nil)
     }
 
     private func start() {
+        guard !leading else { return }
         clear()
+        if run?.quiz != nil, let lead = run?.lesson.lead {
+            leading = true
+            listen(to: [lead])
+            // Without a connection the reciter may never start: the ayah is on the screen, so go on.
+            Task {
+                try? await Task.sleep(for: .seconds(25))
+                if leading, phase == .setup {
+                    leading = false
+                    stopListening()
+                    recite(from: 0)
+                }
+            }
+            return
+        }
         recite(from: 0)
     }
 
@@ -812,6 +870,8 @@ private struct HifzPractice: View {
         }
         message = saveLesson()
         phase = .done
+        // The last question of a quiz completes it: nothing is left to tap, and it is kept at once.
+        if let quiz = run?.quiz, quiz.number == quiz.of { quiz.next() }
     }
 
     /// Keeps a lesson's recitation with the result of each word. A word asked for, or never reached, is not right.
@@ -866,13 +926,16 @@ private struct HifzPractice: View {
             let levels: [Follower.Level] = (0..<count).map { hints.contains(first + $0) ? .maybe : heard[first + $0]?.level ?? .likely }
             var tips: [Int: [String]] = [:]
             for word in 0..<count where levels[word] == .tip { tips[word] = heard[first + word]?.rules.map(\.rawValue) }
-            var file: String?, times: [Double?]?
+            var file: String?, times: [Double?]?, at: Double?
             if let cut = cuts[place], let wave = wave(cut) {
                 file = QuranLessonStore.keep(wave, attempt: id, ayah: plan[place])
+                if let recording = offsets.lastIndex(where: { $0 <= cut.lowerBound + 0.001 }), begans.indices.contains(recording) {
+                    at = begans[recording].timeIntervalSinceReferenceDate + cut.lowerBound - offsets[recording]
+                }
                 if file != nil { times = (0..<count).map { word in span(first + word).map { $0.lowerBound - cut.lowerBound } } }
             }
             return QuranAyahOutcome(ayah: plan[place], levels: levels.map(\.rawValue), tips: tips.isEmpty ? nil : tips,
-                                    tries: cuts[place] == nil ? 0 : 1, recording: file, starts: times)
+                                    tries: cuts[place] == nil ? 0 : 1, recording: file, starts: times, at: file == nil ? nil : at)
         }
         let store = QuranLessonStore.shared
         let attempt = QuranAttempt(id: id, kind: run.kind, seconds: seconds, ayat: outcomes, tajweed: checkMode == .tajweed, flow: true)
@@ -893,6 +956,7 @@ private struct HifzPractice: View {
         go += 1
         if hearing {
             recordings.append(session.recording)
+            begans.append(micBegan)
             // Up to 20 minutes can be heard again, in about 40 MB.
             for old in recordings.indices where recordings[old...].reduce(0, { $0 + $1.sound.count }) > 32000 * 1200 { recordings[old] = Recording() }
         }
@@ -928,6 +992,7 @@ private struct HifzPractice: View {
                 guard mine == go else { return }
                 session.keeps = true
                 try session.start()
+                micBegan = Date()
                 hearing = true
                 try await follow(id: id, go: mine)
             } catch {

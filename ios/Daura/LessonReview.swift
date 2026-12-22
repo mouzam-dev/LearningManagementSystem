@@ -180,9 +180,17 @@ struct QuranReviewView: View {
     @State private var player = ReviewPlayer()
     @State private var parts: [Part] = []
     @State private var loaded: Bool?
+    /// The camera recording of a quiz answer, and where in it each recorded ayah begins, by its row.
+    @State private var film: URL?
+    @State private var filmStarts: [Int: Double] = [:]
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
 
     private var current: Part? { parts.last { $0.from <= player.time + 0.001 } }
+    /// Where the camera recording is while the voice is where it is.
+    private var filmTime: Double? {
+        guard let part = current, let start = filmStarts[part.row] else { return nil }
+        return start + min(part.length, max(0, player.time - part.from))
+    }
 
     var body: some View {
         ReviewScreen(title: name.isEmpty ? report.surah : name, subtitle: name.isEmpty ? report.ayat : "\(report.surah) · \(report.ayat)",
@@ -211,6 +219,19 @@ struct QuranReviewView: View {
                     withAnimation(.easeInOut(duration: 0.4)) { scroll.scrollTo(row, anchor: .center) }
                 }
             }
+            // The child as the camera saw them, in step with the voice, where the answer was filmed.
+            .overlay(alignment: .bottomLeading) {
+                if let film, let filmTime {
+                    ReviewClip(url: film, time: filmTime, playing: player.playing)
+                        .frame(width: 124, height: 124)
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white, lineWidth: 3) }
+                        .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
+                        .padding(14)
+                        .allowsHitTesting(false)
+                        .accessibilityLabel("Camera recording of the answer")
+                }
+            }
         }
         .task {
             guard loaded == nil else { return }
@@ -232,6 +253,19 @@ struct QuranReviewView: View {
                 sound += voice + QaidaWave.silence(voices.flow ? 0 : 0.5)
             }
             parts = made
+            if let clip = voices.film {
+                let length = (try? await AVURLAsset(url: clip).load(.duration).seconds) ?? 0
+                var starts: [Int: Double] = [:], shown = 0.0
+                for (place, part) in made.enumerated() {
+                    let number = report.rows[part.row].number
+                    let known = voices.filmStart.flatMap { start in voices.at[number].map { $0 - start } }
+                    // Without the times, the camera is taken to have stopped with the voice. Never back.
+                    let start = max(shown, known ?? (length - made[place...].reduce(0) { $0 + $1.length } - 0.5))
+                    starts[part.row] = start
+                    shown = start + part.length
+                }
+                (film, filmStarts) = (clip, starts)
+            }
             player.load(sound)
             loaded = player.ready
             if player.ready { player.play() }
@@ -312,6 +346,8 @@ struct QaidaReviewView: View {
     @State private var loaded: Bool?
 
     private var current: Int? { froms.lastIndex { $0 <= player.time + 0.001 } }
+    /// Whether any item was filmed.
+    private var filmed: Bool { pieces.contains { $0.clip != nil } }
     private var name: String { report.lesson.child.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
@@ -321,9 +357,28 @@ struct QaidaReviewView: View {
                     if let current, pieces.indices.contains(current) {
                         let piece = pieces[current], heard = player.time >= froms[current] + Double(piece.sound.count) / QaidaWave.rate
                         Text("\(current + 1) of \(pieces.count)").font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.muted)
-                        QaidaItemTile(mark: piece.mark, result: heard ? piece.result : nil, size: QaidaBook.isLetter(piece.mark.label) ? 230 : 180)
-                            .frame(height: 240)
-                            .id(piece.mark.id)
+                        HStack(alignment: .center, spacing: 16) {
+                            QaidaItemTile(mark: piece.mark, result: heard ? piece.result : nil, size: QaidaBook.isLetter(piece.mark.label) ? 230 : 180)
+                                .frame(height: 240)
+                                .id(piece.mark.id)
+                            // The child as the camera saw them, in step with the voice, where the lesson was filmed.
+                            if filmed {
+                                Group {
+                                    if let clip = piece.clip {
+                                        ReviewClip(url: clip, time: piece.clipStart + max(0, player.time - froms[current]), playing: player.playing)
+                                    } else {
+                                        Image(systemName: "video.slash").font(.title2).foregroundStyle(Palette.muted)
+                                            .frame(maxWidth: .infinity, maxHeight: .infinity).background(Palette.card)
+                                            .accessibilityLabel("No camera clip for this item")
+                                    }
+                                }
+                                .frame(width: 150, height: 150)
+                                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white, lineWidth: 3) }
+                                .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+                                .accessibilityLabel("Camera recording of this item")
+                            }
+                        }
                         Label(heard ? piece.result.label : "Reciting…", systemImage: heard ? piece.result.symbol : "mic.fill")
                             .font(.title3.weight(.semibold))
                             .foregroundStyle(heard ? piece.result.color : Palette.goldDeep)
@@ -365,5 +420,42 @@ struct QaidaReviewView: View {
             loaded = player.ready
             if player.ready { player.play() }
         }
+    }
+}
+
+/// A camera clip shown in step with the sound: it follows the time it is given, and has no sound of its own.
+private struct ReviewClip: UIViewRepresentable {
+    let url: URL
+    let time: Double
+    let playing: Bool
+
+    func makeUIView(context: Context) -> Screen {
+        let view = Screen()
+        view.layer.videoGravity = .resizeAspectFill
+        view.layer.player = AVPlayer()
+        view.layer.player?.isMuted = true
+        view.layer.player?.actionAtItemEnd = .pause
+        return view
+    }
+
+    func updateUIView(_ view: Screen, context: Context) {
+        guard let player = view.layer.player else { return }
+        if view.url != url {
+            view.url = url
+            player.replaceCurrentItem(with: AVPlayerItem(url: url))
+            player.seek(to: CMTime(seconds: time, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+        } else if abs(player.currentTime().seconds - time) > (playing ? 0.3 : 0.05) {
+            // Moved to another place, or drifted from the voice.
+            player.seek(to: CMTime(seconds: time, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+        }
+        if playing, player.rate == 0 { player.play() } else if !playing, player.rate != 0 { player.pause() }
+    }
+
+    static func dismantleUIView(_ view: Screen, coordinator: ()) { view.layer.player?.pause() }
+
+    final class Screen: UIView {
+        var url: URL?
+        override class var layerClass: AnyClass { AVPlayerLayer.self }
+        override var layer: AVPlayerLayer { super.layer as! AVPlayerLayer }
     }
 }
