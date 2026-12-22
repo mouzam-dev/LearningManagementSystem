@@ -20,16 +20,12 @@ struct AccountSetupView: View {
     @State private var signingIn: SignIn?
     /// The child whose own device is connected once the parent has signed in.
     @State private var next: Child?
-    @State private var choosingPIN = false
 
     /// Why the parent signs in: for a child's own device, or in general.
     private struct SignIn: Identifiable {
         var child: Child?
         let id = UUID()
     }
-    @State private var pinFailed = false
-    /// "Face ID" or "Touch ID", when it did not work while setting up.
-    @State private var biometricsFailed: String?
 
     var body: some View {
         Form {
@@ -72,37 +68,6 @@ struct AccountSetupView: View {
         }) { reason in
             NavigationStack { FamilySignInScreen(child: reason.child) }
         }
-        .fullScreenCover(isPresented: $choosingPIN) {
-            NewPINView { pin in
-                pinFailed = !profiles.turnOn(pin: pin)
-                choosingPIN = false
-            } cancel: { choosingPIN = false }
-        }
-        .alert("\(biometricsFailed ?? "Face ID") did not work", isPresented: Binding(get: { biometricsFailed != nil }, set: { if !$0 { biometricsFailed = nil } })) {
-            Button("Use Only a PIN") {
-                profiles.usesBiometrics = false
-                choosingPIN = true
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Nothing was changed. You can try again, or use only a PIN and turn it on later under Myself.")
-        }
-        .alert("The PIN could not be saved", isPresented: $pinFailed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Nothing was changed. Try again.")
-        }
-    }
-
-    /// Face ID first, if it is wanted, so that iOS asks the parent about it now and not at the lock. Then the PIN.
-    private func setUpSharing() {
-        guard let name = Biometrics.name else {
-            choosingPIN = true
-            return
-        }
-        Task {
-            if await Biometrics.check() { choosingPIN = true } else { biometricsFailed = name }
-        }
     }
 
     /// Shows the code for a child's own device. That is what needs an account, so this is where signing in comes up.
@@ -128,31 +93,12 @@ struct AccountSetupView: View {
     // MARK: People
 
     @ViewBuilder private var people: some View {
-        let children = ChildStore.shared.children, here = profiles.children
-        if !profiles.isTurnedOn, !here.isEmpty {
-            Section {
-                VStack(alignment: .leading, spacing: 10) {
-                    Label("Share this \(Device.name) with your children", systemImage: "person.crop.circle.badge.checkmark")
-                        .font(.headline).foregroundStyle(Palette.ink)
-                    Text("\(here.map(\.firstName).formatted()) \(here.count == 1 ? "opens" : "each open") their own lessons with a tap. Planning stays with you, behind \(Biometrics.name.map { "\($0) or " } ?? "")a PIN.")
-                        .font(.subheadline).foregroundStyle(Palette.muted)
-                }
-                .padding(.vertical, 4)
-                BiometricsToggle()
-                Button(action: setUpSharing) {
-                    Text(Biometrics.name.map { "Set Up \($0) and PIN" } ?? "Choose a PIN").font(.body.weight(.semibold)).frame(maxWidth: .infinity)
-                }
-            } footer: {
-                Text("Remember the PIN: without it\(Biometrics.name.map { " or \($0)" } ?? ""), the only way back is to delete Daura and install it again, which loses what is only on this \(Device.name).")
-            }
-        }
+        let children = ChildStore.shared.children
+        // Not when opened from a child's profile, for one visit.
+        if profiles.childID == nil, profiles.isTurnedOn || !profiles.children.isEmpty { SharingSection() }
 
         Section {
-            if profiles.childID == nil {
-                NavigationLink { ProfileSettingsView() } label: { myself }
-            } else {
-                myself // opened from a child's profile, for one visit
-            }
+            myself
             ForEach(children) { child in
                 NavigationLink {
                     FamilyChildView(opened: child, connect: { connect(child) })
@@ -190,7 +136,7 @@ struct AccountSetupView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Myself").font(.body.weight(.medium)).foregroundStyle(Palette.ink)
-                Text(profiles.isTurnedOn ? "This \(Device.name) · \(Biometrics.name.map { "\($0) or PIN" } ?? "PIN")" : "This \(Device.name)")
+                Text(profiles.isTurnedOn && profiles.isLocked ? "This \(Device.name) · \(Biometrics.lock)" : "This \(Device.name)")
                     .font(.footnote).foregroundStyle(Palette.muted)
             }
         }

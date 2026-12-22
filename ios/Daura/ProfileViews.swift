@@ -28,8 +28,8 @@ struct ProfilesScreen: View {
                         .card(padding: 14)
                 }
 
-                Button { asking = true } label: {
-                    row(title: "Myself", subtitle: Biometrics.name.map { "\($0) or PIN" } ?? "PIN", trailing: "lock.fill") {
+                Button { profiles.isLocked ? (asking = true) : profiles.openMyself() } label: {
+                    row(title: "Myself", subtitle: profiles.isLocked ? Biometrics.lock : "Parent", trailing: profiles.isLocked ? "lock.fill" : "chevron.right") {
                         Image(systemName: "person.fill")
                             .font(.system(size: 26, weight: .semibold)).foregroundStyle(Palette.green)
                             .frame(width: 52, height: 52)
@@ -77,207 +77,60 @@ struct ProfilesScreen: View {
 
 // MARK: - The parent's check
 
-/// Face ID or Touch ID first, with the PIN to fall back on.
+/// Face ID or Touch ID, started by itself, and this is what is behind it. It lets everyone by when the lock is off.
 struct ParentGate: View {
-    var title = "Parent's PIN"
     var success: () -> Void
     var cancel: () -> Void
     @State private var problem: String?
-    @State private var waiting = ProfilePIN.waiting
     @State private var checking = false
-    @State private var biometrics = Biometrics.name
-    /// Face ID was started by itself; after that it is the button's.
+    /// The check was started by itself; after that it is the button's.
     @State private var offered = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack {
-            PINPad(title: title,
-                   message: waiting.map { "Too many tries. Try again in \($0 < 60 ? "\($0) s" : "\(($0 + 59) / 60) min")." } ?? problem,
-                   isWrong: waiting != nil || problem != nil,
-                   isEnabled: waiting == nil) { pin in
-                if ProfilePIN.check(pin) {
-                    success()
-                } else {
-                    problem = "That is not the PIN."
-                    waiting = ProfilePIN.waiting
+            VStack(spacing: 20) {
+                Image(systemName: Biometrics.symbol)
+                    .font(.system(size: 56)).foregroundStyle(Palette.green).accessibilityHidden(true)
+                Text("For parents").font(.title2.weight(.bold)).foregroundStyle(Palette.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Button(action: check) {
+                    Text("Unlock").font(.body.weight(.semibold)).frame(maxWidth: 220, minHeight: 34)
                 }
-            } extra: {
-                if let biometrics {
-                    Button { useBiometrics() } label: {
-                        Image(systemName: Biometrics.symbol).font(.title).frame(maxWidth: .infinity, minHeight: 64).contentShape(Rectangle())
-                    }
-                    .disabled(checking)
-                    .accessibilityLabel("Use \(biometrics)")
+                .buttonStyle(.borderedProminent)
+                .disabled(checking)
+                if let problem {
+                    Text(problem).font(.subheadline).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
                 }
             }
+            .opacity(Profiles.shared.isLocked ? 1 : 0)
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Palette.canvas.ignoresSafeArea())
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: cancel) } }
         }
         .tint(Palette.green)
         .onChange(of: scenePhase, initial: true) { _, phase in
             // Once, and only when the app is in front: iOS refuses it while a link or an alert is still opening Daura.
-            guard phase == .active, !offered, biometrics != nil else { return }
+            guard phase == .active, !offered else { return }
             offered = true
-            useBiometrics()
-        }
-        .task {
-            // Counts the wait down.
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                let now = ProfilePIN.waiting
-                if waiting != nil, now == nil { problem = nil }
-                waiting = now
-            }
+            check()
         }
     }
 
-    private func useBiometrics() {
+    private func check() {
         guard !checking else { return }
         checking = true
+        problem = nil
         Task {
-            let passed = await Biometrics.check()
+            let passed = Profiles.shared.isLocked ? await Biometrics.check() : true
             checking = false
-            if passed { success() }
-        }
-    }
-}
-
-/// Four dots and the digits. `done` gets each PIN as its last digit is typed, and the dots empty again.
-struct PINPad<Extra: View>: View {
-    let title: String
-    var message: String?
-    var isWrong = false
-    var isEnabled = true
-    var done: (String) -> Void
-    @ViewBuilder var extra: Extra
-    @State private var typed = ""
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 28) {
-                Text(title).font(.title2.weight(.bold)).foregroundStyle(Palette.ink)
-                    .multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.isHeader)
-                HStack(spacing: 20) {
-                    ForEach(0..<ProfilePIN.length, id: \.self) { index in
-                        Circle().fill(index < typed.count ? Palette.green : .clear)
-                            .strokeBorder(index < typed.count ? Palette.green : Palette.muted, lineWidth: 1.5)
-                            .frame(width: 16, height: 16)
-                    }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(typed.count) of \(ProfilePIN.length) digits entered")
-                Text(message ?? " ").font(.subheadline).foregroundStyle(isWrong ? .red : Palette.muted)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 14) {
-                    ForEach(1...9, id: \.self) { key($0) }
-                    ZStack { Color.clear.frame(height: 64); extra }
-                    key(0)
-                    Button { if !typed.isEmpty { typed.removeLast() } } label: {
-                        Image(systemName: "delete.left").font(.title2).frame(maxWidth: .infinity, minHeight: 64).contentShape(Rectangle())
-                    }
-                    .disabled(typed.isEmpty)
-                    .accessibilityLabel("Delete")
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Palette.ink)
+            if passed {
+                success()
+            } else if !Biometrics.hasPasscode {
+                problem = "Set a passcode in this \(Device.name)'s Settings first, then come back."
             }
-            .padding(24)
-            .frame(maxWidth: 360)
-            .frame(maxWidth: .infinity)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .background(Palette.canvas.ignoresSafeArea())
-        .onChange(of: message) { _, new in if let new, isWrong { UIAccessibility.post(notification: .announcement, argument: new) } }
-        .sensoryFeedback(.selection, trigger: typed.count)
-    }
-
-    private func key(_ digit: Int) -> some View {
-        Button {
-            guard typed.count < ProfilePIN.length else { return }
-            typed.append(String(digit))
-            guard typed.count == ProfilePIN.length else { return }
-            // Long enough to see the last dot fill.
-            Task {
-                try? await Task.sleep(for: .milliseconds(120))
-                let pin = typed
-                typed = ""
-                done(pin)
-            }
-        } label: {
-            Text("\(digit)").font(.title.weight(.medium))
-                .frame(maxWidth: .infinity, minHeight: 64)
-                .background(Palette.card, in: Capsule())
-                .contentShape(Capsule())
-        }
-        .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.4)
-    }
-}
-
-/// Whether Face ID or Touch ID opens Myself. Shown on every device that has it, with the reason when it cannot be used.
-struct BiometricsToggle: View {
-    @State private var profiles = Profiles.shared
-    @State private var checking = false
-    @Environment(\.scenePhase) private var scenePhase
-
-    var body: some View {
-        // Read again when the parent comes back from the device's Settings.
-        let _ = scenePhase
-        let device = Biometrics.device
-        if let name = device.name {
-            Toggle(isOn: Binding(get: { profiles.usesBiometrics && device.isReady }, set: turn)) {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Use \(name)").foregroundStyle(Palette.ink)
-                        if !device.isReady {
-                            Text("Turn it on for Daura in the \(Device.name)'s Settings first.").font(.footnote).foregroundStyle(Palette.muted)
-                        }
-                    }
-                } icon: { Image(systemName: Biometrics.symbol).foregroundStyle(Palette.green) }
-            }
-            .tint(Palette.green)
-            .disabled(!device.isReady || checking)
-        }
-    }
-
-    /// Once Myself is locked, it has to work before it counts. While setting up, that is checked before the PIN.
-    private func turn(on: Bool) {
-        guard on, profiles.isTurnedOn else {
-            profiles.usesBiometrics = on
-            return
-        }
-        checking = true
-        Task {
-            profiles.usesBiometrics = await Biometrics.check()
-            checking = false
-        }
-    }
-}
-
-/// Chooses a PIN and types it again.
-struct NewPINView: View {
-    var chosen: (String) -> Void
-    var cancel: () -> Void
-    @State private var first: String?
-    @State private var differed = false
-
-    var body: some View {
-        NavigationStack {
-            PINPad(title: first == nil ? "Choose a PIN" : "Type it again",
-                   message: differed ? "The two were not the same. Start again." : "4 digits your children do not know.\(Biometrics.name.map { " For when \($0) does not work." } ?? "")",
-                   isWrong: differed) { pin in
-                guard let first else {
-                    first = pin
-                    differed = false
-                    return
-                }
-                if pin == first { chosen(pin) } else { (self.first, differed) = (nil, true) }
-            } extra: { EmptyView() }
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: cancel) } }
-        }
-        .tint(Palette.green)
     }
 }
 
@@ -378,73 +231,71 @@ struct ProfileSection: View {
 
 // MARK: - Settings
 
-/// Settings → Account Setup → Myself: sharing this device, and the PIN. Not from a child's profile.
-struct ProfileSettingsView: View {
-    private enum Sheet: String, Identifiable {
-        case newPIN, turnOff, checkForPIN, changePIN
-        var id: String { rawValue }
-    }
-
+/// In Account Setup: one switch shares this device with the children, and locks the parent's part.
+struct SharingSection: View {
     @State private var profiles = Profiles.shared
-    @State private var sheet: Sheet?
-    /// What follows once the sheet has closed.
-    @State private var next: Sheet?
-    @State private var failed = false
+    @State private var turningOff = false
+    @State private var checking = false
+    @State private var needsPasscode = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        Form {
-            Section {
-                Toggle("Share With My Children", isOn: Binding(get: { profiles.isTurnedOn }, set: { sheet = $0 ? .newPIN : .turnOff }))
-                    .tint(Palette.green)
-                    .disabled(!profiles.isTurnedOn && profiles.children.isEmpty)
-                BiometricsToggle()
-                if profiles.isTurnedOn {
-                    Button("Change PIN") { sheet = .checkForPIN }
-                }
-            } footer: {
-                Text(profiles.children.isEmpty
-                     ? "First add a child who practises on this \(Device.name), in Account Setup."
-                     : "For a parent and children sharing this \(Device.name). Daura asks who is using it. A child opens their own lessons with a tap and cannot plan, change or delete them. Myself opens with \(Biometrics.name.map { "\($0) or your PIN" } ?? "your PIN").")
-            }
-            if !profiles.children.isEmpty {
-                Section {
-                    ForEach(profiles.children) { child in
-                        HStack(spacing: 12) {
-                            ChildIcon(child: child)
-                            Text(child.name).foregroundStyle(Palette.ink)
-                        }
-                    }
-                } header: {
-                    Text("On this \(Device.name)")
-                } footer: {
-                    if ChildStore.shared.all.count > profiles.children.count { Text("A child with a device of their own is not listed.") }
+        // Read again when the parent comes back from the device's Settings.
+        let _ = scenePhase
+        Section {
+            Toggle(isOn: Binding(get: { profiles.isTurnedOn }, set: { $0 ? turnOn() : (turningOff = true) })) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Share With My Children").font(.body.weight(.medium)).foregroundStyle(Palette.ink)
+                    Text("Each child opens their own lessons with a tap")
+                        .font(.footnote).foregroundStyle(Palette.muted)
                 }
             }
-            Section {
-                Label("If you forget the PIN\(Biometrics.name.map { " and \($0) does not work" } ?? ""), the only way back is to delete Daura and install it again. Lessons and results that are only on this \(Device.name) are then lost.", systemImage: "exclamationmark.triangle.fill")
-                    .font(.subheadline).foregroundStyle(Palette.muted)
-            } footer: {
-                Text("This keeps children out of your planning. It does not stop them leaving or deleting the app.")
+            .tint(Palette.green)
+            .disabled(checking)
+            .fullScreenCover(isPresented: $turningOff) {
+                ParentGate { profiles.turnOff(); turningOff = false } cancel: { turningOff = false }
             }
-        }
-        .dauraScreen()
-        .navigationTitle("Myself")
-        .navigationBarTitleDisplayMode(.inline)
-        .fullScreenCover(item: $sheet, onDismiss: {
-            sheet = next
-            next = nil
-        }) { shown in
-            switch shown {
-            case .newPIN: NewPINView { failed = !profiles.turnOn(pin: $0); sheet = nil } cancel: { sheet = nil }
-            case .changePIN: NewPINView { failed = !ProfilePIN.set($0); sheet = nil } cancel: { sheet = nil }
-            case .turnOff: ParentGate { profiles.turnOff(); sheet = nil } cancel: { sheet = nil }
-            case .checkForPIN: ParentGate(title: "Your PIN now") { next = .changePIN; sheet = nil } cancel: { sheet = nil }
+            .alert("Set a passcode first", isPresented: $needsPasscode) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Your part of Daura is locked with Face ID, Touch ID or the passcode. Set one up in this \(Device.name)'s Settings, then turn this on.")
             }
+            if profiles.isTurnedOn {
+                Toggle(isOn: Binding(get: { profiles.isLocked }, set: setLocked)) {
+                    Text("Use \(Biometrics.lock)").foregroundStyle(Palette.ink)
+                }
+                .tint(Palette.green)
+                .disabled(checking)
+            }
+        } footer: {
+            Text(footer)
         }
-        .alert("The PIN could not be saved", isPresented: $failed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Nothing was changed. Try again.")
+    }
+
+    private var footer: String {
+        guard !profiles.isTurnedOn || profiles.isLocked else {
+            return "Anyone can open any profile, Myself too, and plan or delete lessons there."
+        }
+        return "Planning stays with you, behind \(Biometrics.lock)." + (Biometrics.name.map { " If \($0) does not work, this \(Device.name)'s passcode opens it, so keep the passcode from your children." } ?? " Keep it from your children.")
+    }
+
+    /// Off needs the parent, so that a child cannot do it; on needs Face ID to work.
+    private func setLocked(_ locked: Bool) {
+        afterCheck { profiles.setLocked(locked) }
+    }
+
+    /// The check comes now, so that iOS asks the parent about Face ID here and not at the lock.
+    private func turnOn() { afterCheck { profiles.turnOn() } }
+
+    private func afterCheck(_ work: @escaping () -> Void) {
+        guard Biometrics.hasPasscode else {
+            needsPasscode = true
+            return
+        }
+        checking = true
+        Task {
+            if await Biometrics.check() { work() }
+            checking = false
         }
     }
 }

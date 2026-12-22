@@ -49,7 +49,7 @@ To turn it on: set `FAMILY_API_URL` (and `GOOGLE_CLIENT_ID` if Google is offered
 
 ## Profiles on one device
 
-Settings → Account Setup → Myself (issue #33) is for a parent and children sharing one device. Off by default; no
+Settings → Account Setup → Share With My Children (issue #33) is for a parent and children sharing one device. Off by default; no
 account and no server.
 
 - **`Profiles.swift`** is the one source for who is using the app: Myself, a child, or nobody yet (the profile
@@ -59,8 +59,9 @@ account and no server.
   only a device connected with a code, which never has profiles.
 - **`ChildStore.children` is what is shown; `ChildStore.all` is what is kept.** Anything that must not lose a child
   when a profile is open reads `all`. The sync above all: a child it does not see counts as deleted for the family.
-- **Myself** opens with Face ID or Touch ID (a switch, on by default), or a 4-digit PIN kept in this device's Keychain as a salted hash. After
-  three wrong tries there is a wait that grows. A forgotten PIN means reinstalling the app, and the setup says so.
+- **Myself** opens with Face ID or Touch ID, checked by iOS and once when sharing is turned on. Where that does not
+  work, iOS offers the device's passcode, so a parent is never locked out. There is no PIN of the app's own.
+  A parent can turn the lock off (`Profiles.isLocked`): then anyone opens any profile, and Myself does not close by itself.
 - **Locked settings** (Account Setup, Lesson Setup, Recitation Checking) open from a child's profile after the
   same check, for one visit. The screens are in `ProfileViews.swift`.
 - A child whose own device is connected is not on the profile screen. With every child elsewhere there is no lock.
