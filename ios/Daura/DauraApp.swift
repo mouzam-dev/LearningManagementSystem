@@ -54,6 +54,7 @@ struct RootView: View {
     /// Something for the parent, opened while a child's profile or the profile screen shows. It waits for the check.
     @State private var waiting: ForParent?
     @State private var asking = false
+    @State private var started = false
     /// A widget's link opened the app before a profile was chosen, and says where to go after.
     @State private var linked = false
 
@@ -90,6 +91,12 @@ struct RootView: View {
             } else {
                 tabs.id(profiles.turn)
             }
+        }
+        .onAppear {
+            // On a shared device the app starts on Today, not where the last person, maybe a child, left it.
+            guard !started else { return }
+            started = true
+            if profiles.isOn { (tab, section) = (.today, .today) }
         }
         .onChange(of: profiles.current) { _, now in
             guard now != .choosing else { return }

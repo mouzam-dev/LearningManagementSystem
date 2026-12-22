@@ -7,6 +7,7 @@ import SwiftUI
 /// Shown in place of the app until somebody is chosen.
 struct ProfilesScreen: View {
     @State private var profiles = Profiles.shared
+    @State private var session = FamilySession.shared
     @State private var asking = false
     @State private var passed = false
 
@@ -29,7 +30,7 @@ struct ProfilesScreen: View {
                 }
 
                 Button { profiles.isLocked ? (asking = true) : profiles.openMyself() } label: {
-                    row(title: parentName ?? "Myself - Parent", subtitle: parentName == nil ? nil : "Myself - Parent", trailing: profiles.isLocked ? "lock.fill" : "chevron.right") {
+                    row(title: session.parentName ?? "Myself - Parent", subtitle: session.parentName == nil ? nil : "Myself - Parent", trailing: profiles.isLocked ? "lock.fill" : "chevron.right") {
                         Image(systemName: "person.fill")
                             .font(.system(size: 26, weight: .semibold)).foregroundStyle(Palette.green)
                             .frame(width: 52, height: 52)
@@ -58,12 +59,6 @@ struct ProfilesScreen: View {
         .fullScreenCover(isPresented: $asking, onDismiss: { if passed { profiles.openMyself() } }) {
             ParentGate { passed = true; asking = false } cancel: { asking = false }
         }
-    }
-
-    /// The full name on the parent's account. nil without an account, or one made with an email that has no name.
-    private var parentName: String? {
-        guard let name = FamilySession.shared.info?.account?.name, !name.isEmpty else { return nil }
-        return name
     }
 
     private func row(title: String, subtitle: String?, trailing: String, @ViewBuilder icon: () -> some View) -> some View {
@@ -213,6 +208,7 @@ struct SwitchProfileButton: View {
 /// At the top of Settings: who is using the app, and switching.
 struct ProfileSection: View {
     @State private var profiles = Profiles.shared
+    @State private var session = FamilySession.shared
 
     var body: some View {
         if profiles.isOn {
@@ -223,7 +219,7 @@ struct ProfileSection: View {
                         Text(child.name).font(.body.weight(.medium)).foregroundStyle(Palette.ink)
                     }
                 } else {
-                    FeatureRow(title: "Myself", subtitle: nil, symbol: "person.fill", tint: Palette.green)
+                    FeatureRow(title: session.parentName ?? "Myself", subtitle: nil, symbol: "person.fill", tint: Palette.green)
                 }
                 Button { profiles.choose() } label: {
                     HStack(spacing: 14) {
@@ -280,7 +276,7 @@ struct SharingSection: View {
     }
 
     private var footer: String {
-        guard profiles.isTurnedOn else { return "Daura asks who is using it. You plan the lessons in Myself." }
+        guard profiles.isTurnedOn else { return "You plan the lessons in Myself. Switch Profile opens a child's." }
         guard profiles.isLocked else {
             return "Anyone can open any profile, Myself too, and plan or delete lessons there. Turn on \(Biometrics.lock) to keep Myself to you."
         }

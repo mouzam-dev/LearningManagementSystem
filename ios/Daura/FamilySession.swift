@@ -39,6 +39,11 @@ final class FamilySession {
     var api: FamilyAPI { FamilyAPI(key: key) }
     var isPairedDevice: Bool { if case .child = role { true } else { false } }
     var isParent: Bool { role == .parent }
+    /// The full name on the parent's account. nil without an account, or one made with an email that has no name.
+    var parentName: String? {
+        guard let name = info?.account?.name, !name.isEmpty else { return nil }
+        return name
+    }
     /// A parent agrees before anything about a child is kept on the service.
     var needsConsent: Bool { role == .parent && info?.family.consentAt == nil }
     /// A parent's device with the family ready: the children are then added and changed on the Family screen.

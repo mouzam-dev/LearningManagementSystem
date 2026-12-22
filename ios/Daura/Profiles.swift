@@ -36,7 +36,6 @@ final class Profiles {
     @ObservationIgnored private var left: Date?
 
     private static let onKey = "profiles.on"
-    private static let childKey = "profiles.child"
     private static let lockedKey = "profiles.locked"
     /// How long Myself stays open while the app is in the background.
     private static let grace: TimeInterval = 60
@@ -64,12 +63,8 @@ final class Profiles {
         guard UserDefaults.standard.bool(forKey: Self.onKey), !Family.isPairedDevice else { return }
         isTurnedOn = true
         guard isOn else { return }
-        // A child's profile stays; Myself never does, and the profile screen asks.
-        if let id = UserDefaults.standard.string(forKey: Self.childKey).flatMap(UUID.init), children.contains(where: { $0.id == id }) {
-            show(.child(id))
-        } else {
-            show(.choosing)
-        }
+        // The app starts in Myself, whoever used it last. With the lock on it may be a child, so the profile screen asks.
+        show(isLocked ? .choosing : .myself)
     }
 
     // MARK: Turning it on and off
@@ -81,7 +76,6 @@ final class Profiles {
         // The Qaida page open now is found again after a child used the app.
         if let model, model.qaidaPage > 0 { QaidaLessonStore.shared.remember(page: model.qaidaPage) }
         UserDefaults.standard.set(true, forKey: Self.onKey)
-        UserDefaults.standard.removeObject(forKey: Self.childKey)
         (isTurnedOn, current, last) = (true, .myself, .myself)
     }
 
@@ -94,15 +88,10 @@ final class Profiles {
     /// Back to how the app is without profiles. Nothing anyone practised is touched.
     func turnOff() {
         guard isTurnedOn else { return }
-        forget()
+        UserDefaults.standard.removeObject(forKey: Self.onKey)
         (isTurnedOn, current, last, isVisiting, notice) = (false, .myself, nil, false, nil)
         ChildStore.shared.lock(to: FamilySession.pairedChild)
         WidgetSync.refresh()
-    }
-
-    private func forget() {
-        UserDefaults.standard.removeObject(forKey: Self.onKey)
-        UserDefaults.standard.removeObject(forKey: Self.childKey)
     }
 
     // MARK: Switching
@@ -129,11 +118,9 @@ final class Profiles {
         isVisiting = false
         current = next
         if case .child(let id) = next {
-            UserDefaults.standard.set(id.uuidString, forKey: Self.childKey)
             ChildStore.shared.select(nil)
             ChildStore.shared.lock(to: id)
         } else {
-            UserDefaults.standard.removeObject(forKey: Self.childKey)
             ChildStore.shared.lock(to: nil)
             ChildStore.shared.select(nil)
         }

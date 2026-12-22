@@ -53,7 +53,7 @@ Settings → Account Setup → Share With My Children (issue #33) is for a paren
 account and no server.
 
 - **`Profiles.swift`** is the one source for who is using the app: Myself, a child, or nobody yet (the profile
-  screen). A child's profile stays after a relaunch; Myself does not, and closes after a minute in the background.
+  screen). The app starts in Myself, on Today; with the lock on it starts on the profile screen. A child's profile stays while the app is in the background; a locked Myself closes after a minute there.
 - **A child's profile is the view of a connected child's device.** `Family.isChildDevice` and `Family.canPlan` are
   true and false for both, so `.parentOnly()` and the stores' own checks cover it. `Family.isPairedDevice` means
   only a device connected with a code, which never has profiles.
