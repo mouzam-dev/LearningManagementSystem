@@ -272,8 +272,11 @@ final class FamilyStores: FamilyLocal {
         for lesson in QaidaLessonStore.shared.lessons where lesson.childID.map(known.contains) ?? false {
             for attempt in lesson.attempts {
                 for item in attempt.items {
-                    guard let name = item.recording else { continue }
-                    files.append(FamilyRecordingFile(attempt: Self.text(attempt.id), name: name, url: QaidaLessonStore.folder(for: attempt.id).appendingPathComponent(name)))
+                    // The camera clip of a try goes only with its voice.
+                    guard let voice = item.recording else { continue }
+                    for name in [voice, item.clip].compactMap({ $0 }) {
+                        files.append(FamilyRecordingFile(attempt: Self.text(attempt.id), name: name, url: QaidaLessonStore.folder(for: attempt.id).appendingPathComponent(name), date: attempt.date))
+                    }
                 }
             }
         }
@@ -281,7 +284,7 @@ final class FamilyStores: FamilyLocal {
             for attempt in lesson.attempts {
                 for ayah in attempt.ayat {
                     guard let name = ayah.recording else { continue }
-                    files.append(FamilyRecordingFile(attempt: Self.text(attempt.id), name: name, url: QuranLessonStore.folder(for: attempt.id).appendingPathComponent(name)))
+                    files.append(FamilyRecordingFile(attempt: Self.text(attempt.id), name: name, url: QuranLessonStore.folder(for: attempt.id).appendingPathComponent(name), date: attempt.date))
                 }
             }
         }

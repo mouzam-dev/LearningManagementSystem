@@ -12,6 +12,7 @@ struct FamilyView: View {
     @State private var connecting: Child?
     @State private var pairing = false
     @State private var confirmDisconnect = false
+    @State private var confirmVideos = false
 
     var body: some View {
         Form {
@@ -154,11 +155,20 @@ struct FamilyView: View {
         }
 
         Section {
-            Toggle("Send Voice Recordings", isOn: Binding(get: { session.recordingsOn }, set: { on in run { try await session.setRecordings(on) } }))
+            Toggle("Sync Voice Recording", isOn: Binding(get: { session.recordingsOn }, set: { on in run { try await session.setRecordings(on) } }))
+            Toggle("Sync Video Recording", isOn: Binding(get: { session.videosOn }, set: { on in
+                if on { confirmVideos = true } else { run { try await session.setVideos(false) } }
+            }))
+            .alert("Sync your child's videos?", isPresented: $confirmVideos) {
+                Button("Sync Videos") { run { try await session.setVideos(true) } }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Camera clips of your child will be kept on Daura's server for 30 days, where only your family's parents and that child's device can get them. Voice recordings are synced with them.")
+            }
         } header: {
             Text("Recordings")
         } footer: {
-            Text("Off: only scores and what was missed leave a child's device. On: the recordings of their practice are sent too, so that you can listen and leave a comment. Turning it off stops sending; recordings already sent stay until you delete the attempt or your family's data.")
+            Text("Off: only scores and what was missed leave a child's device.\n\nVoice: you can listen to their practice and leave a comment. Recordings stay until you delete the attempt or your family's data.\n\nVideo: small copies of the camera clips of Noorani Qaida lessons and quizzes, sent over Wi-Fi and kept on the server for 30 days. Turning either off stops sending; turning voice off also turns video off.")
         }
 
         Section {
@@ -193,7 +203,9 @@ struct FamilyView: View {
                 Text("Lessons a parent plans appear under Today. Results are sent to the parent when this \(Device.name) is online; practice works without the internet too.")
                     .font(.subheadline).foregroundStyle(Palette.muted)
                 if session.recordingsOn {
-                    Text("A parent has turned on recordings: the voice recordings of practice are sent to them as well.")
+                    Text(session.videosOn
+                        ? "A parent has turned on recordings: the voice recordings of practice, and the camera clips of Noorani Qaida lessons, are sent to them as well."
+                        : "A parent has turned on recordings: the voice recordings of practice are sent to them as well.")
                         .font(.subheadline).foregroundStyle(Palette.muted)
                 }
             }
@@ -238,7 +250,7 @@ struct FamilyConsentSections: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Before your children's results are shared").font(.headline).foregroundStyle(Palette.ink)
                 point("person.text.rectangle", "What is kept", "Each child's name and age as you entered them, the lessons you plan, and their results: when they practised, for how long, their score, and which letters, words or ayat they missed.")
-                point("mic.slash", "What is not", "Voice recordings stay on the child's device unless you turn them on later. No location, no contacts, no advertising, no tracking.")
+                point("mic.slash", "What is not", "Voice recordings and camera clips stay on the child's device unless you turn them on later. No location, no contacts, no advertising, no tracking.")
                 point("lock.shield", "Who sees it", "You, another parent you invite, and each child's own device. Nobody else.")
                 point("trash", "Deleting", "You can delete your family's data, or your account, here at any time. It is removed from our servers; backups are gone within 30 days.")
             }

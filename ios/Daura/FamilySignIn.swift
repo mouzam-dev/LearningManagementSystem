@@ -108,28 +108,42 @@ struct FamilySignInView: View {
 
     var body: some View {
         Section {
-            if session.options.apple {
-                SignInWithAppleButton(.signIn) { request in
-                    request.requestedScopes = [.fullName, .email]
-                    request.nonce = FamilyNonce.sha256(nonce)
-                } onCompletion: { result in
-                    apple(result)
-                }
-                .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-                .frame(height: 48)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            }
-            if session.options.google, GoogleSignIn.clientID != nil {
-                Button {
-                    run {
-                        guard let token = try await google.token() else { return }
-                        try await session.signIn(google: token)
+            // The two buttons are one row without a card behind it, the same size and shape.
+            VStack(spacing: 12) {
+                if session.options.apple {
+                    SignInWithAppleButton(.signIn) { request in
+                        request.requestedScopes = [.fullName, .email]
+                        request.nonce = FamilyNonce.sha256(nonce)
+                    } onCompletion: { result in
+                        apple(result)
                     }
-                } label: {
-                    Label("Sign in with Google", systemImage: "g.circle.fill").font(.body.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
+                    .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+                    .id(colorScheme) // the button keeps its first style otherwise
+                    .frame(maxWidth: 375) // Apple's button grows no wider
+                    .frame(height: 50)
+                    .clipShape(Capsule())
+                }
+                if session.options.google, GoogleSignIn.clientID != nil {
+                    Button {
+                        run {
+                            guard let token = try await google.token() else { return }
+                            try await session.signIn(google: token)
+                        }
+                    } label: {
+                        Label("Sign in with Google", systemImage: "g.circle.fill")
+                            .font(.system(size: 19, weight: .medium)) // as Apple's button at this height
+                            .foregroundStyle(Color.primary)
+                            .frame(maxWidth: 375).frame(height: 50)
+                            .background(Color(.secondarySystemGroupedBackground), in: Capsule())
+                            .overlay(Capsule().strokeBorder(Color(.separator)))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
                 }
             }
+            .frame(maxWidth: .infinity)
+            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+            .listRowBackground(Color.clear)
         } header: {
             Text("For a parent")
         } footer: {

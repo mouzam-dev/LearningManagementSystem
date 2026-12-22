@@ -6,7 +6,7 @@ export type Row = Record<string, unknown>;
 type Statement = D1PreparedStatement;
 
 export interface AccountRow { id: string; email: string | null; name: string | null; notify_lessons: number; notify_weekly: number; created_at: string }
-export interface FamilyRow { id: string; owner_id: string; consent_at: string | null; consent_version: string | null; recordings: number; time_zone: string | null; weekly_slot: number | null; created_at: string }
+export interface FamilyRow { id: string; owner_id: string; consent_at: string | null; consent_version: string | null; recordings: number; videos: number; time_zone: string | null; weekly_slot: number | null; created_at: string }
 export interface ChildRow { id: string; family_id: string; name: string; profile: string; updated_at: string; deleted_at: string | null }
 export interface DeviceRow { id: string; family_id: string; child_id: string; name: string; platform: string | null; created_at: string; last_seen_at: string; revoked_at: string | null }
 export interface LessonRow { id: string; family_id: string; child_id: string; kind: string; due_at: string | null; quick: number; plan: string; updated_at: string; deleted_at: string | null }
@@ -163,13 +163,14 @@ export class Database {
        WHERE m.family_id = ?1 ORDER BY m.created_at`, familyId);
   }
 
-  async updateFamily(id: string, fields: { recordings?: boolean; timeZone?: string; weeklySlot?: number; consentVersion?: string }, now: string) {
+  async updateFamily(id: string, fields: { recordings?: boolean; videos?: boolean; timeZone?: string; weeklySlot?: number; consentVersion?: string }, now: string) {
     await this.q(
       `UPDATE families SET recordings = COALESCE(?2, recordings), time_zone = COALESCE(?3, time_zone), weekly_slot = COALESCE(?4, weekly_slot),
-         consent_version = COALESCE(?5, consent_version), consent_at = CASE WHEN ?5 IS NULL THEN consent_at ELSE ?6 END, updated_at = ?6
+         consent_version = COALESCE(?5, consent_version), consent_at = CASE WHEN ?5 IS NULL THEN consent_at ELSE ?6 END, updated_at = ?6,
+         videos = COALESCE(?7, videos)
        WHERE id = ?1`,
       id, fields.recordings === undefined ? null : Number(fields.recordings), fields.timeZone ?? null, fields.weeklySlot ?? null,
-      fields.consentVersion ?? null, now).run();
+      fields.consentVersion ?? null, now, fields.videos === undefined ? null : Number(fields.videos)).run();
   }
 
   async putInvite(codeHash: string, familyId: string, by: string, now: string, expires: string) {
@@ -478,13 +479,23 @@ export class Database {
     await this.q("DELETE FROM recordings WHERE family_id = ?1 AND attempt_id = ?2", familyId, attemptId).run();
   }
 
+  /** Camera clips sent before a time, a few hundred at once. */
+  videosBefore(before: string) {
+    return this.all<{ family_id: string; child_id: string; attempt_id: string; name: string }>(
+      "SELECT family_id, child_id, attempt_id, name FROM recordings WHERE created_at < ?1 AND name LIKE '%.mp4' ORDER BY created_at LIMIT 500", before);
+  }
+
+  async deleteRecordingFiles(files: { attempt_id: string; name: string }[]) {
+    for (const part of chunks(files, 50)) await this.d1.batch(part.map((file) => this.q("DELETE FROM recordings WHERE attempt_id = ?1 AND name = ?2", file.attempt_id, file.name)));
+  }
+
   // MARK: Deleting
 
   /** Deletes everything kept for a family: children, lessons, results, devices. Its parents stay signed in. */
   async eraseFamily(familyId: string, eraseId: string, now: string) {
     await this.d1.batch([
       ...FAMILY_TABLES.map((table) => this.q(`DELETE FROM ${table} WHERE family_id = ?1`, familyId)),
-      this.q("UPDATE families SET recordings = 0, consent_at = NULL, consent_version = NULL, updated_at = ?2 WHERE id = ?1", familyId, now),
+      this.q("UPDATE families SET recordings = 0, videos = 0, consent_at = NULL, consent_version = NULL, updated_at = ?2 WHERE id = ?1", familyId, now),
       this.q("INSERT INTO erasures (id, family_id, at) VALUES (?1, ?2, ?3)", eraseId, familyId, now),
     ]);
   }

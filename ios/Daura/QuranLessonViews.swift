@@ -1156,7 +1156,9 @@ struct QuranLessonDetailView: View {
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 } footer: {
-                    Text("Your child’s best recitation of each ayah is kept on this \(Device.name) only, and leaves it only when you tap Share.")
+                    Text(FamilySession.shared.recordingsOn
+                        ? "Your child’s best recitation of each ayah is kept on this \(Device.name), and synced to the family’s parents."
+                        : "Your child’s best recitation of each ayah is kept on this \(Device.name) only, and leaves it only when you tap Share.")
                 }
             } else if !lesson.attempts.isEmpty {
                 Section {
@@ -1170,7 +1172,9 @@ struct QuranLessonDetailView: View {
                 } header: {
                     Text("History")
                 } footer: {
-                    Text("Your child’s best recitation of each ayah is kept on this \(Device.name) only, and leaves it only when you tap Share.")
+                    Text(FamilySession.shared.recordingsOn
+                        ? "Your child’s best recitation of each ayah is kept on this \(Device.name), and synced to the family’s parents."
+                        : "Your child’s best recitation of each ayah is kept on this \(Device.name) only, and leaves it only when you tap Share.")
                 }
             }
         }

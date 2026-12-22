@@ -28,6 +28,11 @@ struct FamilyRecordingFile {
     var attempt: String
     var name: String
     var url: URL
+    /// When it was practised.
+    var date: Date
+    var isVideo: Bool { name.hasSuffix(".mp4") }
+    /// Its name on the service: a voice goes as AAC.
+    var sentName: String { name.hasSuffix(".wav") ? name.dropLast(4) + ".m4a" : name }
 }
 
 /// The app's own stores, as the sync sees them.
@@ -301,7 +306,7 @@ final class FamilySync {
 
     /// Takes in a page of changes from the service.
     private func take(_ response: FamilySyncResponse, local: FamilyLocal, session: FamilySession) {
-        session.heard(recordings: response.family.recordings)
+        session.heard(recordings: response.family.recordings, videos: response.family.videos ?? false)
         state.cursor = max(state.cursor, response.cursor)
         guard !response.changes.isEmpty else { return }
         applying = true
@@ -324,41 +329,63 @@ final class FamilySync {
 
     // MARK: Recordings
 
+    /// The service keeps videos this long.
+    private static let videoLife: TimeInterval = 30 * 24 * 3600
+
     /// Sends the child's recordings when a parent has turned that on, and fetches the ones made on other devices.
+    /// The voices go first; videos have their own switch and wait for Wi-Fi.
     private func transferRecordings(_ local: FamilyLocal, session: FamilySession) async throws {
         guard session.recordingsOn else { return }
-        let api = session.api, files = local.recordings()
+        let files = local.recordings()
+        try await transfer(files.filter { !$0.isVideo }, session: session)
+        save()
+        guard session.videosOn, await FamilyNetwork.shared.isFree() else { return }
+        try await transfer(files.filter { $0.isVideo && $0.date.timeIntervalSinceNow > -Self.videoLife }, session: session, videos: true)
+    }
+
+    private func transfer(_ files: [FamilyRecordingFile], session: FamilySession, videos: Bool = false) async throws {
+        let api = session.api
         var wanted: [String: [FamilyRecordingFile]] = [:]
 
         for file in files {
             let id = "\(file.attempt)/\(file.name)"
             if FileManager.default.fileExists(atPath: file.url.path) {
-                guard !state.uploaded.contains(id), state.known["attempt:\(file.attempt)"] != nil, let data = try? Data(contentsOf: file.url) else { continue }
+                guard !state.uploaded.contains(id), state.known["attempt:\(file.attempt)"] != nil,
+                      let data = videos ? await FamilyClip.small(file.url) : await FamilyClip.smallVoice(file.url) else { continue }
                 do {
-                    try await api.upload("v1/recordings/\(file.attempt)/\(file.name)", file: data)
+                    try await api.upload("v1/recordings/\(file.attempt)/\(file.sentName)", file: data, type: videos ? "video/mp4" : "audio/mp4", free: videos)
                     state.uploaded.insert(id)
-                } catch let error as FamilyError where error.code == "recordings_off" {
+                } catch let error as FamilyError where error.code == "recordings_off" || error.code == "videos_off" {
                     return
                 } catch FamilyError.server {
                     continue // this one cannot be taken; the others may
                 }
-            } else if !state.fetched.contains(file.attempt) {
+            } else if !state.fetched.contains(videos ? "\(file.attempt)/video" : file.attempt) {
                 wanted[file.attempt, default: []].append(file)
             }
         }
 
-        // A few attempts at a time, so that a long history does not hold up a sync.
-        for (attempt, missing) in wanted.prefix(12) {
+        // A few attempts at a time, the latest first, so that a long history does not hold up a sync.
+        for (attempt, missing) in wanted.sorted(by: { $0.value[0].date > $1.value[0].date }).prefix(12) {
             let listed: FamilyRecordingList = try await api.get("v1/recordings/\(attempt)")
             let offered = Set(listed.recordings.map(\.name))
-            for file in missing where offered.contains(file.name) {
-                let data = try await api.download("v1/recordings/\(attempt)/\(file.name)")
+            // Recordings sent before they were made small are there under their own names.
+            for file in missing {
+                guard let name = [file.sentName, file.name].first(where: offered.contains) else { continue }
+                let data = try await api.download("v1/recordings/\(attempt)/\(name)", free: videos)
                 try? FileManager.default.createDirectory(at: file.url.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try? data.write(to: file.url, options: .atomic)
+                if name == file.name {
+                    try? data.write(to: file.url, options: .atomic)
+                } else {
+                    guard await FamilyClip.keepVoice(data, at: file.url) else { continue }
+                }
                 state.uploaded.insert("\(attempt)/\(file.name)")
             }
-            // None yet may only mean the child's device has not sent them: asked again next time.
-            if !offered.isEmpty { state.fetched.insert(attempt) }
+            // Some still missing may only mean the child's device is not done sending: asked again for two days.
+            let whole = missing.allSatisfy { offered.contains($0.sentName) || offered.contains($0.name) }
+            if whole || (!offered.isEmpty && missing[0].date.timeIntervalSinceNow < -2 * 24 * 3600) {
+                state.fetched.insert(videos ? "\(attempt)/video" : attempt)
+            }
         }
     }
 }

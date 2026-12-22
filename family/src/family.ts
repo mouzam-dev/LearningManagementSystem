@@ -27,7 +27,7 @@ export async function show(request: Request, env: Env, now: Date): Promise<Respo
     // A child's device learns only about its own child.
     const child = await db.child(actor.familyId, actor.childId);
     if (!child) throw new HttpError(401, "device_disconnected", "This device is no longer connected.");
-    return json({ role: "child", device: { id: actor.deviceId }, child: profile(child), family: { recordings: !!family.recordings } });
+    return json({ role: "child", device: { id: actor.deviceId }, child: profile(child), family: { recordings: !!family.recordings, videos: !!family.videos } });
   }
 
   const [account, members, children, devices] = await Promise.all([
@@ -36,7 +36,7 @@ export async function show(request: Request, env: Env, now: Date): Promise<Respo
     role: actor.role,
     account: account && { id: account.id, email: account.email, name: account.name, notifyLessons: !!account.notify_lessons, notifyWeekly: !!account.notify_weekly },
     family: {
-      id: family.id, recordings: !!family.recordings, timeZone: family.time_zone,
+      id: family.id, recordings: !!family.recordings, videos: !!family.videos, timeZone: family.time_zone,
       consentAt: family.consent_version === CONSENT_VERSION ? family.consent_at : null, consentVersion: CONSENT_VERSION,
     },
     members: members.map((member) => ({ id: member.account_id, role: member.role, name: member.name, email: member.email, me: member.account_id === actor.accountId })),
@@ -61,6 +61,10 @@ export async function update(request: Request, env: Env, now: Date): Promise<Res
   const body = await readJson(request), db = new Database(env.DB);
   const fields: Parameters<Database["updateFamily"]>[1] = {};
   if (typeof body.recordings === "boolean") fields.recordings = body.recordings;
+  if (typeof body.videos === "boolean") fields.videos = body.videos;
+  // A clip has no sound of its own and is watched with the voice, so video never goes without it.
+  if (fields.videos) fields.recordings = true;
+  else if (fields.recordings === false) fields.videos = false;
   if (body.timeZone !== undefined) {
     const zone = text(body.timeZone, "The time zone", 64);
     try {
@@ -73,7 +77,7 @@ export async function update(request: Request, env: Env, now: Date): Promise<Res
   if (body.consent === true) fields.consentVersion = CONSENT_VERSION;
   await db.updateFamily(actor.familyId, fields, now.toISOString());
   // The children's devices learn at once that recordings were turned on or off.
-  if (fields.recordings !== undefined) await enqueue(env, [{ type: "refresh", familyId: actor.familyId, childId: null, actor: actor.tag }]);
+  if (fields.recordings !== undefined || fields.videos !== undefined) await enqueue(env, [{ type: "refresh", familyId: actor.familyId, childId: null, actor: actor.tag }]);
   return show(request, env, now);
 }
 
@@ -156,7 +160,7 @@ export async function pair(request: Request, env: Env, now: Date): Promise<Respo
   const key = randomKey("d"), id = crypto.randomUUID();
   await db.createDevice(id, pairing.family_id, child.id, optionalText(body.name, "The device name", 80) ?? "iPhone",
     optionalText(body.platform, "The platform", 20), await sha256(key), now.toISOString());
-  return json({ key, device: { id }, child: profile(child), family: { recordings: !!family.recordings } });
+  return json({ key, device: { id }, child: profile(child), family: { recordings: !!family.recordings, videos: !!family.videos } });
 }
 
 /** A parent disconnects a device, such as a lost one: its key stops working at once. */

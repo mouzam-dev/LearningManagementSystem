@@ -216,14 +216,18 @@ struct FamilyAPI: Sendable {
         _ = try await perform(request, upload: try FamilyJSON.encoder.encode(body))
     }
 
-    func upload(_ path: String, file: Data) async throws {
+    /// `free`: only over a network that costs nothing by the megabyte, for videos.
+    func upload(_ path: String, file: Data, type: String, free: Bool = false) async throws {
         var request = try request("PUT", path)
-        request.setValue("audio/wav", forHTTPHeaderField: "Content-Type")
+        request.setValue(type, forHTTPHeaderField: "Content-Type")
+        request.allowsExpensiveNetworkAccess = !free
         _ = try await perform(request, upload: file)
     }
 
-    func download(_ path: String) async throws -> Data {
-        try await perform(try request("GET", path))
+    func download(_ path: String, free: Bool = false) async throws -> Data {
+        var request = try request("GET", path)
+        request.allowsExpensiveNetworkAccess = !free
+        return try await perform(request)
     }
 }
 
@@ -256,6 +260,7 @@ struct FamilyInfo: Codable, Hashable {
     struct Settings: Codable, Hashable {
         var id: String?
         var recordings: Bool
+        var videos: Bool?
         var timeZone: String?
         /// When a parent agreed to keep the children's results on the service. nil until then.
         var consentAt: String?
@@ -368,7 +373,7 @@ struct FamilySyncResponse: Decodable {
         var reason: String
     }
 
-    struct Settings: Decodable { var recordings: Bool }
+    struct Settings: Decodable { var recordings: Bool; var videos: Bool? }
 
     var cursor: Int
     var more: Bool

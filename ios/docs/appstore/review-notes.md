@@ -50,9 +50,9 @@ The app works fully without an account. Settings > Family lets a parent sign in 
 - Parental consent: before anything about a child is sent, the parent reads what is kept and agrees.
 - A child never signs in. On a second device choose Settings > Family > This Is My Child's iPad and scan the code the parent's device shows under Family > the child > Connect a Device.
 - Account deletion (5.1.1(v)): Settings > Family > Account and Data > Delete My Account. "Delete My Family's Data" removes everything kept for the children.
-- Voice recordings are sent only if the parent turns on "Send Voice Recordings"; it is off by default.
+- Voice recordings are sent only if the parent turns on "Sync Voice Recording", and camera clips only with "Sync Video Recording". Both are off by default. Clips are deleted from the server after 30 days.
 - Notifications: a parent is alerted when a child finishes a lesson, and gets a weekly summary. Both can be turned off under Family.
-- Camera: used only to scan the connection code.
+- Camera: scans the connection code, and films the child in a lesson or quiz when the parent turns that on.
 ```
 
 A fixed review code needs a reviewer account on the service; set one up before submitting, or give Sign in with Apple as the way in.

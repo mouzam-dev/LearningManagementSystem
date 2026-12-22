@@ -40,6 +40,8 @@ final class FamilySession {
     var needsConsent: Bool { role == .parent && info?.family.consentAt == nil }
     /// Voice recordings leave the device only when a parent has turned this on.
     var recordingsOn: Bool { info?.family.recordings ?? false }
+    /// Camera clips too, which go with the voice.
+    var videosOn: Bool { recordingsOn && info?.family.videos ?? false }
 
     private static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Family", isDirectory: true)
     private static let infoFile = folder.appendingPathComponent("family.json")
@@ -122,6 +124,7 @@ final class FamilySession {
     private struct FamilyUpdate: Encodable {
         var consent: Bool?
         var recordings: Bool?
+        var videos: Bool?
         var timeZone: String?
     }
 
@@ -154,6 +157,12 @@ final class FamilySession {
 
     func setRecordings(_ on: Bool) async throws {
         keep(try await api.send("PATCH", "v1/family", body: FamilyUpdate(recordings: on)))
+        await FamilySync.shared.sync()
+    }
+
+    /// Turning video on turns the voice on with it, and turning the voice off turns video off: the service sees to it.
+    func setVideos(_ on: Bool) async throws {
+        keep(try await api.send("PATCH", "v1/family", body: FamilyUpdate(videos: on)))
         await FamilySync.shared.sync()
     }
 
@@ -271,9 +280,10 @@ final class FamilySession {
     }
 
     /// The service says with every sync whether recordings are on, so a child's device learns of a change.
-    func heard(recordings: Bool) {
-        guard var info, info.family.recordings != recordings else { return }
+    func heard(recordings: Bool, videos: Bool) {
+        guard var info, info.family.recordings != recordings || info.family.videos ?? false != videos else { return }
         info.family.recordings = recordings
+        info.family.videos = videos
         keep(info)
     }
 

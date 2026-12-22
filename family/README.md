@@ -10,7 +10,7 @@ The app talks only to this service. What is behind it can change later without a
 |---|---|---|
 | API | Workers | Every request from the app |
 | Database | D1 | Accounts, families, children, devices, lessons, results |
-| Files | R2 | Voice recordings (only when a parent turns them on) and the daily exports |
+| Files | R2 | Voice recordings and camera clips (each only when a parent turns them on) and the daily exports |
 | Jobs | Queues | Notifications and large clean-ups, after the request that caused them |
 | Email | Email Sending | Sign-in codes |
 | Timers | Cron Triggers | Weekly summaries, the daily export, the size check |
@@ -102,7 +102,8 @@ npm run deploy
 - `src/sync.ts` — the one sync route (below).
 - `src/overview.ts` — who practised today, streaks, missed items, from the daily summaries.
 - `src/push.ts`, `src/jobs.ts` — notifications through Apple's push service, and the queue.
-- `src/recordings.ts` — voice recordings in R2, refused unless the family turned them on.
+- `src/recordings.ts` — voice recordings and camera clips in R2, refused unless the family turned them on. Clips
+  are deleted after 30 days (`VIDEO_DAYS`).
 - `src/maintenance.ts` — the daily export, restore, and the size check.
 
 ### Signing in and connecting

@@ -38,7 +38,8 @@ only there when the build has `FAMILY_API_URL` set in `project.yml`.
   are kept. Every save tells the sync, which sends what changed and takes in what changed elsewhere; it works
   offline and sends later. A parent sees who practised today, scores, missed items and streaks, and is alerted
   when a lesson is finished (`FamilyApp.swift`).
-- **Recordings** leave a child's device only if a parent turns on "Send Voice Recordings".
+- **Recordings** leave a child's device only if a parent turns on "Sync Voice Recording"; camera clips only with "Sync Video Recording",
+  as small copies (`FamilyClip.swift`), over Wi-Fi, kept on the server for 30 days.
 - Signing out, disconnecting a device or deleting the family's data never deletes what is on a device.
 
 To turn it on: set `FAMILY_API_URL` (and `GOOGLE_CLIENT_ID` if Google is offered) in `project.yml`, run

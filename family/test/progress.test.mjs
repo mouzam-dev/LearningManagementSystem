@@ -195,3 +195,54 @@ test("recordings stay on the device until a parent turns them on", async () => {
   assert.equal((await bucket.list()).objects.filter((object) => object.key.includes(done.id.toLowerCase())).length, 0);
   assert.equal((await app.call("GET", `/v1/recordings/${done.id}/001.wav`, { key: parent })).status, 404);
 });
+
+test("videos have their own switch, go with the voice, and are deleted after 30 days", async () => {
+  const parent = await app.parent("videos@example.com");
+  const child = await app.child(parent, "Ahmad"), device = await app.device(parent, child);
+  const planned = lesson(child), done = attempt(planned.id), old = attempt(planned.id);
+  const ago = (days) => new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
+  done.data.practisedAt = ago(0);
+  done.data.day = done.data.practisedAt.slice(0, 10);
+  old.data.practisedAt = ago(40);
+  old.data.day = old.data.practisedAt.slice(0, 10);
+  await app.sync(parent, [planned]);
+  await app.sync(device, [done, old]);
+  const clip = new Uint8Array(4096).fill(9), film = `/v1/recordings/${done.id}/001.mp4`;
+  const put = async (path) => app.call("PUT", path, { key: device, body: clip });
+  const set = async (body) => (await app.call("PATCH", "/v1/family", { key: parent, body })).body.family;
+
+  // Voice alone does not let a video through.
+  let family = await set({ recordings: true });
+  assert.deepEqual([family.recordings, family.videos], [true, false]);
+  assert.equal((await put(film)).body.error.code, "videos_off");
+  assert.equal((await app.call("PATCH", "/v1/family", { key: device, body: { videos: true } })).status, 403);
+
+  // Turning the voice off turns video off; turning video on turns the voice on.
+  await set({ videos: true });
+  family = await set({ recordings: false });
+  assert.deepEqual([family.recordings, family.videos], [false, false]);
+  family = await set({ videos: true });
+  assert.deepEqual([family.recordings, family.videos], [true, true]);
+  assert.equal((await app.sync(device)).body.family.videos, true);
+
+  assert.equal((await put(film)).status, 204);
+  assert.equal((await put(`/v1/recordings/${done.id}/001.wav`)).status, 204);
+  assert.equal((await put(`/v1/recordings/${done.id}/002.m4a`)).status, 204);
+  assert.equal((await app.call("GET", `/v1/recordings/${done.id}/002.m4a`, { key: parent, raw: true })).headers.get("content-type"), "audio/mp4");
+  assert.equal((await put(`/v1/recordings/${done.id}/001.mov`)).status, 400);
+  assert.equal((await put(`/v1/recordings/${old.id}/001.mp4`)).body.error.code, "video_expired");
+  const seen = await app.call("GET", film, { key: parent, raw: true });
+  assert.equal(seen.headers.get("content-type"), "video/mp4");
+  assert.deepEqual(new Uint8Array(await seen.arrayBuffer()), clip);
+  const stranger = await app.parent("videos-stranger@example.com");
+  assert.equal((await app.call("GET", film, { key: stranger })).status, 404);
+
+  // Kept for 30 days; the voice stays.
+  const worker = await app.mf.getWorker(), bucket = await app.mf.getR2Bucket("RECORDINGS");
+  const names = async () => (await bucket.list()).objects.map((object) => object.key).filter((key) => key.includes(done.id.toLowerCase())).map((key) => key.slice(-7));
+  await worker.scheduled({ cron: "0 * * * *", scheduledTime: new Date(Date.now() + 29 * 24 * 3600 * 1000) });
+  assert.deepEqual(await names(), ["001.mp4", "001.wav", "002.m4a"]);
+  await worker.scheduled({ cron: "0 * * * *", scheduledTime: new Date(Date.now() + 31 * 24 * 3600 * 1000) });
+  assert.deepEqual(await names(), ["001.wav", "002.m4a"]);
+  assert.deepEqual((await app.call("GET", `/v1/recordings/${done.id}`, { key: parent })).body.recordings.map((file) => file.name), ["001.wav", "002.m4a"]);
+});

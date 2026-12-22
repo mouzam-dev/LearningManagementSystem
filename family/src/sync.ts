@@ -43,7 +43,7 @@ export async function sync(request: Request, env: Env, ctx: ExecutionContext, no
   // A device starting again (new, restored, or having lost its data) asks for everything, its own changes included.
   const pulled = await pull(db, actor, cursor, applied.corrections, body.full === true);
   const family = await db.family(actor.familyId);
-  return json({ cursor: pulled.cursor, more: pulled.more, changes: pulled.changes, rejected: applied.rejected, family: { recordings: !!family?.recordings } });
+  return json({ cursor: pulled.cursor, more: pulled.more, changes: pulled.changes, rejected: applied.rejected, family: { recordings: !!family?.recordings, videos: !!family?.videos } });
 }
 
 // MARK: Taking a device's changes

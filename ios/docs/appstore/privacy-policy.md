@@ -29,7 +29,9 @@ A parent can sign in (Settings, Family) so that lessons planned on the parent's 
 - Each result: when the child practised, for how long, the score, and which letters, words or ayat were missed.
 - For each connected device: the name of the device and when it was last online.
 
-**Voice recordings.** They stay on the child's device. Only if a parent turns on "Send Voice Recordings" are the recordings of lessons sent to our server, so that the parent can listen and comment. Turning it off stops sending. Recordings already sent stay until the attempt, or the family's data, is deleted.
+**Voice recordings.** They stay on the child's device. Only if a parent turns on "Sync Voice Recording" are the recordings of lessons sent to our server, so that the parent can listen and comment. Turning it off stops sending. Recordings already sent stay until the attempt, or the family's data, is deleted.
+
+**Camera clips.** The camera films a child only in a lesson or quiz where that is turned on, and the clips stay on the child's device. Only if a parent turns on "Sync Video Recording" (off by default) are small copies of the clips of Noorani Qaida lessons and quizzes sent to our server, over Wi-Fi, so that the parent can watch. They are deleted from our server 30 days after they were sent, or sooner when the attempt or the family's data is deleted.
 
 **Parental consent.** Nothing about a child is sent until a parent or guardian has read what is kept and agreed in the app. A child does not sign in, has no password, and gives no email address: the parent connects the child's device with a one-time code.
 

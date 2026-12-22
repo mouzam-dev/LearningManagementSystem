@@ -31,6 +31,7 @@
 		2BB4A81678518BE008577520 /* QuranLessons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6D1171C00AB0B09AD9F609 /* QuranLessons.swift */; };
 		2CEEE7CB188017A87AFF756A /* MushafAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EE39A5E99FD9CD62DA9CB2B /* MushafAudio.swift */; };
 		2DC27ED0D62830F8BF45ADE2 /* recite-license.txt in Resources */ = {isa = PBXBuildFile; fileRef = 3632EED4C59B38F0206FD0FF /* recite-license.txt */; };
+		2F14029838C38CB927687631 /* FamilyClip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A17A995D5E9D033BFF19188 /* FamilyClip.swift */; };
 		2F8DAEB86BA462B17E1763B5 /* qaida-marks.json in Resources */ = {isa = PBXBuildFile; fileRef = 3E58A5FBC1BB4A18F963BC5B /* qaida-marks.json */; };
 		3072AA5C02AE7F1FF91ECE6D /* SalahAnimationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 755BE24E4E6477D3150393E8 /* SalahAnimationView.swift */; };
 		30C08E8F67817EAB0F5CA210 /* libReciteEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = E38469343F76FE73C9391DCB /* libReciteEngine.a */; };
@@ -322,6 +323,7 @@
 		98DCF148ACEC093D8EA84D2F /* PrayerCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerCalculator.swift; sourceTree = "<group>"; };
 		98EC795E5B6C8324542EF948 /* QaidaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaView.swift; sourceTree = "<group>"; };
 		99DEFAA4879B482F97962A60 /* 19.webp */ = {isa = PBXFileReference; path = 19.webp; sourceTree = "<group>"; };
+		9A17A995D5E9D033BFF19188 /* FamilyClip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyClip.swift; sourceTree = "<group>"; };
 		9D75268669580C19B90FE6B0 /* p47_x2567.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p47_x2567.jpg; sourceTree = "<group>"; };
 		9DC8BB9C679B964F05CB5C5D /* QaidaAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaAudio.swift; sourceTree = "<group>"; };
 		A1D0AAAD60C1225489E33DEB /* DauraWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DauraWidgets.swift; sourceTree = "<group>"; };
@@ -488,6 +490,7 @@
 				A66B02FE04774EE17AB104B8 /* Download.swift */,
 				45EC8C181E8A369115EF9DC0 /* FamilyAPI.swift */,
 				7D4B4E75AC4263E59D7D42F4 /* FamilyApp.swift */,
+				9A17A995D5E9D033BFF19188 /* FamilyClip.swift */,
 				8230C6DB3803B55E910FA04B /* FamilySession.swift */,
 				439278854ED1E8D6780603F9 /* FamilySignIn.swift */,
 				8BB37117AF43F01C596C0B43 /* FamilyStores.swift */,
@@ -899,6 +902,7 @@
 				8490D5B26B3982D6CE703587 /* Download.swift in Sources */,
 				0BF7EFC35B1462E026CAA154 /* FamilyAPI.swift in Sources */,
 				BB35704844328D6D8DEDE6B7 /* FamilyApp.swift in Sources */,
+				2F14029838C38CB927687631 /* FamilyClip.swift in Sources */,
 				F266204AC9081B10012D478C /* FamilySession.swift in Sources */,
 				74BAFD4A821CF574A1F1E7CF /* FamilySignIn.swift in Sources */,
 				1147B5DE4D0CC269C84FB397 /* FamilyStores.swift in Sources */,
@@ -1058,7 +1062,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = KMW97A6XG2;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -1239,7 +1243,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = KMW97A6XG2;
 				ENABLE_NS_ASSERTIONS = NO;

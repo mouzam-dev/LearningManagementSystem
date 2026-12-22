@@ -5,6 +5,7 @@ import type { Env } from "./env";
 import { HttpError, json, readJson, day as dayField } from "./http";
 import { enqueue } from "./jobs";
 import { sameText } from "./crypto";
+import { expireVideos } from "./recordings";
 
 const ROWS_PER_FILE = 5000;
 
@@ -16,6 +17,8 @@ export async function scheduled(controller: ScheduledController, env: Env): Prom
     return;
   }
   await db.sweep(now);
+  // Hourly, and apart from the export, so a failure of one does not stop the other.
+  await expireVideos(env, now).catch((error) => console.error("videos not cleared", error));
   // Families whose Sunday evening it is now get their weekly summary.
   const families = await db.familiesInSlot(now.getUTCDay() * 24 + now.getUTCHours());
   await enqueue(env, families.map((family) => ({ type: "weekly" as const, familyId: family.id, at: now.toISOString() })));

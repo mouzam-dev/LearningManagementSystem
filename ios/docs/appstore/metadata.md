@@ -96,6 +96,7 @@ quran,qaida,noorani,hifz,nazra,tajweed,tilawat,recitation,memorize,prayer times,
 | Identifiers → User ID | The account id |
 | Identifiers → Device ID | The notification address of each device |
 | User Content → Audio Data | Voice recordings of lessons, only if a parent turns them on |
+| User Content → Photos or Videos | Camera clips of Noorani Qaida lessons and quizzes, only if a parent turns them on; kept 30 days |
 | User Content → Other User Content | Lessons planned, results (time, score, missed items), a parent's comments |
 
 Also on that page: the app now has **account creation**, so "account deletion" must be reachable in the app (it is: Settings → Family → Account and Data → Delete My Account). Age rating and "Made for Kids": the app is not in the Kids category; keep it out, since a parent signs in. You click Publish.
