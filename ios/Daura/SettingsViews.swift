@@ -84,16 +84,6 @@ struct SettingsView: View {
                 }
             }
 
-            if Family.canPlan {
-                Section {
-                    NavigationLink { QaidaDefaultsView() } label: {
-                        FeatureRow(title: "Lesson Setup", subtitle: QaidaLessonStore.shared.defaults.summary, symbol: "slider.horizontal.3", tint: Palette.green)
-                    }
-                } header: {
-                    Text("Noorani Qaida")
-                }
-            }
-
             Section("Qur'an") {
                 NavigationLink { TajweedRulesView() } label: {
                     Label("Recitation Checking", systemImage: "checkmark.bubble")
@@ -237,10 +227,15 @@ private struct StoreListing: Decodable {
 struct WhatsNewView: View {
     var body: some View {
         List {
-            Section("Version 1.1.0") {
+            Section("Version 1.1.1") {
                 if FamilyAPI.isSetUp {
                     whatsNew("Family", "Plan a lesson on your phone and it appears on your child’s iPad. See who practised today, their scores and what they missed. In Settings, under Family.", "person.2.badge.gearshape.fill", Palette.green)
                 }
+                whatsNew("Quizzes", "Set a quiz in the Noorani Qaida, Nazra Quran or Practice Hifz: what it covers, how much to ask, the passing marks, retries and a due date. The app picks at random, and your child answers without the reciter’s help.", "checklist.checked", .orange)
+                whatsNew("Your child on camera", "A quiz can film your child while they answer, and a Qaida lesson can too with Record video. They appear in a corner of the video you share, and when you review the recitation.", "video.badge.plus", .red)
+                whatsNew("Simpler sharing", "In Nazra Quran and Practice Hifz, one Share panel holds the PDF, the audio and the video.", "square.and.arrow.up", .purple)
+            }
+            Section("Version 1.1.0") {
                 whatsNew("Lessons in Nazra Quran and Practice Hifz", "Plan lessons day by day for each child, by lines of the mushaf. Hifz starts from An-Nas and adds revision every day.", "calendar.badge.plus", Palette.green)
                 whatsNew("Review the recitation", "Play a finished lesson back over the whole screen: your child’s own voice, with every word or letter lighting up in its colour.", "play.rectangle.fill", Palette.green)
                 whatsNew("One child, several tracks", "A child can learn in the Noorani Qaida, Nazra Quran and Practice Hifz at once. Choose them in Settings, under Children.", "person.2.fill", .blue)
@@ -284,10 +279,11 @@ struct PrivacyView: View {
                 Text("Daura has no ads and no analytics, and does not sell your information. It works fully without an account; nothing below about families applies unless a parent signs in.")
                 Text("Location is used on this \(Device.name) to work out prayer times and the Qibla. It is not sent to Daura.")
                 Text("In the Noorani Qaida, Nazra Quran and Practice Hifz, your recitation is checked on this \(Device.name) and never leaves it. In practice on your own, a recording is held in memory for your report, and saved as a temporary file only when you share it. Recordings of lessons are kept on this \(Device.name) so you can review them, until you delete them, and leave it only when you share.")
+                Text("The camera is used only if you turn on Record video for a Noorani Qaida lesson, or Require camera for a quiz, or to scan the code that connects a child’s device. The clips of your child are kept on this \(Device.name) with the lesson’s recordings, are left out of backups, and leave it only inside a lesson video that you choose to share. Deleting an attempt or its recordings deletes them.")
                 Text("Recite-along on the Qur’an pages uses Apple’s speech recognition. Where Arabic is not available on the device, Apple processes the audio under its own privacy policy.")
                 Text("Search sends the words you type to Daura’s server to find matching ayat. They are not kept with anything that identifies you.")
                 Text("Qur’an text, translations, recitations and lesson audio are downloaded from Quran.com, QuranEnc.com, EveryAyah.com and Daura’s own audio server. Like any website, those servers see your internet address when you download.")
-                Text("Your settings, reading place, prayer log and downloads stay on this \(Device.name). You can turn off location, microphone and speech recognition in the Settings app.")
+                Text("Your settings, reading place, prayer log and downloads stay on this \(Device.name). You can turn off location, microphone, camera and speech recognition in the Settings app.")
                 if FamilyAPI.isSetUp {
                     Text("Family").font(.headline).padding(.top, 6)
                     Text("A parent can sign in, with Apple, Google or an email address, to share lessons with a child’s device. Daura then keeps on its server: the parent’s email address and name; each child’s name and age as the parent entered them; the lessons planned; and each result, which is when the child practised, for how long, the score, and which letters, words or ayat were missed. A parent agrees to this before anything about a child is sent.")

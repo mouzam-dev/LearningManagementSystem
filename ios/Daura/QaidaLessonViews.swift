@@ -11,17 +11,73 @@ struct QaidaLessonEditor: View {
     @State private var addingChild: Child?
     private let isNew: Bool
 
-    init(lesson: QaidaLessonPlan?, onSave: @escaping (QaidaLessonPlan) -> Void) {
+    init(lesson: QaidaLessonPlan?, quiz: Bool = false, onSave: @escaping (QaidaLessonPlan) -> Void) {
         self.onSave = onSave
         isNew = lesson == nil
         if let lesson {
             _lesson = State(initialValue: lesson)
+        } else if quiz {
+            _lesson = State(initialValue: Self.quiz(for: ChildStore.shared.child))
         } else {
             var made = Self.next(for: ChildStore.shared.child)
             made.own = false
             made.setup = QaidaLessonStore.shared.defaults
             _lesson = State(initialValue: made)
         }
+    }
+
+    /// A quiz on everything the child has had lessons on, or else on the book lesson they are in.
+    private static func quiz(for child: Child?) -> QaidaLessonPlan {
+        let store = QaidaLessonStore.shared, all = QaidaBook.all
+        let place = min(store.position(of: child?.id), all.count - 1)
+        let start = store.track(of: child?.id).start.flatMap { QaidaBook.place(of: $0) } ?? 0
+        var from = min(start, place), to = max(0, place - 1)
+        if to <= from {
+            // Nothing learnt yet: the book lesson they are in.
+            let number = QaidaBook.number(of: all[place])
+            from = all.firstIndex { QaidaBook.number(of: $0) == number } ?? place
+            to = all.lastIndex { QaidaBook.number(of: $0) == number } ?? place
+        }
+        var made = QaidaLessonPlan(child: child?.name ?? "", childID: child?.id, from: all[from].id, to: all[to].id)
+        made.own = true
+        made.tries = 1
+        made.repeats = 1
+        made.quiz = QaidaQuiz(ask: min(10, max(1, made.items.count)))
+        return made
+    }
+
+    @ViewBuilder
+    private var quizFields: some View {
+        let quiz = Binding { lesson.quiz ?? QaidaQuiz() } set: { lesson.quiz = $0 }
+        Section {
+            Stepper(value: quiz.ask, in: 1...max(1, count)) {
+                LabeledContent("Ask at least") { Text("\(min(quiz.wrappedValue.ask, max(1, count)))").monospacedDigit().foregroundStyle(Palette.goldDeep) }
+            }
+            Stepper(value: Binding { Int((lesson.minimum * 100).rounded()) } set: { lesson.minimum = Double($0) / 100 }, in: 40...100, step: 5) {
+                LabeledContent("Passing marks") { Text(QaidaLessonReport.percent(lesson.minimum)).monospacedDigit().foregroundStyle(Palette.goldDeep) }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Allowed retries")
+                Picker("Allowed retries", selection: quiz.retries) {
+                    ForEach(1...3, id: \.self) { Text("\($0)").tag($0) }
+                }
+                .pickerStyle(.segmented)
+                Text("How many more times the quiz may be taken if it is not passed. The best one counts.").font(.caption).foregroundStyle(Palette.muted)
+            }
+            .padding(.vertical, 4)
+            Toggle(isOn: quiz.camera) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Require camera")
+                    Text("Your child is filmed on the front camera while answering. The quiz does not start without it.").font(.caption).foregroundStyle(Palette.muted)
+                }
+            }
+            .tint(Palette.green)
+        } header: {
+            Text("Quiz")
+        } footer: {
+            Text("Letters and words are picked at random from the range and asked once each, without the teacher reciting first.")
+        }
+        .disabled(rangeLocked)
     }
 
     /// The next lesson for a child, from where they are.
@@ -85,25 +141,30 @@ struct QaidaLessonEditor: View {
                 } header: {
                     Text("Letters and words")
                 } footer: {
-                    Text(rangeLocked ? "\(QaidaBook.describe(lesson.items)). This cannot change once the lesson has been practised."
+                    Text(lesson.isQuiz ? "The quiz asks from these: \(QaidaBook.describe(lesson.items))."
+                         : rangeLocked ? "\(QaidaBook.describe(lesson.items)). This cannot change once the lesson has been practised."
                          : "\(QaidaBook.describe(lesson.items)) · about \(QaidaBook.minutes(lesson.items, repeats: lesson.repeats)) min")
                 }
                 .disabled(rangeLocked)
                 Section {
-                    Toggle("For a certain day", isOn: Binding { lesson.due != nil } set: { lesson.due = $0 ? QaidaLessonStore.noon(.now) : nil })
+                    Toggle(lesson.isQuiz ? "Due date" : "For a certain day", isOn: Binding { lesson.due != nil } set: { lesson.due = $0 ? QaidaLessonStore.noon(.now) : nil })
                         .tint(Palette.green)
                     if let due = lesson.due {
                         DatePicker("Day", selection: Binding { due } set: { lesson.due = QaidaLessonStore.noon($0) }, displayedComponents: .date)
                     }
                 }
-                QaidaSetupPanel(own: Binding {
-                    lesson.own == false ? nil : lesson.setup
-                } set: { own in
-                    lesson.own = own != nil
-                    lesson.setup = own ?? QaidaLessonStore.shared.defaults
-                })
+                if lesson.isQuiz {
+                    quizFields
+                } else {
+                    QaidaSetupPanel(own: Binding {
+                        lesson.own == false ? nil : lesson.setup
+                    } set: { own in
+                        lesson.own = own != nil
+                        lesson.setup = own ?? QaidaLessonStore.shared.defaults
+                    })
+                }
             }
-            .navigationTitle(isNew ? "New Lesson" : "Edit Lesson")
+            .navigationTitle(lesson.isQuiz ? (isNew ? "New Quiz" : "Edit Quiz") : isNew ? "New Lesson" : "Edit Lesson")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -111,6 +172,12 @@ struct QaidaLessonEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isNew ? "Make" : "Save") {
+                        if var quiz = lesson.quiz {
+                            quiz.ask = min(quiz.ask, max(1, count))
+                            lesson.quiz = quiz
+                            // Asked for now, with a parent at hand, and not when the child starts.
+                            if quiz.camera { Task { _ = await QaidaCamera.request() } }
+                        }
                         onSave(lesson)
                         dismiss()
                     }
@@ -259,7 +326,7 @@ struct QaidaLessonDetailView: View {
                 // A passed lesson can be watched again: its best attempt, the latest of them if several are as good.
                 if lesson.passed, let best = lesson.attempts.max(by: { lesson.complete($0).score <= lesson.complete($1).score }), lesson.complete(best).hasRecordings {
                     Button { reviewing = true } label: {
-                        Label("Review the Recitation", systemImage: "play.rectangle.fill")
+                        Label("Review the Recitation", systemImage: "play.rectangle.fill").foregroundStyle(.white)
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 6)
@@ -274,7 +341,7 @@ struct QaidaLessonDetailView: View {
                 Button {
                     practising = unfinished == nil ? .full : .onward
                 } label: {
-                    Label(unfinished.map { "Continue · \($0.progress)" } ?? (lesson.attempts.isEmpty ? "Start Lesson" : "Practise Again"), systemImage: "play.fill")
+                    Label(unfinished.map { "Continue · \($0.progress)" } ?? (lesson.isQuiz ? (lesson.attempts.isEmpty ? "Start Quiz" : "Take the Quiz Again") : lesson.attempts.isEmpty ? "Start Lesson" : "Practise Again"), systemImage: "play.fill")
                         .font(.headline)
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
@@ -283,8 +350,20 @@ struct QaidaLessonDetailView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(Palette.gold)
                 .listRowSeparator(.hidden)
+                .disabled(!lesson.canStart)
+                if let quiz = lesson.quiz, unfinished == nil {
+                    Text(lesson.passed ? "Passed. The quiz is over."
+                         : lesson.quizLeft == 0 ? "Not passed, and no retries are left."
+                         : lesson.attempts.isEmpty ? "It can be taken \(1 + quiz.retries) times in all."
+                         : "\(lesson.quizLeft) \(lesson.quizLeft == 1 ? "retry" : "retries") left.")
+                        .font(.footnote)
+                        .foregroundStyle(Palette.muted)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
+                        .listRowSeparator(.hidden)
+                }
                 if let unfinished {
-                    Text("\(unfinished.kind == .missed ? "Missed ones" : "Lesson") not finished. Kept until \(unfinished.expires.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))).")
+                    Text("\(lesson.isQuiz ? "Quiz" : unfinished.kind == .missed ? "Missed ones" : "Lesson") not finished. Kept until \(unfinished.expires.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))).")
                         .font(.footnote)
                         .foregroundStyle(Palette.muted)
                         .frame(maxWidth: .infinity)
@@ -303,7 +382,7 @@ struct QaidaLessonDetailView: View {
                     .listRowSeparator(.hidden)
                 }
                 let missed = lesson.missed
-                if !missed.isEmpty, unfinished?.kind != .missed {
+                if !missed.isEmpty, unfinished?.kind != .missed, !lesson.isQuiz {
                     Button {
                         practising = .missed
                     } label: {
@@ -318,7 +397,7 @@ struct QaidaLessonDetailView: View {
             }
 
             let weakest = lesson.weakest
-            if !weakest.isEmpty {
+            if !weakest.isEmpty, !lesson.isQuiz {
                 Section {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -361,7 +440,8 @@ struct QaidaLessonDetailView: View {
             }
 
             let size = store.recordingSize(lesson)
-            if size > 0 {
+            // With one attempt on this screen, its Delete Attempt is enough: the same recordings are not offered twice.
+            if size > 0, lesson.attempts.count != 1 || lesson.unfinished != nil {
                 Section {
                     Button("Delete All Recordings", role: .destructive) { confirmDeleteRecordings = true }
                 } header: {
@@ -415,7 +495,7 @@ struct QaidaLessonDetailView: View {
                 }
             }
             Text(lesson.range).font(.subheadline).foregroundStyle(Palette.ink)
-            Text(lesson.setup.summary)
+            Text(lesson.quizSummary)
                 .font(.subheadline)
                 .foregroundStyle(Palette.muted)
             if let best = lesson.best {
@@ -568,6 +648,7 @@ struct QaidaAttemptSummary: View {
     @State private var failed = false
     @State private var openShares: Set<String> = []
     @State private var reviewing = false
+    @State private var showChild = true
     private let review: Bool
     /// How much of a video is made, 0...1.
     @State private var made = 0.0
@@ -614,7 +695,7 @@ struct QaidaAttemptSummary: View {
             }
             if attempt.hasRecordings, review {
                 Button { reviewing = true } label: {
-                Label("Review the Recitation", systemImage: "play.rectangle.fill").font(.body.weight(.semibold))
+                Label("Review the Recitation", systemImage: "play.rectangle.fill").foregroundStyle(.white).font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity).padding(.vertical, 6)
             }
             .buttonStyle(.borderedProminent)
@@ -707,12 +788,24 @@ struct QaidaAttemptSummary: View {
                     }
                 }
                 shareGroup("Share the video", "Each item on screen, with the voice", symbol: "video", note: "Made on this device, with the full report at the end. Keep the app open while it is made.") {
+                    if report.attempt.items.contains(where: { QaidaLessonStore.clipURL($0, attempt: report.attempt.id) != nil }) { // clips stay on the device that made them
+                        Toggle(isOn: $showChild) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(mine ? "Show me" : "Show my child").font(.body.weight(.semibold)).foregroundStyle(Palette.ink)
+                                Text("From the camera, in a corner of the video").font(.caption).foregroundStyle(Palette.muted)
+                            }
+                        }
+                        .tint(Palette.green)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        Divider().padding(.leading, 14)
+                    }
                     shareRow(mine ? "Your voice" : "Child’s voice", "Shorter, best for family chats", symbol: "person.wave.2", id: "video") {
-                        try await QaidaVideoExporter.file(report, teacherFirst: false) { made = $0 }
+                        try await QaidaVideoExporter.file(report, teacherFirst: false, child: showChild) { made = $0 }
                     }
                     Divider().padding(.leading, 66)
                     shareRow(mine ? "Teacher, then you" : "Teacher, then child", "Longer, best for a teacher", symbol: "person.2.wave.2", id: "videoBoth") {
-                        try await QaidaVideoExporter.file(report, teacherFirst: true) { made = $0 }
+                        try await QaidaVideoExporter.file(report, teacherFirst: true, child: showChild) { made = $0 }
                     }
                 }
             }
@@ -914,6 +1007,41 @@ struct QaidaPracticeView: View {
         .padding(.vertical, 40)
     }
 
+    /// The child as the camera sees them, with a red dot while a try is filmed and a button to stop filming.
+    private func cameraCorner(_ camera: QaidaCamera) -> some View {
+        let filming = runner.phase == .listening
+        return QaidaCameraPreview(camera: camera)
+            .frame(width: 78, height: 78)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(filming ? Color.red : Color.black.opacity(0.15), lineWidth: filming ? 2.5 : 1) }
+            .overlay(alignment: .bottomLeading) {
+                HStack(spacing: 4) {
+                    Circle().fill(filming ? Color.red : Color.white.opacity(0.7)).frame(width: 8, height: 8)
+                    Text(filming ? "REC" : "Camera").font(.system(size: 9, weight: .bold)).foregroundStyle(.white)
+                }
+                .padding(.horizontal, 5)
+                .padding(.vertical, 2)
+                .background(.black.opacity(0.55), in: Capsule())
+                .padding(4)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(filming ? "Recording video" : "Camera on")
+            }
+            .overlay(alignment: .topTrailing) {
+                if !runner.cameraRequired { Button { runner.turnCameraOff() } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 22))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, .black.opacity(0.6))
+                        .frame(width: 44, height: 44, alignment: .topTrailing)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .offset(x: 8, y: -8)
+                .accessibilityLabel("Turn the camera off") }
+            }
+            .padding(10)
+    }
+
     @ViewBuilder
     private var practice: some View {
         let total = runner.items.count
@@ -923,6 +1051,7 @@ struct QaidaPracticeView: View {
                 Text("\(min(runner.index + 1, total)) of \(total)")
                 Spacer()
                 if runner.kind == .missed { Text("Missed ones") }
+                if runner.lesson.isQuiz { Text("Quiz") }
                 if runner.lesson.tries > 1, runner.running { Text("Try \(min(runner.tryNumber + 1, runner.lesson.tries)) of \(runner.lesson.tries)") }
             }
             .font(.caption.monospacedDigit())
@@ -946,6 +1075,7 @@ struct QaidaPracticeView: View {
         .frame(height: 280)
         .clipped()
         .animation(.easeInOut(duration: 0.25), value: runner.current?.id)
+        .overlay(alignment: .topTrailing) { if let camera = runner.camera { cameraCorner(camera) } }
 
         status
 
@@ -1007,9 +1137,9 @@ struct QaidaPracticeView: View {
 
     private var prompt: String {
         switch runner.phase {
-        case .ready: runner.items.isEmpty ? "Nothing to practise" : runner.isContinued ? "Press Start to go on." : "Press Start. Listen, then recite."
+        case .ready: runner.items.isEmpty ? "Nothing to practise" : runner.isContinued ? "Press Start to go on." : runner.lesson.isQuiz ? "Press Start, then recite each one." : "Press Start. Listen, then recite."
         case .playing: "Listen…"
-        case .listening: "Now you try"
+        case .listening: runner.lesson.isQuiz ? "Recite it" : "Now you try"
         case .checking: "Checking…"
         case .verdict(let result):
             switch result {
@@ -1066,7 +1196,14 @@ struct QaidaPracticeView: View {
             .padding(.top, 8)
         }
         QaidaAttemptSummary(lesson: saved, attempt: attempt)
-        if !saved.missed.isEmpty {
+        if saved.isQuiz {
+            Text(saved.passed ? "Quiz passed. Masha’Allah!"
+                 : saved.quizLeft == 0 ? "Not passed, and no retries are left."
+                 : "Not passed yet. \(saved.quizLeft) \(saved.quizLeft == 1 ? "retry" : "retries") left.")
+                .font(.headline)
+                .foregroundStyle(saved.passed ? Palette.green : Palette.goldDeep)
+                .multilineTextAlignment(.center)
+        } else if !saved.missed.isEmpty {
             Button {
                 runner = QaidaLessonRunner(lesson: saved, kind: .missed, fresh: true)
             } label: {

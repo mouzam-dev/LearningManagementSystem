@@ -202,6 +202,10 @@ struct QaidaItemOutcome: Codable, Hashable, Identifiable {
     var recording: String?
     /// The attempt the result and recording are from, where several are put together (`QaidaLessonPlan.complete`).
     var attempt: UUID?
+    /// The camera clip of the same try, in the attempt's folder, where the lesson was filmed.
+    var clip: String?
+    /// Where in the clip the recording starts, in seconds.
+    var clipStart: Double?
     var id: String { mark }
 }
 
@@ -225,6 +229,7 @@ struct QaidaAttempt: Codable, Hashable, Identifiable {
     }
 
     var hasRecordings: Bool { items.contains { $0.recording != nil } }
+    var hasClips: Bool { items.contains { $0.clip != nil && $0.recording != nil } }
 
     func count(_ result: QaidaItemResult) -> Int { items.filter { $0.result == result }.count }
 }
@@ -255,6 +260,16 @@ struct QaidaUnfinished: Codable, Hashable {
     var progress: String { "\(items.count) of \(marks.count) done" }
 }
 
+/// A quiz: items picked at random from its range, asked once each without the teacher reciting first.
+struct QaidaQuiz: Codable, Hashable {
+    /// How many items are asked at least.
+    var ask = 10
+    /// How many more times it may be taken after a quiz that did not pass, 1...3.
+    var retries = 2
+    /// Whether the child has to be filmed on the front camera.
+    var camera = true
+}
+
 /// How a lesson is practised. The defaults apply to every lesson that has no setup of its own.
 struct QaidaLessonSetup: Codable, Hashable {
     /// How many times each item plays before the child recites, 1...3.
@@ -264,9 +279,11 @@ struct QaidaLessonSetup: Codable, Hashable {
     /// The score that passes, 0...1.
     var minimum = 0.7
     var speed = QaidaLessonPlan.Speed.normal
+    /// Whether the child is filmed on the front camera while reciting. nil is off, as before there was a choice.
+    var camera: Bool?
 
     var summary: String {
-        "Plays \(repeats)× · \(tries) \(tries == 1 ? "try" : "tries") · pass at \(QaidaLessonReport.percent(minimum))\(speed == .slower ? " · slower" : "")"
+        "Plays \(repeats)× · \(tries) \(tries == 1 ? "try" : "tries") · pass at \(QaidaLessonReport.percent(minimum))\(speed == .slower ? " · slower" : "")\(camera == true ? " · camera" : "")"
     }
 }
 
@@ -320,6 +337,8 @@ struct QaidaLessonPlan: Codable, Hashable, Identifiable {
     /// The score that passes, 0...1.
     var minimum = 0.7
     var speed = Speed.normal
+    /// Whether the child is filmed while reciting.
+    var camera: Bool?
     var attempts: [QaidaAttempt] = []
     /// The attempt not finished yet, as it is stored. Use `unfinished`, which leaves out one that has expired.
     var started: QaidaUnfinished?
@@ -332,10 +351,29 @@ struct QaidaLessonPlan: Codable, Hashable, Identifiable {
     /// Whether the lesson has a setup of its own. false follows the defaults until it is practised; nil is a lesson
     /// made before there were defaults, which keeps its own.
     var own: Bool?
+    /// Set for a quiz. Its `from` and `to` are what it asks from, and its day is when it is due.
+    var quiz: QaidaQuiz?
+
+    var isQuiz: Bool { quiz != nil }
+    /// How many times a quiz can still be taken. A passed quiz is over.
+    var quizLeft: Int { quiz.map { passed ? 0 : max(0, 1 + $0.retries - fullAttempts.count) } ?? 0 }
+    /// Whether it can be practised now: a lesson always, a quiz while it has a turn left or one to go on with.
+    var canStart: Bool { quiz == nil || quizLeft > 0 || unfinished != nil }
+    /// The items of one quiz: picked at random from the range, each once.
+    func quizItems() -> [QaidaMark] {
+        let all = items
+        return Array(all.shuffled().prefix(max(1, min(quiz?.ask ?? all.count, all.count))))
+    }
+    /// Such as "Asks 10 at random · pass at 70% · 2 retries · camera".
+    var quizSummary: String {
+        guard let quiz else { return setup.summary }
+        return "Asks \(min(quiz.ask, items.count)) at random · pass at \(QaidaLessonReport.percent(minimum)) · \(quiz.retries) \(quiz.retries == 1 ? "retry" : "retries")\(quiz.camera ? " · camera" : "")"
+    }
 
     var setup: QaidaLessonSetup {
-        get { QaidaLessonSetup(repeats: repeats, tries: tries, minimum: minimum, speed: speed) }
+        get { QaidaLessonSetup(repeats: repeats, tries: tries, minimum: minimum, speed: speed, camera: camera) }
         set {
+            camera = newValue.camera
             repeats = newValue.repeats
             tries = newValue.tries
             minimum = newValue.minimum
@@ -433,7 +471,7 @@ struct QaidaLessonPlan: Codable, Hashable, Identifiable {
 
     /// The book lesson it starts in, such as "Joined letters".
     var topic: String {
-        quick ?? bookLesson?.english ?? "Lesson"
+        quick ?? (isQuiz ? "Quiz · " : "") + (bookLesson?.english ?? "Lesson")
     }
 
     /// The same in Arabic, such as "الحروف المركبة".
@@ -451,7 +489,7 @@ struct QaidaLessonPlan: Codable, Hashable, Identifiable {
     }
 
     func title(of attempt: QaidaAttempt) -> String {
-        "Attempt \(number(of: attempt))\(attempt.kind == .missed ? " + missed ones" : "")"
+        "\(isQuiz ? "Quiz" : "Attempt") \(number(of: attempt))\(attempt.kind == .missed ? " + missed ones" : "")"
     }
 }
 
@@ -686,7 +724,7 @@ final class QaidaLessonStore {
 
     /// The child's lessons with a day that are not passed yet, earliest first.
     func planned(for id: UUID?) -> [QaidaLessonPlan] {
-        lessons.filter { $0.quick == nil && $0.childID == id && $0.due != nil && !$0.passed }.sorted { $0.due! < $1.due! }
+        lessons.filter { $0.quick == nil && !$0.isQuiz && $0.childID == id && $0.due != nil && !$0.passed }.sorted { $0.due! < $1.due! }
     }
 
     func today(for id: UUID?, calendar: Calendar = .current) -> QaidaToday {
@@ -694,7 +732,7 @@ final class QaidaLessonStore {
         let open = planned.filter { calendar.startOfDay(for: $0.due!) <= today }
         if let first = open.first { return .lesson(first, late: open.count { !calendar.isDateInToday($0.due!) }) }
         let done = lessons.last { lesson in
-            lesson.quick == nil && lesson.childID == id && lesson.due != nil && lesson.passed
+            lesson.quick == nil && !lesson.isQuiz && lesson.childID == id && lesson.due != nil && lesson.passed
                 && (lesson.attempts.last.map { calendar.isDateInToday($0.date) } ?? false)
         }
         if let done { return .done(done) }
@@ -706,7 +744,7 @@ final class QaidaLessonStore {
         let track = track(of: id)
         let start = track.start.flatMap { QaidaBook.place(of: $0) } ?? 0
         let last = lessons
-            .filter { $0.quick == nil && $0.childID == id && $0.created >= track.startSet ?? .distantPast }
+            .filter { $0.quick == nil && !$0.isQuiz && $0.childID == id && $0.created >= track.startSet ?? .distantPast }
             .compactMap { max(QaidaBook.place(of: $0.to) ?? -1, QaidaBook.place(of: $0.from) ?? -1) }.max()
         return min(max(start, (last ?? -1) + 1), QaidaBook.all.count - 1)
     }
@@ -833,7 +871,11 @@ final class QaidaLessonStore {
         guard let index = lessons.firstIndex(where: { $0.id == lessonID }),
               let at = lessons[index].attempts.firstIndex(where: { $0.id == attemptID }) else { return }
         try? FileManager.default.removeItem(at: Self.folder(for: attemptID))
-        for item in lessons[index].attempts[at].items.indices { lessons[index].attempts[at].items[item].recording = nil }
+        for item in lessons[index].attempts[at].items.indices {
+            lessons[index].attempts[at].items[item].recording = nil
+            lessons[index].attempts[at].items[item].clip = nil
+            lessons[index].attempts[at].items[item].clipStart = nil
+        }
         write()
     }
 
@@ -849,10 +891,10 @@ final class QaidaLessonStore {
         let kept = lesson.attempts.map { ($0.id, $0.items) } + (lesson.started.map { [($0.id, $0.items)] } ?? [])
         return kept.reduce(0) { total, attempt in
             total + attempt.1.reduce(0) { sum, item in
-                guard let name = item.recording else { return sum }
-                let url = Self.folder(for: attempt.0).appendingPathComponent(name)
-                let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-                return sum + Int64(size)
+                [item.recording, item.clip].compactMap { $0 }.reduce(sum) { size, name in
+                    let url = Self.folder(for: attempt.0).appendingPathComponent(name)
+                    return size + Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+                }
             }
         }
     }
@@ -865,6 +907,28 @@ final class QaidaLessonStore {
         guard let name = item.recording else { return nil }
         let url = folder(for: item.attempt ?? attempt).appendingPathComponent(name)
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    nonisolated static func clipURL(_ item: QaidaItemOutcome, attempt: UUID) -> URL? {
+        guard let name = item.clip else { return nil }
+        let url = folder(for: item.attempt ?? attempt).appendingPathComponent(name)
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    /// Keeps the camera clip of a try beside its recording. Returns its file name.
+    nonisolated static func keepClip(_ clip: URL, attempt: UUID, index: Int) -> String? {
+        let name = String(format: "%03d.mp4", index)
+        do {
+            try makeRecordingsFolder()
+            let folder = folder(for: attempt)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let place = folder.appendingPathComponent(name)
+            try? FileManager.default.removeItem(at: place)
+            try FileManager.default.moveItem(at: clip, to: place)
+            return name
+        } catch {
+            return nil
+        }
     }
 
     /// Keeps a recording of the child, as 16 kHz mono WAV. Returns its file name.
@@ -958,19 +1022,27 @@ enum QaidaWave {
 
     /// Without the quiet before and after the voice, keeping a little of each.
     static func trimmed(_ sound: [Float]) -> [Float] {
+        let part = kept(sound)
+        return part.count == sound.count ? sound : Array(sound[part])
+    }
+
+    /// How many samples `trimmed` takes off the start.
+    static func lead(_ sound: [Float]) -> Int { kept(sound).lowerBound }
+
+    private static func kept(_ sound: [Float]) -> Range<Int> {
         let frame = 320 // 20 ms
-        guard sound.count > frame * 3 else { return sound }
+        guard sound.count > frame * 3 else { return 0..<sound.count }
         let frames = sound.count / frame
         func loud(_ index: Int) -> Bool {
             let part = sound[(index * frame)..<min(sound.count, (index + 1) * frame)]
             let energy = part.reduce(0) { $0 + $1 * $1 } / Float(part.count)
             return sqrt(energy) > 0.02
         }
-        guard let first = (0..<frames).first(where: loud), let last = (0..<frames).last(where: loud) else { return sound }
+        guard let first = (0..<frames).first(where: loud), let last = (0..<frames).last(where: loud) else { return 0..<sound.count }
         let pad = Int(0.2 * rate)
         let start = max(0, first * frame - pad)
         let end = min(sound.count, (last + 1) * frame + pad)
-        return Array(sound[start..<end])
+        return start..<end
     }
 
     /// Quiet, for between pieces.

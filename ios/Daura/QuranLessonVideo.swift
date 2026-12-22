@@ -14,12 +14,22 @@ enum QuranVideoExporter {
         var starts: [Int: [Double?]] = [:]
         /// One take, as in Hifz: the ayat follow each other as they were recited, with nothing between them.
         var flow = false
+        /// When each ayah's sound begins, by the clock, where that was kept.
+        var at: [Int: Double] = [:]
+        /// The camera recording of a quiz answer, and when its first picture was taken, by the clock.
+        var film: URL?
+        var filmStart: Double?
         var isEmpty: Bool { sounds.isEmpty }
     }
 
     /// The best recitation kept of each ayah.
     static func sounds(_ lesson: QuranLessonPlan, _ attempt: QuranAttempt) -> Voices {
         var all = Voices(flow: lesson.isFlow(attempt))
+        let film = QuranQuizPractice.clip(for: attempt.id)
+        if lesson.quiz != nil, FileManager.default.fileExists(atPath: film.path) {
+            all.film = film
+            all.filmStart = (try? String(contentsOf: QuranQuizPractice.clipStart(for: attempt.id), encoding: .utf8)).flatMap(Double.init)
+        }
         for ayah in lesson.complete(attempt).ayat {
             guard let url = QuranLessonStore.recordingURL(ayah, attempt: attempt.id), let data = try? Data(contentsOf: url), data.count > 44 else { continue }
             let samples = data.dropFirst(44).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }.map { Float($0) / 32768 }
@@ -27,8 +37,10 @@ enum QuranVideoExporter {
                 // Cut where it was recited, with the times of its words: trimming it would move them.
                 all.sounds[ayah.ayah] = all.flow ? samples : QaidaWave.normalized(samples)
                 all.starts[ayah.ayah] = starts
+                all.at[ayah.ayah] = ayah.at
             } else {
                 all.sounds[ayah.ayah] = QaidaWave.normalized(QaidaWave.trimmed(samples))
+                all.at[ayah.ayah] = ayah.at.map { $0 + Double(QaidaWave.lead(samples)) / QaidaWave.rate }
             }
         }
         return all
@@ -58,6 +70,17 @@ enum QuranVideoExporter {
         UIApplication.shared.isIdleTimerDisabled = true
         defer { UIApplication.shared.isIdleTimerDisabled = false }
 
+        // The child as the camera saw them, in the bottom left corner, where the answer was filmed.
+        var frames: QaidaClipFrames?, filmed = 0.0, shown = 0.0
+        if let film = voices.film {
+            frames = await QaidaClipFrames(film)
+            filmed = (try? await AVURLAsset(url: film).load(.duration).seconds) ?? 0
+        }
+        /// The voice still to come from an ayah on: without the times, the camera is taken to have stopped with the voice.
+        func rest(from index: Int) -> Double {
+            report.rows[index...].reduce(0) { $0 + Double((sounds[$1.number] ?? []).count) / QaidaWave.rate }
+        }
+
         let silent = folder.appendingPathComponent("picture.mp4")
         let writer = try QaidaVideoWriter(to: silent)
         var sound = QaidaWave.silence(intro)
@@ -70,7 +93,7 @@ enum QuranVideoExporter {
             // One take goes on to the next ayah as the voice does, without a pause.
             let seconds = voice.isEmpty ? 1.5 : voices.flow ? length : length + 0.6
             func slide(_ said: Int) throws -> CGImage {
-                try QaidaVideoExporter.slide(QuranVideoPage(report: report, index: index, said: said, font: font))
+                try QaidaVideoExporter.slide(QuranVideoPage(report: report, index: index, said: said, font: font, filmed: frames != nil))
             }
             // The words take their colour one by one as they are recited; all at once where there is no voice.
             var later: [(from: Double, slide: CGImage)] = []
@@ -87,7 +110,19 @@ enum QuranVideoExporter {
                 }
             }
             // Without its sound, so that no wave is drawn: the page is the ayat alone.
-            try await writer.add(slide(voice.isEmpty ? row.words.count : 0), seconds: seconds, later: later)
+            var film: QaidaVideoWriter.Film?
+            if let frames {
+                if voice.isEmpty {
+                    film = .init(frames: frames, start: shown, still: true)
+                } else {
+                    let known = voices.filmStart.flatMap { start in voices.at[row.number].map { $0 - start } }
+                    // Never back: the clip is read forwards.
+                    let start = max(shown, known ?? (filmed - rest(from: index) - 0.5))
+                    film = .init(frames: frames, start: start, still: false)
+                    shown = start + seconds
+                }
+            }
+            try await writer.add(slide(voice.isEmpty ? row.words.count : 0), seconds: seconds, later: later, film: film)
             sound += voice + QaidaWave.silence(seconds - Double(voice.count) / QaidaWave.rate)
             progress(Double(index + 1) / Double(report.rows.count) * 0.95)
         }
@@ -158,7 +193,9 @@ private struct QuranVideoPage: View {
     /// How many of its words have been recited so far; the others are still black.
     let said: Int
     let font: ArabicFont
-    private static let area: CGFloat = 468
+    /// Whether the child is shown in the bottom left corner, which the ayat then leave free.
+    var filmed = false
+    private var area: CGFloat { filmed ? 356 : 468 }
 
     /// Only the last ayat can be seen, so only those are drawn.
     private var rows: [(place: Int, row: PracticeReport.Ayah)] {
@@ -215,11 +252,11 @@ private struct QuranVideoPage: View {
             // From the top while there is room; after that the newest ayah is at the bottom and the first ones are cut off.
             ViewThatFits(in: .vertical) {
                 lines.fixedSize(horizontal: false, vertical: true)
-                Color.clear.frame(width: 324, height: Self.area)
+                Color.clear.frame(width: 324, height: area)
                     .overlay(alignment: .bottom) { lines.fixedSize(horizontal: false, vertical: true) }
                     .clipped()
             }
-            .frame(height: Self.area, alignment: .top)
+            .frame(height: area, alignment: .top)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .bottom) { QaidaVideoFooter(date: nil).padding(28) }
@@ -311,6 +348,8 @@ struct QuranAttemptShare: View {
     let name: String
     let hasRecording: Bool
     @State private var open: Set<String> = []
+    /// Counts the times a panel was opened.
+    @State private var opened = 0
     @State private var preparing: String?
     @State private var made = 0.0
     @State private var sharing: [URL] = []
@@ -319,20 +358,17 @@ struct QuranAttemptShare: View {
     var body: some View {
         let voice = name.isEmpty ? "Your voice" : "Child’s voice"
         VStack(alignment: .leading, spacing: 12) {
-            group("Share the report", "Picture or PDF", symbol: "doc.text.image") {
-                row("Picture", "Best for WhatsApp and other chats", symbol: "photo", id: "picture") { try ReportExporter.reportFile(report(), as: .picture) }
-                Divider().padding(.leading, 66)
-                row("PDF", "Best for printing, or email to a teacher", symbol: "doc.richtext", id: "pdf") { try ReportExporter.reportFile(report(), as: .pdf) }
-            }
-            if hasRecording {
-                group("Share the recording", voice, symbol: "waveform", note: "One sound file with the best recitation of each ayah.") {
-                    row(voice, "Every ayah, one after another", symbol: "person.wave.2", id: "voice") {
+            // One panel, closed until it is tapped, with a row for each thing that can be shared.
+            group("Share", hasRecording ? "PDF, audio or video" : "PDF", symbol: "square.and.arrow.up",
+                  note: hasRecording ? "The video is made on this device, with the full report at the end. Keep the app open while it is made." : nil) {
+                row("Share PDF", "The report, for printing or a teacher", symbol: "doc.richtext", id: "pdf") { try ReportExporter.reportFile(report(), as: .pdf) }
+                if hasRecording {
+                    Divider().padding(.leading, 66)
+                    row("Share Audio", "\(voice), every ayah one after another", symbol: "waveform", id: "voice") {
                         try await QuranVideoExporter.audioFile(report(), sounds: sounds())
                     }
-                }
-                group("Share the video", "Each ayah on screen, with the voice", symbol: "video",
-                      note: "Made on this device, with the full report at the end. Keep the app open while it is made.") {
-                    row(voice, "The words in their colours, then the report", symbol: "person.wave.2", id: "video") {
+                    Divider().padding(.leading, 66)
+                    row("Share Video", "The words in their colours, then the report", symbol: "video", id: "video") {
                         try await QuranVideoExporter.file(report(), name: name, sounds: sounds()) { made = $0 }
                     }
                 }
@@ -352,6 +388,8 @@ struct QuranAttemptShare: View {
             VStack(spacing: 0) {
                 Button {
                     withAnimation(.snappy) { if isOpen { open.remove(title) } else { open.insert(title) } }
+                    // It is at the end of the screen: once open, it is brought up into view.
+                    if !isOpen { opened += 1 }
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: symbol).font(.body.weight(.semibold)).foregroundStyle(Palette.green).frame(width: 40)
@@ -382,6 +420,7 @@ struct QuranAttemptShare: View {
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             if isOpen, let note { Text(note).font(.caption).foregroundStyle(Palette.muted) }
         }
+        .background { BringIntoView(trigger: opened) }
     }
 
     private func row(_ title: String, _ detail: String, symbol: String, id: String, make: @escaping () async throws -> URL) -> some View {
@@ -420,5 +459,44 @@ struct QuranAttemptShare: View {
         .buttonStyle(.plain)
         .disabled(preparing != nil)
         .accessibilityHint("Opens the share sheet")
+    }
+}
+
+/// Scrolls the screen it is on so that the view behind which it is placed can be seen whole, each time `trigger` changes.
+struct BringIntoView: UIViewRepresentable {
+    let trigger: Int
+
+    func makeUIView(context: Context) -> Marker {
+        let view = Marker()
+        view.isUserInteractionEnabled = false
+        view.seen = trigger
+        return view
+    }
+
+    func updateUIView(_ view: Marker, context: Context) {
+        guard view.seen != trigger else { return }
+        view.seen = trigger
+        // After it has opened, and the screen around it has made room.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak view] in view?.show() }
+    }
+
+    final class Marker: UIView {
+        var seen = 0
+
+        func show() {
+            var above = superview
+            while let view = above, !(view is UIScrollView) { above = view.superview }
+            guard let scroll = above as? UIScrollView else { return }
+            scroll.layoutIfNeeded()
+            let place = convert(bounds, to: scroll).insetBy(dx: 0, dy: -20)
+            let inset = scroll.adjustedContentInset
+            let seenFrom = scroll.contentOffset.y + inset.top, seenTo = scroll.contentOffset.y + scroll.bounds.height - inset.bottom
+            var to = scroll.contentOffset.y
+            if place.maxY > seenTo { to += place.maxY - seenTo }
+            // Its top stays in view when it is taller than the screen.
+            if place.minY < seenFrom + (to - scroll.contentOffset.y) { to = place.minY - inset.top }
+            let last = max(-inset.top, scroll.contentSize.height + inset.bottom - scroll.bounds.height)
+            scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: min(max(to, -inset.top), last)), animated: true)
+        }
     }
 }

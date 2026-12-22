@@ -128,7 +128,8 @@ final class FamilyStores: FamilyLocal {
         }
 
         let quran = QuranLessonStore.shared
-        for lesson in quran.lessons where lesson.childID.map(known.contains) ?? false {
+        // The questions of a quiz stay with it on the device it was taken on: quizzes are not shared yet.
+        for lesson in quran.lessons where lesson.quiz == nil && lesson.childID.map(known.contains) ?? false {
             let child = Self.text(lesson.childID!), id = Self.text(lesson.id)
             var plan = lesson
             plan.attempts = []
@@ -276,7 +277,7 @@ final class FamilyStores: FamilyLocal {
                 }
             }
         }
-        for lesson in QuranLessonStore.shared.lessons where lesson.childID.map(known.contains) ?? false {
+        for lesson in QuranLessonStore.shared.lessons where lesson.quiz == nil && lesson.childID.map(known.contains) ?? false {
             for attempt in lesson.attempts {
                 for ayah in attempt.ayat {
                     guard let name = ayah.recording else { continue }

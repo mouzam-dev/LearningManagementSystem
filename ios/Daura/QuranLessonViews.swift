@@ -112,6 +112,7 @@ struct QuranLessonsView: View {
                 schedule
                 progressCard
                 history
+                QuranQuizSection(practice: practice, child: child)
             }
             .frame(maxWidth: 680)
             .padding(.horizontal, 16)
@@ -1114,7 +1115,7 @@ struct QuranLessonDetailView: View {
                 // A passed lesson can be watched again: its best attempt, the latest of them if several are as good.
                 if lesson.passed, let best = lesson.attempts.max(by: { lesson.complete($0).score <= lesson.complete($1).score }), lesson.complete(best).hasRecordings {
                     Button { reviewing = true } label: {
-                        Label("Review the Recitation", systemImage: "play.rectangle.fill")
+                        Label("Review the Recitation", systemImage: "play.rectangle.fill").foregroundStyle(.white)
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 6)
@@ -1267,7 +1268,7 @@ struct QuranAttemptContent: View {
                                         share: { report(lesson, attempt, sounds, sound: true) }, hasRecording: whole.hasRecordings, showsShare: false)
                     if whole.hasRecordings, review {
                         Button { reviewing = true } label: {
-                        Label("Review the Recitation", systemImage: "play.rectangle.fill").font(.body.weight(.semibold))
+                        Label("Review the Recitation", systemImage: "play.rectangle.fill").foregroundStyle(.white).font(.body.weight(.semibold))
                             .frame(maxWidth: .infinity).padding(.vertical, 6)
                     }
                     .buttonStyle(.borderedProminent)
@@ -1280,13 +1281,16 @@ struct QuranAttemptContent: View {
                     QuranAttemptShare(report: { report(lesson, attempt, sounds, sound: false) },
                                       sounds: { QuranVideoExporter.sounds(lesson, attempt) }, name: lesson.child, hasRecording: whole.hasRecordings)
                     FamilyCommentsSection(attempt: attempt.id, child: lesson.childID)
-                    Button(role: .destructive) { confirmDelete = true } label: {
-                        Label("Delete Attempt", systemImage: "trash").font(.body.weight(.semibold)).foregroundStyle(.red)
-                            .frame(maxWidth: .infinity).padding(.vertical, 4)
+                    // The answer to a quiz question goes with the quiz result, and is deleted there.
+                    if lesson.quiz == nil {
+                        Button(role: .destructive) { confirmDelete = true } label: {
+                            Label("Delete Attempt", systemImage: "trash").font(.body.weight(.semibold)).foregroundStyle(.red)
+                                .frame(maxWidth: .infinity).padding(.vertical, 4)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.red)
+                        .parentOnly() // only a parent deletes results
                     }
-                    .buttonStyle(.bordered)
-                    .tint(.red)
-                    .parentOnly() // only a parent deletes results
                 }
             } else {
                 ProgressView().frame(maxWidth: .infinity).padding(60)

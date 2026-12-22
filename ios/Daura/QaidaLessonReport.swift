@@ -133,7 +133,8 @@ private struct QaidaReportHeader: View {
                     }
                     Text("Score \(QaidaLessonReport.percent(attempt.score)), minimum \(QaidaLessonReport.percent(lesson.minimum))")
                     Text("\(report.attemptTitle) · \(QaidaLessonReport.duration(attempt.seconds))")
-                    Text("\(attempt.items.count) items · played \(lesson.repeats)× · \(lesson.tries) \(lesson.tries == 1 ? "try" : "tries") each")
+                    Text(lesson.isQuiz ? "Quiz · \(attempt.items.count) asked at random, once each"
+                         : "\(attempt.items.count) items · played \(lesson.repeats)× · \(lesson.tries) \(lesson.tries == 1 ? "try" : "tries") each")
                 }
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
@@ -283,6 +284,9 @@ enum QaidaLessonExporter {
         let sound: [Float]
         /// Seconds of quiet after it.
         let gap: Double
+        /// The camera clip of the child's try, and where in it the sound starts.
+        var clip: URL?
+        var clipStart = 0.0
         var seconds: Double { Double(sound.count) / QaidaWave.rate + gap }
     }
 
@@ -295,14 +299,15 @@ enum QaidaLessonExporter {
                   let url = QaidaLessonStore.recordingURL(item, attempt: report.attempt.id) else { continue }
             let child = await Task.detached(priority: .userInitiated) { QaidaWave.normalized(QaidaWave.read(url) ?? []) }.value
             guard !child.isEmpty else { continue }
+            let clip = QaidaLessonStore.clipURL(item, attempt: report.attempt.id)
             if teacherFirst {
                 let file = try await QaidaAudio.shared.fetch(mark.video)
                 let teacher = await Task.detached(priority: .userInitiated) {
                     QaidaWave.normalized(QaidaSound.read(file, from: mark.start, to: mark.end) ?? [])
                 }.value
-                if !teacher.isEmpty { pieces.append(Piece(mark: mark, result: item.result, number: number, teacher: true, sound: teacher, gap: 0.5)) }
+                if !teacher.isEmpty { pieces.append(Piece(mark: mark, result: item.result, number: number, teacher: true, sound: teacher, gap: 0.5, clip: clip, clipStart: item.clipStart ?? 0)) }
             }
-            pieces.append(Piece(mark: mark, result: item.result, number: number, teacher: false, sound: child, gap: teacherFirst ? 1.2 : 0.7))
+            pieces.append(Piece(mark: mark, result: item.result, number: number, teacher: false, sound: child, gap: teacherFirst ? 1.2 : 0.7, clip: clip, clipStart: item.clipStart ?? 0))
             number += 1
         }
         return pieces

@@ -11,12 +11,16 @@ enum QaidaVideoExporter {
     nonisolated static let scale: CGFloat = 2
     /// Where the sound wave is drawn, the same on every slide.
     nonisolated static let wave = CGRect(x: 40, y: 316, width: 280, height: 40)
+    /// Where the child is shown, when the lesson was filmed: the bottom left corner, beside the ones recited so far.
+    nonisolated static let corner = CGRect(x: 20, y: 462, width: 118, height: 118)
     private static let intro = 2.0
 
     /// `progress` is told how much is done, 0...1.
-    static func file(_ report: QaidaLessonReport, teacherFirst: Bool, progress: @escaping (Double) -> Void) async throws -> URL {
+    /// `child` shows the camera clips of the tries in a corner, where the lesson was filmed.
+    static func file(_ report: QaidaLessonReport, teacherFirst: Bool, child: Bool = false, progress: @escaping (Double) -> Void) async throws -> URL {
         let pieces = try await QaidaLessonExporter.pieces(report, teacherFirst: teacherFirst)
         guard !pieces.isEmpty else { throw CocoaError(.fileNoSuchFile) }
+        let filmed = child && pieces.contains { $0.clip != nil }
         let items = report.attempt.items.compactMap { item in QaidaBook.mark(item.mark).map { ($0, item.result) } }
         let marks = Set(items.map(\.0) + report.lesson.weakest).filter { !QaidaBook.isLetter($0.label) }
         let crops: [String: UIImage] = await Task.detached(priority: .userInitiated) {
@@ -39,11 +43,16 @@ enum QaidaVideoExporter {
         for (index, piece) in pieces.enumerated() {
             try Task.checkCancellation()
             func view(done: Int) -> QaidaVideoSlide {
-                QaidaVideoSlide(report: report, piece: piece, count: count, crop: crops[piece.mark.id], done: Array(mine.prefix(done)), crops: crops)
+                QaidaVideoSlide(report: report, piece: piece, count: count, crop: crops[piece.mark.id], done: Array(mine.prefix(done)), crops: crops, filmed: filmed)
+            }
+            // While the teacher recites, the child is a still picture: the start of their try.
+            var film: QaidaVideoWriter.Film?
+            if filmed, let clip = piece.clip, let frames = await QaidaClipFrames(clip) {
+                film = QaidaVideoWriter.Film(frames: frames, start: piece.clipStart, still: piece.teacher)
             }
             // Once recited, the item joins the ones before it in the line underneath.
             let after = piece.teacher ? [] : [(from: Double(piece.sound.count) / QaidaWave.rate, slide: try slide(view(done: piece.number + 1)))]
-            try await writer.add(slide(view(done: piece.number)), seconds: piece.seconds, sound: piece.sound, later: after)
+            try await writer.add(slide(view(done: piece.number)), seconds: piece.seconds, sound: piece.sound, later: after, film: film)
             progress(Double(index + 1) / Double(pieces.count) * 0.95)
         }
         // The report, on as many slides as it needs, each long enough to read.
@@ -59,7 +68,7 @@ enum QaidaVideoExporter {
 
         let sound = QaidaWave.silence(intro) + pieces.flatMap { $0.sound + QaidaWave.silence($0.gap) } + QaidaWave.silence(outro)
         let voice = try await QaidaLessonExporter.soundFile(sound, named: "voice", in: folder)
-        let url = folder.appendingPathComponent(report.fileName + (teacherFirst ? " – with teacher" : "") + ".mp4")
+        let url = folder.appendingPathComponent(report.fileName + (teacherFirst ? " – with teacher" : "") + (filmed ? " – on camera" : "") + ".mp4")
         try await join(picture: silent, voice: voice, to: url)
         try? FileManager.default.removeItem(at: silent)
         try? FileManager.default.removeItem(at: voice)
@@ -98,6 +107,15 @@ enum QaidaVideoExporter {
 
 /// Writes slides one after another as H.264, with the wave of the sound filling up as it plays.
 actor QaidaVideoWriter {
+    /// A camera clip to show in the corner while a slide is up.
+    struct Film: @unchecked Sendable {
+        let frames: QaidaClipFrames
+        /// Where in the clip the slide's sound starts.
+        let start: Double
+        /// One picture throughout, instead of the clip playing.
+        let still: Bool
+    }
+
     private static let rate = 15.0
     private static let bars = 40
 
@@ -106,6 +124,7 @@ actor QaidaVideoWriter {
     private let adaptor: AVAssetWriterInputPixelBufferAdaptor
     private let width: Int, height: Int
     private let wave: CGRect
+    private let corner: CGRect
     private var time = 0.0
     private var frame = 0
 
@@ -116,6 +135,8 @@ actor QaidaVideoWriter {
         let area = QaidaVideoExporter.wave
         // Core Graphics counts from the bottom.
         wave = CGRect(x: area.minX * scale, y: CGFloat(height) - area.maxY * scale, width: area.width * scale, height: area.height * scale)
+        let place = QaidaVideoExporter.corner
+        corner = CGRect(x: place.minX * scale, y: CGFloat(height) - place.maxY * scale, width: place.width * scale, height: place.height * scale)
         writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
         input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height,
@@ -132,7 +153,7 @@ actor QaidaVideoWriter {
     }
 
     /// `later` are pictures that take the place of the slide, each from so many seconds in: words lighting up as they are said.
-    func add(_ slide: CGImage, seconds: Double, sound: [Float] = [], later: [(from: Double, slide: CGImage)] = []) async throws {
+    func add(_ slide: CGImage, seconds: Double, sound: [Float] = [], later: [(from: Double, slide: CGImage)] = [], film: Film? = nil) async throws {
         let start = time
         time += seconds
         let peaks = Self.peaks(sound)
@@ -145,7 +166,8 @@ actor QaidaVideoWriter {
             }
             let played = length > 0 ? (Double(frame) / Self.rate - start) / length : 0
             let at = Double(frame) / Self.rate - start
-            let buffer = try draw(later.last { $0.from <= at }?.slide ?? slide, peaks: peaks, played: played)
+            let face = film.flatMap { $0.frames.image(at: $0.start + ($0.still ? 0 : at)) }
+            let buffer = try draw(later.last { $0.from <= at }?.slide ?? slide, peaks: peaks, played: played, face: face)
             guard adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: CMTimeScale(Self.rate))) else {
                 throw writer.error ?? CocoaError(.fileWriteUnknown)
             }
@@ -168,7 +190,7 @@ actor QaidaVideoWriter {
         return levels.map { CGFloat(max(0.08, $0 / top)) }
     }
 
-    private func draw(_ slide: CGImage, peaks: [CGFloat], played: Double) throws -> CVPixelBuffer {
+    private func draw(_ slide: CGImage, peaks: [CGFloat], played: Double, face: CGImage? = nil) throws -> CVPixelBuffer {
         var made: CVPixelBuffer?
         if let pool = adaptor.pixelBufferPool { CVPixelBufferPoolCreatePixelBuffer(nil, pool, &made) }
         guard let buffer = made else { throw CocoaError(.fileWriteUnknown) }
@@ -187,6 +209,24 @@ actor QaidaVideoWriter {
             let bar = CGRect(x: wave.minX + CGFloat(index) * step + step * 0.2, y: wave.midY - wave.height * peak / 2, width: step * 0.6, height: wave.height * peak)
             context.addPath(CGPath(roundedRect: bar, cornerWidth: min(bar.width, bar.height) / 2, cornerHeight: min(bar.width, bar.height) / 2, transform: nil))
             context.fillPath()
+        }
+        if let face {
+            // The child, in a rounded frame with a white edge.
+            let round = corner.width * 0.2
+            let frame = CGPath(roundedRect: corner, cornerWidth: round, cornerHeight: round, transform: nil)
+            context.saveGState()
+            context.addPath(frame)
+            context.clip()
+            // Filled, and cut at the sides if it is not square.
+            let ratio = CGFloat(face.width) / CGFloat(max(1, face.height))
+            let size = ratio > 1 ? CGSize(width: corner.height * ratio, height: corner.height) : CGSize(width: corner.width, height: corner.width / ratio)
+            context.interpolationQuality = .medium
+            context.draw(face, in: CGRect(x: corner.midX - size.width / 2, y: corner.midY - size.height / 2, width: size.width, height: size.height))
+            context.restoreGState()
+            context.addPath(frame)
+            context.setStrokeColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+            context.setLineWidth(5)
+            context.strokePath()
         }
         return buffer
     }
@@ -222,7 +262,10 @@ private struct QaidaVideoSlide: View {
     /// The items recited before this one, which add up in a line underneath.
     let done: [QaidaLessonExporter.Piece]
     let crops: [String: UIImage]
+    /// Whether the child is shown in the corner, which the line leaves free.
+    var filmed = false
     private static let area: CGFloat = 178
+    private var width: CGFloat { filmed ? 186 : 300 }
 
     private var line: some View {
         WordFlow(spacing: 5, lineSpacing: 5) {
@@ -232,7 +275,7 @@ private struct QaidaVideoSlide: View {
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
-        .frame(width: 300)
+        .frame(width: width)
     }
 
     private var reciter: String {
@@ -270,11 +313,11 @@ private struct QaidaVideoSlide: View {
             // From the top while there is room; after that the newest are at the bottom and the first ones are cut off.
             ViewThatFits(in: .vertical) {
                 line.fixedSize(horizontal: false, vertical: true)
-                Color.clear.frame(width: 300, height: Self.area)
+                Color.clear.frame(width: width, height: Self.area)
                     .overlay(alignment: .bottom) { line.fixedSize(horizontal: false, vertical: true) }
                     .clipped()
             }
-            .frame(height: Self.area, alignment: .top)
+            .frame(width: 300, height: Self.area, alignment: .topTrailing)
             .offset(y: 402)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

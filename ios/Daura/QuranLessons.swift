@@ -93,6 +93,8 @@ struct QuranAyahOutcome: Codable, Hashable, Identifiable {
     var attempt: UUID?
     /// When each word begins in the recording, in seconds, where the checker heard it. nil for a word it did not hear.
     var starts: [Double?]?
+    /// When its recording begins, in seconds since the reference date: to match it with a camera recording.
+    var at: Double?
     var id: Int { ayah }
 
     var correct: Int { levels.count { $0 == Follower.Level.ok.rawValue || $0 == Follower.Level.tip.rawValue } }
@@ -188,6 +190,12 @@ struct QuranLessonPlan: Codable, Hashable, Identifiable {
     var attempts: [QuranAttempt] = []
     /// The day it is for, at noon; nil for a lesson without a day.
     var due: Date?
+    /// Set for one question of a quiz, which is kept as a lesson of its own but is not listed with the lessons.
+    var quiz: UUID?
+    /// The ayat of a quiz question in Nazra, which need not follow each other.
+    var picked: [Int]?
+    /// In a Hifz quiz, the ayah that is shown and recited, for the child to go on from.
+    var lead: Int?
 
     var setup: QuranLessonSetup {
         get { QuranLessonSetup(repeats: repeats, minimum: minimum, reciter: reciter ?? 12, speed: speed ?? 1, tajweed: tajweed ?? false, shown: shown ?? 0) }
@@ -201,10 +209,13 @@ struct QuranLessonPlan: Codable, Hashable, Identifiable {
         }
     }
 
-    var ayat: [Int] { Array(min(from, to)...max(from, to)) }
+    var ayat: [Int] { picked ?? Array(min(from, to)...max(from, to)) }
 
     /// Such as "Ayat 1–5".
-    var range: String { from == to ? "Ayah \(from)" : "Ayat \(min(from, to))–\(max(from, to))" }
+    var range: String {
+        if let picked, picked.count > 1, picked != Array(min(from, to)...max(from, to)) { return "Ayat \(picked.map(String.init).joined(separator: ", "))" }
+        return from == to ? "Ayah \(from)" : "Ayat \(min(from, to))–\(max(from, to))"
+    }
     /// Such as "Al-Mulk · Ayat 1–5".
     var title: String { "\(surahName) · \(range)" }
 
@@ -321,6 +332,7 @@ final class QuranLessonStore {
     static let shared = QuranLessonStore()
 
     private(set) var lessons: [QuranLessonPlan] = []
+    private(set) var quizzes: [QuranQuiz] = []
     private var tracks: [String: QuranTrack] = [:]
     /// The length of every ayah, once loaded: in the order of the Qur'an, and in the order of memorising.
     private var reading: QuranLines?
@@ -333,6 +345,7 @@ final class QuranLessonStore {
         .appendingPathComponent("QuranLessons", isDirectory: true)
     private var file: URL { Self.folder.appendingPathComponent("lessons.json") }
     private var tracksFile: URL { Self.folder.appendingPathComponent("tracks.json") }
+    private var quizFile: URL { Self.folder.appendingPathComponent("quizzes.json") }
     nonisolated static let recordings = folder.appendingPathComponent("Recordings", isDirectory: true)
 
     init() {
@@ -340,6 +353,7 @@ final class QuranLessonStore {
         decoder.dateDecodingStrategy = .iso8601
         if let data = try? Data(contentsOf: tracksFile) { tracks = (try? decoder.decode([String: QuranTrack].self, from: data)) ?? [:] }
         if let data = try? Data(contentsOf: file) { lessons = (try? decoder.decode([QuranLessonPlan].self, from: data)) ?? [] }
+        if let data = try? Data(contentsOf: quizFile) { quizzes = (try? decoder.decode([QuranQuiz].self, from: data)) ?? [] }
     }
 
     /// Loads the Qur'an's text and the length of its ayat, which planning needs.
@@ -359,7 +373,7 @@ final class QuranLessonStore {
     func lessons(_ practice: QuranPractice, of id: UUID?) -> [QuranLessonPlan] {
         let known = Set(ChildStore.shared.children.map(\.id))
         // "Myself" also keeps the lessons of a child no longer on the list.
-        return lessons.filter { $0.practice == practice && (id == nil ? !($0.childID.map(known.contains) ?? false) : $0.childID == id) }
+        return lessons.filter { $0.quiz == nil && $0.practice == practice && (id == nil ? !($0.childID.map(known.contains) ?? false) : $0.childID == id) }
     }
 
     func progress(_ practice: QuranPractice, of id: UUID?) -> QuranProgress { QuranProgress(lessons(practice, of: id)) }
@@ -453,7 +467,8 @@ final class QuranLessonStore {
     }
 
     func save(_ lesson: QuranLessonPlan) {
-        guard Family.canPlan else { return }
+        // The questions of a quiz are made when it is taken, on a child's own device too.
+        guard Family.canPlan || lesson.quiz != nil else { return }
         if let index = lessons.firstIndex(where: { $0.id == lesson.id }) { lessons[index] = lesson } else { lessons.append(lesson) }
         write()
     }
@@ -479,6 +494,106 @@ final class QuranLessonStore {
         for id in gone { try? FileManager.default.removeItem(at: Self.folder(for: id)) }
         lessons[index].attempts.removeAll { gone.contains($0.id) }
         write()
+    }
+
+    // MARK: Quizzes
+
+    func quizzes(_ practice: QuranPractice, of id: UUID?) -> [QuranQuiz] {
+        let known = Set(ChildStore.shared.children.map(\.id))
+        return quizzes.filter { $0.practice == practice && (id == nil ? !($0.childID.map(known.contains) ?? false) : $0.childID == id) }
+    }
+
+    func quiz(_ id: UUID) -> QuranQuiz? { quizzes.first { $0.id == id } }
+
+    func save(_ quiz: QuranQuiz) {
+        guard Family.canPlan else { return }
+        if let index = quizzes.firstIndex(where: { $0.id == quiz.id }) { quizzes[index] = quiz } else { quizzes.append(quiz) }
+        write()
+    }
+
+    /// Keeps a quiz that was taken to its end, with the lessons that hold its questions.
+    func add(_ take: QuranQuiz.Take, to id: UUID) {
+        guard let index = quizzes.firstIndex(where: { $0.id == id }) else { return }
+        quizzes[index].takes.append(take)
+        write()
+    }
+
+    /// Deletes the questions of a quiz, with their results and recordings.
+    func deleteQuestions(_ ids: [UUID]) {
+        for id in ids {
+            for attempt in lesson(id)?.attempts ?? [] { try? FileManager.default.removeItem(at: Self.folder(for: attempt.id)) }
+        }
+        lessons.removeAll { ids.contains($0.id) }
+        write()
+    }
+
+    func deleteTake(_ take: UUID, in id: UUID) {
+        guard Family.canPlan, let index = quizzes.firstIndex(where: { $0.id == id }), let gone = quizzes[index].takes.first(where: { $0.id == take }) else { return }
+        quizzes[index].takes.removeAll { $0.id == take }
+        deleteQuestions(gone.parts.map(\.lesson))
+    }
+
+    func deleteQuiz(_ id: UUID) {
+        guard Family.canPlan, let quiz = quiz(id) else { return }
+        quizzes.removeAll { $0.id == id }
+        deleteQuestions(quiz.takes.flatMap { $0.parts.map(\.lesson) })
+    }
+
+    /// The words recited right of all the words asked. A question left unanswered counts as wrong.
+    func score(_ take: QuranQuiz.Take) -> Double {
+        let words = take.parts.reduce(0) { $0 + $1.words }
+        let right = take.parts.reduce(0) { sum, part in sum + (lesson(part.lesson)?.attempts.last?.ayat.reduce(0) { $0 + $1.correct } ?? 0) }
+        return words == 0 ? 0 : min(1, Double(right) / Double(words))
+    }
+
+    func best(_ quiz: QuranQuiz) -> Double? { quiz.takes.map(score).max() }
+    func passed(_ quiz: QuranQuiz) -> Bool { (best(quiz) ?? -1) >= quiz.minimum - 0.0001 }
+    /// How many times it can still be taken. A passed quiz is over.
+    func left(_ quiz: QuranQuiz) -> Int { passed(quiz) ? 0 : max(0, 1 + quiz.retries - quiz.takes.count) }
+
+    /// The questions of one quiz, picked at random from what it covers: each a lesson of its own, with its words.
+    func questions(for quiz: QuranQuiz) -> [(lesson: QuranLessonPlan, words: Int)] {
+        guard let lines = reading, lines.count > 0 else { return [] }
+        let low = max(0, min(quiz.from, quiz.to)), high = min(lines.count - 1, max(quiz.from, quiz.to))
+        let names = MushafModel.shared.text?.chapters ?? []
+        func part(_ places: [Int], lead: Int?) -> (QuranLessonPlan, Int) {
+            let surah = lines.surahs[places[0]], ayat = places.map { lines.ayahs[$0] }
+            var made = QuranLessonPlan(practice: quiz.practice, child: quiz.child, childID: quiz.childID, surah: surah,
+                                       surahName: names.first { $0.id == surah }?.name ?? "Surah \(surah)", from: ayat.min() ?? 1, to: ayat.max() ?? 1)
+            made.setup = QuranLessonSetup(repeats: 1, minimum: quiz.minimum, reciter: quiz.reciter, speed: 1, tajweed: quiz.tajweed, shown: 0)
+            made.quiz = quiz.id
+            made.picked = ayat
+            made.lead = lead
+            return (made, places.reduce(0) { $0 + lines.words[$1] })
+        }
+        guard low <= high else { return [] }
+        // A place is picked at random and the child goes on from there for some ayat in a row, before another place
+        // is picked: read from the page in Nazra; in Hifz an ayah is recited to the child, who goes on by heart.
+        let hifz = quiz.practice == .hifz, run = max(1, quiz.carry), wanted = max(1, quiz.ask)
+        /// The ayat from a place on that one question takes: in Hifz the one recited to the child comes first.
+        func free(_ start: Int, _ count: Int, _ used: Set<Int>) -> Bool {
+            let end = start + count - 1
+            return end <= high && lines.surahs[end] == lines.surahs[start] && !(start...end).contains(where: used.contains)
+        }
+        func question(_ start: Int, _ count: Int) -> (QuranLessonPlan, Int) {
+            hifz ? part(Array((start + 1)..<(start + count)), lead: lines.ayahs[start]) : part(Array(start..<(start + count)), lead: nil)
+        }
+        let size = run + (hifz ? 1 : 0)
+        // Whole runs that do not overlap, until enough is asked: tried a few times, as a bad first pick can leave no room.
+        for _ in 0..<40 {
+            var used: Set<Int> = [], starts: [Int] = [], asked = 0
+            while asked < wanted, let start = (low...high).filter({ free($0, size, used) }).randomElement() {
+                used.formUnion(start..<(start + size))
+                starts.append(start)
+                asked += run
+            }
+            if asked >= wanted { return starts.map { question($0, size) } }
+        }
+        // Too little for that: one question, as long as what is covered allows, so that it does not end in scraps.
+        var count = min(wanted + (hifz ? 1 : 0), high - low + 1)
+        while count > (hifz ? 2 : 1), !(low...high).contains(where: { free($0, count, []) }) { count -= 1 }
+        guard count >= (hifz ? 2 : 1), let start = (low...high).filter({ free($0, count, []) }).randomElement() else { return [] }
+        return [question(start, count)]
     }
 
     /// The child's lessons follow a new name.
@@ -530,6 +645,7 @@ final class QuranLessonStore {
             encoder.dateEncodingStrategy = .iso8601
             try encoder.encode(lessons).write(to: file, options: .atomic)
             try encoder.encode(tracks).write(to: tracksFile, options: .atomic)
+            try encoder.encode(quizzes).write(to: quizFile, options: .atomic)
         } catch {
             // Kept in memory; the next change tries again.
         }

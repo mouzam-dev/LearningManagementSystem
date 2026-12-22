@@ -7,8 +7,8 @@
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
 
-  // Our own address, so the app never depends on a workers.dev name. REPLACE, then uncomment.
-  // "routes": [{ "pattern": "family.example.com", "custom_domain": true }],
+  // Our own address, so the app never depends on a workers.dev name.
+  "routes": [{ "pattern": "daura-family.mujassir.com", "custom_domain": true }],
 
   "vars": {
     "ENVIRONMENT": "production",
@@ -27,7 +27,7 @@
     {
       "binding": "DB",
       "database_name": "daura-family",
-      "database_id": "REPLACE-WITH-D1-DATABASE-ID",
+      "database_id": "8fe05de9-96ef-4dab-8379-dbe17dac5089",
       "migrations_dir": "migrations"
     }
   ],

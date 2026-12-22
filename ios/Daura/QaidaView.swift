@@ -1856,6 +1856,12 @@ final class QaidaReciteListener {
         return gate?.voice ?? []
     }
 
+    /// When `recording` starts, in seconds of the device's clock: for matching a camera clip to it.
+    var voiceTime: Double? {
+        lock.lock(); defer { lock.unlock() }
+        return gate.map { from + Double($0.voiceStart) / QaidaSound.output.sampleRate }
+    }
+
     func request() async -> Bool { await AVAudioApplication.requestRecordPermission() }
 
     /// Turns the microphone on, ready for `start`. The teacher can play meanwhile, as long as the audio session is left
