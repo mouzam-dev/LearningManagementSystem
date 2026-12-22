@@ -271,14 +271,14 @@ struct LibrarySearchView: View {
 }
 
 /// Practice screens that can be opened from a Qur'an reader.
-enum QuranPractice: Hashable, Identifiable {
+enum QuranPractice: String, Codable, Hashable, Identifiable {
     case nazra, hifz
     var id: Self { self }
 
     @ViewBuilder var screen: some View {
         switch self {
-        case .nazra: NazraView()
-        case .hifz: HifzView()
+        case .nazra: NazraView(practising: true)
+        case .hifz: HifzView(practising: true)
         }
     }
 }

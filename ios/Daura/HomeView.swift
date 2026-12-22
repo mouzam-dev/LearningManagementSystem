@@ -30,6 +30,8 @@ struct HomeView: View {
     @AppStorage(PrayerCardSize.key) private var prayerSize = PrayerCardSize.big
     @State private var showCustomize = false
     @State private var showQaida = false
+    @State private var showNazra = false
+    @State private var showHifz = false
     @Environment(\.horizontalSizeClass) private var sizeClass
     private var isWide: Bool { sizeClass == .regular }
 
@@ -117,6 +119,8 @@ struct HomeView: View {
         // Names typed on lessons before there was a list of children become children here.
         .task { _ = QaidaLessonStore.shared }
         .navigationDestination(isPresented: $showQaida) { QaidaHomeView() }
+        .navigationDestination(isPresented: $showNazra) { NazraView() }
+        .navigationDestination(isPresented: $showHifz) { HifzView() }
         .sheet(isPresented: $showCustomize) {
             TodayCustomizeSheet(layout: $layout, prayerSize: $prayerSize)
         }
@@ -152,8 +156,12 @@ struct HomeView: View {
         case .children:
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(title: "Children")
-                ChildrenCard { child in
+                ChildrenCard { child, place in
                     ChildStore.shared.select(child.id)
+                    guard place == .qaida else {
+                        if place == .hifz { showHifz = true } else { showNazra = true }
+                        return
+                    }
                     let page = QaidaLessonStore.shared.track.page ?? 1
                     if model.qaidaPage != page { model.rememberQaida(page) }
                     showQaida = true
@@ -163,7 +171,7 @@ struct HomeView: View {
             NavigationLink { QaidaHomeView() } label: { qaidaCard }
                 .buttonStyle(.plain)
         case .nazra:
-            NavigationLink { NazraView() } label: { PracticeCard(kind: .nazra) }
+            NavigationLink { NazraView(practising: true) } label: { PracticeCard(kind: .nazra) }
                 .buttonStyle(.plain)
         case .hifz:
             NavigationLink { HifzView() } label: { PracticeCard(kind: .hifz) }
@@ -260,7 +268,10 @@ struct HomeView: View {
                 .background(Palette.gold.opacity(0.15), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Noorani Qaida").font(.headline).foregroundStyle(Palette.ink)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("Noorani Qaida").font(.headline).foregroundStyle(Palette.ink)
+                    Text(QaidaHomeView.urdu).font(.subheadline).urdu().foregroundStyle(Palette.green).lineLimit(1).fixedSize()
+                }
                 Text(model.qaidaPage > 0 ? "Page \(model.qaidaPage) of 39" : "Start with the single letters")
                     .font(.subheadline)
                     .foregroundStyle(Palette.muted)
@@ -812,24 +823,60 @@ private struct PracticeCard: View {
 
 // MARK: - Children on Today
 
-/// Where each child is in the Qaida, and whether they have practised today.
+/// Where each child is, in the Qaida or the Qur'an, and whether they have practised today.
 private struct ChildrenCard: View {
-    var open: (Child) -> Void
+    var open: (Child, Child.Stage) -> Void
+
+    /// One row for each place a child learns in.
+    private struct Row: Identifiable {
+        let child: Child
+        let place: Child.Stage
+        var id: String { child.id.uuidString + place.rawValue }
+    }
 
     var body: some View {
-        let children = ChildStore.shared.children
+        let rows = ChildStore.shared.children.flatMap { child in child.places.map { Row(child: child, place: $0) } }
         VStack(spacing: 0) {
-            ForEach(children) { child in
-                Button { open(child) } label: { row(child) }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Opens \(child.firstName)’s Qaida")
-                if child.id != children.last?.id { Divider().padding(.leading, 58) }
+            ForEach(rows) { row in
+                Button { open(row.child, row.place) } label: {
+                    if let practice = row.place.practice { quranRow(row.child, practice) } else { qaidaRow(row.child) }
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens \(row.child.firstName)’s lessons")
+                if row.id != rows.last?.id { Divider().padding(.leading, 58) }
             }
         }
         .card(padding: 14)
     }
 
-    private func row(_ child: Child) -> some View {
+    /// A child reading or memorising the Qur'an: today's lesson, and the ayat passed so far.
+    private func quranRow(_ child: Child, _ practice: QuranPractice) -> some View {
+        let store = QuranLessonStore.shared, progress = store.progress(practice, of: child.id)
+        let plan: String = switch store.today(practice, for: child.id) {
+        case .lesson(let lesson, _): "Today: \(lesson.title)"
+        case .done(let lesson): "Done today · \(lesson.title)"
+        case .free(let next): "Day off · next \(QaidaPlanDate.name(next.due))"
+        case .nothing: "No lessons planned"
+        }
+        return HStack(spacing: 14) {
+            ChildIcon(child: child, size: 44)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(child.firstName).font(.headline).foregroundStyle(Palette.ink).lineLimit(1)
+                    Spacer(minLength: 4)
+                    status(today: progress.week.last?.seconds ?? 0, streak: progress.streak)
+                }
+                Text(plan).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
+                Text("\(practice == .hifz ? "Practice Hifz" : "Nazra Quran") · \(progress.ayat) \(progress.ayat == 1 ? "ayah" : "ayat") \(practice == .hifz ? "memorised" : "passed")").font(.caption).foregroundStyle(Palette.muted)
+            }
+            Chevron()
+        }
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private func qaidaRow(_ child: Child) -> some View {
         let progress = QaidaLessonStore.shared.progress(of: child)
         let done = progress.doneCount, total = QaidaBook.lessons.count
         let today = progress.week.last?.seconds ?? 0
@@ -920,7 +967,7 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .prayer: "Hijri date, now and next prayer, and a timeline"
         case .tracker: "Tick off the five prayers and keep a streak"
         case .quran: "Now playing, and continue reading or listening"
-        case .children: "Each child's Qaida lesson, progress and practice today. Shows once you've added a child in Settings."
+        case .children: "Each child's lesson, progress and practice today. Shows once you've added a child in Settings."
         case .qaida: "Pick up your lesson. Shows once you've opened the Qaida."
         case .nazra: "Recite after a reciter, from the surah you practised last"
         case .hifz: "Recite from memory, with the ayat you've memorised"

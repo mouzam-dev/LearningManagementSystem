@@ -46,7 +46,7 @@ struct QaidaLessonEditor: View {
         Section {
             Menu {
                 Button { choose(nil) } label: { Label("Myself", systemImage: "person.fill") }
-                ForEach(ChildStore.shared.children) { child in
+                ForEach(ChildStore.shared.children(in: .qaida)) { child in
                     Button { choose(child) } label: { Label(child.name, systemImage: child.relation?.symbol ?? "person.fill") }
                 }
                 Divider()
@@ -239,9 +239,9 @@ struct QaidaLessonDetailView: View {
     let id: UUID
     @State private var store = QaidaLessonStore.shared
     @State private var practising: Practice?
-    @State private var editing = false
-    @State private var confirmDelete = false
+    @State private var reviewing = false
     @State private var confirmDeleteRecordings = false
+    @State private var confirmStartAgain = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -256,6 +256,20 @@ struct QaidaLessonDetailView: View {
         List {
             Section {
                 summary(lesson)
+                // A passed lesson can be watched again: its best attempt, the latest of them if several are as good.
+                if lesson.passed, let best = lesson.attempts.max(by: { lesson.complete($0).score <= lesson.complete($1).score }), lesson.complete(best).hasRecordings {
+                    Button { reviewing = true } label: {
+                        Label("Review the Recitation", systemImage: "play.rectangle.fill")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Palette.green)
+                    .listRowSeparator(.hidden)
+                    .accessibilityHint("Plays the best attempt over the whole screen")
+                    .fullScreenCover(isPresented: $reviewing) { QaidaReviewView(report: QaidaLessonReport(lesson: lesson, attempt: best)) }
+                }
                 let unfinished = lesson.unfinished
                 Button {
                     practising = unfinished == nil ? .full : .onward
@@ -277,7 +291,7 @@ struct QaidaLessonDetailView: View {
                         .multilineTextAlignment(.center)
                         .listRowSeparator(.hidden)
                     Button {
-                        practising = .full
+                        confirmStartAgain = true
                     } label: {
                         Label("Start Again", systemImage: "arrow.counterclockwise")
                             .font(.subheadline.weight(.semibold))
@@ -286,6 +300,7 @@ struct QaidaLessonDetailView: View {
                     }
                     .buttonStyle(.bordered)
                     .tint(Palette.goldDeep)
+                    .listRowSeparator(.hidden)
                 }
                 let missed = lesson.missed
                 if !missed.isEmpty, unfinished?.kind != .missed {
@@ -319,6 +334,14 @@ struct QaidaLessonDetailView: View {
                 }
             }
 
+            if lesson.attempts.count == 1 {
+                // One attempt is shown as it is, without a list to open it from.
+                Section {
+                    QaidaAttemptContent(lesson: lesson, attempt: lesson.attempts[0], review: !lesson.passed)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+            } else {
             Section {
                 ForEach(lesson.attempts.reversed()) { attempt in
                     NavigationLink {
@@ -334,6 +357,7 @@ struct QaidaLessonDetailView: View {
                 }
             } header: {
                 Text("History")
+            }
             }
 
             let size = store.recordingSize(lesson)
@@ -351,37 +375,23 @@ struct QaidaLessonDetailView: View {
         .dauraScreen()
         .navigationTitle(lesson.name)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button { editing = true } label: { Label("Edit Lesson", systemImage: "pencil") }
-                    Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Lesson", systemImage: "trash") }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .accessibilityLabel("Lesson options")
-            }
-        }
-        .sheet(isPresented: $editing) {
-            QaidaLessonEditor(lesson: lesson) { store.save($0) }
-        }
         .fullScreenCover(item: $practising) { practice in
             QaidaPracticeView(lesson: lesson, kind: practice == .missed ? .missed : .full, fresh: practice != .onward)
-        }
-        .alert("Delete this lesson?", isPresented: $confirmDelete) {
-            Button("Delete Lesson", role: .destructive) {
-                dismiss()
-                store.delete(lesson.id)
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Its history and recordings are deleted too.")
         }
         .alert("Delete all recordings of this lesson?", isPresented: $confirmDeleteRecordings) {
             Button("Delete Recordings", role: .destructive) { store.deleteRecordings(in: lesson.id) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The scores and history stay.")
+            Text(lesson.unfinished == nil ? "The scores and history stay." : "The scores and history stay. The unfinished lesson is removed.")
+        }
+        .alert("Start the lesson again?", isPresented: $confirmStartAgain) {
+            Button("Start Again", role: .destructive) {
+                if let unfinished = lesson.unfinished { store.discard(unfinished.id, in: lesson.id) }
+                practising = .full
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("What is done so far is removed, with its recordings.")
         }
     }
 
@@ -481,37 +491,58 @@ struct QaidaAttemptView: View {
     let lessonID: UUID
     let attemptID: UUID
     @State private var store = QaidaLessonStore.shared
-    @State private var confirmDelete = false
     @State private var deleted = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         if let lesson = store.lesson(lessonID), let attempt = lesson.attempts.first(where: { $0.id == attemptID }) {
             ScrollView {
-                QaidaAttemptSummary(lesson: lesson, attempt: attempt)
-                    .padding()
-                    .readableWidth()
-                Button("Delete Attempt", role: .destructive) { confirmDelete = true }
-                    .font(.subheadline)
-                    .padding(.bottom, 24)
+                QaidaAttemptContent(lesson: lesson, attempt: attempt) {
+                    deleted = true
+                    dismiss()
+                }
+                .padding()
+                .readableWidth()
             }
             .dauraScreen()
             .navigationTitle(lesson.title(of: attempt))
             .navigationBarTitleDisplayMode(.inline)
-            .alert("Delete this attempt?", isPresented: $confirmDelete) {
-                Button("Delete", role: .destructive) {
-                    deleted = true
-                    dismiss()
-                    store.deleteAttempt(attemptID, in: lessonID)
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text(deleteNote(lesson, attempt))
-            }
         } else if deleted {
             Color.clear.dauraScreen() // on its way back to the lesson
         } else {
             ContentUnavailableView("Attempt not found", systemImage: "questionmark")
+        }
+    }
+}
+
+/// How an attempt went, with sharing and deleting it: on its own screen, or on the lesson's when it is the only one.
+struct QaidaAttemptContent: View {
+    let lesson: QaidaLessonPlan
+    let attempt: QaidaAttempt
+    /// Before it is deleted, to leave its screen.
+    var leaving: () -> Void = {}
+    /// Whether it has its own button to play it back; not where the screen around it has one.
+    var review = true
+    @State private var confirmDelete = false
+
+    var body: some View {
+        VStack(spacing: 16) {
+            QaidaAttemptSummary(lesson: lesson, attempt: attempt, review: review)
+            Button(role: .destructive) { confirmDelete = true } label: {
+                Label("Delete Attempt", systemImage: "trash").font(.body.weight(.semibold)).foregroundStyle(.red)
+                    .frame(maxWidth: .infinity).padding(.vertical, 4)
+            }
+            .buttonStyle(.bordered)
+            .tint(.red)
+        }
+        .alert("Delete this attempt?", isPresented: $confirmDelete) {
+            Button("Delete", role: .destructive) {
+                leaving()
+                QaidaLessonStore.shared.deleteAttempt(attempt.id, in: lesson.id)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(deleteNote(lesson, attempt))
         }
     }
 
@@ -532,11 +563,14 @@ struct QaidaAttemptSummary: View {
     @State private var preparing: String?
     @State private var failed = false
     @State private var openShares: Set<String> = []
+    @State private var reviewing = false
+    private let review: Bool
     /// How much of a video is made, 0...1.
     @State private var made = 0.0
 
-    init(lesson: QaidaLessonPlan, attempt: QaidaAttempt) {
+    init(lesson: QaidaLessonPlan, attempt: QaidaAttempt, review: Bool = true) {
         self.lesson = lesson
+        self.review = review
         report = QaidaLessonReport(lesson: lesson, attempt: attempt)
     }
 
@@ -573,6 +607,16 @@ struct QaidaAttemptSummary: View {
                 Text(attempt.hasRecordings ? "Tap an item to hear your child’s best try." : "No recordings are kept for this attempt.")
                     .font(.caption)
                     .foregroundStyle(Palette.muted)
+            }
+            if attempt.hasRecordings, review {
+                Button { reviewing = true } label: {
+                Label("Review the Recitation", systemImage: "play.rectangle.fill").font(.body.weight(.semibold))
+                    .frame(maxWidth: .infinity).padding(.vertical, 6)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Palette.green)
+            .accessibilityHint("Plays the recording over the whole screen, with each item as it was recited")
+                .fullScreenCover(isPresented: $reviewing) { QaidaReviewView(report: report) }
             }
             shareOptions
         }

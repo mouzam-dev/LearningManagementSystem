@@ -2,9 +2,11 @@ import SwiftUI
 
 /// Where the Noorani Qaida opens: quick play, progress, the child's lessons, and the book's own 27 lessons.
 struct QaidaHomeView: View {
+    static let urdu = "نورانی قاعدہ"
+
     @Environment(AppModel.self) private var model
     @State private var store = QaidaLessonStore.shared
-    @State private var filter: QaidaLessonPlan.Status?
+    @State private var filter = LessonHistoryTab.toDo
     @State private var practising: Practice?
     @State private var reading: Reading?
     @State private var opened: UUID?
@@ -33,7 +35,7 @@ struct QaidaHomeView: View {
         let progress = store.progress
         ScrollView {
             VStack(spacing: 16) {
-                if !ChildStore.shared.children.isEmpty { childPicker }
+                if !ChildStore.shared.children(in: .qaida).isEmpty { childPicker }
                 if simple {
                     VStack(spacing: 24) {
                         if case .nothing = store.today(for: nil) {
@@ -85,6 +87,18 @@ struct QaidaHomeView: View {
         } action: { width = $0 }
         .dauraScreen(readable: false)
         .navigationTitle("Noorani Qaida")
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                HStack(spacing: 8) {
+                    Text("Noorani Qaida").font(.headline)
+                    Text(Self.urdu).font(.subheadline).urdu().foregroundStyle(Palette.green)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Noorani Qaida")
+                .accessibilityAddTraits(.isHeader)
+            }
+        }
+        .onAppear { if let child, !child.places.contains(.qaida) { show(nil) } } // learning elsewhere now
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $reading) { QaidaView(startPage: $0.page, autoplay: $0.autoplay) }
         .navigationDestination(item: $opened) { QaidaLessonDetailView(id: $0) }
@@ -121,7 +135,7 @@ struct QaidaHomeView: View {
             QaidaLessonEditor(lesson: nil) { made in
                 store.save(made)
                 show(made.childID)
-                filter = nil
+                filter = .toDo
                 opened = made.id
             }
         }
@@ -133,7 +147,7 @@ struct QaidaHomeView: View {
 
     /// For a parent, "Myself" is quick play and how the children are doing, with lessons only once some are made.
     /// Someone learning alone keeps their own progress and track.
-    private var simple: Bool { child == nil && !ChildStore.shared.children.isEmpty }
+    private var simple: Bool { child == nil && !ChildStore.shared.children(in: .qaida).isEmpty }
 
     private func continueCard(_ progress: QaidaProgress) -> some View {
         let next = progress.next(from: page), weak = Array(progress.weak.prefix(10))
@@ -236,17 +250,19 @@ struct QaidaHomeView: View {
 
     /// Lessons passed, tried or without a day; those ahead are under "Coming up". "Myself" keeps no history: only
     /// lessons still to do, with those of a child no longer on the list.
+    private func tab(_ lesson: QaidaLessonPlan) -> LessonHistoryTab { LessonHistoryTab(passed: lesson.passed, due: lesson.due) }
+
     @ViewBuilder
     private var lessons: some View {
         let history = child != nil
         let made = store.made.filter {
-            history ? $0.due == nil || !$0.attempts.isEmpty || $0.unfinished != nil : !$0.passed && ($0.due == nil || $0.childID != nil)
+            history ? LessonHistoryTab.reached($0.due) || !$0.attempts.isEmpty || $0.unfinished != nil : !$0.passed && ($0.due == nil || $0.childID != nil)
         }
-        let shown = made.filter { filter == nil || $0.status == filter }.sorted { a, b in
+        let shown = made.filter { !history || tab($0) == filter }.sorted { a, b in
             // What to do next first, and what is passed last.
-            let order: [QaidaLessonPlan.Status: Int] = [.inProgress: 0, .toDo: 1, .passed: 2]
-            let x = order[a.status] ?? 0, y = order[b.status] ?? 0
-            return x == y ? (a.attempts.last?.date ?? a.created) > (b.attempts.last?.date ?? b.created) : x < y
+            let order: [LessonHistoryTab: Int] = [.toDo: 0, .due: 1, .passed: 2]
+            let x = order[tab(a)] ?? 0, y = order[tab(b)] ?? 0
+            return x == y ? (a.attempts.last?.date ?? a.due ?? a.created) > (b.attempts.last?.date ?? b.due ?? b.created) : x < y
         }
         if !made.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
@@ -258,10 +274,7 @@ struct QaidaHomeView: View {
                 }
                 if history {
                     Picker("Show", selection: $filter) {
-                        Text("All \(made.count)").tag(QaidaLessonPlan.Status?.none)
-                        ForEach(QaidaLessonPlan.Status.allCases, id: \.self) { status in
-                            Text(status == .inProgress ? "Started" : status.title).tag(Optional(status))
-                        }
+                        ForEach(LessonHistoryTab.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
                 }
@@ -316,41 +329,14 @@ struct QaidaHomeView: View {
     // MARK: Children
 
     /// Switches between the children. They are added and changed in Settings.
-    private var childPicker: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                chip("Myself", symbol: "person.fill", chosen: ChildStore.shared.child == nil) { show(nil) }
-                ForEach(ChildStore.shared.children) { child in
-                    chip(child.firstName, symbol: child.relation?.symbol, chosen: ChildStore.shared.child?.id == child.id) { show(child.id) }
-                }
-            }
-        }
-        .scrollClipDisabled()
-    }
-
-    private func chip(_ name: String, symbol: String? = nil, chosen: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
-                Text(name)
-            }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(chosen ? Palette.card : Palette.ink)
-                .padding(.horizontal, 16)
-                .frame(height: 44)
-                .background(chosen ? Palette.green : Palette.card, in: Capsule())
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(chosen ? .isSelected : [])
-    }
+    private var childPicker: some View { ChildChips(stage: .qaida) { show($0) } }
 
     /// Everything on the screen follows the child, the page included.
     private func show(_ id: UUID?) {
         guard id != ChildStore.shared.child?.id else { return }
         withAnimation(.snappy) {
             ChildStore.shared.select(id)
-            filter = nil
+            filter = .toDo
             model.rememberQaida(store.track.page ?? 1)
         }
     }
@@ -373,40 +359,13 @@ private struct QaidaProgressCard: View {
                 stat("\(progress.streak)", progress.streak == 1 ? "day in a row" : "days in a row", "flame.fill", .orange)
                 stat("\(minutes)", "min this week", "clock.fill", Palette.gold)
             }
-            HStack(spacing: 0) {
-                ForEach(progress.week, id: \.day) { day in
-                    let practised = day.seconds > 0
-                    let today = Calendar.current.isDateInToday(day.day)
-                    VStack(spacing: 6) {
-                        ZStack {
-                            Circle().fill(practised ? Palette.green : Palette.line.opacity(0.5))
-                            if practised { Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(Palette.card) }
-                            if today, !practised { Circle().strokeBorder(Palette.gold, lineWidth: 2) }
-                        }
-                        .frame(width: 28, height: 28)
-                        Text(day.day.formatted(.dateTime.weekday(.narrow)))
-                            .font(.caption2.weight(today ? .bold : .regular))
-                            .foregroundStyle(today ? Palette.ink : Palette.muted)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(day.day.formatted(.dateTime.weekday(.wide))), \(practised ? "practised" : "no practice")")
-                }
-            }
+            PracticeWeekRow(week: progress.week)
         }
         .card()
     }
 
     private func stat(_ value: String, _ label: String, _ symbol: String, _ color: Color) -> some View {
-        VStack(spacing: 3) {
-            HStack(spacing: 5) {
-                Image(systemName: symbol).font(.subheadline).foregroundStyle(color)
-                Text(value).font(.title2.weight(.bold).monospacedDigit()).foregroundStyle(Palette.ink)
-            }
-            Text(label).font(.caption).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
+        PracticeStat(value: value, label: label, symbol: symbol, color: color)
     }
 }
 

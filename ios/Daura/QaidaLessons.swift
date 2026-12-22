@@ -270,6 +270,24 @@ struct QaidaLessonSetup: Codable, Hashable {
     }
 }
 
+/// The tabs of a lesson history. A lesson not passed is due once its day is over, started or not; until then,
+/// and without a day, it is still to do.
+enum LessonHistoryTab: String, CaseIterable {
+    case toDo, due, passed
+
+    var title: String { self == .toDo ? "To do" : self == .due ? "Due" : "Passed" }
+
+    init(passed: Bool, due: Date?) {
+        let late = due.map { Calendar.current.startOfDay(for: $0) < Calendar.current.startOfDay(for: .now) } ?? false
+        self = passed ? .passed : late ? .due : .toDo
+    }
+
+    /// Whether a lesson with this day belongs in the history yet: today's and earlier ones do, later ones are "Coming up".
+    static func reached(_ due: Date?) -> Bool {
+        due.map { Calendar.current.startOfDay(for: $0) <= Calendar.current.startOfDay(for: .now) } ?? true
+    }
+}
+
 struct QaidaLessonPlan: Codable, Hashable, Identifiable {
     enum Speed: String, Codable, CaseIterable {
         case normal, slower
@@ -814,15 +832,11 @@ final class QaidaLessonStore {
         write()
     }
 
-    /// Deletes every recording of a lesson.
+    /// Deletes every recording of a lesson, and its unfinished attempt.
     func deleteRecordings(in lessonID: UUID) {
         guard let lesson = lesson(lessonID) else { return }
         for attempt in lesson.attempts where attempt.hasRecordings { deleteRecordings(of: attempt.id, in: lessonID) }
-        if let index = lessons.firstIndex(where: { $0.id == lessonID }), let started = lessons[index].started {
-            try? FileManager.default.removeItem(at: Self.folder(for: started.id))
-            for item in started.items.indices { lessons[index].started?.items[item].recording = nil }
-            write()
-        }
+        if let started = lesson.started { discard(started.id, in: lessonID) }
     }
 
     /// Bytes of recordings kept for a lesson.

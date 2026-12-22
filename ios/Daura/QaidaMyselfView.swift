@@ -89,7 +89,7 @@ struct QaidaFamily: View {
 
     var body: some View {
         let store = QaidaLessonStore.shared
-        let all = ChildStore.shared.children.map { ($0, store.progress(of: $0)) }
+        let all = ChildStore.shared.children(in: .qaida).map { ($0, store.progress(of: $0)) }
         let practised = all.count { ($0.1.week.last?.seconds ?? 0) > 0 }
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {

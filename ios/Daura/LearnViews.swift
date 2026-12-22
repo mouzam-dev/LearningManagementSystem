@@ -16,11 +16,11 @@ struct LearnHubView: View {
                             .background(Palette.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 5) {
-                            Text("Noorani Qaida").font(.headline)
-                            Text(model.qaidaPage > 0 ? "Page \(model.qaidaPage) of 39" : "Tap any letter to hear it")
-                                .font(.subheadline)
-                                .foregroundStyle(Palette.muted)
-                            ProgressView(value: Double(model.qaidaPage), total: 39).tint(Palette.gold)
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text("Noorani Qaida").font(.headline)
+                                Text(QaidaHomeView.urdu).font(.body.weight(.medium)).urdu().foregroundStyle(Palette.green)
+                                    .lineLimit(1).fixedSize()
+                            }
                         }
                     }
                     .padding(.vertical, 6)
@@ -36,7 +36,7 @@ struct LearnHubView: View {
                     FeatureRow(title: "Nazra Quran", urdu: NazraView.urdu, subtitle: "Practice Tilawat: listen, repeat and improve", symbol: "mic.fill", tint: .red)
                 }
                 NavigationLink { HifzView() } label: {
-                    FeatureRow(title: "Practice Hifz", subtitle: "Recite from memory and check each word", symbol: "brain.head.profile.fill", tint: .purple)
+                    FeatureRow(title: "Practice Hifz", urdu: HifzView.urdu, subtitle: "Recite from memory and check each word", symbol: "brain.head.profile.fill", tint: .purple)
                 }
             }
 
