@@ -29,7 +29,7 @@ struct ProfilesScreen: View {
                 }
 
                 Button { profiles.isLocked ? (asking = true) : profiles.openMyself() } label: {
-                    row(title: "Myself", subtitle: profiles.isLocked ? Biometrics.lock : "Parent", trailing: profiles.isLocked ? "lock.fill" : "chevron.right") {
+                    row(title: parentName ?? "Myself - Parent", subtitle: parentName == nil ? nil : "Myself - Parent", trailing: profiles.isLocked ? "lock.fill" : "chevron.right") {
                         Image(systemName: "person.fill")
                             .font(.system(size: 26, weight: .semibold)).foregroundStyle(Palette.green)
                             .frame(width: 52, height: 52)
@@ -37,6 +37,7 @@ struct ProfilesScreen: View {
                             .accessibilityHidden(true)
                     }
                 }
+                .accessibilityHint(profiles.isLocked ? "Opens with \(Biometrics.lock)" : "")
                 ForEach(profiles.children) { child in
                     Button { profiles.open(child) } label: {
                         row(title: child.name, subtitle: child.places.map(\.short).joined(separator: ", "), trailing: "chevron.right") {
@@ -59,12 +60,18 @@ struct ProfilesScreen: View {
         }
     }
 
-    private func row(title: String, subtitle: String, trailing: String, @ViewBuilder icon: () -> some View) -> some View {
+    /// The full name on the parent's account. nil without an account, or one made with an email that has no name.
+    private var parentName: String? {
+        guard let name = FamilySession.shared.info?.account?.name, !name.isEmpty else { return nil }
+        return name
+    }
+
+    private func row(title: String, subtitle: String?, trailing: String, @ViewBuilder icon: () -> some View) -> some View {
         HStack(spacing: 16) {
             icon()
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.title3.weight(.semibold)).foregroundStyle(Palette.ink)
-                Text(subtitle).font(.subheadline).foregroundStyle(Palette.muted)
+                if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(Palette.muted) }
             }
             Spacer(minLength: 8)
             Image(systemName: trailing).font(.subheadline.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
