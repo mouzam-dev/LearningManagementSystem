@@ -390,21 +390,26 @@ struct Dua: Decodable, Identifiable {
 }
 
 struct SalahView: View {
+    /// The 2D Animation lessons are hidden for now; true brings them back.
+    private static let showsAnimation = false
+
     private let book: SalahBook = Bundle.main.decode("salah.json")
 
     var body: some View {
         List {
-            Section {
-                ForEach(SalahLesson.allCases, id: \.self) { lesson in
-                    NavigationLink { SalahLessonView(lesson: lesson) } label: {
-                        FeatureRow(title: lesson.title, subtitle: lesson.subtitle, symbol: lesson.symbol,
-                                   tint: lesson == .wudu ? .blue : Palette.green)
+            if Self.showsAnimation {
+                Section {
+                    ForEach(SalahLesson.allCases, id: \.self) { lesson in
+                        NavigationLink { SalahLessonView(lesson: lesson) } label: {
+                            FeatureRow(title: lesson.title, subtitle: lesson.subtitle, symbol: lesson.symbol,
+                                       tint: lesson == .wudu ? .blue : Palette.green)
+                        }
                     }
+                } header: {
+                    Text("2D Animation")
+                } footer: {
+                    Text("A figure moves through each step. These steps follow the Hanafi school.")
                 }
-            } header: {
-                Text("2D Animation")
-            } footer: {
-                Text("A figure moves through each step. These steps follow the Hanafi school.")
             }
 
             Section {
