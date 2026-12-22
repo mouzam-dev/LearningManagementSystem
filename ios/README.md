@@ -1,0 +1,80 @@
+# Daura for iPhone
+
+Native SwiftUI app for Daura-e-Ilmiyah Shariyah. It is separate from the Capacitor project in `mobile/ios`.
+
+- Bundle id: `com.mujassir.daura`
+- API: `https://duare-shariye.fly.dev`
+- Qur'an text: `https://api.quran.com/api/v4`
+- Prayer times: Umm al-Qura, calculated on the phone
+- Noorani Qaida voices: bundled with the app, so letters play without a network connection
+
+Open `ios/Daura.xcodeproj` in Xcode, or regenerate it:
+
+```bash
+cd ios && xcodegen generate
+```
+
+## iPad
+
+The same app runs on iPad with its own layout; the iPhone's screens are unchanged.
+
+- A sidebar lists every part of Daura (Today, the Qur'an, Learn, Prayer, Settings), with the chosen part beside it (`PadViews.swift`).
+- Today sets its widgets two to a row, in the order chosen in Customize Today. The surahs are a grid of cards, and Prayer puts the times beside the tracker and prayer tools.
+- In landscape the mushafs open as a book: two pages side by side, the odd page on the right, turned a spread at a time.
+- Lists and reading screens keep to a readable column (`ReadableWidth` and `ReadableBar` in `Theme.swift`).
+- iPad turns every way and runs in Split View, Slide Over and Stage Manager. A narrow window gets the iPhone's tabs.
+
+## Family
+
+Settings → Account Setup (issues #15 and #33) is the one place for people: who uses Daura, where each child
+practises (this device or their own), the parents and the account. A device shared by a parent and the children needs
+no account. Signing in lets a parent's device and the children's share lessons and results through the
+family service in [`family/`](../family/README.md). The app stays fully usable without it, and the sign-in part of the screen is
+only there when the build has `FAMILY_API_URL` set in `project.yml`.
+
+- **A parent** signs in (Apple, Google or an emailed code: `FamilySignIn.swift`), agrees to what is kept, and adds
+  children as before. "Their Own Device" on a child's page shows a QR code and a short code for one child (`FamilyViews.swift`).
+- **A child's device** scans or types the code and becomes that child's: no email, no password. It shows only that
+  child, and planning, changing and deleting are hidden (`.parentOnly()`, and the stores refuse them too).
+- **Sync** (`FamilySync.swift`, `FamilyStores.swift`): the lesson stores stay the one place lessons and results
+  are kept. Every save tells the sync, which sends what changed and takes in what changed elsewhere; it works
+  offline and sends later. A parent sees who practised today, scores, missed items and streaks, and is alerted
+  when a lesson is finished (`FamilyApp.swift`).
+- **Recordings** leave a child's device only if a parent turns on "Sync Voice Recording"; camera clips only with "Sync Video Recording",
+  as small copies (`FamilyClip.swift`), over Wi-Fi, kept on the server for 30 days.
+- Signing out, disconnecting a device or deleting the family's data never deletes what is on a device.
+
+To turn it on: set `FAMILY_API_URL` (and `GOOGLE_CLIENT_ID` if Google is offered) in `project.yml`, run
+`xcodegen generate`, and give the app id the Sign in with Apple and Push Notifications capabilities.
+
+## Profiles on one device
+
+Settings → Account Setup → Share With My Children (issue #33) is for a parent and children sharing one device. Off by default; no
+account and no server.
+
+- **`Profiles.swift`** is the one source for who is using the app: Myself, a child, or nobody yet (the profile
+  screen). The app starts in Myself, on Today; with the lock on it starts on the profile screen. A child's profile stays while the app is in the background; a locked Myself closes after a minute there.
+- **A child's profile is the view of a connected child's device.** `Family.isChildDevice` and `Family.canPlan` are
+  true and false for both, so `.parentOnly()` and the stores' own checks cover it. `Family.isPairedDevice` means
+  only a device connected with a code, which never has profiles.
+- **A child sees only the places a parent chose for them** (`ChildStore.places`): in Learn, Today, the iPad sidebar and
+  the reader's menu. Duas and Learn Salah are not in a child's Learn, only among Today's shortcuts. Opening a child's profile lands on Learn, and Myself on Today.
+- **`ChildStore.children` is what is shown; `ChildStore.all` is what is kept.** Anything that must not lose a child
+  when a profile is open reads `all`. The sync above all: a child it does not see counts as deleted for the family.
+- **The lock is off until a parent turns on "Use Face ID"** (`Profiles.isLocked`). Without it anyone opens any profile,
+  and Myself does not close by itself. With it, Myself opens with Face ID or Touch ID, checked by iOS; where that does
+  not work, iOS offers the device's passcode, so a parent is never locked out. There is no PIN of the app's own.
+- **Locked settings** (Account Setup, Lesson Setup, Recitation Checking) open from a child's profile after the
+  same check, for one visit. The screens are in `ProfileViews.swift`.
+- A child whose own device is connected is not on the profile screen. With every child elsewhere there is no lock.
+- It is a convenience, not security: a child can still delete the app.
+
+## Noorani Qaida lessons
+
+A parent makes lessons inside the Qaida (the checklist button), on the same iPhone or iPad. No account or server.
+
+- A lesson runs from a page and letter or line to another, with how many times each item plays (1–3), tries per item (1–3), a minimum score, an optional child's name and the speed (`QaidaLessons.swift`).
+- Practice plays each item, listens, and checks the try on the device with the speech checker (`QaidaLessonRunner.swift`). Green scores 1, brown ½, red or skipped 0; the lesson's score is the average. Reaching the minimum passes it, with 1–3 stars. "Practise the missed ones" runs the red and brown items again.
+- Every attempt is kept with its date, score, time and the result of each item. The child's best try at each item is kept in Application Support, outside backups, and can be deleted.
+- The report (`QaidaLessonReport.swift`) is an image when it fits on one page and a PDF when longer, like the Nazra and Hifz reports. The audio is the child's tries in order, or teacher then child, as one file.
+- Titles and lines of 30 seconds or more are left out of lessons: the checker cannot compare them. Checking was measured on adult voices, so keep a child's minimum around 60–70%.

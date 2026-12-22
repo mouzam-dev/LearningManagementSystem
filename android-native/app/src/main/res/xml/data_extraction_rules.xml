@@ -1,0 +1,10 @@
+<!-- Lessons, results and settings are backed up. The family key, voices and downloads are not: they are in the
+     no-backup folder, or listed here. Without its key a restored phone is on its own again. -->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <exclude domain="sharedpref" path="family-key.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="family-key.xml" />
+    </device-transfer>
+</data-extraction-rules>

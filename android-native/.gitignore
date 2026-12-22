@@ -1,0 +1,14 @@
+.gradle/
+build/
+.kotlin/
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+keystore.properties
+google-services.json
+captures/
+# The repository's own ignore rules are for .NET and would hide these.
+!**/src/**/release/
+!gradle/wrapper/gradle-wrapper.jar

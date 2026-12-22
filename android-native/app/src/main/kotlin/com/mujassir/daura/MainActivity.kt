@@ -1,0 +1,47 @@
+package com.mujassir.daura
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mujassir.daura.core.design.ArabicFont
+import com.mujassir.daura.core.design.DauraTheme
+import com.mujassir.daura.core.design.LocalArabicFont
+import com.mujassir.daura.shell.DauraShell
+import com.mujassir.daura.shell.ShellViewModel
+import dagger.hilt.android.AndroidEntryPoint
+
+@AndroidEntryPoint
+class MainActivity : FragmentActivity() {
+    private val model: ShellViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // The start screen stays until the children are read, which takes a moment: they decide what may show.
+        installSplashScreen().setKeepOnScreenCondition { !model.ready.value }
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        // Reopened from Recents, the intent is an old one: its link was opened before.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) open(intent)
+        setContent {
+            val fontKey by model.font.collectAsStateWithLifecycle(model.fontNow)
+            DauraTheme {
+                CompositionLocalProvider(LocalArabicFont provides remember(fontKey) { ArabicFont.of(fontKey) }) { DauraShell(model) }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        open(intent)
+    }
+
+    private fun open(intent: Intent) { intent.data?.toString()?.let(model::open) }
+}

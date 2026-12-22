@@ -2,11 +2,12 @@
   "name": "daura-mobile",
   "private": true,
   "version": "1.0.0",
-  "description": "Daura-e-Ilmiyah Shariyah Android app (Capacitor). Carries the site's pages; data comes from the live API.",
+  "description": "Daura-e-Ilmiyah Shariyah hybrid apps (Capacitor). Carry the site's pages; data comes from the live API.",
   "scripts": {
     "web": "npm --prefix ../lms-angular run build && node copy-web.mjs",
-    "sync": "node copy-web.mjs && cap sync android",
-    "apk": "node copy-web.mjs && cap sync android && cd android && gradlew.bat assembleRelease"
+    "sync": "node copy-web.mjs && cap sync",
+    "apk": "node copy-web.mjs && cap sync android && cd android && gradlew.bat assembleRelease",
+    "ios": "npm run web && cap sync ios && cap open ios"
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "^8.0.0",
@@ -16,6 +17,7 @@
     "@capacitor/browser": "^8.0.5",
     "@capacitor/core": "^8.6.2",
     "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/ios": "^8.6.2",
     "@capacitor/local-notifications": "^8.3.2",
     "@capacitor/share": "^8.0.3"
   },

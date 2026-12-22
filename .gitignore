@@ -162,3 +162,8 @@ deploy/sample-certificate.pdf
 
 # Source decks for the Learn Arabic content (2.5 GB, not app code)
 Integration/
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/

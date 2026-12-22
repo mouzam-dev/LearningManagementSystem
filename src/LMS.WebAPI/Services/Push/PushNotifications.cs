@@ -164,6 +164,8 @@ public class FcmPushSender(
             notification = new { title = Trim(m.Title, 100), body = Trim(m.Body, 300) },
             data = new Dictionary<string, string> { ["path"] = "/notifications" },
             android = new { priority = "high" },
+            // iPhone needs an APNs sound; Android uses the notification channel default.
+            apns = new { payload = new { aps = new { sound = "default" } } },
         },
     };
 

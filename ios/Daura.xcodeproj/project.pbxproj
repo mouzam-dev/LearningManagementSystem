@@ -1,0 +1,1350 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		050A54611751E14B5636722D /* WidgetIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C62AD39A2E363E913D29C17A /* WidgetIntents.swift */; };
+		07506287EF1660F78D92F603 /* ReciteModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A262367EC6B02C340AEAC24 /* ReciteModel.swift */; };
+		0A397B9716DB06EA67661D5A /* p47_x2567.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 9D75268669580C19B90FE6B0 /* p47_x2567.jpg */; };
+		0BF7EFC35B1462E026CAA154 /* FamilyAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45EC8C181E8A369115EF9DC0 /* FamilyAPI.swift */; };
+		0F25A570EEE9672416772B1F /* 10.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2243246ACC13951F22B8B029 /* 10.webp */; };
+		1147B5DE4D0CC269C84FB397 /* FamilyStores.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BB37117AF43F01C596C0B43 /* FamilyStores.swift */; };
+		129B40C461D244CE600C5349 /* QaidaMyselfView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 370C38EC04A238042DAA0566 /* QaidaMyselfView.swift */; };
+		130828FF3999F3E31D8FE1FE /* OfflineRecitations.swift in Sources */ = {isa = PBXBuildFile; fileRef = B14FF74BD70C8B5FF4A09F0C /* OfflineRecitations.swift */; };
+		1433C44A7624030028BC4076 /* 13.webp in Resources */ = {isa = PBXBuildFile; fileRef = E4EEFCDD03AC1D335EA8F374 /* 13.webp */; };
+		1735DD21ACFBF8E3CAED8F27 /* 22.webp in Resources */ = {isa = PBXBuildFile; fileRef = 089A95D4ACD83968A7A9F7E7 /* 22.webp */; };
+		18E6589FA7A7AA7E56674628 /* NazraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0159B89D1C5A0B143367154F /* NazraView.swift */; };
+		1A7C1022EF70515BBA61241C /* 07.webp in Resources */ = {isa = PBXBuildFile; fileRef = DCAB6AA9D2D22B76C4685971 /* 07.webp */; };
+		1F8F2612D819569E5B409029 /* 04.webp in Resources */ = {isa = PBXBuildFile; fileRef = 3C2E3A64064E07D867389CAC /* 04.webp */; };
+		2100232066737AB4D9CE79F2 /* WidgetSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = B36AECD75C35CE56D5F6F112 /* WidgetSync.swift */; };
+		2182B5C980141BD4A13D6624 /* WordCompare.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AF4F3B57076A783D8ACE656 /* WordCompare.swift */; };
+		21F87280E1D0FC8A2D300FF9 /* p34_x2115.jpg in Resources */ = {isa = PBXBuildFile; fileRef = C1EB4B3DC79AB49F08579DEE /* p34_x2115.jpg */; };
+		2723FBFB7CEA40D19378F519 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40F209D80FBC261780D74691 /* Theme.swift */; };
+		285630B77D6E0DA94EB53AD5 /* QaidaCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E6687E2F9ADA99CDF39B186 /* QaidaCamera.swift */; };
+		28A1077645721AE648FCA1BC /* p31_x2017.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 591D23D486AE131AA27FD1B9 /* p31_x2017.jpg */; };
+		2993BE57D700135D2638EEAF /* Teacher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2B83245EB937FC532968316 /* Teacher.swift */; };
+		2B642262F64F66907AE9907D /* QuranLessonVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9044B17A85D2E12E8DFF6A51 /* QuranLessonVideo.swift */; };
+		2BB4A81678518BE008577520 /* QuranLessons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6D1171C00AB0B09AD9F609 /* QuranLessons.swift */; };
+		2CEEE7CB188017A87AFF756A /* MushafAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EE39A5E99FD9CD62DA9CB2B /* MushafAudio.swift */; };
+		2DC27ED0D62830F8BF45ADE2 /* recite-license.txt in Resources */ = {isa = PBXBuildFile; fileRef = 3632EED4C59B38F0206FD0FF /* recite-license.txt */; };
+		2F14029838C38CB927687631 /* FamilyClip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A17A995D5E9D033BFF19188 /* FamilyClip.swift */; };
+		2F8DAEB86BA462B17E1763B5 /* qaida-marks.json in Resources */ = {isa = PBXBuildFile; fileRef = 3E58A5FBC1BB4A18F963BC5B /* qaida-marks.json */; };
+		3072AA5C02AE7F1FF91ECE6D /* SalahAnimationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 755BE24E4E6477D3150393E8 /* SalahAnimationView.swift */; };
+		30C08E8F67817EAB0F5CA210 /* libReciteEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = E38469343F76FE73C9391DCB /* libReciteEngine.a */; };
+		31E13E9E5C36486B28BC47E1 /* 35.webp in Resources */ = {isa = PBXBuildFile; fileRef = 42099336DF674D2BEFFB726C /* 35.webp */; };
+		340C095799C52EA50727C01B /* 19.webp in Resources */ = {isa = PBXBuildFile; fileRef = 99DEFAA4879B482F97962A60 /* 19.webp */; };
+		342A547DEA7E4E1780A61211 /* HifzView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D89260F5FA12BADD779C4763 /* HifzView.swift */; };
+		346A13694132533EF83E3071 /* PrayerCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98DCF148ACEC093D8EA84D2F /* PrayerCalculator.swift */; };
+		34DA072AE1EAE1F3F6799985 /* translator-35.jpg in Resources */ = {isa = PBXBuildFile; fileRef = CADAAA04AB599FEA2B55E486 /* translator-35.jpg */; };
+		3F9518E5647B3226FCA76363 /* QaidaAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC8BB9C679B964F05CB5C5D /* QaidaAudio.swift */; };
+		40709A7BE3E199AFAE25543A /* WidgetIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C62AD39A2E363E913D29C17A /* WidgetIntents.swift */; };
+		4206E089769DDE70566E0656 /* MadinahFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85B294177A6E7E98AA092E84 /* MadinahFont.swift */; };
+		471486376C1185CA0B949323 /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E46423C1BC863C7C51B3D77 /* SharedStore.swift */; };
+		47183D50500EBA8A65651AEC /* p38_x2277.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 638F0E501742F288DD678F28 /* p38_x2277.jpg */; };
+		478FCC2F8858E6CF03DAF554 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9B3E225BBFE4F5DD104F9ED /* HomeView.swift */; };
+		4854F09AB56BF6FB4B9502C9 /* 26.webp in Resources */ = {isa = PBXBuildFile; fileRef = D34D45CFDFCD22436FAFC277 /* 26.webp */; };
+		4A1438A5BC817EA127E5E928 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 3F3963D375450E3489C55B5B /* PrivacyInfo.xcprivacy */; };
+		4CD1E3FCA438CA8BED0FA38A /* 14.webp in Resources */ = {isa = PBXBuildFile; fileRef = D511E0D8829DDCD65B98C8AA /* 14.webp */; };
+		4D6AD573946F7399F3737423 /* p47_x2569.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 959CDADB9920B946AECB9212 /* p47_x2569.jpg */; };
+		4E0A9614524A80DFB0146800 /* PrayerCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98DCF148ACEC093D8EA84D2F /* PrayerCalculator.swift */; };
+		5002B2F1547A32A35E529FCF /* p09_x759.jpg in Resources */ = {isa = PBXBuildFile; fileRef = E9CDE00CA5B0212AEE561886 /* p09_x759.jpg */; };
+		50AC8A79CBAB74EDEB7D7DC9 /* UthmanicHafs.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EB806B55FEF19190255ACEF3 /* UthmanicHafs.ttf */; };
+		51C4C8445B38D82C9F0BC4F4 /* 24.webp in Resources */ = {isa = PBXBuildFile; fileRef = 52B19DE42DBB8917D7544F97 /* 24.webp */; };
+		5255808A4C987921FAC29123 /* mushaf-text.json in Resources */ = {isa = PBXBuildFile; fileRef = E49EF1A66BEDB54154364B28 /* mushaf-text.json */; };
+		530A369FC6F4A0F72223DCA5 /* salah.json in Resources */ = {isa = PBXBuildFile; fileRef = BFA0E64F625CABFDAB27F7B7 /* salah.json */; };
+		538A7A3BF77D5169B312B1DC /* MushafViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64744C7DB9090FE78B0257CC /* MushafViews.swift */; };
+		544F0357D2DBE5FC544B9D4D /* p52_x2603.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 6883D95276361916BCD0AD20 /* p52_x2603.jpg */; };
+		54DC28E15290EA24B54B37AE /* Rule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88A0859FCF47EF8DB24D1859 /* Rule.swift */; };
+		55E5FC073C865A7E4187D7C4 /* mushaf-madinah-words.json in Resources */ = {isa = PBXBuildFile; fileRef = 7C4EEA76ADDE74850BBCF31E /* mushaf-madinah-words.json */; };
+		581EADF818DFE06231F9E0AF /* Microphone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 581A3ADECFEB0AB0C79B86E5 /* Microphone.swift */; };
+		5BB17BB08EE6B9152B8B2834 /* 06.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2D3A5E72966FAB34B6D38613 /* 06.webp */; };
+		5CB12B06E7F29076589604BD /* translator-151.jpg in Resources */ = {isa = PBXBuildFile; fileRef = A431C26E7C80642970205E97 /* translator-151.jpg */; };
+		6118E131942286DB326EE9B2 /* 18.webp in Resources */ = {isa = PBXBuildFile; fileRef = 528E06ACB3F5307F2D14D7D3 /* 18.webp */; };
+		6150030855DB0003478FF54D /* TranslationPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9806F5A1CAB02D76CAB8D1C8 /* TranslationPicker.swift */; };
+		6215D5FD296E62EF727A6869 /* p20_x1039.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 5557A371570749A88087CCD4 /* p20_x1039.jpg */; };
+		646E7D75121A3C2DFABF7713 /* API.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A615832B4D396DE4BC3EE02 /* API.swift */; };
+		647B9B8B5E11AC402681CBB1 /* Ear.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CB614C4F35F99A4A9A564D8 /* Ear.swift */; };
+		64FE0C13271C590F1EFE2810 /* 25.webp in Resources */ = {isa = PBXBuildFile; fileRef = E257CC3EFB2A3286B2681D9A /* 25.webp */; };
+		66B5B8ACB544F4A7869B98F5 /* VoiceGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF473D7FF2FD4F79065574EC /* VoiceGate.swift */; };
+		670443A705FC6DC14B175764 /* QuranViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC7224CA3497C47495EF4BF2 /* QuranViews.swift */; };
+		6A99D495FE7E33BEC0257584 /* 12.webp in Resources */ = {isa = PBXBuildFile; fileRef = 46C64DFFC4F632909A4E1019 /* 12.webp */; };
+		6ED5E2F5029B8E3C4AD840EA /* QuranQuiz.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E0603FDFEDFAB450E5EE831 /* QuranQuiz.swift */; };
+		7012ACAB0C290AEA64C55390 /* QaidaLessonVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5CF82F08910FA8FE4A10891 /* QaidaLessonVideo.swift */; };
+		708612CCECEE33291912A897 /* p23_x1146.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 3EBADA295B4A87769EB37C76 /* p23_x1146.jpg */; };
+		73D045FCA7F456BDBEB4745F /* 02.webp in Resources */ = {isa = PBXBuildFile; fileRef = CEF0225F16D6125582C4E6AF /* 02.webp */; };
+		73FEFF247C6D37A98586016F /* FlowingViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C33B825B835820F44A09AEBF /* FlowingViews.swift */; };
+		7455BBB686DB9D159983215D /* 28.webp in Resources */ = {isa = PBXBuildFile; fileRef = B94DD33E8BD1D1CD85767DC7 /* 28.webp */; };
+		74BAFD4A821CF574A1F1E7CF /* FamilySignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 439278854ED1E8D6780603F9 /* FamilySignIn.swift */; };
+		74D2E128259BE5009CBF82F1 /* PrayerLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67C243094D3F7D42CFDF4CE1 /* PrayerLog.swift */; };
+		75EDF49BDEF31E0A2E3E65D4 /* SpeechListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3894AF0127E1E6220EE7C34 /* SpeechListener.swift */; };
+		763182C98A7FD7D39A27171A /* 29.webp in Resources */ = {isa = PBXBuildFile; fileRef = 30723FA92DF5FC30BA325132 /* 29.webp */; };
+		76A28FCDA6F492A3D585AA68 /* Tajweed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88704FCA1E252DA448A32E47 /* Tajweed.swift */; };
+		770F8599FCAC3DE685564D07 /* QaidaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98EC795E5B6C8324542EF948 /* QaidaView.swift */; };
+		77C6F283B263E12EF6997075 /* 23.webp in Resources */ = {isa = PBXBuildFile; fileRef = AC1C81B35651AD6079798CA9 /* 23.webp */; };
+		790A41EB5B2E45CBC2B4F603 /* p47_x2566.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 601B2891F762DC8D11A331A5 /* p47_x2566.jpg */; };
+		7AFE970E9E97DBA68421B728 /* SettingsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF2D0FA4A0F771027BCA05F3 /* SettingsViews.swift */; };
+		7D5771F46A4386032F3C13EF /* 31.webp in Resources */ = {isa = PBXBuildFile; fileRef = F7D175A5659143AEB23D39E9 /* 31.webp */; };
+		7D824033A179CB75D8B51D9C /* mushaf-madinah.json in Resources */ = {isa = PBXBuildFile; fileRef = 1F249D2ADB2AA3C58EE3CC2A /* mushaf-madinah.json */; };
+		8036E486090412928F68A0BE /* p39_x2313.jpg in Resources */ = {isa = PBXBuildFile; fileRef = D9E9B9459BD0C669BC9A40BE /* p39_x2313.jpg */; };
+		811BCC03164C6FEF7D30EDDF /* SalahFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8ECF737E8347CA68A963A00 /* SalahFigure.swift */; };
+		824C0398B0F7C5C4D920B0E1 /* SalahVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C73AD19290FE30775F9B02 /* SalahVoice.swift */; };
+		841592895D7BA839002858AC /* MoreWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF83DA3BF668CB13628280B1 /* MoreWidgets.swift */; };
+		84566F5EC687CAE9FDA9005F /* 30.webp in Resources */ = {isa = PBXBuildFile; fileRef = 26F0ECE370723C50908D3DDF /* 30.webp */; };
+		8479BF4FF6C9E6E0F41A7AAC /* QuranLessonViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68BE7330848D363C6A190886 /* QuranLessonViews.swift */; };
+		8490D5B26B3982D6CE703587 /* Download.swift in Sources */ = {isa = PBXBuildFile; fileRef = A66B02FE04774EE17AB104B8 /* Download.swift */; };
+		8496BEF7AE4991B6E83E21E4 /* translator-44.jpg in Resources */ = {isa = PBXBuildFile; fileRef = A470BCB3FB667204A788469D /* translator-44.jpg */; };
+		8621946671F81DC423DC034B /* DailyVerse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8DE83D99542951142913CE7 /* DailyVerse.swift */; };
+		882907A255C3CAFA4C07C3BA /* 00.webp in Resources */ = {isa = PBXBuildFile; fileRef = C49C0A0E7F8BBE50575EFBDC /* 00.webp */; };
+		88F366880E92AE79ADDE2D11 /* Children.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CD77C48EB806DB18A77CCB7 /* Children.swift */; };
+		88F7B33D49EB29A26A3CD2F0 /* p47_x2568.jpg in Resources */ = {isa = PBXBuildFile; fileRef = BC041D4B8AC7A51C1B1984E0 /* p47_x2568.jpg */; };
+		8B897E611316B142E3044032 /* PracticeSplit.swift in Sources */ = {isa = PBXBuildFile; fileRef = D878BED83327A7A80CD06203 /* PracticeSplit.swift */; };
+		8C72012D9C8D917739A7A895 /* 16.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2AC220474316D00EED56DA68 /* 16.webp */; };
+		8E9128DCD970FB51218A64E0 /* islam-basics-license.txt in Resources */ = {isa = PBXBuildFile; fileRef = E59E75C083296A3D1BCDC9F8 /* islam-basics-license.txt */; };
+		9118802A72E87CFBE290BEA4 /* ProfileViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D77D21DACFA603AC9EB5D22C /* ProfileViews.swift */; };
+		9224819983DF93B218171012 /* duas.json in Resources */ = {isa = PBXBuildFile; fileRef = 26DC99170AB94E8B9B0D4CE8 /* duas.json */; };
+		93B74DFAB7432B371BF7D216 /* 33.webp in Resources */ = {isa = PBXBuildFile; fileRef = E5D6804411995829ACB7AF7F /* 33.webp */; };
+		9627F00CA70BEB8D2C2BDEA9 /* PrayerLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67C243094D3F7D42CFDF4CE1 /* PrayerLog.swift */; };
+		96535A9EDCAD07CABD50803B /* 27.webp in Resources */ = {isa = PBXBuildFile; fileRef = E50CF44CBAD586F4E6B7460B /* 27.webp */; };
+		966CFDA5FE77E1540790A9E1 /* uthmanic-hafs-license.txt in Resources */ = {isa = PBXBuildFile; fileRef = 795F72FA9E8C0E5A5E34C12A /* uthmanic-hafs-license.txt */; };
+		97CDB3F3882B0D2E21320464 /* recite-sounds in Resources */ = {isa = PBXBuildFile; fileRef = 5650BE5297F4699EFDB462C4 /* recite-sounds */; };
+		99063ACAA7E8B3C7B8C4A8B6 /* 36.webp in Resources */ = {isa = PBXBuildFile; fileRef = 8EE7FE129ADD179CB15A0A2F /* 36.webp */; };
+		9AAE5526973E0A0C766CE162 /* 11.webp in Resources */ = {isa = PBXBuildFile; fileRef = 6CAABB55D4B9B634C20C51AC /* 11.webp */; };
+		9C89FC6FBCE1CE606EE1E7E0 /* timezones.txt in Resources */ = {isa = PBXBuildFile; fileRef = AA2A7F33D4265C0A352FE30F /* timezones.txt */; };
+		9D1613A5884705F443DBECD8 /* DauraWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 030F2586F8267C113FF6F62B /* DauraWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A073A4032E7C3B62F31AF0D8 /* DauraWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AAAD60C1225489E33DEB /* DauraWidgets.swift */; };
+		A2FA0E22732265BB62BB113D /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E46423C1BC863C7C51B3D77 /* SharedStore.swift */; };
+		A323C8FB0189EFBDDF3DF8B7 /* recite-model in Resources */ = {isa = PBXBuildFile; fileRef = C6478A2BC56D5CC83E42EEC2 /* recite-model */; };
+		A643541CB09E3479A42DE0FE /* QaidaCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1EF86ABCCC7F3CB8B2A2EA0 /* QaidaCheck.swift */; };
+		A6EAEED17CCAC1583752E705 /* LearnViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04D6BF3100D5A73528EACED5 /* LearnViews.swift */; };
+		A9F33B699E1FDF020FD98B8B /* PrayerWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B9B689612D806E42FD3F42 /* PrayerWidgets.swift */; };
+		AC2A7CF303D29DEA7CDA17A6 /* p37_x2243.jpg in Resources */ = {isa = PBXBuildFile; fileRef = AFF22EF40F7244FF64D89DAE /* p37_x2243.jpg */; };
+		AC852DACD3E324BAA49CCE66 /* p33_x2079.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 680C0014C7ADDF95DC2EC0C4 /* p33_x2079.jpg */; };
+		AE41C6A6999BBD8E2C602241 /* PracticeReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2089EF6D95E4B9E27D0FD906 /* PracticeReport.swift */; };
+		AFC5EF3EEDA6DC0146D37157 /* 17.webp in Resources */ = {isa = PBXBuildFile; fileRef = 8BD7460288BF68BEF85C513F /* 17.webp */; };
+		AFD580F42611D7F301AC1B68 /* 08.webp in Resources */ = {isa = PBXBuildFile; fileRef = EFA81DDE2DC715BB9F7CF0E9 /* 08.webp */; };
+		B309D8C5E23457198E2FE1BA /* Likeness.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A40439EE2ADFF59480DBC9C /* Likeness.swift */; };
+		B38097F1082807E2E891F8DA /* mushaf-15.json in Resources */ = {isa = PBXBuildFile; fileRef = 3DA24445870C7128A318DC65 /* mushaf-15.json */; };
+		B48D0EBC5ABACBB3B637E167 /* translator-84.jpg in Resources */ = {isa = PBXBuildFile; fileRef = DF423FEC258C912261D0B211 /* translator-84.jpg */; };
+		B49806E64081A9F13FE5FC4F /* RecitationChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19F5ED3698408B6BC4381D7E /* RecitationChecker.swift */; };
+		B4CF7856C71ECBAD9ADC4AC4 /* p35_x2154.jpg in Resources */ = {isa = PBXBuildFile; fileRef = AC73634BA0029378B2C35A0F /* p35_x2154.jpg */; };
+		B535DFA1644F2F7ADF2CC851 /* QuranTranslation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09D6656722DB5A8A6A291643 /* QuranTranslation.swift */; };
+		B54CBCA50015BD859FCE4757 /* p47_x2570.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 122F2BF8CD428DF437FD7A17 /* p47_x2570.jpg */; };
+		B5854830AF686B61A1398C6D /* PrayerTrackerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 791E3DC567C2ED257835F3C5 /* PrayerTrackerViews.swift */; };
+		B59BB24F81AFCDD08C0E0E61 /* DailyVerse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8DE83D99542951142913CE7 /* DailyVerse.swift */; };
+		B69DAD6A9286AFDB1C209FB5 /* QaidaPlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6575064ED6365921B43FFD00 /* QaidaPlanView.swift */; };
+		B735DC2656B13D84C3178BB7 /* 15.webp in Resources */ = {isa = PBXBuildFile; fileRef = 1B65CD5F451A50611C615A88 /* 15.webp */; };
+		BB35704844328D6D8DEDE6B7 /* FamilyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D4B4E75AC4263E59D7D42F4 /* FamilyApp.swift */; };
+		BBEB812EC1568844F8EE4D86 /* FamilySync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3721E44BF0CB7F7C62984714 /* FamilySync.swift */; };
+		BC5F50E31909CFADCA2ED1D3 /* QaidaTrackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B2710A019CC7B5FC56FE043 /* QaidaTrackView.swift */; };
+		BEB9060148AEC033D7505984 /* translator-19.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1D61F0289CC6F05DDB1C6907 /* translator-19.jpg */; };
+		BF1E85CEE8DA4830FADE745E /* 37.webp in Resources */ = {isa = PBXBuildFile; fileRef = 6848D4498B8F2F8698638438 /* 37.webp */; };
+		C1A5B12B44E1FE98BBF1DE40 /* QaidaLessonReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 587387B3318A332863B79B28 /* QaidaLessonReport.swift */; };
+		C2CF0B70C71436E39A0AE0F0 /* 03.webp in Resources */ = {isa = PBXBuildFile; fileRef = 8E4D26B066B1B156AAB3136C /* 03.webp */; };
+		C5DA6BCD775DE68A3D57AB47 /* PrayerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC105355B8BD301FA11A1F62 /* PrayerViews.swift */; };
+		C748017761640F2DD587ACF5 /* mushaf-16.json in Resources */ = {isa = PBXBuildFile; fileRef = 74CE3CFBF32C12CD91D10B99 /* mushaf-16.json */; };
+		CB2627D8C6CDA4F69DD356FE /* Follower.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78F1E6E7803190179C50491A /* Follower.swift */; };
+		CB3F59FEF546AF09073983E6 /* QaidaHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C29C1ED8CBFCED5315B3403 /* QaidaHomeView.swift */; };
+		CEDEF020D909997080DAA612 /* LessonReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B57C68A828F83C98FA0FF62 /* LessonReview.swift */; };
+		D01F22E3CF685068B2A9625C /* p21_x1071.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1BA3085110BEBC434B6FBE29 /* p21_x1071.jpg */; };
+		D0AF4BA726A3E256E4F4122E /* QaidaLessonRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06C5400715E7AD6061189817 /* QaidaLessonRunner.swift */; };
+		D12B2812D501AD80C0002179 /* translator-32.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 5C8AF4AE47679C3C324E9B84 /* translator-32.jpg */; };
+		D15B6D4A74B676D4406F140B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8413A79C7F428D7657F0EB25 /* Assets.xcassets */; };
+		D2C31991AB51BD6C3DAEA298 /* salah-steps.json in Resources */ = {isa = PBXBuildFile; fileRef = 579363E72275A86749A38951 /* salah-steps.json */; };
+		D38345FD4832D6504428F991 /* 39.webp in Resources */ = {isa = PBXBuildFile; fileRef = 020669901C294C43860D65D7 /* 39.webp */; };
+		D3DAA6928DEE077EE01DCE41 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 516DC2D6015447CECD18537B /* PrivacyInfo.xcprivacy */; };
+		D609262A60E46AA98A3C12ED /* p43_x2408.jpg in Resources */ = {isa = PBXBuildFile; fileRef = EE5B1980F1D57A5145A3648B /* p43_x2408.jpg */; };
+		D6FCD86A738D91B274A0178E /* 20.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2FD10234D37EBB15E0200EAB /* 20.webp */; };
+		D751C5BCBC8E716AD4EECDAF /* QaidaLessonViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B3185C7E844BC0DDBEDE9E5 /* QaidaLessonViews.swift */; };
+		D86EFAD7B5DC8D227E0B893C /* Sounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41453CED7555E243C63EE731 /* Sounds.swift */; };
+		D8869F2E269895FBB8CD45A0 /* translator-819.jpg in Resources */ = {isa = PBXBuildFile; fileRef = E7C82880EAD0B9508143C56B /* translator-819.jpg */; };
+		DB34FC26FF82FCB23CE461A5 /* 32.webp in Resources */ = {isa = PBXBuildFile; fileRef = F7D1E8DF1B2AEAA39EA2DEBF /* 32.webp */; };
+		DBCD527489E53689935B50CB /* QaidaPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A23E927391396E85E8229D77 /* QaidaPlanner.swift */; };
+		DDF1AC15D37D95CD66D032E2 /* EarlierQuiz.swift in Sources */ = {isa = PBXBuildFile; fileRef = E85619D87360591662BFBDF8 /* EarlierQuiz.swift */; };
+		E2592D638499DE1AFFEA8C80 /* SurahSounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD656381D0B90C4A0C7CFD55 /* SurahSounds.swift */; };
+		E42734E0A04660A6BEAE7428 /* 38.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2F4454EB1F1AD1C4B20DFF9E /* 38.webp */; };
+		E49EB3DCFA50A3A11D27A87E /* 09.webp in Resources */ = {isa = PBXBuildFile; fileRef = C36960325E2A7808F403FE46 /* 09.webp */; };
+		E55AE910EA453C5A332D6D6F /* Profiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2BA68D57C2A13BBA32F5D44 /* Profiles.swift */; };
+		E931FE9C2913B0E3925773AE /* 34.webp in Resources */ = {isa = PBXBuildFile; fileRef = 1B3FE6E1D43416F6E41CF245 /* 34.webp */; };
+		EB4FCEAEE914311CC8AE99D2 /* 05.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2B572164C033F111AC866DCC /* 05.webp */; };
+		EB78874936D5160828002C61 /* ReciteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D3C14F153E346E8EBAD711E /* ReciteView.swift */; };
+		EC52847FFFF1CC00A5599001 /* p18_x961.jpg in Resources */ = {isa = PBXBuildFile; fileRef = C30849959746635C80EA50D9 /* p18_x961.jpg */; };
+		ED555F26899D11E769D347F9 /* IndoPakNastaleeq.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5649D07A1C2D25ADE40D98F3 /* IndoPakNastaleeq.ttf */; };
+		EFFCF3BABE78AC5A6C8D4FBD /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FAEEE47B620C9F14EFE0549 /* AppModel.swift */; };
+		F18FEB94763A2D126C560CC9 /* 21.webp in Resources */ = {isa = PBXBuildFile; fileRef = E3189AF288F6261E19289290 /* 21.webp */; };
+		F266204AC9081B10012D478C /* FamilySession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8230C6DB3803B55E910FA04B /* FamilySession.swift */; };
+		F49FF7C3C54A7E1D1325CEB0 /* 01.webp in Resources */ = {isa = PBXBuildFile; fileRef = A5152AAA8DBE55A9BB41313A /* 01.webp */; };
+		F4C16F7197D51C76E2ECE8CC /* DauraApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1C9A8F61655F8C17208BD4F /* DauraApp.swift */; };
+		F67BF3E87199E007F3C03186 /* FamilyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 802BE33987BC27E21E96E849 /* FamilyViews.swift */; };
+		F8B43098575E0E413C594D9D /* p45_x2480.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 5CC01FBD65DA86473AB069E3 /* p45_x2480.jpg */; };
+		FAE3FAB481A88A4947C658EC /* QaidaLessons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 571F91ADCB886E4F3686813F /* QaidaLessons.swift */; };
+		FAEE729FC4EC8F59BB39AB4D /* p25_x1209.jpg in Resources */ = {isa = PBXBuildFile; fileRef = D4296549CA142F829722FF23 /* p25_x1209.jpg */; };
+		FD453A607AAB93F1BB977268 /* PadViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 825B3A2E8825C052FEE3C134 /* PadViews.swift */; };
+		FEA20A2F0A6DE895BC507FAA /* translator-80.jpg in Resources */ = {isa = PBXBuildFile; fileRef = BDBE4074D774181CF1A358EE /* translator-80.jpg */; };
+		FF273327A5AD5C46208853C8 /* translator-74.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 492F45E90C4F2EC92AE9D97E /* translator-74.jpg */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		72A690573E95213C595686CE /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 089FEC5826D064F2FC86F9E9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EF6FE3A3255459ED716E1AC9;
+			remoteInfo = DauraWidgets;
+		};
+		BE7FE0928C49DFAF27C1F4BE /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 089FEC5826D064F2FC86F9E9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7D41C56712A3D9CAEE148550;
+			remoteInfo = ReciteEngine;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		00C0485955709BA13182C1B4 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				9D1613A5884705F443DBECD8 /* DauraWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0159B89D1C5A0B143367154F /* NazraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NazraView.swift; sourceTree = "<group>"; };
+		020669901C294C43860D65D7 /* 39.webp */ = {isa = PBXFileReference; path = 39.webp; sourceTree = "<group>"; };
+		030F2586F8267C113FF6F62B /* DauraWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = DauraWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		04D6BF3100D5A73528EACED5 /* LearnViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearnViews.swift; sourceTree = "<group>"; };
+		06C5400715E7AD6061189817 /* QaidaLessonRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaLessonRunner.swift; sourceTree = "<group>"; };
+		089A95D4ACD83968A7A9F7E7 /* 22.webp */ = {isa = PBXFileReference; path = 22.webp; sourceTree = "<group>"; };
+		09D6656722DB5A8A6A291643 /* QuranTranslation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranTranslation.swift; sourceTree = "<group>"; };
+		0A615832B4D396DE4BC3EE02 /* API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
+		0AF4F3B57076A783D8ACE656 /* WordCompare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordCompare.swift; sourceTree = "<group>"; };
+		0CB614C4F35F99A4A9A564D8 /* Ear.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ear.swift; sourceTree = "<group>"; };
+		0FAEEE47B620C9F14EFE0549 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		122F2BF8CD428DF437FD7A17 /* p47_x2570.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p47_x2570.jpg; sourceTree = "<group>"; };
+		19F5ED3698408B6BC4381D7E /* RecitationChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecitationChecker.swift; sourceTree = "<group>"; };
+		1A40439EE2ADFF59480DBC9C /* Likeness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Likeness.swift; sourceTree = "<group>"; };
+		1B3185C7E844BC0DDBEDE9E5 /* QaidaLessonViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaLessonViews.swift; sourceTree = "<group>"; };
+		1B3FE6E1D43416F6E41CF245 /* 34.webp */ = {isa = PBXFileReference; path = 34.webp; sourceTree = "<group>"; };
+		1B65CD5F451A50611C615A88 /* 15.webp */ = {isa = PBXFileReference; path = 15.webp; sourceTree = "<group>"; };
+		1BA3085110BEBC434B6FBE29 /* p21_x1071.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p21_x1071.jpg; sourceTree = "<group>"; };
+		1D61F0289CC6F05DDB1C6907 /* translator-19.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-19.jpg"; sourceTree = "<group>"; };
+		1F249D2ADB2AA3C58EE3CC2A /* mushaf-madinah.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "mushaf-madinah.json"; sourceTree = "<group>"; };
+		2089EF6D95E4B9E27D0FD906 /* PracticeReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeReport.swift; sourceTree = "<group>"; };
+		2243246ACC13951F22B8B029 /* 10.webp */ = {isa = PBXFileReference; path = 10.webp; sourceTree = "<group>"; };
+		26DC99170AB94E8B9B0D4CE8 /* duas.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = duas.json; sourceTree = "<group>"; };
+		26F0ECE370723C50908D3DDF /* 30.webp */ = {isa = PBXFileReference; path = 30.webp; sourceTree = "<group>"; };
+		2AC220474316D00EED56DA68 /* 16.webp */ = {isa = PBXFileReference; path = 16.webp; sourceTree = "<group>"; };
+		2B572164C033F111AC866DCC /* 05.webp */ = {isa = PBXFileReference; path = 05.webp; sourceTree = "<group>"; };
+		2C29C1ED8CBFCED5315B3403 /* QaidaHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaHomeView.swift; sourceTree = "<group>"; };
+		2CD77C48EB806DB18A77CCB7 /* Children.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Children.swift; sourceTree = "<group>"; };
+		2D3A5E72966FAB34B6D38613 /* 06.webp */ = {isa = PBXFileReference; path = 06.webp; sourceTree = "<group>"; };
+		2F4454EB1F1AD1C4B20DFF9E /* 38.webp */ = {isa = PBXFileReference; path = 38.webp; sourceTree = "<group>"; };
+		2FD10234D37EBB15E0200EAB /* 20.webp */ = {isa = PBXFileReference; path = 20.webp; sourceTree = "<group>"; };
+		30723FA92DF5FC30BA325132 /* 29.webp */ = {isa = PBXFileReference; path = 29.webp; sourceTree = "<group>"; };
+		319B2FE54BA810CB3A09FC9C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		32B9B689612D806E42FD3F42 /* PrayerWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerWidgets.swift; sourceTree = "<group>"; };
+		3632EED4C59B38F0206FD0FF /* recite-license.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "recite-license.txt"; sourceTree = "<group>"; };
+		370C38EC04A238042DAA0566 /* QaidaMyselfView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaMyselfView.swift; sourceTree = "<group>"; };
+		3721E44BF0CB7F7C62984714 /* FamilySync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilySync.swift; sourceTree = "<group>"; };
+		3A262367EC6B02C340AEAC24 /* ReciteModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReciteModel.swift; sourceTree = "<group>"; };
+		3C2E3A64064E07D867389CAC /* 04.webp */ = {isa = PBXFileReference; path = 04.webp; sourceTree = "<group>"; };
+		3DA24445870C7128A318DC65 /* mushaf-15.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "mushaf-15.json"; sourceTree = "<group>"; };
+		3E58A5FBC1BB4A18F963BC5B /* qaida-marks.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "qaida-marks.json"; sourceTree = "<group>"; };
+		3EBADA295B4A87769EB37C76 /* p23_x1146.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p23_x1146.jpg; sourceTree = "<group>"; };
+		3F3963D375450E3489C55B5B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		40F209D80FBC261780D74691 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		41453CED7555E243C63EE731 /* Sounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sounds.swift; sourceTree = "<group>"; };
+		42099336DF674D2BEFFB726C /* 35.webp */ = {isa = PBXFileReference; path = 35.webp; sourceTree = "<group>"; };
+		439278854ED1E8D6780603F9 /* FamilySignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilySignIn.swift; sourceTree = "<group>"; };
+		45EC8C181E8A369115EF9DC0 /* FamilyAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyAPI.swift; sourceTree = "<group>"; };
+		46C64DFFC4F632909A4E1019 /* 12.webp */ = {isa = PBXFileReference; path = 12.webp; sourceTree = "<group>"; };
+		492F45E90C4F2EC92AE9D97E /* translator-74.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-74.jpg"; sourceTree = "<group>"; };
+		4C6D1171C00AB0B09AD9F609 /* QuranLessons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranLessons.swift; sourceTree = "<group>"; };
+		4E46423C1BC863C7C51B3D77 /* SharedStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedStore.swift; sourceTree = "<group>"; };
+		516DC2D6015447CECD18537B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		528E06ACB3F5307F2D14D7D3 /* 18.webp */ = {isa = PBXFileReference; path = 18.webp; sourceTree = "<group>"; };
+		52B19DE42DBB8917D7544F97 /* 24.webp */ = {isa = PBXFileReference; path = 24.webp; sourceTree = "<group>"; };
+		5557A371570749A88087CCD4 /* p20_x1039.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p20_x1039.jpg; sourceTree = "<group>"; };
+		562DA76D36861DD586FD9335 /* Daura.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Daura.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5649D07A1C2D25ADE40D98F3 /* IndoPakNastaleeq.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = IndoPakNastaleeq.ttf; sourceTree = "<group>"; };
+		5650BE5297F4699EFDB462C4 /* recite-sounds */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "recite-sounds"; path = "Daura/Resources/recite-sounds"; sourceTree = SOURCE_ROOT; };
+		571F91ADCB886E4F3686813F /* QaidaLessons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaLessons.swift; sourceTree = "<group>"; };
+		579363E72275A86749A38951 /* salah-steps.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "salah-steps.json"; sourceTree = "<group>"; };
+		581A3ADECFEB0AB0C79B86E5 /* Microphone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Microphone.swift; sourceTree = "<group>"; };
+		587387B3318A332863B79B28 /* QaidaLessonReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaLessonReport.swift; sourceTree = "<group>"; };
+		591D23D486AE131AA27FD1B9 /* p31_x2017.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p31_x2017.jpg; sourceTree = "<group>"; };
+		5B57C68A828F83C98FA0FF62 /* LessonReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonReview.swift; sourceTree = "<group>"; };
+		5C8AF4AE47679C3C324E9B84 /* translator-32.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-32.jpg"; sourceTree = "<group>"; };
+		5CC01FBD65DA86473AB069E3 /* p45_x2480.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p45_x2480.jpg; sourceTree = "<group>"; };
+		5E0603FDFEDFAB450E5EE831 /* QuranQuiz.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranQuiz.swift; sourceTree = "<group>"; };
+		5E6687E2F9ADA99CDF39B186 /* QaidaCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaCamera.swift; sourceTree = "<group>"; };
+		601B2891F762DC8D11A331A5 /* p47_x2566.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p47_x2566.jpg; sourceTree = "<group>"; };
+		638F0E501742F288DD678F28 /* p38_x2277.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p38_x2277.jpg; sourceTree = "<group>"; };
+		64744C7DB9090FE78B0257CC /* MushafViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MushafViews.swift; sourceTree = "<group>"; };
+		6575064ED6365921B43FFD00 /* QaidaPlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaPlanView.swift; sourceTree = "<group>"; };
+		67C243094D3F7D42CFDF4CE1 /* PrayerLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerLog.swift; sourceTree = "<group>"; };
+		680C0014C7ADDF95DC2EC0C4 /* p33_x2079.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p33_x2079.jpg; sourceTree = "<group>"; };
+		6848D4498B8F2F8698638438 /* 37.webp */ = {isa = PBXFileReference; path = 37.webp; sourceTree = "<group>"; };
+		6883D95276361916BCD0AD20 /* p52_x2603.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p52_x2603.jpg; sourceTree = "<group>"; };
+		68BE7330848D363C6A190886 /* QuranLessonViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranLessonViews.swift; sourceTree = "<group>"; };
+		6B2710A019CC7B5FC56FE043 /* QaidaTrackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaTrackView.swift; sourceTree = "<group>"; };
+		6CAABB55D4B9B634C20C51AC /* 11.webp */ = {isa = PBXFileReference; path = 11.webp; sourceTree = "<group>"; };
+		74CE3CFBF32C12CD91D10B99 /* mushaf-16.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "mushaf-16.json"; sourceTree = "<group>"; };
+		755BE24E4E6477D3150393E8 /* SalahAnimationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalahAnimationView.swift; sourceTree = "<group>"; };
+		78F1E6E7803190179C50491A /* Follower.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Follower.swift; sourceTree = "<group>"; };
+		791E3DC567C2ED257835F3C5 /* PrayerTrackerViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerTrackerViews.swift; sourceTree = "<group>"; };
+		794E301624C35D1A960E24A8 /* Daura.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Daura.entitlements; sourceTree = "<group>"; };
+		795F72FA9E8C0E5A5E34C12A /* uthmanic-hafs-license.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "uthmanic-hafs-license.txt"; sourceTree = "<group>"; };
+		7C4EEA76ADDE74850BBCF31E /* mushaf-madinah-words.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "mushaf-madinah-words.json"; sourceTree = "<group>"; };
+		7D4B4E75AC4263E59D7D42F4 /* FamilyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyApp.swift; sourceTree = "<group>"; };
+		7EE39A5E99FD9CD62DA9CB2B /* MushafAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MushafAudio.swift; sourceTree = "<group>"; };
+		802BE33987BC27E21E96E849 /* FamilyViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyViews.swift; sourceTree = "<group>"; };
+		8230C6DB3803B55E910FA04B /* FamilySession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilySession.swift; sourceTree = "<group>"; };
+		825B3A2E8825C052FEE3C134 /* PadViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadViews.swift; sourceTree = "<group>"; };
+		8413A79C7F428D7657F0EB25 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		85B294177A6E7E98AA092E84 /* MadinahFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MadinahFont.swift; sourceTree = "<group>"; };
+		88704FCA1E252DA448A32E47 /* Tajweed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tajweed.swift; sourceTree = "<group>"; };
+		88A0859FCF47EF8DB24D1859 /* Rule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rule.swift; sourceTree = "<group>"; };
+		8BB37117AF43F01C596C0B43 /* FamilyStores.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyStores.swift; sourceTree = "<group>"; };
+		8BD7460288BF68BEF85C513F /* 17.webp */ = {isa = PBXFileReference; path = 17.webp; sourceTree = "<group>"; };
+		8D3C14F153E346E8EBAD711E /* ReciteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReciteView.swift; sourceTree = "<group>"; };
+		8E4D26B066B1B156AAB3136C /* 03.webp */ = {isa = PBXFileReference; path = 03.webp; sourceTree = "<group>"; };
+		8EE7FE129ADD179CB15A0A2F /* 36.webp */ = {isa = PBXFileReference; path = 36.webp; sourceTree = "<group>"; };
+		9044B17A85D2E12E8DFF6A51 /* QuranLessonVideo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranLessonVideo.swift; sourceTree = "<group>"; };
+		959CDADB9920B946AECB9212 /* p47_x2569.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p47_x2569.jpg; sourceTree = "<group>"; };
+		9806F5A1CAB02D76CAB8D1C8 /* TranslationPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationPicker.swift; sourceTree = "<group>"; };
+		98DCF148ACEC093D8EA84D2F /* PrayerCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerCalculator.swift; sourceTree = "<group>"; };
+		98EC795E5B6C8324542EF948 /* QaidaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaView.swift; sourceTree = "<group>"; };
+		99DEFAA4879B482F97962A60 /* 19.webp */ = {isa = PBXFileReference; path = 19.webp; sourceTree = "<group>"; };
+		9A17A995D5E9D033BFF19188 /* FamilyClip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyClip.swift; sourceTree = "<group>"; };
+		9D75268669580C19B90FE6B0 /* p47_x2567.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p47_x2567.jpg; sourceTree = "<group>"; };
+		9DC8BB9C679B964F05CB5C5D /* QaidaAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaAudio.swift; sourceTree = "<group>"; };
+		A1D0AAAD60C1225489E33DEB /* DauraWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DauraWidgets.swift; sourceTree = "<group>"; };
+		A23E927391396E85E8229D77 /* QaidaPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaPlanner.swift; sourceTree = "<group>"; };
+		A3894AF0127E1E6220EE7C34 /* SpeechListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechListener.swift; sourceTree = "<group>"; };
+		A431C26E7C80642970205E97 /* translator-151.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-151.jpg"; sourceTree = "<group>"; };
+		A470BCB3FB667204A788469D /* translator-44.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-44.jpg"; sourceTree = "<group>"; };
+		A5152AAA8DBE55A9BB41313A /* 01.webp */ = {isa = PBXFileReference; path = 01.webp; sourceTree = "<group>"; };
+		A5ED2D3666542DCEF5C9B1E8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		A66B02FE04774EE17AB104B8 /* Download.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Download.swift; sourceTree = "<group>"; };
+		A8DE83D99542951142913CE7 /* DailyVerse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyVerse.swift; sourceTree = "<group>"; };
+		A8ECF737E8347CA68A963A00 /* SalahFigure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalahFigure.swift; sourceTree = "<group>"; };
+		A9B3E225BBFE4F5DD104F9ED /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		AA2A7F33D4265C0A352FE30F /* timezones.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = timezones.txt; sourceTree = "<group>"; };
+		AC1C81B35651AD6079798CA9 /* 23.webp */ = {isa = PBXFileReference; path = 23.webp; sourceTree = "<group>"; };
+		AC73634BA0029378B2C35A0F /* p35_x2154.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p35_x2154.jpg; sourceTree = "<group>"; };
+		AD656381D0B90C4A0C7CFD55 /* SurahSounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurahSounds.swift; sourceTree = "<group>"; };
+		AF473D7FF2FD4F79065574EC /* VoiceGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceGate.swift; sourceTree = "<group>"; };
+		AFF22EF40F7244FF64D89DAE /* p37_x2243.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p37_x2243.jpg; sourceTree = "<group>"; };
+		B14FF74BD70C8B5FF4A09F0C /* OfflineRecitations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineRecitations.swift; sourceTree = "<group>"; };
+		B1DC08A047D7D7FFB25BF2F4 /* DauraWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DauraWidgets.entitlements; sourceTree = "<group>"; };
+		B36AECD75C35CE56D5F6F112 /* WidgetSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSync.swift; sourceTree = "<group>"; };
+		B94DD33E8BD1D1CD85767DC7 /* 28.webp */ = {isa = PBXFileReference; path = 28.webp; sourceTree = "<group>"; };
+		BC041D4B8AC7A51C1B1984E0 /* p47_x2568.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p47_x2568.jpg; sourceTree = "<group>"; };
+		BDBE4074D774181CF1A358EE /* translator-80.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-80.jpg"; sourceTree = "<group>"; };
+		BFA0E64F625CABFDAB27F7B7 /* salah.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = salah.json; sourceTree = "<group>"; };
+		C1EB4B3DC79AB49F08579DEE /* p34_x2115.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p34_x2115.jpg; sourceTree = "<group>"; };
+		C1EF86ABCCC7F3CB8B2A2EA0 /* QaidaCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaCheck.swift; sourceTree = "<group>"; };
+		C2BA68D57C2A13BBA32F5D44 /* Profiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Profiles.swift; sourceTree = "<group>"; };
+		C30849959746635C80EA50D9 /* p18_x961.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p18_x961.jpg; sourceTree = "<group>"; };
+		C33B825B835820F44A09AEBF /* FlowingViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowingViews.swift; sourceTree = "<group>"; };
+		C36960325E2A7808F403FE46 /* 09.webp */ = {isa = PBXFileReference; path = 09.webp; sourceTree = "<group>"; };
+		C49C0A0E7F8BBE50575EFBDC /* 00.webp */ = {isa = PBXFileReference; path = 00.webp; sourceTree = "<group>"; };
+		C62AD39A2E363E913D29C17A /* WidgetIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetIntents.swift; sourceTree = "<group>"; };
+		C6478A2BC56D5CC83E42EEC2 /* recite-model */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "recite-model"; path = "Daura/Resources/recite-model"; sourceTree = SOURCE_ROOT; };
+		CADAAA04AB599FEA2B55E486 /* translator-35.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-35.jpg"; sourceTree = "<group>"; };
+		CC7224CA3497C47495EF4BF2 /* QuranViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranViews.swift; sourceTree = "<group>"; };
+		CEF0225F16D6125582C4E6AF /* 02.webp */ = {isa = PBXFileReference; path = 02.webp; sourceTree = "<group>"; };
+		CF83DA3BF668CB13628280B1 /* MoreWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoreWidgets.swift; sourceTree = "<group>"; };
+		D34D45CFDFCD22436FAFC277 /* 26.webp */ = {isa = PBXFileReference; path = 26.webp; sourceTree = "<group>"; };
+		D4296549CA142F829722FF23 /* p25_x1209.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p25_x1209.jpg; sourceTree = "<group>"; };
+		D4C73AD19290FE30775F9B02 /* SalahVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalahVoice.swift; sourceTree = "<group>"; };
+		D511E0D8829DDCD65B98C8AA /* 14.webp */ = {isa = PBXFileReference; path = 14.webp; sourceTree = "<group>"; };
+		D77D21DACFA603AC9EB5D22C /* ProfileViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileViews.swift; sourceTree = "<group>"; };
+		D878BED83327A7A80CD06203 /* PracticeSplit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeSplit.swift; sourceTree = "<group>"; };
+		D89260F5FA12BADD779C4763 /* HifzView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HifzView.swift; sourceTree = "<group>"; };
+		D9E9B9459BD0C669BC9A40BE /* p39_x2313.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p39_x2313.jpg; sourceTree = "<group>"; };
+		DCAB6AA9D2D22B76C4685971 /* 07.webp */ = {isa = PBXFileReference; path = 07.webp; sourceTree = "<group>"; };
+		DF2D0FA4A0F771027BCA05F3 /* SettingsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViews.swift; sourceTree = "<group>"; };
+		DF423FEC258C912261D0B211 /* translator-84.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-84.jpg"; sourceTree = "<group>"; };
+		E1C9A8F61655F8C17208BD4F /* DauraApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DauraApp.swift; sourceTree = "<group>"; };
+		E257CC3EFB2A3286B2681D9A /* 25.webp */ = {isa = PBXFileReference; path = 25.webp; sourceTree = "<group>"; };
+		E3189AF288F6261E19289290 /* 21.webp */ = {isa = PBXFileReference; path = 21.webp; sourceTree = "<group>"; };
+		E38469343F76FE73C9391DCB /* libReciteEngine.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libReciteEngine.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		E49EF1A66BEDB54154364B28 /* mushaf-text.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "mushaf-text.json"; sourceTree = "<group>"; };
+		E4EEFCDD03AC1D335EA8F374 /* 13.webp */ = {isa = PBXFileReference; path = 13.webp; sourceTree = "<group>"; };
+		E50CF44CBAD586F4E6B7460B /* 27.webp */ = {isa = PBXFileReference; path = 27.webp; sourceTree = "<group>"; };
+		E59E75C083296A3D1BCDC9F8 /* islam-basics-license.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "islam-basics-license.txt"; sourceTree = "<group>"; };
+		E5D6804411995829ACB7AF7F /* 33.webp */ = {isa = PBXFileReference; path = 33.webp; sourceTree = "<group>"; };
+		E7C82880EAD0B9508143C56B /* translator-819.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-819.jpg"; sourceTree = "<group>"; };
+		E85619D87360591662BFBDF8 /* EarlierQuiz.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EarlierQuiz.swift; sourceTree = "<group>"; };
+		E9CDE00CA5B0212AEE561886 /* p09_x759.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p09_x759.jpg; sourceTree = "<group>"; };
+		EB806B55FEF19190255ACEF3 /* UthmanicHafs.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = UthmanicHafs.ttf; sourceTree = "<group>"; };
+		EE5B1980F1D57A5145A3648B /* p43_x2408.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p43_x2408.jpg; sourceTree = "<group>"; };
+		EFA81DDE2DC715BB9F7CF0E9 /* 08.webp */ = {isa = PBXFileReference; path = 08.webp; sourceTree = "<group>"; };
+		F2B83245EB937FC532968316 /* Teacher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Teacher.swift; sourceTree = "<group>"; };
+		F5CF82F08910FA8FE4A10891 /* QaidaLessonVideo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaLessonVideo.swift; sourceTree = "<group>"; };
+		F7D175A5659143AEB23D39E9 /* 31.webp */ = {isa = PBXFileReference; path = 31.webp; sourceTree = "<group>"; };
+		F7D1E8DF1B2AEAA39EA2DEBF /* 32.webp */ = {isa = PBXFileReference; path = 32.webp; sourceTree = "<group>"; };
+		FC105355B8BD301FA11A1F62 /* PrayerViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerViews.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7BA567A0A9D3A11C79171FEC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				30C08E8F67817EAB0F5CA210 /* libReciteEngine.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		23B96DB47DD07D1C8C745F16 /* translators */ = {
+			isa = PBXGroup;
+			children = (
+				1D61F0289CC6F05DDB1C6907 /* translator-19.jpg */,
+				5C8AF4AE47679C3C324E9B84 /* translator-32.jpg */,
+				CADAAA04AB599FEA2B55E486 /* translator-35.jpg */,
+				A470BCB3FB667204A788469D /* translator-44.jpg */,
+				492F45E90C4F2EC92AE9D97E /* translator-74.jpg */,
+				BDBE4074D774181CF1A358EE /* translator-80.jpg */,
+				DF423FEC258C912261D0B211 /* translator-84.jpg */,
+				A431C26E7C80642970205E97 /* translator-151.jpg */,
+				E7C82880EAD0B9508143C56B /* translator-819.jpg */,
+			);
+			path = translators;
+			sourceTree = "<group>";
+		};
+		28E8057D2A03F8AF57F4DAF6 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				562DA76D36861DD586FD9335 /* Daura.app */,
+				030F2586F8267C113FF6F62B /* DauraWidgets.appex */,
+				E38469343F76FE73C9391DCB /* libReciteEngine.a */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		42B9CA033E988BB78A456755 /* qaida */ = {
+			isa = PBXGroup;
+			children = (
+				C49C0A0E7F8BBE50575EFBDC /* 00.webp */,
+				A5152AAA8DBE55A9BB41313A /* 01.webp */,
+				CEF0225F16D6125582C4E6AF /* 02.webp */,
+				8E4D26B066B1B156AAB3136C /* 03.webp */,
+				3C2E3A64064E07D867389CAC /* 04.webp */,
+				2B572164C033F111AC866DCC /* 05.webp */,
+				2D3A5E72966FAB34B6D38613 /* 06.webp */,
+				DCAB6AA9D2D22B76C4685971 /* 07.webp */,
+				EFA81DDE2DC715BB9F7CF0E9 /* 08.webp */,
+				C36960325E2A7808F403FE46 /* 09.webp */,
+				2243246ACC13951F22B8B029 /* 10.webp */,
+				6CAABB55D4B9B634C20C51AC /* 11.webp */,
+				46C64DFFC4F632909A4E1019 /* 12.webp */,
+				E4EEFCDD03AC1D335EA8F374 /* 13.webp */,
+				D511E0D8829DDCD65B98C8AA /* 14.webp */,
+				1B65CD5F451A50611C615A88 /* 15.webp */,
+				2AC220474316D00EED56DA68 /* 16.webp */,
+				8BD7460288BF68BEF85C513F /* 17.webp */,
+				528E06ACB3F5307F2D14D7D3 /* 18.webp */,
+				99DEFAA4879B482F97962A60 /* 19.webp */,
+				2FD10234D37EBB15E0200EAB /* 20.webp */,
+				E3189AF288F6261E19289290 /* 21.webp */,
+				089A95D4ACD83968A7A9F7E7 /* 22.webp */,
+				AC1C81B35651AD6079798CA9 /* 23.webp */,
+				52B19DE42DBB8917D7544F97 /* 24.webp */,
+				E257CC3EFB2A3286B2681D9A /* 25.webp */,
+				D34D45CFDFCD22436FAFC277 /* 26.webp */,
+				E50CF44CBAD586F4E6B7460B /* 27.webp */,
+				B94DD33E8BD1D1CD85767DC7 /* 28.webp */,
+				30723FA92DF5FC30BA325132 /* 29.webp */,
+				26F0ECE370723C50908D3DDF /* 30.webp */,
+				F7D175A5659143AEB23D39E9 /* 31.webp */,
+				F7D1E8DF1B2AEAA39EA2DEBF /* 32.webp */,
+				E5D6804411995829ACB7AF7F /* 33.webp */,
+				1B3FE6E1D43416F6E41CF245 /* 34.webp */,
+				42099336DF674D2BEFFB726C /* 35.webp */,
+				8EE7FE129ADD179CB15A0A2F /* 36.webp */,
+				6848D4498B8F2F8698638438 /* 37.webp */,
+				2F4454EB1F1AD1C4B20DFF9E /* 38.webp */,
+				020669901C294C43860D65D7 /* 39.webp */,
+			);
+			path = qaida;
+			sourceTree = "<group>";
+		};
+		58C3E4A776541CFA94D908B1 /* Daura */ = {
+			isa = PBXGroup;
+			children = (
+				0A615832B4D396DE4BC3EE02 /* API.swift */,
+				0FAEEE47B620C9F14EFE0549 /* AppModel.swift */,
+				8413A79C7F428D7657F0EB25 /* Assets.xcassets */,
+				2CD77C48EB806DB18A77CCB7 /* Children.swift */,
+				794E301624C35D1A960E24A8 /* Daura.entitlements */,
+				E1C9A8F61655F8C17208BD4F /* DauraApp.swift */,
+				A66B02FE04774EE17AB104B8 /* Download.swift */,
+				E85619D87360591662BFBDF8 /* EarlierQuiz.swift */,
+				45EC8C181E8A369115EF9DC0 /* FamilyAPI.swift */,
+				7D4B4E75AC4263E59D7D42F4 /* FamilyApp.swift */,
+				9A17A995D5E9D033BFF19188 /* FamilyClip.swift */,
+				8230C6DB3803B55E910FA04B /* FamilySession.swift */,
+				439278854ED1E8D6780603F9 /* FamilySignIn.swift */,
+				8BB37117AF43F01C596C0B43 /* FamilyStores.swift */,
+				3721E44BF0CB7F7C62984714 /* FamilySync.swift */,
+				802BE33987BC27E21E96E849 /* FamilyViews.swift */,
+				C33B825B835820F44A09AEBF /* FlowingViews.swift */,
+				D89260F5FA12BADD779C4763 /* HifzView.swift */,
+				A9B3E225BBFE4F5DD104F9ED /* HomeView.swift */,
+				A5ED2D3666542DCEF5C9B1E8 /* Info.plist */,
+				04D6BF3100D5A73528EACED5 /* LearnViews.swift */,
+				5B57C68A828F83C98FA0FF62 /* LessonReview.swift */,
+				85B294177A6E7E98AA092E84 /* MadinahFont.swift */,
+				581A3ADECFEB0AB0C79B86E5 /* Microphone.swift */,
+				7EE39A5E99FD9CD62DA9CB2B /* MushafAudio.swift */,
+				64744C7DB9090FE78B0257CC /* MushafViews.swift */,
+				0159B89D1C5A0B143367154F /* NazraView.swift */,
+				B14FF74BD70C8B5FF4A09F0C /* OfflineRecitations.swift */,
+				825B3A2E8825C052FEE3C134 /* PadViews.swift */,
+				2089EF6D95E4B9E27D0FD906 /* PracticeReport.swift */,
+				D878BED83327A7A80CD06203 /* PracticeSplit.swift */,
+				791E3DC567C2ED257835F3C5 /* PrayerTrackerViews.swift */,
+				FC105355B8BD301FA11A1F62 /* PrayerViews.swift */,
+				3F3963D375450E3489C55B5B /* PrivacyInfo.xcprivacy */,
+				C2BA68D57C2A13BBA32F5D44 /* Profiles.swift */,
+				D77D21DACFA603AC9EB5D22C /* ProfileViews.swift */,
+				9DC8BB9C679B964F05CB5C5D /* QaidaAudio.swift */,
+				5E6687E2F9ADA99CDF39B186 /* QaidaCamera.swift */,
+				C1EF86ABCCC7F3CB8B2A2EA0 /* QaidaCheck.swift */,
+				2C29C1ED8CBFCED5315B3403 /* QaidaHomeView.swift */,
+				587387B3318A332863B79B28 /* QaidaLessonReport.swift */,
+				06C5400715E7AD6061189817 /* QaidaLessonRunner.swift */,
+				571F91ADCB886E4F3686813F /* QaidaLessons.swift */,
+				F5CF82F08910FA8FE4A10891 /* QaidaLessonVideo.swift */,
+				1B3185C7E844BC0DDBEDE9E5 /* QaidaLessonViews.swift */,
+				370C38EC04A238042DAA0566 /* QaidaMyselfView.swift */,
+				A23E927391396E85E8229D77 /* QaidaPlanner.swift */,
+				6575064ED6365921B43FFD00 /* QaidaPlanView.swift */,
+				6B2710A019CC7B5FC56FE043 /* QaidaTrackView.swift */,
+				98EC795E5B6C8324542EF948 /* QaidaView.swift */,
+				4C6D1171C00AB0B09AD9F609 /* QuranLessons.swift */,
+				9044B17A85D2E12E8DFF6A51 /* QuranLessonVideo.swift */,
+				68BE7330848D363C6A190886 /* QuranLessonViews.swift */,
+				5E0603FDFEDFAB450E5EE831 /* QuranQuiz.swift */,
+				09D6656722DB5A8A6A291643 /* QuranTranslation.swift */,
+				CC7224CA3497C47495EF4BF2 /* QuranViews.swift */,
+				19F5ED3698408B6BC4381D7E /* RecitationChecker.swift */,
+				3A262367EC6B02C340AEAC24 /* ReciteModel.swift */,
+				8D3C14F153E346E8EBAD711E /* ReciteView.swift */,
+				755BE24E4E6477D3150393E8 /* SalahAnimationView.swift */,
+				A8ECF737E8347CA68A963A00 /* SalahFigure.swift */,
+				D4C73AD19290FE30775F9B02 /* SalahVoice.swift */,
+				DF2D0FA4A0F771027BCA05F3 /* SettingsViews.swift */,
+				A3894AF0127E1E6220EE7C34 /* SpeechListener.swift */,
+				88704FCA1E252DA448A32E47 /* Tajweed.swift */,
+				40F209D80FBC261780D74691 /* Theme.swift */,
+				9806F5A1CAB02D76CAB8D1C8 /* TranslationPicker.swift */,
+				B36AECD75C35CE56D5F6F112 /* WidgetSync.swift */,
+				0AF4F3B57076A783D8ACE656 /* WordCompare.swift */,
+				B63BAA76F843E744B3855BD5 /* Resources */,
+			);
+			path = Daura;
+			sourceTree = "<group>";
+		};
+		5B1A3849C68B6FAEFC50BC21 /* salah */ = {
+			isa = PBXGroup;
+			children = (
+				E9CDE00CA5B0212AEE561886 /* p09_x759.jpg */,
+				C30849959746635C80EA50D9 /* p18_x961.jpg */,
+				5557A371570749A88087CCD4 /* p20_x1039.jpg */,
+				1BA3085110BEBC434B6FBE29 /* p21_x1071.jpg */,
+				3EBADA295B4A87769EB37C76 /* p23_x1146.jpg */,
+				D4296549CA142F829722FF23 /* p25_x1209.jpg */,
+				591D23D486AE131AA27FD1B9 /* p31_x2017.jpg */,
+				680C0014C7ADDF95DC2EC0C4 /* p33_x2079.jpg */,
+				C1EB4B3DC79AB49F08579DEE /* p34_x2115.jpg */,
+				AC73634BA0029378B2C35A0F /* p35_x2154.jpg */,
+				AFF22EF40F7244FF64D89DAE /* p37_x2243.jpg */,
+				638F0E501742F288DD678F28 /* p38_x2277.jpg */,
+				D9E9B9459BD0C669BC9A40BE /* p39_x2313.jpg */,
+				EE5B1980F1D57A5145A3648B /* p43_x2408.jpg */,
+				5CC01FBD65DA86473AB069E3 /* p45_x2480.jpg */,
+				601B2891F762DC8D11A331A5 /* p47_x2566.jpg */,
+				9D75268669580C19B90FE6B0 /* p47_x2567.jpg */,
+				BC041D4B8AC7A51C1B1984E0 /* p47_x2568.jpg */,
+				959CDADB9920B946AECB9212 /* p47_x2569.jpg */,
+				122F2BF8CD428DF437FD7A17 /* p47_x2570.jpg */,
+				6883D95276361916BCD0AD20 /* p52_x2603.jpg */,
+			);
+			path = salah;
+			sourceTree = "<group>";
+		};
+		B63BAA76F843E744B3855BD5 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				26DC99170AB94E8B9B0D4CE8 /* duas.json */,
+				5649D07A1C2D25ADE40D98F3 /* IndoPakNastaleeq.ttf */,
+				E59E75C083296A3D1BCDC9F8 /* islam-basics-license.txt */,
+				3DA24445870C7128A318DC65 /* mushaf-15.json */,
+				74CE3CFBF32C12CD91D10B99 /* mushaf-16.json */,
+				7C4EEA76ADDE74850BBCF31E /* mushaf-madinah-words.json */,
+				1F249D2ADB2AA3C58EE3CC2A /* mushaf-madinah.json */,
+				E49EF1A66BEDB54154364B28 /* mushaf-text.json */,
+				3E58A5FBC1BB4A18F963BC5B /* qaida-marks.json */,
+				3632EED4C59B38F0206FD0FF /* recite-license.txt */,
+				C6478A2BC56D5CC83E42EEC2 /* recite-model */,
+				5650BE5297F4699EFDB462C4 /* recite-sounds */,
+				579363E72275A86749A38951 /* salah-steps.json */,
+				BFA0E64F625CABFDAB27F7B7 /* salah.json */,
+				AA2A7F33D4265C0A352FE30F /* timezones.txt */,
+				795F72FA9E8C0E5A5E34C12A /* uthmanic-hafs-license.txt */,
+				EB806B55FEF19190255ACEF3 /* UthmanicHafs.ttf */,
+				42B9CA033E988BB78A456755 /* qaida */,
+				5B1A3849C68B6FAEFC50BC21 /* salah */,
+				23B96DB47DD07D1C8C745F16 /* translators */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		BBEF8A8A62BC28A75301EE07 = {
+			isa = PBXGroup;
+			children = (
+				58C3E4A776541CFA94D908B1 /* Daura */,
+				E5631A5E177C24C9A2D05052 /* DauraWidgets */,
+				D1F6F5ACB330062FE74ABC05 /* ReciteEngine */,
+				D2FFDA243F3F1D1EEF4716DB /* Shared */,
+				28E8057D2A03F8AF57F4DAF6 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D1F6F5ACB330062FE74ABC05 /* ReciteEngine */ = {
+			isa = PBXGroup;
+			children = (
+				0CB614C4F35F99A4A9A564D8 /* Ear.swift */,
+				78F1E6E7803190179C50491A /* Follower.swift */,
+				1A40439EE2ADFF59480DBC9C /* Likeness.swift */,
+				88A0859FCF47EF8DB24D1859 /* Rule.swift */,
+				41453CED7555E243C63EE731 /* Sounds.swift */,
+				AD656381D0B90C4A0C7CFD55 /* SurahSounds.swift */,
+				F2B83245EB937FC532968316 /* Teacher.swift */,
+				AF473D7FF2FD4F79065574EC /* VoiceGate.swift */,
+			);
+			path = ReciteEngine;
+			sourceTree = "<group>";
+		};
+		D2FFDA243F3F1D1EEF4716DB /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				A8DE83D99542951142913CE7 /* DailyVerse.swift */,
+				98DCF148ACEC093D8EA84D2F /* PrayerCalculator.swift */,
+				67C243094D3F7D42CFDF4CE1 /* PrayerLog.swift */,
+				4E46423C1BC863C7C51B3D77 /* SharedStore.swift */,
+				C62AD39A2E363E913D29C17A /* WidgetIntents.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		E5631A5E177C24C9A2D05052 /* DauraWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				B1DC08A047D7D7FFB25BF2F4 /* DauraWidgets.entitlements */,
+				A1D0AAAD60C1225489E33DEB /* DauraWidgets.swift */,
+				319B2FE54BA810CB3A09FC9C /* Info.plist */,
+				CF83DA3BF668CB13628280B1 /* MoreWidgets.swift */,
+				32B9B689612D806E42FD3F42 /* PrayerWidgets.swift */,
+				516DC2D6015447CECD18537B /* PrivacyInfo.xcprivacy */,
+			);
+			path = DauraWidgets;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		7D41C56712A3D9CAEE148550 /* ReciteEngine */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BDE57E8BD0D7FC5CB04F2814 /* Build configuration list for PBXNativeTarget "ReciteEngine" */;
+			buildPhases = (
+				E5ACD7EF055DCAEA55D964EE /* Sources */,
+				5CB36E831FF3112F83FAB893 /* Copy Swift Objective-C Interface Header */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ReciteEngine;
+			packageProductDependencies = (
+			);
+			productName = ReciteEngine;
+			productReference = E38469343F76FE73C9391DCB /* libReciteEngine.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+		EF6FE3A3255459ED716E1AC9 /* DauraWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E2D8EF008FA8C1F1B3539973 /* Build configuration list for PBXNativeTarget "DauraWidgets" */;
+			buildPhases = (
+				A9C6EE3F846138996DDC6994 /* Sources */,
+				E73EF45D7FBE4AB1495E815D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DauraWidgets;
+			packageProductDependencies = (
+			);
+			productName = DauraWidgets;
+			productReference = 030F2586F8267C113FF6F62B /* DauraWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		F4893289F9A74551A6AD1512 /* Daura */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3676528253B726137B959F08 /* Build configuration list for PBXNativeTarget "Daura" */;
+			buildPhases = (
+				8902D49BDD06D7E23926C0D0 /* Sources */,
+				EF86608CAFAF5FB367369FAE /* Resources */,
+				7BA567A0A9D3A11C79171FEC /* Frameworks */,
+				00C0485955709BA13182C1B4 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3635B23DBD555C8C2A372056 /* PBXTargetDependency */,
+				366A12A682CE23FEE5DA3CA6 /* PBXTargetDependency */,
+			);
+			name = Daura;
+			packageProductDependencies = (
+			);
+			productName = Daura;
+			productReference = 562DA76D36861DD586FD9335 /* Daura.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		089FEC5826D064F2FC86F9E9 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					7D41C56712A3D9CAEE148550 = {
+						DevelopmentTeam = KMW97A6XG2;
+						ProvisioningStyle = Automatic;
+					};
+					EF6FE3A3255459ED716E1AC9 = {
+						DevelopmentTeam = KMW97A6XG2;
+						ProvisioningStyle = Automatic;
+					};
+					F4893289F9A74551A6AD1512 = {
+						DevelopmentTeam = KMW97A6XG2;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = CE173F138A82CAB78B90A1F9 /* Build configuration list for PBXProject "Daura" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = BBEF8A8A62BC28A75301EE07;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 28E8057D2A03F8AF57F4DAF6 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F4893289F9A74551A6AD1512 /* Daura */,
+				EF6FE3A3255459ED716E1AC9 /* DauraWidgets */,
+				7D41C56712A3D9CAEE148550 /* ReciteEngine */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		E73EF45D7FBE4AB1495E815D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D3DAA6928DEE077EE01DCE41 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EF86608CAFAF5FB367369FAE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				882907A255C3CAFA4C07C3BA /* 00.webp in Resources */,
+				F49FF7C3C54A7E1D1325CEB0 /* 01.webp in Resources */,
+				73D045FCA7F456BDBEB4745F /* 02.webp in Resources */,
+				C2CF0B70C71436E39A0AE0F0 /* 03.webp in Resources */,
+				1F8F2612D819569E5B409029 /* 04.webp in Resources */,
+				EB4FCEAEE914311CC8AE99D2 /* 05.webp in Resources */,
+				5BB17BB08EE6B9152B8B2834 /* 06.webp in Resources */,
+				1A7C1022EF70515BBA61241C /* 07.webp in Resources */,
+				AFD580F42611D7F301AC1B68 /* 08.webp in Resources */,
+				E49EB3DCFA50A3A11D27A87E /* 09.webp in Resources */,
+				0F25A570EEE9672416772B1F /* 10.webp in Resources */,
+				9AAE5526973E0A0C766CE162 /* 11.webp in Resources */,
+				6A99D495FE7E33BEC0257584 /* 12.webp in Resources */,
+				1433C44A7624030028BC4076 /* 13.webp in Resources */,
+				4CD1E3FCA438CA8BED0FA38A /* 14.webp in Resources */,
+				B735DC2656B13D84C3178BB7 /* 15.webp in Resources */,
+				8C72012D9C8D917739A7A895 /* 16.webp in Resources */,
+				AFC5EF3EEDA6DC0146D37157 /* 17.webp in Resources */,
+				6118E131942286DB326EE9B2 /* 18.webp in Resources */,
+				340C095799C52EA50727C01B /* 19.webp in Resources */,
+				D6FCD86A738D91B274A0178E /* 20.webp in Resources */,
+				F18FEB94763A2D126C560CC9 /* 21.webp in Resources */,
+				1735DD21ACFBF8E3CAED8F27 /* 22.webp in Resources */,
+				77C6F283B263E12EF6997075 /* 23.webp in Resources */,
+				51C4C8445B38D82C9F0BC4F4 /* 24.webp in Resources */,
+				64FE0C13271C590F1EFE2810 /* 25.webp in Resources */,
+				4854F09AB56BF6FB4B9502C9 /* 26.webp in Resources */,
+				96535A9EDCAD07CABD50803B /* 27.webp in Resources */,
+				7455BBB686DB9D159983215D /* 28.webp in Resources */,
+				763182C98A7FD7D39A27171A /* 29.webp in Resources */,
+				84566F5EC687CAE9FDA9005F /* 30.webp in Resources */,
+				7D5771F46A4386032F3C13EF /* 31.webp in Resources */,
+				DB34FC26FF82FCB23CE461A5 /* 32.webp in Resources */,
+				93B74DFAB7432B371BF7D216 /* 33.webp in Resources */,
+				E931FE9C2913B0E3925773AE /* 34.webp in Resources */,
+				31E13E9E5C36486B28BC47E1 /* 35.webp in Resources */,
+				99063ACAA7E8B3C7B8C4A8B6 /* 36.webp in Resources */,
+				BF1E85CEE8DA4830FADE745E /* 37.webp in Resources */,
+				E42734E0A04660A6BEAE7428 /* 38.webp in Resources */,
+				D38345FD4832D6504428F991 /* 39.webp in Resources */,
+				D15B6D4A74B676D4406F140B /* Assets.xcassets in Resources */,
+				ED555F26899D11E769D347F9 /* IndoPakNastaleeq.ttf in Resources */,
+				4A1438A5BC817EA127E5E928 /* PrivacyInfo.xcprivacy in Resources */,
+				50AC8A79CBAB74EDEB7D7DC9 /* UthmanicHafs.ttf in Resources */,
+				9224819983DF93B218171012 /* duas.json in Resources */,
+				8E9128DCD970FB51218A64E0 /* islam-basics-license.txt in Resources */,
+				B38097F1082807E2E891F8DA /* mushaf-15.json in Resources */,
+				C748017761640F2DD587ACF5 /* mushaf-16.json in Resources */,
+				55E5FC073C865A7E4187D7C4 /* mushaf-madinah-words.json in Resources */,
+				7D824033A179CB75D8B51D9C /* mushaf-madinah.json in Resources */,
+				5255808A4C987921FAC29123 /* mushaf-text.json in Resources */,
+				5002B2F1547A32A35E529FCF /* p09_x759.jpg in Resources */,
+				EC52847FFFF1CC00A5599001 /* p18_x961.jpg in Resources */,
+				6215D5FD296E62EF727A6869 /* p20_x1039.jpg in Resources */,
+				D01F22E3CF685068B2A9625C /* p21_x1071.jpg in Resources */,
+				708612CCECEE33291912A897 /* p23_x1146.jpg in Resources */,
+				FAEE729FC4EC8F59BB39AB4D /* p25_x1209.jpg in Resources */,
+				28A1077645721AE648FCA1BC /* p31_x2017.jpg in Resources */,
+				AC852DACD3E324BAA49CCE66 /* p33_x2079.jpg in Resources */,
+				21F87280E1D0FC8A2D300FF9 /* p34_x2115.jpg in Resources */,
+				B4CF7856C71ECBAD9ADC4AC4 /* p35_x2154.jpg in Resources */,
+				AC2A7CF303D29DEA7CDA17A6 /* p37_x2243.jpg in Resources */,
+				47183D50500EBA8A65651AEC /* p38_x2277.jpg in Resources */,
+				8036E486090412928F68A0BE /* p39_x2313.jpg in Resources */,
+				D609262A60E46AA98A3C12ED /* p43_x2408.jpg in Resources */,
+				F8B43098575E0E413C594D9D /* p45_x2480.jpg in Resources */,
+				790A41EB5B2E45CBC2B4F603 /* p47_x2566.jpg in Resources */,
+				0A397B9716DB06EA67661D5A /* p47_x2567.jpg in Resources */,
+				88F7B33D49EB29A26A3CD2F0 /* p47_x2568.jpg in Resources */,
+				4D6AD573946F7399F3737423 /* p47_x2569.jpg in Resources */,
+				B54CBCA50015BD859FCE4757 /* p47_x2570.jpg in Resources */,
+				544F0357D2DBE5FC544B9D4D /* p52_x2603.jpg in Resources */,
+				2F8DAEB86BA462B17E1763B5 /* qaida-marks.json in Resources */,
+				2DC27ED0D62830F8BF45ADE2 /* recite-license.txt in Resources */,
+				A323C8FB0189EFBDDF3DF8B7 /* recite-model in Resources */,
+				97CDB3F3882B0D2E21320464 /* recite-sounds in Resources */,
+				D2C31991AB51BD6C3DAEA298 /* salah-steps.json in Resources */,
+				530A369FC6F4A0F72223DCA5 /* salah.json in Resources */,
+				9C89FC6FBCE1CE606EE1E7E0 /* timezones.txt in Resources */,
+				5CB12B06E7F29076589604BD /* translator-151.jpg in Resources */,
+				BEB9060148AEC033D7505984 /* translator-19.jpg in Resources */,
+				D12B2812D501AD80C0002179 /* translator-32.jpg in Resources */,
+				34DA072AE1EAE1F3F6799985 /* translator-35.jpg in Resources */,
+				8496BEF7AE4991B6E83E21E4 /* translator-44.jpg in Resources */,
+				FF273327A5AD5C46208853C8 /* translator-74.jpg in Resources */,
+				FEA20A2F0A6DE895BC507FAA /* translator-80.jpg in Resources */,
+				D8869F2E269895FBB8CD45A0 /* translator-819.jpg in Resources */,
+				B48D0EBC5ABACBB3B637E167 /* translator-84.jpg in Resources */,
+				966CFDA5FE77E1540790A9E1 /* uthmanic-hafs-license.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		5CB36E831FF3112F83FAB893 /* Copy Swift Objective-C Interface Header */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(DERIVED_SOURCES_DIR)/$(SWIFT_OBJC_INTERFACE_HEADER_NAME)",
+			);
+			name = "Copy Swift Objective-C Interface Header";
+			outputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/include/$(PRODUCT_MODULE_NAME)/$(SWIFT_OBJC_INTERFACE_HEADER_NAME)",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "ditto \"${SCRIPT_INPUT_FILE_0}\" \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		8902D49BDD06D7E23926C0D0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				646E7D75121A3C2DFABF7713 /* API.swift in Sources */,
+				EFFCF3BABE78AC5A6C8D4FBD /* AppModel.swift in Sources */,
+				88F366880E92AE79ADDE2D11 /* Children.swift in Sources */,
+				B59BB24F81AFCDD08C0E0E61 /* DailyVerse.swift in Sources */,
+				F4C16F7197D51C76E2ECE8CC /* DauraApp.swift in Sources */,
+				8490D5B26B3982D6CE703587 /* Download.swift in Sources */,
+				DDF1AC15D37D95CD66D032E2 /* EarlierQuiz.swift in Sources */,
+				0BF7EFC35B1462E026CAA154 /* FamilyAPI.swift in Sources */,
+				BB35704844328D6D8DEDE6B7 /* FamilyApp.swift in Sources */,
+				2F14029838C38CB927687631 /* FamilyClip.swift in Sources */,
+				F266204AC9081B10012D478C /* FamilySession.swift in Sources */,
+				74BAFD4A821CF574A1F1E7CF /* FamilySignIn.swift in Sources */,
+				1147B5DE4D0CC269C84FB397 /* FamilyStores.swift in Sources */,
+				BBEB812EC1568844F8EE4D86 /* FamilySync.swift in Sources */,
+				F67BF3E87199E007F3C03186 /* FamilyViews.swift in Sources */,
+				73FEFF247C6D37A98586016F /* FlowingViews.swift in Sources */,
+				342A547DEA7E4E1780A61211 /* HifzView.swift in Sources */,
+				478FCC2F8858E6CF03DAF554 /* HomeView.swift in Sources */,
+				A6EAEED17CCAC1583752E705 /* LearnViews.swift in Sources */,
+				CEDEF020D909997080DAA612 /* LessonReview.swift in Sources */,
+				4206E089769DDE70566E0656 /* MadinahFont.swift in Sources */,
+				581EADF818DFE06231F9E0AF /* Microphone.swift in Sources */,
+				2CEEE7CB188017A87AFF756A /* MushafAudio.swift in Sources */,
+				538A7A3BF77D5169B312B1DC /* MushafViews.swift in Sources */,
+				18E6589FA7A7AA7E56674628 /* NazraView.swift in Sources */,
+				130828FF3999F3E31D8FE1FE /* OfflineRecitations.swift in Sources */,
+				FD453A607AAB93F1BB977268 /* PadViews.swift in Sources */,
+				AE41C6A6999BBD8E2C602241 /* PracticeReport.swift in Sources */,
+				8B897E611316B142E3044032 /* PracticeSplit.swift in Sources */,
+				346A13694132533EF83E3071 /* PrayerCalculator.swift in Sources */,
+				74D2E128259BE5009CBF82F1 /* PrayerLog.swift in Sources */,
+				B5854830AF686B61A1398C6D /* PrayerTrackerViews.swift in Sources */,
+				C5DA6BCD775DE68A3D57AB47 /* PrayerViews.swift in Sources */,
+				9118802A72E87CFBE290BEA4 /* ProfileViews.swift in Sources */,
+				E55AE910EA453C5A332D6D6F /* Profiles.swift in Sources */,
+				3F9518E5647B3226FCA76363 /* QaidaAudio.swift in Sources */,
+				285630B77D6E0DA94EB53AD5 /* QaidaCamera.swift in Sources */,
+				A643541CB09E3479A42DE0FE /* QaidaCheck.swift in Sources */,
+				CB3F59FEF546AF09073983E6 /* QaidaHomeView.swift in Sources */,
+				C1A5B12B44E1FE98BBF1DE40 /* QaidaLessonReport.swift in Sources */,
+				D0AF4BA726A3E256E4F4122E /* QaidaLessonRunner.swift in Sources */,
+				7012ACAB0C290AEA64C55390 /* QaidaLessonVideo.swift in Sources */,
+				D751C5BCBC8E716AD4EECDAF /* QaidaLessonViews.swift in Sources */,
+				FAE3FAB481A88A4947C658EC /* QaidaLessons.swift in Sources */,
+				129B40C461D244CE600C5349 /* QaidaMyselfView.swift in Sources */,
+				B69DAD6A9286AFDB1C209FB5 /* QaidaPlanView.swift in Sources */,
+				DBCD527489E53689935B50CB /* QaidaPlanner.swift in Sources */,
+				BC5F50E31909CFADCA2ED1D3 /* QaidaTrackView.swift in Sources */,
+				770F8599FCAC3DE685564D07 /* QaidaView.swift in Sources */,
+				2B642262F64F66907AE9907D /* QuranLessonVideo.swift in Sources */,
+				8479BF4FF6C9E6E0F41A7AAC /* QuranLessonViews.swift in Sources */,
+				2BB4A81678518BE008577520 /* QuranLessons.swift in Sources */,
+				6ED5E2F5029B8E3C4AD840EA /* QuranQuiz.swift in Sources */,
+				B535DFA1644F2F7ADF2CC851 /* QuranTranslation.swift in Sources */,
+				670443A705FC6DC14B175764 /* QuranViews.swift in Sources */,
+				B49806E64081A9F13FE5FC4F /* RecitationChecker.swift in Sources */,
+				07506287EF1660F78D92F603 /* ReciteModel.swift in Sources */,
+				EB78874936D5160828002C61 /* ReciteView.swift in Sources */,
+				3072AA5C02AE7F1FF91ECE6D /* SalahAnimationView.swift in Sources */,
+				811BCC03164C6FEF7D30EDDF /* SalahFigure.swift in Sources */,
+				824C0398B0F7C5C4D920B0E1 /* SalahVoice.swift in Sources */,
+				7AFE970E9E97DBA68421B728 /* SettingsViews.swift in Sources */,
+				471486376C1185CA0B949323 /* SharedStore.swift in Sources */,
+				75EDF49BDEF31E0A2E3E65D4 /* SpeechListener.swift in Sources */,
+				76A28FCDA6F492A3D585AA68 /* Tajweed.swift in Sources */,
+				2723FBFB7CEA40D19378F519 /* Theme.swift in Sources */,
+				6150030855DB0003478FF54D /* TranslationPicker.swift in Sources */,
+				40709A7BE3E199AFAE25543A /* WidgetIntents.swift in Sources */,
+				2100232066737AB4D9CE79F2 /* WidgetSync.swift in Sources */,
+				2182B5C980141BD4A13D6624 /* WordCompare.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A9C6EE3F846138996DDC6994 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8621946671F81DC423DC034B /* DailyVerse.swift in Sources */,
+				A073A4032E7C3B62F31AF0D8 /* DauraWidgets.swift in Sources */,
+				841592895D7BA839002858AC /* MoreWidgets.swift in Sources */,
+				4E0A9614524A80DFB0146800 /* PrayerCalculator.swift in Sources */,
+				9627F00CA70BEB8D2C2BDEA9 /* PrayerLog.swift in Sources */,
+				A9F33B699E1FDF020FD98B8B /* PrayerWidgets.swift in Sources */,
+				A2FA0E22732265BB62BB113D /* SharedStore.swift in Sources */,
+				050A54611751E14B5636722D /* WidgetIntents.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5ACD7EF055DCAEA55D964EE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				647B9B8B5E11AC402681CBB1 /* Ear.swift in Sources */,
+				CB2627D8C6CDA4F69DD356FE /* Follower.swift in Sources */,
+				B309D8C5E23457198E2FE1BA /* Likeness.swift in Sources */,
+				54DC28E15290EA24B54B37AE /* Rule.swift in Sources */,
+				D86EFAD7B5DC8D227E0B893C /* Sounds.swift in Sources */,
+				E2592D638499DE1AFFEA8C80 /* SurahSounds.swift in Sources */,
+				2993BE57D700135D2638EEAF /* Teacher.swift in Sources */,
+				66B5B8ACB544F4A7869B98F5 /* VoiceGate.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		3635B23DBD555C8C2A372056 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7D41C56712A3D9CAEE148550 /* ReciteEngine */;
+			targetProxy = BE7FE0928C49DFAF27C1F4BE /* PBXContainerItemProxy */;
+		};
+		366A12A682CE23FEE5DA3CA6 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = EF6FE3A3255459ED716E1AC9 /* DauraWidgets */;
+			targetProxy = 72A690573E95213C595686CE /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		02C2E182864415B5EA65F823 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_TESTABILITY = NO;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.mujassir.daura.recite;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		346495E539109DD05C1E92AF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 7;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = KMW97A6XG2;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				FAMILY_API_URL = "https://daura-family.mujassir.com";
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GOOGLE_CLIENT_ID = "650749499638-crstdtdf55cr7v0a9onv5p9qpptn40ra.apps.googleusercontent.com";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.1.2;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5D09377D8797E7C57AA90CDD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Daura/Daura.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Daura/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Daura;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Daura films your child during a lesson or a quiz, when you turn that on, to show them when you review it and in the video you share. It also scans the code that connects a device to a parent.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Daura uses Face ID so that only you can open the parent's part of the app.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Daura uses your location for prayer times and the Qibla.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Daura uses the microphone so you can recite and have each word checked.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Daura turns speech into text to follow your recitation.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.mujassir.daura;
+				PRODUCT_NAME = Daura;
+				SDKROOT = iphoneos;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5E0B8999F3847E80E040A005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DauraWidgets/DauraWidgets.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DauraWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Daura;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.mujassir.daura.widgets;
+				PRODUCT_NAME = DauraWidgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6C83045C71FD08B04BAEABF4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Daura/Daura.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Daura/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Daura;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Daura films your child during a lesson or a quiz, when you turn that on, to show them when you review it and in the video you share. It also scans the code that connects a device to a parent.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Daura uses Face ID so that only you can open the parent's part of the app.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Daura uses your location for prayer times and the Qibla.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Daura uses the microphone so you can recite and have each word checked.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Daura turns speech into text to follow your recitation.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.mujassir.daura;
+				PRODUCT_NAME = Daura;
+				SDKROOT = iphoneos;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		726E2668DCAFE6167BF8D2E3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_TESTABILITY = NO;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.mujassir.daura.recite;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		829496DA791E4B60723F7396 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 7;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = KMW97A6XG2;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				FAMILY_API_URL = "https://daura-family.mujassir.com";
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GOOGLE_CLIENT_ID = "650749499638-crstdtdf55cr7v0a9onv5p9qpptn40ra.apps.googleusercontent.com";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.1.2;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		F25490DA918E9053F357BD81 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DauraWidgets/DauraWidgets.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DauraWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Daura;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.mujassir.daura.widgets;
+				PRODUCT_NAME = DauraWidgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3676528253B726137B959F08 /* Build configuration list for PBXNativeTarget "Daura" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5D09377D8797E7C57AA90CDD /* Debug */,
+				6C83045C71FD08B04BAEABF4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BDE57E8BD0D7FC5CB04F2814 /* Build configuration list for PBXNativeTarget "ReciteEngine" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				02C2E182864415B5EA65F823 /* Debug */,
+				726E2668DCAFE6167BF8D2E3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CE173F138A82CAB78B90A1F9 /* Build configuration list for PBXProject "Daura" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				346495E539109DD05C1E92AF /* Debug */,
+				829496DA791E4B60723F7396 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E2D8EF008FA8C1F1B3539973 /* Build configuration list for PBXNativeTarget "DauraWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5E0B8999F3847E80E040A005 /* Debug */,
+				F25490DA918E9053F357BD81 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 089FEC5826D064F2FC86F9E9 /* Project object */;
+}

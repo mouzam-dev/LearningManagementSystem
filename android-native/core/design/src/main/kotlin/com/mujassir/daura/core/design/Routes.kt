@@ -1,0 +1,62 @@
+package com.mujassir.daura.core.design
+
+import kotlinx.serialization.Serializable
+
+/**
+ * Every screen that one feature opens in another. A feature registers its screens with an extension on
+ * `NavGraphBuilder` that the app calls for each tab, so a screen opens on top of whichever tab asked for it. Screens
+ * that only their own feature opens have routes of their own, in the feature.
+ */
+object Routes {
+    // The first screen of each tab.
+    @Serializable data object Today
+    @Serializable data object Quran
+    @Serializable data object Learn
+    @Serializable data object Prayer
+    @Serializable data object Settings
+
+    // Qur'an
+    /** 0: the last place read. */
+    @Serializable data class FlowingReader(val surah: Int = 0, val ayah: Int = 0)
+    /** [kind]: `15`, `16` or `madinah`. [page] 0: the last page read. [verse]: a verse index from 0, or -1. */
+    @Serializable data class Mushaf(val kind: String, val page: Int = 0, val verse: Int = -1)
+    @Serializable data object OfflineRecitations
+    /** Finds ayat by their meaning. */
+    @Serializable data object QuranSearch
+
+    // Practice. [quick]: go straight on with today's lesson, if there is one.
+    @Serializable data class Qaida(val quick: Boolean = false)
+    @Serializable data class Nazra(val surah: Int = 0, val ayah: Int = 0, val lessons: Boolean = false)
+    @Serializable data class Hifz(val surah: Int = 0, val ayah: Int = 0, val lessons: Boolean = false)
+    /** Lesson Setup: the defaults of Qaida lessons. */
+    @Serializable data object LessonSetup
+    /** The tajweed rules that are checked. */
+    @Serializable data object RecitationChecking
+    /** One lesson's page, by its id and kind (`qaida`, `nazra`, `hifz`); with an attempt, that result. */
+    @Serializable data class Lesson(val kind: String, val id: String, val attempt: String? = null)
+
+    // Prayer and Learn
+    @Serializable data object Tracker
+    @Serializable data object Qibla
+    @Serializable data object Duas
+    @Serializable data object LearnSalah
+
+    // People
+    @Serializable data object AccountSetup
+    /** Adds a child (null) or changes one. */
+    @Serializable data class EditChild(val id: String? = null)
+    /** A parent's setting opened from a child's profile, behind the parent's check: `account`, `lessons`, `checking`. */
+    @Serializable data class ParentSetting(val which: String)
+    /** Connect this device with a parent's code. */
+    @Serializable data class Pair(val code: String = "")
+    /** A tapped "finished a lesson" alert: fetches the result if it is not here yet, then goes on to [Lesson]. */
+    @Serializable data class FinishedLesson(val kind: String, val lesson: String, val attempt: String? = null)
+    /** After a child is added past the beginning of a place: offers quizzes on what is known. */
+    @Serializable data class EarlierQuiz(val child: String, val stages: String)
+}
+
+/** Links into the app: `daura://…`. */
+object Links {
+    const val SCHEME = "daura"
+    fun to(place: String) = "$SCHEME://$place"
+}

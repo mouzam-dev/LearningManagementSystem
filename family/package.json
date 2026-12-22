@@ -1,0 +1,23 @@
+{
+  "name": "daura-family",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "migrate:local": "wrangler d1 migrations apply daura-family --local",
+    "migrate": "wrangler d1 migrations apply daura-family --remote",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-concurrency=1 --test-reporter=spec \"test/*.test.mjs\""
+  },
+  "dependencies": {
+    "jose": "^6.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "esbuild": "^0.28.2",
+    "miniflare": "^5.20261217.1",
+    "typescript": "^5.9.0",
+    "wrangler": "^4.176.2"
+  }
+}

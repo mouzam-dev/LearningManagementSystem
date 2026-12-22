@@ -1,0 +1,65 @@
+// The family API for Daura: parents, children, paired devices, lessons and results.
+// Everything marked "REPLACE" needs a Cloudflare resource; see README.md, "Cloudflare resources".
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "daura-family",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+
+  // Our own address, so the app never depends on a workers.dev name.
+  "routes": [{ "pattern": "daura-family.mujassir.com", "custom_domain": true }],
+
+  "vars": {
+    "ENVIRONMENT": "production",
+    // The app's bundle id: the audience of Sign in with Apple tokens, and the topic of its notifications.
+    "APPLE_BUNDLE_ID": "com.mujassir.daura",
+    // Google's OAuth client ids for the apps, separated by commas: iOS, and the Web client the Android app asks its
+    // token for. Empty turns Google sign-in off.
+    "GOOGLE_CLIENT_IDS": "650749499638-crstdtdf55cr7v0a9onv5p9qpptn40ra.apps.googleusercontent.com",
+    // Who sign-in codes come from. Empty turns email sign-in off. The domain must be set up for Email Sending.
+    "EMAIL_FROM": "", // support@mujassir.com, once Email Sending is on for mujassir.com
+    "EMAIL_FROM_NAME": "Daura-e-Ilmiyah Shariyah",
+    // Warn when the database reaches this size: 4 GB, which leaves time before D1's 10 GB limit.
+    "SIZE_ALERT_BYTES": "4000000000",
+    "EXPORT_KEEP_DAYS": "30"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "daura-family",
+      "database_id": "8fe05de9-96ef-4dab-8379-dbe17dac5089",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Voice recordings, when a parent turns them on, and the daily exports.
+  "r2_buckets": [
+    { "binding": "RECORDINGS", "bucket_name": "daura-family-recordings" },
+    { "binding": "EXPORTS", "bucket_name": "daura-family-exports" }
+  ],
+
+  // Notifications and large clean-ups run after the request that caused them.
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "daura-family-jobs" }],
+    "consumers": [{ "queue": "daura-family-jobs", "max_batch_size": 20, "max_batch_timeout": 5, "max_retries": 5 }]
+  },
+
+  // Sign-in codes by email.
+  "send_email": [{ "name": "EMAIL" }],
+
+  "triggers": {
+    // Every hour: weekly summaries for the families whose Sunday evening it is, and clearing expired codes.
+    // 02:20 UTC: the daily export and the database size check.
+    "crons": ["0 * * * *", "20 2 * * *"]
+  }
+
+  // Secrets, set with `wrangler secret put`:
+  //   APNS_KEY       the .p8 key for Apple's push service
+  //   APNS_KEY_ID    its key id
+  //   APNS_TEAM_ID   the Apple developer team
+  //   FCM_SERVICE_ACCOUNT  optional: a Firebase service account's JSON key, for notifications on Android
+  //   ADMIN_TOKEN    for /admin/status and /admin/restore
+  //   ALERT_WEBHOOK  optional: a URL that receives the database size warning
+}

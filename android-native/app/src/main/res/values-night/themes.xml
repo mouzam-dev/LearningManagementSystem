@@ -1,0 +1,8 @@
+<resources>
+    <color name="canvas">#000000</color>
+    <color name="green">#68BD84</color>
+    <style name="Theme.Daura" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/canvas</item>
+        <item name="android:colorAccent">@color/green</item>
+    </style>
+</resources>

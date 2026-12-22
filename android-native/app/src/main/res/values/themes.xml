@@ -1,0 +1,13 @@
+<resources>
+    <color name="canvas">#F6F4EF</color>
+    <color name="green">#1F6438</color>
+    <style name="Theme.Daura" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/canvas</item>
+        <item name="android:colorAccent">@color/green</item>
+    </style>
+    <style name="Theme.Daura.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/canvas</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Daura</item>
+    </style>
+</resources>

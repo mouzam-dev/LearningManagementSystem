@@ -7,3 +7,5 @@ android/local.properties
 keystore.properties
 *.apk
 www/
+ios/App/build/
+ios/DerivedData/
