@@ -1,12 +1,18 @@
 <section class="mx-auto w-full max-w-3xl px-4 pb-24 pt-5 sm:px-6 sm:pt-8 lg:pb-8">
   <header class="mb-4">
-    <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-4xl">{{ memorize() ? 'Memorize' : 'Recite & check' }}</h1>
+    @if (lesson(); as l) {
+      <a routerLink="/memorize/lessons" [queryParams]="{ practice: l.practice }" class="text-sm font-semibold text-primary-700 hover:underline dark:text-primary-300">← Lessons</a>
+    }
+    <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-4xl">{{ lesson() ? (memorize() ? 'Hifz lesson' : 'Nazra lesson') : memorize() ? 'Memorize' : 'Recite & check' }}</h1>
     <p class="mt-2 text-sm text-muted">
-      @if (memorize()) { Pick a surah and recite from memory. Words appear as you go. Stuck? Tap Hint. }
+      @if (lesson(); as l) { {{ chapterName(l.surah) }}, ayat {{ l.from }}–{{ l.to }}. Recite to the end; 70% of the words right passes. }
+      @else if (memorize()) { Pick a surah and recite from memory. Words appear as you go. Stuck? Tap Hint.
+        <a routerLink="/memorize/lessons" class="font-semibold text-primary-700 hover:underline dark:text-primary-300">Daily lessons →</a> }
       @else { Pick a surah, tap Recite and read aloud. It stops you at a mistake. }
     </p>
   </header>
 
+  @if (!lesson()) {
   <div class="mb-3 grid grid-cols-[1fr_auto] gap-2">
     <select aria-label="Surah" [disabled]="running()" (change)="open(+$any($event.target).value)"
       class="min-h-11 min-w-0 rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-primary-400 disabled:opacity-60">
@@ -23,12 +29,13 @@
       }
     </select>
   </div>
+  }
 
   <div #text dir="rtl" lang="ar" class="rounded-2xl border border-line bg-surface px-3 py-5 text-center font-ar text-[1.9rem] leading-[2.15] text-ink sm:px-6 sm:text-[2.2rem]">
     @if (loading()) {
       <p dir="ltr" lang="en" role="status" class="py-10 font-sans text-sm text-muted">Loading the surah…</p>
     }
-    @for (a of ayat(); track a.number) {
+    @for (a of shownAyat(); track a.number) {
       @for (w of a.words; track w.index) {
         <span [attr.data-word]="w.index" [attr.title]="heard()[w.index]?.notes?.join('; ') || null" class="rounded-lg px-1 transition-colors"
           [class.text-transparent]="!shown(w.index)" [class.select-none]="!shown(w.index)"
@@ -113,7 +120,9 @@
         @default {
           <p role="status" class="min-w-0 flex-1 text-sm text-ink">
             @switch (state()) {
-              @case ('finished') { <strong class="text-accent-600 dark:text-accent-300">Finished, al-hamdu lillah.</strong> {{ mistakes().length ? mistakes().length + (mistakes().length === 1 ? ' mistake' : ' mistakes') + ', listed below the text.' : 'No mistakes heard.' }} }
+              @case ('finished') {
+                @if (score() !== undefined) { <strong [class]="score()! >= 0.7 ? 'text-accent-600 dark:text-accent-300' : 'text-rose-600 dark:text-rose-400'">{{ score()! >= 0.7 ? 'Passed' : 'Not passed yet' }}: {{ (score()! * 100).toFixed(0) }}%.</strong> }
+                <strong class="text-accent-600 dark:text-accent-300">Finished, al-hamdu lillah.</strong> {{ mistakes().length ? mistakes().length + (mistakes().length === 1 ? ' mistake' : ' mistakes') + ', listed below the text.' : 'No mistakes heard.' }} }
               @case ('failed') { {{ message() }} }
               @case ('stopped') { Stopped at ayah {{ currentAyah() }}. }
               @default { <span class="text-muted">From ayah {{ fromAyah() }}</span> }
@@ -121,6 +130,9 @@
           </p>
           @if (memorize() && (state() === 'stopped' || state() === 'lost')) {
             <button type="button" (click)="hint()" class="min-h-12 rounded-xl border border-primary-400 px-4 text-sm font-semibold text-primary-700 dark:text-primary-300">Hint</button>
+          }
+          @if (lesson() && state() === 'finished') {
+            <a routerLink="/memorize/lessons" [queryParams]="{ practice: lesson()!.practice }" class="flex min-h-12 items-center rounded-xl border border-line px-4 text-sm font-semibold text-ink transition hover:border-line-strong">Back to lessons</a>
           }
           @if (state() === 'stopped' && current() > 0) {
             <button type="button" (click)="goOn()" class="min-h-12 rounded-xl border border-line px-4 text-sm font-semibold text-ink transition hover:border-line-strong">Go on</button>
