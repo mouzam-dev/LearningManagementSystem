@@ -1,5 +1,6 @@
 // The family: its parents, its settings, and the children's devices.
 
+import { noteErasure } from "./maintenance";
 import { authenticate, require, requireParent } from "./access";
 import { cleanCode, randomCode, randomKey, sha256 } from "./crypto";
 import { Database } from "./db";
@@ -183,6 +184,7 @@ export async function disconnectSelf(request: Request, env: Env, now: Date): Pro
 export async function eraseFamily(env: Env, ctx: ExecutionContext, familyId: string, now: Date): Promise<void> {
   const db = new Database(env.DB);
   await db.eraseFamily(familyId, crypto.randomUUID(), now.toISOString());
+  await noteErasure(env, { familyId }, now);
   await enqueue(env, [{ type: "purge", prefix: `families/${familyId}/` }], ctx);
 }
 

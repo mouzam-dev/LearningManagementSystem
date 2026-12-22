@@ -24,6 +24,26 @@ The same app runs on iPad with its own layout; the iPhone's screens are unchange
 - Lists and reading screens keep to a readable column (`ReadableWidth` and `ReadableBar` in `Theme.swift`).
 - iPad turns every way and runs in Split View, Slide Over and Stage Manager. A narrow window gets the iPhone's tabs.
 
+## Family
+
+Settings → Family (issue #15) lets a parent's device and the children's share lessons and results through the
+family service in [`family/`](../family/README.md). The app stays fully usable without it, and the Family screen is
+only there when the build has `FAMILY_API_URL` set in `project.yml`.
+
+- **A parent** signs in (Apple, Google or an emailed code: `FamilySignIn.swift`), agrees to what is kept, and adds
+  children as before. "Connect a Device" shows a QR code and a short code for one child (`FamilyViews.swift`).
+- **A child's device** scans or types the code and becomes that child's: no email, no password. It shows only that
+  child, and planning, changing and deleting are hidden (`.parentOnly()`, and the stores refuse them too).
+- **Sync** (`FamilySync.swift`, `FamilyStores.swift`): the lesson stores stay the one place lessons and results
+  are kept. Every save tells the sync, which sends what changed and takes in what changed elsewhere; it works
+  offline and sends later. A parent sees who practised today, scores, missed items and streaks, and is alerted
+  when a lesson is finished (`FamilyApp.swift`).
+- **Recordings** leave a child's device only if a parent turns on "Send Voice Recordings".
+- Signing out, disconnecting a device or deleting the family's data never deletes what is on a device.
+
+To turn it on: set `FAMILY_API_URL` (and `GOOGLE_CLIENT_ID` if Google is offered) in `project.yml`, run
+`xcodegen generate`, and give the app id the Sign in with Apple and Push Notifications capabilities.
+
 ## Noorani Qaida lessons
 
 A parent makes lessons inside the Qaida (the checklist button), on the same iPhone or iPad. No account or server.

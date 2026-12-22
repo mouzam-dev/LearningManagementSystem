@@ -49,15 +49,30 @@ export async function exportAll(env: Env, now: Date): Promise<{ day: string; tab
     }
     tables[table] = count;
   }
-  await env.EXPORTS.put(`exports/${day}/manifest.json`, JSON.stringify({ day, finishedAt: new Date().toISOString(), tables, files }));
+  await env.EXPORTS.put(`exports/${day}/manifest.json`, JSON.stringify({ day, startedAt: now.toISOString(), finishedAt: new Date().toISOString(), tables, files }));
   await db.setState("last-export", day, now.toISOString());
 
   // Older exports go after a while.
   const keep = Number(env.EXPORT_KEEP_DAYS) || 30, oldest = new Date(now.getTime() - keep * 24 * 3600 * 1000).toISOString().slice(0, 10);
   const listed = await env.EXPORTS.list({ prefix: "exports/", limit: 1000 });
   const old = listed.objects.map((object) => object.key).filter((key) => (key.split("/")[1] ?? "9") < oldest);
+  // A note of a deletion is needed only as long as an export from before it.
+  const notes = await env.EXPORTS.list({ prefix: "erasures/", limit: 1000 });
+  old.push(...notes.objects.map((object) => object.key).filter((key) => (key.split("/")[1] ?? "9").slice(0, 10) < oldest));
   if (old.length > 0) await env.EXPORTS.delete(old);
   return { day, tables };
+}
+
+interface Erasure { at: string; familyId?: string; wholeFamily?: boolean; accountId?: string }
+
+/**
+ * Notes a deletion beside the exports. An export from before it still holds the data until it expires; putting
+ * that export back must not bring the data back, so `restore` deletes again whatever is noted here.
+ */
+export async function noteErasure(env: Env, erased: Omit<Erasure, "at">, now: Date): Promise<void> {
+  if (!env.EXPORTS) return;
+  const note: Erasure = { at: now.toISOString(), ...erased };
+  await env.EXPORTS.put(`erasures/${note.at}-${crypto.randomUUID()}.json`, JSON.stringify(note));
 }
 
 /** Puts an export back into an empty database. Refuses when anything is there, so it cannot overwrite a family. */
@@ -67,7 +82,7 @@ export async function restore(env: Env, day: string): Promise<Record<string, num
   if (Object.values(counts).some((count) => count > 0)) throw new HttpError(409, "not_empty", "The database is not empty. Restore into a new one.");
   const manifest = await env.EXPORTS.get(`exports/${day}/manifest.json`);
   if (!manifest) throw new HttpError(404, "not_found", "There is no finished export for that day.");
-  const { files } = (await manifest.json()) as { files: string[] };
+  const { files, startedAt } = (await manifest.json()) as { files: string[]; startedAt?: string };
   const restored: Record<string, number> = {};
   for (const file of files) {
     const table = (file.split("/").pop() ?? "").replace(/-\d+\.ndjson$/, "");
@@ -77,6 +92,24 @@ export async function restore(env: Env, day: string): Promise<Record<string, num
     await db.restore(table, rows);
     restored[table] = (restored[table] ?? 0) + rows.length;
   }
+
+  // What was deleted after this export was made is deleted again.
+  const since = startedAt ?? `${day}T00:00:00.000Z`;
+  let erased = 0;
+  for (let cursor: string | undefined; ; ) {
+    const notes = await env.EXPORTS.list({ prefix: "erasures/", cursor });
+    for (const object of notes.objects) {
+      const note = (await (await env.EXPORTS.get(object.key))?.json()) as Erasure | undefined;
+      if (!note || note.at <= since) continue;
+      if (note.familyId) await db.eraseFamily(note.familyId, crypto.randomUUID(), note.at);
+      if (note.familyId && note.wholeFamily) await db.deleteFamily(note.familyId);
+      if (note.accountId) await db.deleteAccount(note.accountId);
+      erased++;
+    }
+    if (!notes.truncated) break;
+    cursor = notes.cursor;
+  }
+  restored.erasedAgain = erased;
   return restored;
 }
 

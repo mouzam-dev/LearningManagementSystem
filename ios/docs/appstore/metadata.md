@@ -50,7 +50,7 @@ PRAYER
 TODAY
 • Your next prayer, prayer tracker, verse of the day and shortcuts, arranged the way you like.
 
-Daura works on iPhone and iPad. No account, no ads and no purchases.
+Daura works on iPhone and iPad. No account needed, no ads and no purchases.
 ```
 
 **Keywords** (100)
@@ -85,7 +85,20 @@ quran,qaida,noorani,hifz,nazra,tajweed,tilawat,recitation,memorize,prayer times,
 
 ## App Privacy
 
-Data Not Collected. You click Publish.
+**Without the Family feature in the build** (`FAMILY_API_URL` empty): Data Not Collected.
+
+**With Family:** the answers change. Data is collected only when a parent signs in. For every type below: *linked to the user: yes; used for tracking: no; purpose: App Functionality.*
+
+| Data type (App Store Connect) | What it is |
+|---|---|
+| Contact Info → Name | The parent's name from Sign in with Apple or Google; each child's name as the parent typed it |
+| Contact Info → Email Address | The parent's email address |
+| Identifiers → User ID | The account id |
+| Identifiers → Device ID | The notification address of each device |
+| User Content → Audio Data | Voice recordings of lessons, only if a parent turns them on |
+| User Content → Other User Content | Lessons planned, results (time, score, missed items), a parent's comments |
+
+Also on that page: the app now has **account creation**, so "account deletion" must be reachable in the app (it is: Settings → Family → Account and Data → Delete My Account). Age rating and "Made for Kids": the app is not in the Kids category; keep it out, since a parent signs in. You click Publish.
 
 ## Pricing and Availability
 

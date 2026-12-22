@@ -370,7 +370,7 @@ struct FamilyChildView: View {
                 } header: {
                     Text("To Practise Again")
                 } footer: {
-                    Text("From the last two weeks. Each lesson's own results are with the lesson, under Noorani Qaida, Nazra or Hifz.")
+                    Text("From the last few practices. Each lesson's own results are with the lesson, under Noorani Qaida, Nazra or Hifz.")
                 }
             }
 

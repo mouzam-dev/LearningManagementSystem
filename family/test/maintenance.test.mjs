@@ -13,23 +13,32 @@ test("the daily export can be restored into an empty database", async () => {
     const planned = lesson(child), done = attempt(planned.id);
     await app.sync(parent, [planned]);
     await app.sync(device, [done]);
+    // Two more parents, who delete their data and their account after the export is made.
+    const leaving = await app.parent("leaving@example.com"), closing = await app.parent("closing@example.com");
+    await app.child(leaving, "Gone");
+    await app.child(closing, "Closed");
 
     assert.equal((await app.call("GET", "/admin/status")).status, 404, "hidden without the admin key");
     assert.equal((await app.call("GET", "/admin/status", { key: parent })).status, 404);
 
     const worker = await app.mf.getWorker();
-    await worker.scheduled({ cron: "20 2 * * *", scheduledTime: new Date("2026-12-22T02:20:00Z") });
+    await worker.scheduled({ cron: "20 2 * * *", scheduledTime: new Date("2026-12-01T02:20:00Z") });
     await app.settle();
     const status = (await app.call("GET", "/admin/status", admin)).body;
-    assert.equal(status.lastExport, "2026-12-22");
+    assert.equal(status.lastExport, "2026-12-01");
     assert.equal(status.rows.attempts, 1);
     assert.ok(status.bytes > 0);
 
     // It will not write over a database that has data.
-    assert.equal((await app.call("POST", "/admin/restore", { ...admin, body: { day: "2026-12-22" } })).status, 409);
+    assert.equal((await app.call("POST", "/admin/restore", { ...admin, body: { day: "2026-12-01" } })).status, 409);
+
+    assert.equal((await app.call("POST", "/v1/family/erase", { key: leaving, body: { confirm: true } })).status, 204);
+    assert.equal((await app.call("DELETE", "/v1/account", { key: closing })).status, 204);
 
     const bucket = await app.mf.getR2Bucket("EXPORTS");
-    files = await Promise.all((await bucket.list({ prefix: "exports/2026-12-22/" })).objects.map(async (object) => [object.key, await (await bucket.get(object.key)).text()]));
+    files = await Promise.all([...(await bucket.list({ prefix: "exports/2026-12-01/" })).objects, ...(await bucket.list({ prefix: "erasures/" })).objects]
+      .map(async (object) => [object.key, await (await bucket.get(object.key)).text()]));
+    assert.equal(files.filter(([key]) => key.startsWith("erasures/")).length, 3); // closing an account notes its family too
     assert.ok(files.some(([key]) => key.endsWith("manifest.json")));
     // Keys are exported only as the hashes they are kept as, and sessions not at all.
     assert.ok(!files.some(([key]) => key.includes("sessions")));
@@ -39,10 +48,15 @@ test("the daily export can be restored into an empty database", async () => {
     try {
       const target = await fresh.mf.getR2Bucket("EXPORTS");
       for (const [key, text] of files) await target.put(key, text);
-      const restored = await fresh.call("POST", "/admin/restore", { ...admin, body: { day: "2026-12-22" } });
+      const restored = await fresh.call("POST", "/admin/restore", { ...admin, body: { day: "2026-12-01" } });
       assert.equal(restored.status, 200);
       assert.equal(restored.body.restored.attempts, 1);
-      assert.equal(restored.body.restored.children, 1);
+      // The export holds all three children; what was deleted after it was made is deleted again.
+      assert.equal(restored.body.restored.children, 3);
+      assert.equal(restored.body.restored.erasedAgain, 3);
+      const after = (await fresh.call("GET", "/admin/status", admin)).body.rows;
+      assert.equal(after.children, 1);
+      assert.equal(after.accounts, 2, "the closed account is gone; the one that only deleted its data stays");
 
       // The child's device still works with its key, and gets its lesson and result back.
       const pulled = await fresh.sync(device);

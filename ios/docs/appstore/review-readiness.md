@@ -89,3 +89,21 @@ Record on a physical iPhone. Save with a lowercase `.mp4` extension.
 - TestFlight pass on an iPhone and an iPad before submitting.
 - Remove the unused mushaf follower code.
 - Replace the deprecated `allowBluetooth` audio option in `QaidaView.swift` (a warning only).
+
+## Family (issue #15): what changes for review
+
+Applies to the first build with `FAMILY_API_URL` set. Until then the notes above stand.
+
+| Item | Guideline | Status |
+|---|---|---|
+| Sign in with Apple beside Google | 4.8 | **Done.** Apple is always offered; Google only if configured. |
+| Account deletion in the app | 5.1.1(v) | **Done.** Settings → Family → Account and Data → Delete My Account. |
+| App usable without an account | 5.1.1(v) | **Done.** Nothing outside Family needs one. |
+| Parental consent before a child's data is sent | 5.1.4 | **Done** in the app. **To do (you):** have the consent wording and the privacy policy checked against the children's privacy law where you publish (COPPA, GDPR-K and others). |
+| Privacy manifest | 5.1.1 | **Done.** Lists name, email, user id, device id, audio and other user content, not for tracking. |
+| App Privacy answers | 5.1.1 | **To do (you).** No longer "Data Not Collected"; see `metadata.md`. |
+| Privacy policy on the website | 5.1.1 | **To do (you).** Publish the new `privacy-policy.md`, with the contact address filled in. |
+| Capabilities | — | **To do (you).** Sign in with Apple and Push Notifications on the app id; the push key on the service. |
+| Camera usage description | 5.1.1 | **Done.** Used only to scan the connection code. |
+| Reviewer access | 2.1 | **To do (you).** See "Family" in `review-notes.md`. |
+| Built and run in Xcode | 2.1 | **Not done.** The Family screens were written without Xcode; the sync underneath was compiled and run on Linux against the service. Build, and try parent and child on two devices, before submitting. |

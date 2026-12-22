@@ -1,6 +1,7 @@
 // Signing a parent in: with Apple, with Google, or with a code sent by email. Children never sign in;
 // their devices are connected by a parent (family.ts).
 
+import { noteErasure } from "./maintenance";
 import { authenticate, requireParent, sessionExpiry } from "./access";
 import { randomDigits, randomKey, sameText, sha256 } from "./crypto";
 import { Database } from "./db";
@@ -111,5 +112,6 @@ export async function deleteAccount(request: Request, env: Env, ctx: ExecutionCo
     await db.deleteFamily(actor.familyId);
   }
   await db.deleteAccount(actor.accountId);
+  await noteErasure(env, actor.role === "owner" ? { familyId: actor.familyId, wholeFamily: true, accountId: actor.accountId } : { accountId: actor.accountId }, now);
   return empty();
 }
