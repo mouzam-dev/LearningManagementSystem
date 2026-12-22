@@ -76,7 +76,9 @@ final class FamilyAppDelegate: NSObject, UIApplicationDelegate {
     }
 
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
-        await FamilySync.shared.sync() ? .newData : .failed
+        guard await FamilySync.shared.sync() else { return .failed }
+        await FamilySync.shared.finishTransfers()
+        return .newData
     }
 }
 
@@ -104,6 +106,16 @@ enum FamilyLink {
     static func code(from url: URL) -> String? {
         guard url.scheme == "daura", url.host() == "pair" else { return nil }
         return URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "code" }?.value
+    }
+
+    /// A code as it is typed: capitals, with a space after the fourth, however many the person adds. A link that was
+    /// pasted becomes its code.
+    static func spaced(_ text: String, was old: String) -> String {
+        let letters = String((code(in: text) ?? text.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }).prefix(8))
+        guard letters.count >= 4 else { return letters }
+        // Deleting back over the space takes it away, or nobody could get past it.
+        if letters.count == 4, text.count < old.count { return letters }
+        return "\(letters.prefix(4)) \(letters.dropFirst(4))"
     }
 
     /// The code in whatever a camera read or a person typed: a link, or the letters themselves.

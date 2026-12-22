@@ -9,6 +9,8 @@ export interface Env {
   APPLE_BUNDLE_ID: string;
   GOOGLE_CLIENT_IDS: string;
   EMAIL_FROM: string;
+  /** The name shown beside that address. */
+  EMAIL_FROM_NAME?: string;
   SIZE_ALERT_BYTES: string;
   EXPORT_KEEP_DAYS: string;
 

@@ -208,7 +208,7 @@ struct ChildRelationPicker: View {
     }
 }
 
-/// The children learning with the app, in Settings.
+/// The children learning with the app, in Settings until a family is set up. Then they are on the Family screen.
 struct ChildrenView: View {
     @Environment(AppModel.self) private var model
     @State private var store = ChildStore.shared
@@ -252,19 +252,21 @@ struct ChildrenView: View {
         .sheet(item: $editing) { child in
             ChildEditor(child: child) { saved in
                 store.save(saved)
-                showPage()
+                model.showQaidaPage()
             }
         }
         .removeChildAlert($removing) { child in
             store.remove(child)
-            showPage()
+            model.showQaidaPage()
         }
     }
+}
 
+extension AppModel {
     /// The Qaida opens at the page of the child shown, who may have changed.
-    private func showPage() {
+    func showQaidaPage() {
         let page = QaidaLessonStore.shared.track.page ?? 1
-        if model.qaidaPage != page { model.rememberQaida(page) }
+        if qaidaPage != page { rememberQaida(page) }
     }
 }
 
@@ -285,6 +287,9 @@ struct ChildEditor: View {
     /// Where the child is in the Qaida today.
     @State private var start: String
     private let startBefore: String?
+    /// The child as saved, and what comes before the places just set, to offer quizzes on.
+    @State private var saved: Child?
+    @State private var earlier: [EarlierContent] = []
     @FocusState private var focused: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -321,7 +326,8 @@ struct ChildEditor: View {
                         .focused($focused)
                     TextField("Age (optional)", text: $age).keyboardType(.numberPad)
                 } footer: {
-                    Text("Each child has their own lessons and progress. They stay on this \(Device.name).")
+                    Text(FamilySession.shared.managesChildren ? "Each child has their own lessons and progress, shared with your family's devices."
+                         : "Each child has their own lessons and progress. They stay on this \(Device.name).")
                 }
                 // One section for each place: its switch, and under it where the child is there today.
                 ForEach(Child.Stage.allCases) { stage in
@@ -367,26 +373,50 @@ struct ChildEditor: View {
                         saved.age = Int(age)
                         saved.relation = relation
                         saved.setPlaces(stages)
+                        var moved: Set<Child.Stage> = []
                         // A new child is placed even at the very beginning; for others only a change counts.
                         if stages.contains(.qaida), start != startBefore, startBefore != nil || child.name.isEmpty || start != QaidaBook.all[0].id {
                             QaidaLessonStore.shared.setStart(start, for: saved.id)
+                            moved.insert(.qaida)
                         }
                         for (practice, surah, ayah) in [(QuranPractice.nazra, readSurah, readAyah), (.hifz, learnSurah, learnAyah)]
                         where stages.contains(practice == .nazra ? .nazra : .hifz) {
                             let before = QuranLessonStore.shared.track(practice, of: saved.id)
                             if before.surah != surah || before.ayah != ayah {
                                 QuranLessonStore.shared.setStart(practice, surah: surah, ayah: ayah, for: saved.id)
+                                moved.insert(practice == .nazra ? .nazra : .hifz)
                             }
                         }
                         onSave(saved)
-                        dismiss()
+                        self.saved = saved
+                        focused = false
+                        Task { await offerQuizzes(for: saved, in: moved) }
                     }
-                    .disabled(!valid)
+                    .disabled(!valid || saved != nil)
                 }
             }
             .onAppear { focused = child.name.isEmpty }
             .task { await QuranLessonStore.shared.prepare() }
+            .navigationDestination(isPresented: Binding { !earlier.isEmpty } set: { if !$0 { earlier = [] } }) {
+                if let saved { EarlierQuizOffer(child: saved, earlier: earlier) { dismiss() } }
+            }
         }
+    }
+
+    /// A child placed past the beginning of a track is offered a quiz on what comes before; otherwise the sheet closes.
+    private func offerQuizzes(for child: Child, in moved: Set<Child.Stage>) async {
+        var found: [EarlierContent?] = []
+        if moved.contains(.qaida) { found.append(.qaida(before: start)) }
+        if moved.contains(.nazra) || moved.contains(.hifz) {
+            await QuranLessonStore.shared.prepare()
+            if let lines = QuranLessonStore.shared.lines(.nazra) {
+                let chapters = MushafModel.shared.text?.chapters ?? []
+                if moved.contains(.nazra) { found.append(.quran(.nazra, surah: readSurah, ayah: readAyah, lines: lines, chapters: chapters)) }
+                if moved.contains(.hifz) { found.append(.quran(.hifz, surah: learnSurah, ayah: learnAyah, lines: lines, chapters: chapters)) }
+            }
+        }
+        earlier = found.compactMap { $0 }.filter { !$0.isAsked(of: child.id) }
+        if earlier.isEmpty { dismiss() }
     }
 }
 
@@ -399,7 +429,9 @@ extension View {
             Button("Remove", role: .destructive) { remove(chosen) }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
-            Text("Their track and progress are deleted. Lessons they have not passed yet stay under Myself.")
+            Text(FamilySession.shared.managesChildren
+                 ? "Their track and progress are deleted for the whole family, and their device is disconnected. Lessons they have not passed yet stay under Myself."
+                 : "Their track and progress are deleted. Lessons they have not passed yet stay under Myself.")
         }
     }
 }

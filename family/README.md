@@ -53,7 +53,7 @@ Everything is developed and tested against local stand-ins. To go live, these ha
    npx wrangler secret put ADMIN_TOKEN
    ```
 8. **Optional: email sign-in.** Turn on Email Sending for the domain, then set `EMAIL_FROM` in `wrangler.jsonc`
-   (for example `signin@example.com`). Left empty, the app offers no email sign-in.
+   (for example `signin@example.com`) and the name beside it, `EMAIL_FROM_NAME`. Left empty, the app offers no email sign-in.
 9. **Optional: Google sign-in.** Create an iOS OAuth client for bundle id `com.mujassir.daura` in Google Cloud,
    put its client id in `GOOGLE_CLIENT_IDS` here and in `GOOGLE_CLIENT_ID` in `ios/project.yml`. Left empty, the
    app offers no Google button. (App Store rule: offering Google requires offering Apple, which is always on.)

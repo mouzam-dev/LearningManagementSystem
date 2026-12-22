@@ -35,6 +35,8 @@ struct QuranQuiz: Codable, Hashable, Identifiable {
     /// What it covers: the first and last ayah, by their place in the Qur'an from 0.
     var from: Int
     var to: Int
+    /// A second stretch it covers, first and last ayah: in Hifz the learnt part of a surah whose rest is not learnt yet.
+    var also: [Int]?
     /// What it covers in words, such as "Al-Mulk · Ayat 1–10" or "Parah 30".
     var name: String
     /// How many ayat are asked at least.
@@ -66,7 +68,8 @@ struct QuranQuizSection: View {
     let practice: QuranPractice
     let child: Child?
     @State private var store = QuranLessonStore.shared
-    @State private var making = false
+    /// Also set by the screen's menu.
+    @Binding var making: Bool
     @State private var opened: UUID?
     @State private var taking: QuranQuiz?
 
@@ -125,7 +128,7 @@ struct QuranQuizSection: View {
                     }
                     .frame(width: 48, height: 48)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(quiz.name).font(.headline).foregroundStyle(Palette.ink).lineLimit(1)
+                        Text(quiz.name).font(.headline).foregroundStyle(Palette.ink).lineLimit(2)
                         Text(passed ? "Passed" : left == 0 ? "Not passed · no retries left"
                              : quiz.takes.isEmpty ? "Not started · pass at \(QaidaLessonReport.percent(quiz.minimum))" : "\(left) \(left == 1 ? "retry" : "retries") left")
                             .font(.subheadline).foregroundStyle(passed ? Palette.green : Palette.muted).lineLimit(1)
@@ -306,7 +309,7 @@ struct QuranQuizEditor: View {
             }
             .task {
                 await store.prepare()
-                guard !placed, let lines = store.lines(.nazra) else { return }
+                guard !placed, let lines = store.lines(practice) else { return }
                 placed = true
                 // Hifz is listened to for longer before the place changes.
                 if practice == .hifz { (carry, ask) = (10, 10) }

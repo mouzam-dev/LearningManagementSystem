@@ -5,11 +5,13 @@ import VisionKit
 
 /// Settings → Family.
 struct FamilyView: View {
+    @Environment(AppModel.self) private var model
     @State private var session = FamilySession.shared
     @State private var sync = FamilySync.shared
-    @State private var overview: FamilyOverview?
     @State private var problem: String?
     @State private var connecting: Child?
+    @State private var editing: Child?
+    @State private var removing: Child?
     @State private var pairing = false
     @State private var confirmDisconnect = false
     @State private var confirmVideos = false
@@ -37,6 +39,16 @@ struct FamilyView: View {
         .sheet(item: $connecting) { child in
             NavigationStack { ConnectDeviceView(child: child) }
         }
+        .sheet(item: $editing) { child in
+            ChildEditor(child: child) { saved in
+                ChildStore.shared.save(saved)
+                model.showQaidaPage()
+            }
+        }
+        .removeChildAlert($removing) { child in
+            ChildStore.shared.remove(child)
+            model.showQaidaPage()
+        }
         .sheet(isPresented: $pairing) {
             NavigationStack { PairDeviceView() }
         }
@@ -51,11 +63,6 @@ struct FamilyView: View {
             await session.refresh()
             guard session.isParent, !session.needsConsent else { return }
             await sync.sync()
-            do {
-                overview = try await session.overview()
-            } catch {
-                if overview == nil { problem = error.localizedDescription }
-            }
         case .child:
             await session.refresh()
             await sync.sync()
@@ -95,22 +102,28 @@ struct FamilyView: View {
     @ViewBuilder private var parent: some View {
         let children = ChildStore.shared.children
         Section {
-            if children.isEmpty {
-                NavigationLink { ChildrenView() } label: {
-                    FeatureRow(title: "Add Your Children", subtitle: "Then connect each child's device", symbol: "person.crop.circle.badge.plus", tint: Palette.gold)
-                }
-            }
             ForEach(children) { child in
                 NavigationLink {
-                    FamilyChildView(child: child, entry: entry(child), connect: { connecting = child })
+                    FamilyChildView(opened: child, connect: { connecting = child })
                 } label: {
-                    FamilyChildRow(child: child, entry: entry(child))
+                    FamilyChildRow(child: child, devices: session.info?.devices(of: child.id) ?? [])
+                }
+                .swipeActions {
+                    Button("Remove") { removing = child }.tint(.red)
+                    Button("Edit") { editing = child }.tint(Palette.goldDeep)
+                }
+                .contextMenu {
+                    Button { editing = child } label: { Label("Edit", systemImage: "pencil") }
+                    Button(role: .destructive) { removing = child } label: { Label("Remove", systemImage: "trash") }
                 }
             }
+            Button { editing = Child(name: "") } label: {
+                Label("Add Child", systemImage: "plus.circle.fill").foregroundStyle(Palette.goldDeep)
+            }
         } header: {
-            Text("Today")
+            Text("Children")
         } footer: {
-            if !children.isEmpty { Text("Add or change children in Settings, under Children.") }
+            Text(children.isEmpty ? "Add your children, then connect each child's device." : "A phone or iPad beside a name means their own device is connected. Swipe a name to edit or remove it.")
         }
 
         Section {
@@ -178,16 +191,13 @@ struct FamilyView: View {
         }
     }
 
-    private func entry(_ child: Child) -> FamilyOverview.Entry? {
-        overview?.children.first { $0.id.caseInsensitiveCompare(child.id.uuidString) == .orderedSame }
-    }
-
     private var status: String {
         switch sync.status {
         case .syncing: return "Syncing…"
         case .failed(let message): return message
         case .idle:
             if sync.waiting > 0 { return "\(sync.waiting) waiting to send" }
+            if sync.transferring { return "Syncing recordings…" }
             if let last = sync.lastSynced { return last.formatted(date: .omitted, time: .shortened) }
             return "Not yet"
         }
@@ -210,14 +220,22 @@ struct FamilyView: View {
                 }
             }
             .padding(.vertical, 4)
-            LabeledContent("Synced", value: status)
+            if sync.lastSynced == nil, sync.status == .syncing {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text("Getting \(name)'s lessons…").foregroundStyle(Palette.muted)
+                }
+            } else {
+                LabeledContent("Synced", value: status)
+            }
         }
         Section {
             Button("Disconnect This \(Device.name)", role: .destructive) { confirmDisconnect = true }
-                .confirmationDialog("Disconnect this \(Device.name)?", isPresented: $confirmDisconnect, titleVisibility: .visible) {
+                .alert("Disconnect this \(Device.name)?", isPresented: $confirmDisconnect) {
+                    Button("Cancel", role: .cancel) {}
                     Button("Disconnect", role: .destructive) { Task { await session.disconnectThisDevice() } }
                 } message: {
-                    Text("It stops receiving lessons and sending results. What was practised here stays on it. A parent can connect it again with a new code.")
+                    Text("Lessons stop arriving and results are no longer sent. What was practised here stays on this \(Device.name).\n\nA parent can connect it again with a new code.")
                 }
         } footer: {
             Text("A parent can also disconnect it from their own device, for example if it is lost.")
@@ -297,153 +315,187 @@ struct FamilyConsentSections: View {
 
 // MARK: - A child, for a parent
 
+/// Who the child is, what they are learning, and the kind of device they have connected.
 struct FamilyChildRow: View {
     let child: Child
-    let entry: FamilyOverview.Entry?
+    let devices: [FamilyInfo.ConnectedDevice]
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: (entry?.today.attempts ?? 0) > 0 ? "checkmark.circle.fill" : "circle")
-                .font(.title2).foregroundStyle((entry?.today.attempts ?? 0) > 0 ? Palette.green : Palette.muted)
-                .accessibilityHidden(true)
+            ChildIcon(child: child, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(child.name).font(.body.weight(.medium)).foregroundStyle(Palette.ink)
-                Text(summary).font(.footnote).foregroundStyle(Palette.muted)
+                Text(([child.age.map { "Age \($0)" }].compactMap { $0 } + child.places.map(\.short)).joined(separator: " · "))
+                    .font(.footnote).foregroundStyle(Palette.muted)
             }
-            Spacer()
-            if let streak = entry?.streak, streak > 0 {
-                Label("\(streak)", systemImage: "flame.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.gold)
-                    .accessibilityLabel("\(streak) day streak")
-            }
+            Spacer(minLength: 8)
+            if devices.contains(where: { $0.platform != "iPadOS" }) { icon("iphone", "iPhone connected") }
+            if devices.contains(where: { $0.platform == "iPadOS" }) { icon("ipad", "iPad connected") }
         }
         .padding(.vertical, 2)
     }
 
-    private var summary: String {
-        guard let entry else { return "Not shared yet" }
-        guard entry.today.attempts > 0 else {
-            return entry.devices == 0 ? "No device connected" : "Has not practised today"
-        }
-        var parts = ["Practised \(FamilyFormat.minutes(entry.today.seconds))"]
-        if let score = entry.today.score { parts.append("\(Int((score * 100).rounded()))%") }
-        if entry.today.passed > 0 { parts.append(entry.today.passed == 1 ? "1 lesson passed" : "\(entry.today.passed) lessons passed") }
-        return parts.joined(separator: " · ")
+    private func icon(_ symbol: String, _ label: String) -> some View {
+        Image(systemName: symbol).font(.title3).foregroundStyle(Palette.green).accessibilityLabel(label)
     }
 }
 
-enum FamilyFormat {
-    static func minutes(_ seconds: Double) -> String {
-        let minutes = max(1, Int((seconds / 60).rounded()))
-        return "\(minutes) min"
-    }
-
-    /// A missed item as a person reads it: a letter or word of the Qaida, or an ayah.
-    static func missed(_ missed: FamilyOverview.Missed) -> String {
-        if missed.kind == "qaida" {
-            guard let mark = QaidaBook.mark(missed.item) else { return "Page \(missed.item.split(separator: "-").first ?? "")" }
-            return "\(mark.label) · page \(mark.page)"
-        }
-        let parts = missed.item.split(separator: ":")
-        guard parts.count == 2 else { return missed.item }
-        return "Surah \(parts[0]), ayah \(parts[1])"
-    }
-}
-
-/// One child's week, what they missed, and their devices.
+/// How one child is set up: who they are, where they are in each track, and their devices.
 struct FamilyChildView: View {
-    let child: Child
-    let entry: FamilyOverview.Entry?
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    /// As it was when the page opened; `child` follows changes made since.
+    let opened: Child
     var connect: () -> Void
     @State private var session = FamilySession.shared
     @State private var problem: String?
+    @State private var editing: Child?
+    @State private var removingChild: Child?
+    @State private var removing: FamilyInfo.ConnectedDevice?
+    /// The device being removed, until the service has answered.
+    @State private var working: String?
 
-    private var devices: [FamilyInfo.ConnectedDevice] {
-        (session.info?.devices ?? []).filter { $0.childId.caseInsensitiveCompare(child.id.uuidString) == .orderedSame }
-    }
+    private var child: Child { ChildStore.shared.children.first { $0.id == opened.id } ?? opened }
+    private var devices: [FamilyInfo.ConnectedDevice] { session.info?.devices(of: child.id) ?? [] }
 
     var body: some View {
         Form {
-            if let entry {
-                Section("This Week") {
-                    FamilyWeekChart(days: entry.week)
-                        .listRowInsets(EdgeInsets(top: 14, leading: 16, bottom: 10, trailing: 16))
-                    LabeledContent("Streak", value: entry.streak == 1 ? "1 day" : "\(entry.streak) days")
-                    if let last = entry.lastPractisedAt {
-                        LabeledContent("Last practised", value: last.formatted(.relative(presentation: .named)))
+            Section {
+                HStack(spacing: 14) {
+                    ChildIcon(child: child, size: 48)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(child.name).font(.headline).foregroundStyle(Palette.ink)
+                        Text([child.age.map { "Age \($0)" } ?? "Age not set", child.relation?.title].compactMap { $0 }.joined(separator: " · "))
+                            .font(.subheadline).foregroundStyle(Palette.muted)
                     }
                 }
-                Section {
-                    if entry.missed.isEmpty {
-                        Text("Nothing missed lately.").foregroundStyle(Palette.muted)
-                    }
-                    ForEach(entry.missed, id: \.self) { missed in
-                        Text(FamilyFormat.missed(missed)).foregroundStyle(Palette.ink)
-                    }
-                } header: {
-                    Text("To Practise Again")
-                } footer: {
-                    Text("From the last few practices. Each lesson's own results are with the lesson, under Noorani Qaida, Nazra or Hifz.")
+                .padding(.vertical, 4)
+            }
+            Section("Learning Now") {
+                ForEach(child.places) { stage in
+                    LabeledContent(stage.title) { Text(place(in: stage)).multilineTextAlignment(.trailing) }
                 }
+            }
+            Section {
+                ForEach(devices) { device in row(device) }
+                // One device at a time: the one that is connected is removed before another takes its place.
+                if devices.isEmpty {
+                    Button(action: connect) { Label("Connect a Device", systemImage: "qrcode") }
+                }
+            } header: {
+                Text(devices.count > 1 ? "Connected Devices" : "Connected Device")
+            } footer: {
+                Text(devices.isEmpty ? "None yet. Shows a code to scan with \(child.firstName)'s iPad or iPhone."
+                     : "One device at a time. To use another, disconnect this one first. That disconnects it on \(child.firstName)'s side too; what was practised on it stays there.")
+            }
+            if let problem {
+                Section { Text(problem).foregroundStyle(.red) }
             }
 
             Section {
-                ForEach(devices) { device in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(device.name).foregroundStyle(Palette.ink)
-                        if let seen = device.lastSeenAt {
-                            Text("Last online \(seen.formatted(.relative(presentation: .named)))").font(.footnote).foregroundStyle(Palette.muted)
-                        }
-                    }
-                    .swipeActions {
-                        Button("Disconnect", role: .destructive) {
-                            Task {
-                                do { try await session.disconnect(device) } catch { problem = error.localizedDescription }
-                            }
-                        }
-                    }
-                }
-                Button(action: connect) { Label("Connect a Device", systemImage: "qrcode") }
-            } header: {
-                Text("\(child.name)'s Devices")
-            } footer: {
-                Text(devices.isEmpty ? "Shows a code to scan with \(child.name)'s iPad or iPhone." : "Swipe a device to disconnect it, for example if it is lost. It stops working with your family at once.")
-            }
-
-            if let problem {
-                Section { Text(problem).foregroundStyle(.red) }
+                Button("Remove Child", role: .destructive) { removingChild = child }
             }
         }
         .navigationTitle(child.name)
         .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-/// Minutes practised on each of the last seven days.
-struct FamilyWeekChart: View {
-    let days: [FamilyOverview.Day]
-
-    var body: some View {
-        let most = max(days.map(\.seconds).max() ?? 0, 60)
-        HStack(alignment: .bottom, spacing: 8) {
-            ForEach(days, id: \.day) { day in
-                VStack(spacing: 6) {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(day.seconds > 0 ? Palette.green : Palette.line)
-                        .frame(height: day.seconds > 0 ? CGFloat(max(6, 64 * day.seconds / most)) : 3)
-                        .frame(maxHeight: 64, alignment: .bottom)
-                    Text(letter(day.day)).font(.caption2).foregroundStyle(Palette.muted)
-                }
-                .frame(maxWidth: .infinity)
-                .accessibilityElement()
-                .accessibilityLabel("\(day.day): \(day.seconds > 0 ? FamilyFormat.minutes(day.seconds) : "no practice")")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { Button("Edit") { editing = child } }
+        }
+        .sheet(item: $editing) { child in
+            ChildEditor(child: child) { saved in
+                ChildStore.shared.save(saved)
+                model.showQaidaPage()
             }
+        }
+        .removeChildAlert($removingChild) { child in
+            ChildStore.shared.remove(child)
+            model.showQaidaPage()
+            dismiss()
+        }
+        .task { await session.refresh() }
+        .task { await QuranLessonStore.shared.prepare() } // the names of the surahs
+        .refreshable { await session.refresh() }
+        .alert("Disconnect \(removing?.name ?? "this device")?", isPresented: Binding { removing != nil } set: { if !$0 { removing = nil } },
+               presenting: removing) { device in
+            Button("Disconnect", role: .destructive) { remove(device) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("It stops receiving \(child.firstName)'s lessons and sending results, and goes back to being a device of its own. You can connect it again with a new code.")
         }
     }
 
-    private func letter(_ day: String) -> String {
-        let parts = day.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3, let date = Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else { return "" }
-        return String(date.formatted(.dateTime.weekday(.narrow)))
+    /// Where the child is today in one track.
+    private func place(in stage: Child.Stage) -> String {
+        guard let practice = stage.practice else {
+            let all = QaidaBook.all, mark = all[min(QaidaLessonStore.shared.position(of: child.id), all.count - 1)]
+            let lesson = QaidaBook.lessons.first { $0.number == QaidaBook.number(of: mark) }
+            return ["Page \(mark.page)", lesson?.english].compactMap { $0 }.joined(separator: " · ")
+        }
+        let store = QuranLessonStore.shared
+        guard let lines = store.lines(practice) else { return "…" }
+        let here = store.position(practice, of: child.id), surah = lines.surahs[here]
+        let name = MushafModel.shared.text?.chapters.first { $0.id == surah }?.name ?? "Surah \(surah)"
+        return "\(name) · Ayah \(lines.ayahs[here])"
+    }
+
+    /// Laid out as the child at the top of the page: a round icon, then the name with what is known below it.
+    private func row(_ device: FamilyInfo.ConnectedDevice) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: device.platform == "iPadOS" ? "ipad" : "iphone")
+                .font(.system(size: 22, weight: .medium)).foregroundStyle(Palette.green)
+                .frame(width: 48, height: 48)
+                .background(Palette.green.opacity(0.12), in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(device.name).font(.body.weight(.medium)).foregroundStyle(Palette.ink)
+                Text("Connected\(device.connectedAt.map { " since \($0.formatted(.dateTime.day().month(.abbreviated)))" } ?? "")")
+                    .font(.footnote).foregroundStyle(Palette.green)
+                if let seen = device.lastSeenAt {
+                    Text(seen.timeIntervalSinceNow > -60 ? "Online just now" : "Last online \(seen.formatted(.relative(presentation: .named)))")
+                        .font(.footnote).foregroundStyle(Palette.muted)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 8)
+            if working == device.id {
+                ProgressView().frame(width: 44, height: 44)
+            } else {
+                Button { removing = device } label: {
+                    DisconnectIcon().frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Disconnect \(device.name)")
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// A link with a line through it. The ready-made symbol like it is Apple's for Personal Hotspot only.
+    private struct DisconnectIcon: View {
+        var body: some View {
+            Image(systemName: "link").font(.system(size: 19, weight: .semibold))
+                .overlay {
+                    ZStack {
+                        Capsule().frame(width: 6, height: 27).blendMode(.destinationOut)
+                        Capsule().frame(width: 2.2, height: 27)
+                    }
+                    .rotationEffect(.degrees(-45))
+                }
+                .compositingGroup()
+                .foregroundStyle(.red)
+        }
+    }
+
+    private func remove(_ device: FamilyInfo.ConnectedDevice) {
+        problem = nil
+        working = device.id
+        Task {
+            do { try await session.disconnect(device) } catch {
+                // Gone already, such as when the child's device left on its own: show what is so now.
+                if case .server(404, _, _)? = error as? FamilyError { await session.refresh() } else { problem = error.localizedDescription }
+            }
+            working = nil
+        }
     }
 }
 
@@ -510,11 +562,16 @@ struct ConnectDeviceView: View {
                 await session.refresh()
                 if Set(devices).subtracting(before).isEmpty == false { connected = true }
             }
+            // Long enough to read, then back to the child, where the device is listed.
+            guard connected else { return }
+            UIAccessibility.post(notification: .announcement, argument: "Connected")
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            if !Task.isCancelled { dismiss() }
         }
     }
 
     private var devices: [String] {
-        (session.info?.devices ?? []).filter { $0.childId.caseInsensitiveCompare(child.id.uuidString) == .orderedSame }.map(\.id)
+        (session.info?.devices(of: child.id) ?? []).map(\.id)
     }
 
     private func make() async {
@@ -540,9 +597,15 @@ struct PairDeviceView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var session = FamilySession.shared
     @State private var typed = ""
+    /// The code of a link, which waits for a yes: a link can come from anywhere.
     @State private var found: String?
     @State private var working = false
     @State private var problem: String?
+    /// The last code that was tried, so that neither the camera nor the field tries it over and over.
+    @State private var tried: String?
+    /// A code that could not be checked, to try again.
+    @State private var again: String?
+    @State private var typing = false
 
     private var canScan: Bool { DataScannerViewController.isSupported && DataScannerViewController.isAvailable }
 
@@ -552,14 +615,18 @@ struct PairDeviceView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Make this \(Device.name) your child's?").font(.headline).foregroundStyle(Palette.ink)
-                        Text("It will show only that child. Lessons come from the parent, and results are sent to them: when your child practised, their score, and what they missed. Planning and deleting stay with the parent.")
+                        Text(Self.meaning)
                             .font(.subheadline).foregroundStyle(Palette.muted)
                     }
                     .padding(.vertical, 4)
                     Button {
                         connect(found)
                     } label: {
-                        Text(working ? "Connecting…" : "Connect").font(.body.weight(.semibold)).frame(maxWidth: .infinity)
+                        HStack(spacing: 8) {
+                            if working { ProgressView() }
+                            Text(working ? "Connecting…" : "Connect").font(.body.weight(.semibold))
+                        }
+                        .frame(maxWidth: .infinity)
                     }
                     .disabled(working)
                     Button("Use Another Code") {
@@ -569,10 +636,10 @@ struct PairDeviceView: View {
                     .disabled(working)
                 }
             } else {
-                if canScan {
+                if canScan, !working {
                     Section {
                         CodeScanner { text in
-                            if let code = FamilyLink.code(in: text) { found = code }
+                            if let code = FamilyLink.code(in: text), code != tried { connect(code) }
                         }
                         .frame(height: 260)
                         .listRowInsets(EdgeInsets())
@@ -582,16 +649,30 @@ struct PairDeviceView: View {
                     }
                 }
                 Section {
-                    TextField("8 letters and numbers", text: $typed)
-                        .textInputAutocapitalization(.characters).autocorrectionDisabled().font(.system(.title3, design: .monospaced))
-                    Button("Continue") { found = FamilyLink.code(in: typed) }
-                        .disabled(FamilyLink.code(in: typed) == nil)
+                    HStack {
+                        CodeField(text: $typed, typing: typing, enabled: !working)
+                        if working { ProgressView() }
+                    }
+                    .onChange(of: typed) { _, new in
+                        if let code = FamilyLink.code(in: new) {
+                            if code != tried { connect(code) }
+                        } else {
+                            tried = nil
+                            if !new.isEmpty { (problem, again) = (nil, nil) }
+                        }
+                    }
                 } header: {
                     Text(canScan ? "Or type the code" : "Type the code from the parent's device")
+                } footer: {
+                    Text(working ? "Checking the code…" : "It connects by itself once the code is complete. \(Self.meaning)")
                 }
             }
             if let problem {
-                Section { Text(problem).foregroundStyle(.red) }
+                Section {
+                    Text(problem).foregroundStyle(.red)
+                    // The code may be fine: it was the connection that failed.
+                    if let again { Button("Try Again") { connect(again) } }
+                }
             }
         }
         .navigationTitle("Connect to a Parent")
@@ -599,23 +680,100 @@ struct PairDeviceView: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
         }
-        .onAppear { if found == nil { found = code } }
+        .onAppear {
+            if found == nil { found = code }
+            if found == nil, !canScan { typing = true }
+        }
+    }
+
+    private static var meaning: String {
+        "This \(Device.name) will show only that child. Lessons come from the parent, and results are sent to them: when your child practised, their score, and what they missed. Planning and deleting stay with the parent."
     }
 
     private func connect(_ code: String) {
+        guard !working else { return }
         working = true
+        tried = code
+        typing = false
+        again = nil
         problem = nil
         Task {
             do {
                 try await session.connect(code: code)
                 dismiss()
             } catch {
-                problem = (error as? FamilyError)?.code == "wrong_code"
+                let wrong = (error as? FamilyError)?.code == "wrong_code"
+                problem = wrong
                     ? "That code did not work. Codes work once and for a few minutes: ask the parent to make a new one."
                     : error.localizedDescription
+                again = wrong ? nil : code
                 found = nil
+                working = false
+                typing = !typed.isEmpty
             }
             working = false
+        }
+    }
+}
+
+/// The code as it is typed. Each key is tidied before it lands, which a SwiftUI field cannot do: it loses letters
+/// when its text is changed during fast typing.
+private struct CodeField: UIViewRepresentable {
+    @Binding var text: String
+    /// Turning true brings up the keyboard.
+    var typing: Bool
+    var enabled: Bool
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UITextField {
+        let field = UITextField()
+        field.placeholder = "8 letters and numbers"
+        field.font = UIFontMetrics(forTextStyle: .title3).scaledFont(for: .monospacedSystemFont(ofSize: 20, weight: .regular))
+        field.adjustsFontForContentSizeCategory = true
+        field.autocapitalizationType = .allCharacters
+        field.autocorrectionType = .no
+        field.spellCheckingType = .no
+        field.keyboardType = .asciiCapable
+        field.returnKeyType = .done
+        field.delegate = context.coordinator
+        field.setContentHuggingPriority(.required, for: .vertical)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return field
+    }
+
+    func updateUIView(_ field: UITextField, context: Context) {
+        context.coordinator.view = self
+        if field.text != text { field.text = text }
+        field.isEnabled = enabled
+        guard typing != context.coordinator.typing else { return }
+        context.coordinator.typing = typing
+        if typing { Task { field.becomeFirstResponder() } }
+    }
+
+    @MainActor final class Coordinator: NSObject, UITextFieldDelegate {
+        var view: CodeField
+        var typing = false
+
+        init(_ view: CodeField) { self.view = view }
+
+        func textField(_ field: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
+            let old = field.text ?? ""
+            guard let changed = Range(range, in: old) else { return false }
+            let tidy = FamilyLink.spaced(old.replacingCharacters(in: changed, with: string), was: old)
+            // The cursor stays after the letter that was typed, also in the middle of the code.
+            let left = FamilyLink.spaced(old[..<changed.lowerBound] + string, was: changed.upperBound == old.endIndex ? old : "").count
+            field.text = tidy
+            if let place = field.position(from: field.beginningOfDocument, offset: min(left, tidy.count)) {
+                field.selectedTextRange = field.textRange(from: place, to: place)
+            }
+            view.text = tidy
+            return false
+        }
+
+        func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            field.resignFirstResponder()
+            return false
         }
     }
 }
@@ -745,8 +903,9 @@ struct FamilyAccountView: View {
             if session.info?.isOwner == true {
                 Section {
                     Button("Delete My Family's Data", role: .destructive) { confirmErase = true }
-                        .confirmationDialog("Delete your family's data?", isPresented: $confirmErase, titleVisibility: .visible) {
-                            Button("Delete Everything We Keep", role: .destructive) {
+                        .alert("Delete your family's data?", isPresented: $confirmErase) {
+                            Button("Cancel", role: .cancel) {}
+                            Button("Delete Data", role: .destructive) {
                                 run("Your family's data was deleted from our servers.") { try await session.deleteFamilyData() }
                             }
                         } message: {
@@ -759,7 +918,8 @@ struct FamilyAccountView: View {
 
             Section {
                 Button("Delete My Account", role: .destructive) { confirmDelete = true }
-                    .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                    .alert("Delete your account?", isPresented: $confirmDelete) {
+                        Button("Cancel", role: .cancel) {}
                         Button("Delete Account", role: .destructive) { run(nil) { try await session.deleteAccount() } }
                     } message: {
                         Text(session.info?.isOwner == true

@@ -13,7 +13,7 @@ export async function sendCode(env: Env, to: string, code: string): Promise<void
   }
   if (!env.EMAIL || !env.EMAIL_FROM) throw new HttpError(503, "not_configured", "Signing in by email is not available.");
   try {
-    await env.EMAIL.send({ from: { name: "Daura", email: env.EMAIL_FROM }, to, subject, text });
+    await env.EMAIL.send({ from: { name: env.EMAIL_FROM_NAME || "Daura", email: env.EMAIL_FROM }, to, subject, text });
   } catch (error) {
     console.error("email failed", error instanceof Error ? error.message : error);
     throw new HttpError(502, "email_failed", "The code could not be sent. Check the address and try again.");

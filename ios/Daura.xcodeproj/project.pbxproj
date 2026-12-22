@@ -162,6 +162,7 @@
 		D8869F2E269895FBB8CD45A0 /* translator-819.jpg in Resources */ = {isa = PBXBuildFile; fileRef = E7C82880EAD0B9508143C56B /* translator-819.jpg */; };
 		DB34FC26FF82FCB23CE461A5 /* 32.webp in Resources */ = {isa = PBXBuildFile; fileRef = F7D1E8DF1B2AEAA39EA2DEBF /* 32.webp */; };
 		DBCD527489E53689935B50CB /* QaidaPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A23E927391396E85E8229D77 /* QaidaPlanner.swift */; };
+		DDF1AC15D37D95CD66D032E2 /* EarlierQuiz.swift in Sources */ = {isa = PBXBuildFile; fileRef = E85619D87360591662BFBDF8 /* EarlierQuiz.swift */; };
 		E2592D638499DE1AFFEA8C80 /* SurahSounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD656381D0B90C4A0C7CFD55 /* SurahSounds.swift */; };
 		E42734E0A04660A6BEAE7428 /* 38.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2F4454EB1F1AD1C4B20DFF9E /* 38.webp */; };
 		E49EB3DCFA50A3A11D27A87E /* 09.webp in Resources */ = {isa = PBXBuildFile; fileRef = C36960325E2A7808F403FE46 /* 09.webp */; };
@@ -382,6 +383,7 @@
 		E59E75C083296A3D1BCDC9F8 /* islam-basics-license.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "islam-basics-license.txt"; sourceTree = "<group>"; };
 		E5D6804411995829ACB7AF7F /* 33.webp */ = {isa = PBXFileReference; path = 33.webp; sourceTree = "<group>"; };
 		E7C82880EAD0B9508143C56B /* translator-819.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-819.jpg"; sourceTree = "<group>"; };
+		E85619D87360591662BFBDF8 /* EarlierQuiz.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EarlierQuiz.swift; sourceTree = "<group>"; };
 		E9CDE00CA5B0212AEE561886 /* p09_x759.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p09_x759.jpg; sourceTree = "<group>"; };
 		EB806B55FEF19190255ACEF3 /* UthmanicHafs.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = UthmanicHafs.ttf; sourceTree = "<group>"; };
 		EE5B1980F1D57A5145A3648B /* p43_x2408.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p43_x2408.jpg; sourceTree = "<group>"; };
@@ -488,6 +490,7 @@
 				794E301624C35D1A960E24A8 /* Daura.entitlements */,
 				E1C9A8F61655F8C17208BD4F /* DauraApp.swift */,
 				A66B02FE04774EE17AB104B8 /* Download.swift */,
+				E85619D87360591662BFBDF8 /* EarlierQuiz.swift */,
 				45EC8C181E8A369115EF9DC0 /* FamilyAPI.swift */,
 				7D4B4E75AC4263E59D7D42F4 /* FamilyApp.swift */,
 				9A17A995D5E9D033BFF19188 /* FamilyClip.swift */,
@@ -900,6 +903,7 @@
 				B59BB24F81AFCDD08C0E0E61 /* DailyVerse.swift in Sources */,
 				F4C16F7197D51C76E2ECE8CC /* DauraApp.swift in Sources */,
 				8490D5B26B3982D6CE703587 /* Download.swift in Sources */,
+				DDF1AC15D37D95CD66D032E2 /* EarlierQuiz.swift in Sources */,
 				0BF7EFC35B1462E026CAA154 /* FamilyAPI.swift in Sources */,
 				BB35704844328D6D8DEDE6B7 /* FamilyApp.swift in Sources */,
 				2F14029838C38CB927687631 /* FamilyClip.swift in Sources */,

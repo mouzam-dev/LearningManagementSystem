@@ -74,6 +74,13 @@ struct RootView: View {
             if model.location == nil { model.locate() }
             await model.renewAzan()
         }
+        .task(id: family.isChildDevice) {
+            // A child's device left open learns within half a minute that a parent removed it.
+            while family.isChildDevice, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(30))
+                if UIApplication.shared.applicationState == .active, family.isChildDevice { await family.refresh() }
+            }
+        }
         .sheet(item: $pairing) { pairing in
             NavigationStack { PairDeviceView(code: pairing.code) }
         }

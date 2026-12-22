@@ -38,6 +38,8 @@ final class FamilySession {
     var isParent: Bool { role == .parent }
     /// A parent agrees before anything about a child is kept on the service.
     var needsConsent: Bool { role == .parent && info?.family.consentAt == nil }
+    /// A parent's device with the family ready: the children are then added and changed on the Family screen.
+    var managesChildren: Bool { FamilyAPI.isSetUp && role == .parent && !needsConsent }
     /// Voice recordings leave the device only when a parent has turned this on.
     var recordingsOn: Bool { info?.family.recordings ?? false }
     /// Camera clips too, which go with the voice.
@@ -207,10 +209,6 @@ final class FamilySession {
         try await load()
     }
 
-    func overview() async throws -> FamilyOverview {
-        try await api.get("v1/overview", query: ["day": FamilyJSON.day(Date())])
-    }
-
     /// Signs out on this device. The lessons and results here stay, as do those on the service.
     func signOut() async {
         try? await api.call("POST", "v1/auth/signout")
@@ -248,7 +246,8 @@ final class FamilySession {
         // The child is on the device from the first moment, before the first sync.
         FamilySync.shared.local?.apply([FamilyChange(type: "child", id: id.uuidString.lowercased(), changedAt: nil, deleted: nil, data: paired.child)])
         FamilyDevice.locked(to: id)
-        await FamilySync.shared.sync()
+        // The device is the child's now. Their lessons follow, without anyone waiting on the code.
+        Task { await FamilySync.shared.sync() }
     }
 
     /// Disconnects this device itself. What the child did stays on it.
