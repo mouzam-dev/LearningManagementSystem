@@ -130,8 +130,9 @@ struct QaidaHomeView: View {
         .sheet(isPresented: $planning) { QaidaPlanView(child: child) }
         .sheet(isPresented: $placing) {
             QaidaStartSheet(child: child) {
-                placing = false
                 model.rememberQaida(store.track.page ?? 1)
+            } done: {
+                placing = false
             }
         }
         .sheet(isPresented: $making) {

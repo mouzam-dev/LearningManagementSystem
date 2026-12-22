@@ -649,13 +649,35 @@ struct QaidaScheduleCard: View {
 /// Sets where the child is today, on its own sheet.
 struct QaidaStartSheet: View {
     let child: Child?
+    /// Called as soon as the place is set.
+    var placed: () -> Void
+    /// Closes the sheet.
     var done: () -> Void
+    /// What comes before the place just set, to offer a quiz on.
+    @State private var earlier: EarlierContent?
 
     var body: some View {
+        if let child, let earlier {
+            NavigationStack { EarlierQuizOffer(child: child, earlier: [earlier], done: done) }
+        } else {
+            chooser
+        }
+    }
+
+    private var chooser: some View {
         let store = QaidaLessonStore.shared
         let selection = Binding {
             store.track(of: child?.id).start ?? QaidaBook.all[0].id
-        } set: { store.setStart($0, for: child?.id); done() }
-        QaidaMarkSheet(title: child.map { "Where Is \($0.firstName)?" } ?? "Where Are You?", selection: selection, atEnd: false, close: {})
+        } set: { mark in
+            let before = store.track(of: child?.id).start
+            store.setStart(mark, for: child?.id)
+            placed()
+            if let child, mark != before, let content = EarlierContent.qaida(before: mark), !content.isAsked(of: child.id) {
+                earlier = content
+            } else {
+                done()
+            }
+        }
+        return QaidaMarkSheet(title: child.map { "Where Is \($0.firstName)?" } ?? "Where Are You?", selection: selection, atEnd: false, close: {})
     }
 }

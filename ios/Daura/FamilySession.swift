@@ -38,6 +38,8 @@ final class FamilySession {
     var isParent: Bool { role == .parent }
     /// A parent agrees before anything about a child is kept on the service.
     var needsConsent: Bool { role == .parent && info?.family.consentAt == nil }
+    /// A parent's device with the family ready: the children are then added and changed on the Family screen.
+    var managesChildren: Bool { FamilyAPI.isSetUp && role == .parent && !needsConsent }
     /// Voice recordings leave the device only when a parent has turned this on.
     var recordingsOn: Bool { info?.family.recordings ?? false }
     /// Camera clips too, which go with the voice.
@@ -205,10 +207,6 @@ final class FamilySession {
         try await api.call("DELETE", "v1/family/members/\(member.id)")
         if member.me { FamilySync.shared.reset() }
         try await load()
-    }
-
-    func overview() async throws -> FamilyOverview {
-        try await api.get("v1/overview", query: ["day": FamilyJSON.day(Date())])
     }
 
     /// Signs out on this device. The lessons and results here stay, as do those on the service.

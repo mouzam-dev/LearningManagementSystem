@@ -5,11 +5,13 @@ import VisionKit
 
 /// Settings → Family.
 struct FamilyView: View {
+    @Environment(AppModel.self) private var model
     @State private var session = FamilySession.shared
     @State private var sync = FamilySync.shared
-    @State private var overview: FamilyOverview?
     @State private var problem: String?
     @State private var connecting: Child?
+    @State private var editing: Child?
+    @State private var removing: Child?
     @State private var pairing = false
     @State private var confirmDisconnect = false
     @State private var confirmVideos = false
@@ -37,6 +39,16 @@ struct FamilyView: View {
         .sheet(item: $connecting) { child in
             NavigationStack { ConnectDeviceView(child: child) }
         }
+        .sheet(item: $editing) { child in
+            ChildEditor(child: child) { saved in
+                ChildStore.shared.save(saved)
+                model.showQaidaPage()
+            }
+        }
+        .removeChildAlert($removing) { child in
+            ChildStore.shared.remove(child)
+            model.showQaidaPage()
+        }
         .sheet(isPresented: $pairing) {
             NavigationStack { PairDeviceView() }
         }
@@ -51,11 +63,6 @@ struct FamilyView: View {
             await session.refresh()
             guard session.isParent, !session.needsConsent else { return }
             await sync.sync()
-            do {
-                overview = try await session.overview()
-            } catch {
-                if overview == nil { problem = error.localizedDescription }
-            }
         case .child:
             await session.refresh()
             await sync.sync()
@@ -95,22 +102,28 @@ struct FamilyView: View {
     @ViewBuilder private var parent: some View {
         let children = ChildStore.shared.children
         Section {
-            if children.isEmpty {
-                NavigationLink { ChildrenView() } label: {
-                    FeatureRow(title: "Add Your Children", subtitle: "Then connect each child's device", symbol: "person.crop.circle.badge.plus", tint: Palette.gold)
-                }
-            }
             ForEach(children) { child in
                 NavigationLink {
-                    FamilyChildView(child: child, entry: entry(child), connect: { connecting = child })
+                    FamilyChildView(opened: child, connect: { connecting = child })
                 } label: {
-                    FamilyChildRow(child: child, entry: entry(child))
+                    FamilyChildRow(child: child, devices: session.info?.devices(of: child.id) ?? [])
+                }
+                .swipeActions {
+                    Button("Remove") { removing = child }.tint(.red)
+                    Button("Edit") { editing = child }.tint(Palette.goldDeep)
+                }
+                .contextMenu {
+                    Button { editing = child } label: { Label("Edit", systemImage: "pencil") }
+                    Button(role: .destructive) { removing = child } label: { Label("Remove", systemImage: "trash") }
                 }
             }
+            Button { editing = Child(name: "") } label: {
+                Label("Add Child", systemImage: "plus.circle.fill").foregroundStyle(Palette.goldDeep)
+            }
         } header: {
-            Text("Today")
+            Text("Children")
         } footer: {
-            if !children.isEmpty { Text("Add or change children in Settings, under Children.") }
+            Text(children.isEmpty ? "Add your children, then connect each child's device." : "A phone or iPad beside a name means their own device is connected. Swipe a name to edit or remove it.")
         }
 
         Section {
@@ -176,10 +189,6 @@ struct FamilyView: View {
             if let email = session.info?.account?.email { LabeledContent("Signed in as", value: email) }
             NavigationLink { FamilyAccountView() } label: { Text("Account and Data") }
         }
-    }
-
-    private func entry(_ child: Child) -> FamilyOverview.Entry? {
-        overview?.children.first { $0.id.caseInsensitiveCompare(child.id.uuidString) == .orderedSame }
     }
 
     private var status: String {
@@ -297,153 +306,167 @@ struct FamilyConsentSections: View {
 
 // MARK: - A child, for a parent
 
+/// Who the child is, what they are learning, and the kind of device they have connected.
 struct FamilyChildRow: View {
     let child: Child
-    let entry: FamilyOverview.Entry?
+    let devices: [FamilyInfo.ConnectedDevice]
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: (entry?.today.attempts ?? 0) > 0 ? "checkmark.circle.fill" : "circle")
-                .font(.title2).foregroundStyle((entry?.today.attempts ?? 0) > 0 ? Palette.green : Palette.muted)
-                .accessibilityHidden(true)
+            ChildIcon(child: child, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(child.name).font(.body.weight(.medium)).foregroundStyle(Palette.ink)
-                Text(summary).font(.footnote).foregroundStyle(Palette.muted)
+                Text(([child.age.map { "Age \($0)" }].compactMap { $0 } + child.places.map(\.short)).joined(separator: " · "))
+                    .font(.footnote).foregroundStyle(Palette.muted)
             }
-            Spacer()
-            if let streak = entry?.streak, streak > 0 {
-                Label("\(streak)", systemImage: "flame.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.gold)
-                    .accessibilityLabel("\(streak) day streak")
+            Spacer(minLength: 8)
+            if devices.contains(where: { $0.platform != "iPadOS" }) { icon("iphone", "iPhone connected") }
+            if devices.contains(where: { $0.platform == "iPadOS" }) { icon("ipad", "iPad connected") }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func icon(_ symbol: String, _ label: String) -> some View {
+        Image(systemName: symbol).font(.title3).foregroundStyle(Palette.green).accessibilityLabel(label)
+    }
+}
+
+/// How one child is set up: who they are, where they are in each track, and their devices.
+struct FamilyChildView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    /// As it was when the page opened; `child` follows changes made since.
+    let opened: Child
+    var connect: () -> Void
+    @State private var session = FamilySession.shared
+    @State private var problem: String?
+    @State private var editing: Child?
+    @State private var removingChild: Child?
+    @State private var removing: FamilyInfo.ConnectedDevice?
+    /// The device being removed, until the service has answered.
+    @State private var working: String?
+
+    private var child: Child { ChildStore.shared.children.first { $0.id == opened.id } ?? opened }
+    private var devices: [FamilyInfo.ConnectedDevice] { session.info?.devices(of: child.id) ?? [] }
+
+    var body: some View {
+        Form {
+            Section {
+                HStack(spacing: 14) {
+                    ChildIcon(child: child, size: 48)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(child.name).font(.headline).foregroundStyle(Palette.ink)
+                        Text([child.age.map { "Age \($0)" } ?? "Age not set", child.relation?.title].compactMap { $0 }.joined(separator: " · "))
+                            .font(.subheadline).foregroundStyle(Palette.muted)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+            Section("Learning Now") {
+                ForEach(child.places) { stage in
+                    LabeledContent(stage.title) { Text(place(in: stage)).multilineTextAlignment(.trailing) }
+                }
+            }
+            Section {
+                ForEach(devices) { device in row(device) }
+                Button(action: connect) { Label(devices.isEmpty ? "Connect a Device" : "Connect Another Device", systemImage: "qrcode") }
+            } header: {
+                Text(devices.count > 1 ? "Connected Devices" : "Connected Device")
+            } footer: {
+                Text(devices.isEmpty ? "None yet. Shows a code to scan with \(child.firstName)'s iPad or iPhone."
+                     : "Removing a device disconnects it on \(child.firstName)'s side too. What was practised on it stays there.")
+            }
+            if let problem {
+                Section { Text(problem).foregroundStyle(.red) }
+            }
+
+            Section {
+                Button("Remove Child", role: .destructive) { removingChild = child }
+            }
+        }
+        .navigationTitle(child.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { Button("Edit") { editing = child } }
+        }
+        .sheet(item: $editing) { child in
+            ChildEditor(child: child) { saved in
+                ChildStore.shared.save(saved)
+                model.showQaidaPage()
+            }
+        }
+        .removeChildAlert($removingChild) { child in
+            ChildStore.shared.remove(child)
+            model.showQaidaPage()
+            dismiss()
+        }
+        .task { await session.refresh() }
+        .task { await QuranLessonStore.shared.prepare() } // the names of the surahs
+        .refreshable { await session.refresh() }
+        .alert("Remove \(removing?.name ?? "this device")?", isPresented: Binding { removing != nil } set: { if !$0 { removing = nil } },
+               presenting: removing) { device in
+            Button("Remove", role: .destructive) { remove(device) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("It stops receiving \(child.firstName)'s lessons and sending results, and goes back to being a device of its own. You can connect it again with a new code.")
+        }
+    }
+
+    /// Where the child is today in one track.
+    private func place(in stage: Child.Stage) -> String {
+        guard let practice = stage.practice else {
+            let all = QaidaBook.all, mark = all[min(QaidaLessonStore.shared.position(of: child.id), all.count - 1)]
+            let lesson = QaidaBook.lessons.first { $0.number == QaidaBook.number(of: mark) }
+            return ["Page \(mark.page)", lesson?.english].compactMap { $0 }.joined(separator: " · ")
+        }
+        let store = QuranLessonStore.shared
+        guard let lines = store.lines(practice) else { return "…" }
+        let here = store.position(practice, of: child.id), surah = lines.surahs[here]
+        let name = MushafModel.shared.text?.chapters.first { $0.id == surah }?.name ?? "Surah \(surah)"
+        return "\(name) · Ayah \(lines.ayahs[here])"
+    }
+
+    private func row(_ device: FamilyInfo.ConnectedDevice) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: device.platform == "iPadOS" ? "ipad" : "iphone")
+                .font(.title2).foregroundStyle(Palette.green).frame(width: 30).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(device.name).foregroundStyle(Palette.ink)
+                Label("Connected\(device.connectedAt.map { " since \($0.formatted(.dateTime.day().month(.abbreviated)))" } ?? "")", systemImage: "checkmark.circle.fill")
+                    .labelStyle(TightLabel()).font(.footnote).foregroundStyle(Palette.green)
+                if let seen = device.lastSeenAt {
+                    Text("Last online \(seen.formatted(.relative(presentation: .named)))").font(.footnote).foregroundStyle(Palette.muted)
+                }
+            }
+            Spacer(minLength: 8)
+            if working == device.id {
+                ProgressView()
+            } else {
+                Button("Remove", role: .destructive) { removing = device }
+                    .font(.subheadline.weight(.semibold))
+                    .buttonStyle(.bordered).tint(.red)
+                    .accessibilityLabel("Remove \(device.name)")
             }
         }
         .padding(.vertical, 2)
     }
 
-    private var summary: String {
-        guard let entry else { return "Not shared yet" }
-        guard entry.today.attempts > 0 else {
-            return entry.devices == 0 ? "No device connected" : "Has not practised today"
-        }
-        var parts = ["Practised \(FamilyFormat.minutes(entry.today.seconds))"]
-        if let score = entry.today.score { parts.append("\(Int((score * 100).rounded()))%") }
-        if entry.today.passed > 0 { parts.append(entry.today.passed == 1 ? "1 lesson passed" : "\(entry.today.passed) lessons passed") }
-        return parts.joined(separator: " · ")
-    }
-}
-
-enum FamilyFormat {
-    static func minutes(_ seconds: Double) -> String {
-        let minutes = max(1, Int((seconds / 60).rounded()))
-        return "\(minutes) min"
-    }
-
-    /// A missed item as a person reads it: a letter or word of the Qaida, or an ayah.
-    static func missed(_ missed: FamilyOverview.Missed) -> String {
-        if missed.kind == "qaida" {
-            guard let mark = QaidaBook.mark(missed.item) else { return "Page \(missed.item.split(separator: "-").first ?? "")" }
-            return "\(mark.label) · page \(mark.page)"
-        }
-        let parts = missed.item.split(separator: ":")
-        guard parts.count == 2 else { return missed.item }
-        return "Surah \(parts[0]), ayah \(parts[1])"
-    }
-}
-
-/// One child's week, what they missed, and their devices.
-struct FamilyChildView: View {
-    let child: Child
-    let entry: FamilyOverview.Entry?
-    var connect: () -> Void
-    @State private var session = FamilySession.shared
-    @State private var problem: String?
-
-    private var devices: [FamilyInfo.ConnectedDevice] {
-        (session.info?.devices ?? []).filter { $0.childId.caseInsensitiveCompare(child.id.uuidString) == .orderedSame }
-    }
-
-    var body: some View {
-        Form {
-            if let entry {
-                Section("This Week") {
-                    FamilyWeekChart(days: entry.week)
-                        .listRowInsets(EdgeInsets(top: 14, leading: 16, bottom: 10, trailing: 16))
-                    LabeledContent("Streak", value: entry.streak == 1 ? "1 day" : "\(entry.streak) days")
-                    if let last = entry.lastPractisedAt {
-                        LabeledContent("Last practised", value: last.formatted(.relative(presentation: .named)))
-                    }
-                }
-                Section {
-                    if entry.missed.isEmpty {
-                        Text("Nothing missed lately.").foregroundStyle(Palette.muted)
-                    }
-                    ForEach(entry.missed, id: \.self) { missed in
-                        Text(FamilyFormat.missed(missed)).foregroundStyle(Palette.ink)
-                    }
-                } header: {
-                    Text("To Practise Again")
-                } footer: {
-                    Text("From the last few practices. Each lesson's own results are with the lesson, under Noorani Qaida, Nazra or Hifz.")
-                }
-            }
-
-            Section {
-                ForEach(devices) { device in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(device.name).foregroundStyle(Palette.ink)
-                        if let seen = device.lastSeenAt {
-                            Text("Last online \(seen.formatted(.relative(presentation: .named)))").font(.footnote).foregroundStyle(Palette.muted)
-                        }
-                    }
-                    .swipeActions {
-                        Button("Disconnect", role: .destructive) {
-                            Task {
-                                do { try await session.disconnect(device) } catch { problem = error.localizedDescription }
-                            }
-                        }
-                    }
-                }
-                Button(action: connect) { Label("Connect a Device", systemImage: "qrcode") }
-            } header: {
-                Text("\(child.name)'s Devices")
-            } footer: {
-                Text(devices.isEmpty ? "Shows a code to scan with \(child.name)'s iPad or iPhone." : "Swipe a device to disconnect it, for example if it is lost. It stops working with your family at once.")
-            }
-
-            if let problem {
-                Section { Text(problem).foregroundStyle(.red) }
-            }
-        }
-        .navigationTitle(child.name)
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-/// Minutes practised on each of the last seven days.
-struct FamilyWeekChart: View {
-    let days: [FamilyOverview.Day]
-
-    var body: some View {
-        let most = max(days.map(\.seconds).max() ?? 0, 60)
-        HStack(alignment: .bottom, spacing: 8) {
-            ForEach(days, id: \.day) { day in
-                VStack(spacing: 6) {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(day.seconds > 0 ? Palette.green : Palette.line)
-                        .frame(height: day.seconds > 0 ? CGFloat(max(6, 64 * day.seconds / most)) : 3)
-                        .frame(maxHeight: 64, alignment: .bottom)
-                    Text(letter(day.day)).font(.caption2).foregroundStyle(Palette.muted)
-                }
-                .frame(maxWidth: .infinity)
-                .accessibilityElement()
-                .accessibilityLabel("\(day.day): \(day.seconds > 0 ? FamilyFormat.minutes(day.seconds) : "no practice")")
-            }
+    private struct TightLabel: LabelStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            HStack(spacing: 4) { configuration.icon; configuration.title }
         }
     }
 
-    private func letter(_ day: String) -> String {
-        let parts = day.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3, let date = Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else { return "" }
-        return String(date.formatted(.dateTime.weekday(.narrow)))
+    private func remove(_ device: FamilyInfo.ConnectedDevice) {
+        problem = nil
+        working = device.id
+        Task {
+            do { try await session.disconnect(device) } catch {
+                // Gone already, such as when the child's device left on its own: show what is so now.
+                if case .server(404, _, _)? = error as? FamilyError { await session.refresh() } else { problem = error.localizedDescription }
+            }
+            working = nil
+        }
     }
 }
 
@@ -514,7 +537,7 @@ struct ConnectDeviceView: View {
     }
 
     private var devices: [String] {
-        (session.info?.devices ?? []).filter { $0.childId.caseInsensitiveCompare(child.id.uuidString) == .orderedSame }.map(\.id)
+        (session.info?.devices(of: child.id) ?? []).map(\.id)
     }
 
     private func make() async {

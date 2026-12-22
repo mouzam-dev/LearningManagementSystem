@@ -293,6 +293,11 @@ struct FamilyInfo: Codable, Hashable {
     var child: JSONValue?
 
     var isOwner: Bool { role == "owner" }
+
+    /// The devices connected as one child's own.
+    func devices(of child: UUID) -> [ConnectedDevice] {
+        (devices ?? []).filter { $0.childId.caseInsensitiveCompare(child.uuidString) == .orderedSame }
+    }
 }
 
 /// The code behind "Connect a device".
@@ -311,41 +316,6 @@ struct FamilyPaired: Decodable {
 struct FamilyInvite: Decodable, Hashable {
     var code: String
     var expiresAt: Date
-}
-
-/// How the children are doing, from the service's daily summaries.
-struct FamilyOverview: Codable, Hashable {
-    struct Today: Codable, Hashable {
-        var attempts: Int
-        var seconds: Double
-        var score: Double?
-        var passed: Int
-        var kinds: [String]
-    }
-
-    struct Day: Codable, Hashable {
-        var day: String
-        var seconds: Double
-    }
-
-    struct Missed: Codable, Hashable {
-        var kind: String
-        var item: String
-    }
-
-    struct Entry: Codable, Hashable, Identifiable {
-        var id: String
-        var name: String
-        var today: Today
-        var week: [Day]
-        var streak: Int
-        var lastPractisedAt: Date?
-        var missed: [Missed]
-        var devices: Int
-    }
-
-    var day: String
-    var children: [Entry]
 }
 
 /// One record going to the service or coming from it.

@@ -97,6 +97,7 @@ struct QuranLessonsView: View {
     @State private var planning = false
     @State private var placing = false
     @State private var making = false
+    @State private var makingQuiz = false
     @State private var opened: UUID?
     @State private var running: NazraLessonRun?
     @State private var revising = false
@@ -112,7 +113,7 @@ struct QuranLessonsView: View {
                 schedule
                 progressCard
                 history
-                QuranQuizSection(practice: practice, child: child)
+                QuranQuizSection(practice: practice, child: child, making: $makingQuiz)
             }
             .frame(maxWidth: 680)
             .padding(.horizontal, 16)
@@ -138,6 +139,7 @@ struct QuranLessonsView: View {
                 Menu {
                     Button { planning = true } label: { Label("Plan Lessons", systemImage: "calendar.badge.plus") }
                     Button { making = true } label: { Label("Make One Lesson", systemImage: "plus") }
+                    Button { makingQuiz = true } label: { Label("New Quiz", systemImage: "checklist") }
                     Button { placing = true } label: { Label(child.map { "Where \($0.firstName) Is" } ?? "Where I Am", systemImage: "mappin") }
                 } label: {
                     Image(systemName: "ellipsis.circle")
@@ -601,6 +603,10 @@ struct QuranStartSheet: View {
     @State private var surah = 1
     @State private var ayah = 1
     @State private var ready = false
+    /// The place as the sheet opened.
+    @State private var before: [Int] = []
+    /// What comes before the place just set, to offer a quiz on.
+    @State private var earlier: [EarlierContent] = []
 
     var body: some View {
         NavigationStack {
@@ -622,7 +628,13 @@ struct QuranStartSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         QuranLessonStore.shared.setStart(practice, surah: surah, ayah: ayah, for: child?.id)
-                        dismiss()
+                        if let child, before != [surah, ayah], let lines = QuranLessonStore.shared.lines(.nazra),
+                           let content = EarlierContent.quran(practice, surah: surah, ayah: ayah, lines: lines, chapters: MushafModel.shared.text?.chapters ?? []),
+                           !content.isAsked(of: child.id) {
+                            earlier = [content]
+                        } else {
+                            dismiss()
+                        }
                     }
                     .disabled(!ready)
                 }
@@ -634,7 +646,10 @@ struct QuranStartSheet: View {
                 let place = store.position(practice, of: child?.id)
                 surah = lines.surahs[place]
                 // After the surah, as changing it goes back to its first ayah.
-                Task { ayah = lines.ayahs[place]; ready = true }
+                Task { ayah = lines.ayahs[place]; before = [surah, ayah]; ready = true }
+            }
+            .navigationDestination(isPresented: Binding { !earlier.isEmpty } set: { if !$0 { earlier = [] } }) {
+                if let child { EarlierQuizOffer(child: child, earlier: earlier) { dismiss() } }
             }
         }
         .presentationDetents([.medium, .large])

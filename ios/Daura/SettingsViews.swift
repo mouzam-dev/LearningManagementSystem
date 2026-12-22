@@ -46,7 +46,7 @@ struct SettingsView: View {
     private var familySubtitle: String {
         switch FamilySession.shared.role {
         case .none: "Share lessons with your child's device"
-        case .parent: FamilySession.shared.needsConsent ? "One more step" : "Children's devices and progress"
+        case .parent: FamilySession.shared.needsConsent ? "One more step" : "Children and their devices"
         case .child: "Connected to a parent"
         }
     }
@@ -66,8 +66,8 @@ struct SettingsView: View {
             }
 
             Section("Learning") {
-                // On a child's own device the children and the lesson setup are the parent's.
-                if Family.canPlan {
+                // On a child's own device the children are the parent's; with a family set up they are under Family.
+                if Family.canPlan, !FamilySession.shared.managesChildren {
                     NavigationLink { ChildrenView() } label: {
                         HStack {
                             FeatureRow(title: "Children", subtitle: nil, symbol: "person.2.fill", tint: Palette.gold)
@@ -238,7 +238,7 @@ struct WhatsNewView: View {
             Section("Version 1.1.0") {
                 whatsNew("Lessons in Nazra Quran and Practice Hifz", "Plan lessons day by day for each child, by lines of the mushaf. Hifz starts from An-Nas and adds revision every day.", "calendar.badge.plus", Palette.green)
                 whatsNew("Review the recitation", "Play a finished lesson back over the whole screen: your child’s own voice, with every word or letter lighting up in its colour.", "play.rectangle.fill", Palette.green)
-                whatsNew("One child, several tracks", "A child can learn in the Noorani Qaida, Nazra Quran and Practice Hifz at once. Choose them in Settings, under Children.", "person.2.fill", .blue)
+                whatsNew("One child, several tracks", "A child can learn in the Noorani Qaida, Nazra Quran and Practice Hifz at once. Choose them in Settings.", "person.2.fill", .blue)
                 whatsNew("Better lesson videos", "Ayat add up line by line as they are recited, and Qaida letters collect in a row.", "video.fill", .purple)
                 whatsNew("To do, Due and Passed", "Lesson history shows what is for today, what is late and what is done.", "checklist", .orange)
                 whatsNew("Tajweed mode", "Nazra Quran and Practice Hifz can also give tips on madd, ghunnah, qalqalah and more. Choose the rules in Settings.", "text.badge.checkmark", Palette.green)

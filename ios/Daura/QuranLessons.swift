@@ -567,13 +567,16 @@ final class QuranLessonStore {
             return (made, places.reduce(0) { $0 + lines.words[$1] })
         }
         guard low <= high else { return [] }
+        var places = Array(low...high)
+        if let also = quiz.also, also.count == 2, also[0] >= 0, also[0] <= also[1], also[1] < lines.count { places += also[0]...also[1] }
+        let covered = Set(places)
         // A place is picked at random and the child goes on from there for some ayat in a row, before another place
         // is picked: read from the page in Nazra; in Hifz an ayah is recited to the child, who goes on by heart.
         let hifz = quiz.practice == .hifz, run = max(1, quiz.carry), wanted = max(1, quiz.ask)
         /// The ayat from a place on that one question takes: in Hifz the one recited to the child comes first.
         func free(_ start: Int, _ count: Int, _ used: Set<Int>) -> Bool {
             let end = start + count - 1
-            return end <= high && lines.surahs[end] == lines.surahs[start] && !(start...end).contains(where: used.contains)
+            return end < lines.count && lines.surahs[end] == lines.surahs[start] && (start...end).allSatisfy { covered.contains($0) && !used.contains($0) }
         }
         func question(_ start: Int, _ count: Int) -> (QuranLessonPlan, Int) {
             hifz ? part(Array((start + 1)..<(start + count)), lead: lines.ayahs[start]) : part(Array(start..<(start + count)), lead: nil)
@@ -582,7 +585,7 @@ final class QuranLessonStore {
         // Whole runs that do not overlap, until enough is asked: tried a few times, as a bad first pick can leave no room.
         for _ in 0..<40 {
             var used: Set<Int> = [], starts: [Int] = [], asked = 0
-            while asked < wanted, let start = (low...high).filter({ free($0, size, used) }).randomElement() {
+            while asked < wanted, let start = places.filter({ free($0, size, used) }).randomElement() {
                 used.formUnion(start..<(start + size))
                 starts.append(start)
                 asked += run
@@ -590,9 +593,9 @@ final class QuranLessonStore {
             if asked >= wanted { return starts.map { question($0, size) } }
         }
         // Too little for that: one question, as long as what is covered allows, so that it does not end in scraps.
-        var count = min(wanted + (hifz ? 1 : 0), high - low + 1)
-        while count > (hifz ? 2 : 1), !(low...high).contains(where: { free($0, count, []) }) { count -= 1 }
-        guard count >= (hifz ? 2 : 1), let start = (low...high).filter({ free($0, count, []) }).randomElement() else { return [] }
+        var count = min(wanted + (hifz ? 1 : 0), covered.count)
+        while count > (hifz ? 2 : 1), !places.contains(where: { free($0, count, []) }) { count -= 1 }
+        guard count >= (hifz ? 2 : 1), let start = places.filter({ free($0, count, []) }).randomElement() else { return [] }
         return [question(start, count)]
     }
 
