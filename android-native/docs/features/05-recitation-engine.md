@@ -201,8 +201,8 @@ qalqalah units.
 **`joins[ayah]`:** 0 = the ayah's first word after the opening, last of the breath; 1 = the same, with a word following; 2 = the last
 opening word, first of the breath, going on into the ayah; 3 = the same, with a word before it.
 
-**A unit** is `[s, e, kind, word, golden, rule, sound]`: sounds `s ..< e` of the piece; `word` is 0 in a piece; `golden` is the count
-a teacher expects.
+**A unit** is `[s, e, kind, word, golden, rule, sound]`: sounds `s ..< e` of the piece; `word` is 0 in a piece, or −1 for an idgham that
+counts for the word before (only in forms 2 and 3); `golden` is the count a teacher expects. One shadda (69:28) reaches into the next word.
 
 | kind | Name | rule | Madd | Accepted counts | Name in remarks |
 |---|---|---|---|---|---|
@@ -233,7 +233,7 @@ A passage is what may be recited from one ayah on: **opening + the surah from th
 2. `i == intro` and `before`: `joins[first][after ? 1 : 0]`.
 3. Otherwise `forms[word in surah][before·2 + after]`.
 
-Add the pieces' sounds one after another; move each unit's `s`, `e` by the sounds before it; its `word` becomes `i − a`. Keep each word's
+Add the pieces' sounds one after another; move each unit's `s`, `e` by the sounds before it; add `i − a` to its `word`. Keep each word's
 span `(s, e)`.
 
 `sounds(a, b)` = `brief(phrase(a, b).sounds)`. Both are kept in memory: up to 4,096 phrases and 8,192 brief lists, emptied when
@@ -795,6 +795,11 @@ Android must do as well on the same material. The tajweed remarks were not check
 
 All of this is a suggestion, within the decisions of the plan.
 
+**Built (22 December 2026):** `recite-engine`, `recite-model` and `core.audio.mic`. `recite/golden/make.sh` runs the iOS engine files on a Mac and
+writes down its answers; the Android tests compare theirs. Result: every answer equal on 600 made-up recitations (45,323 pieces) and, with
+the iOS log-probabilities, on 23 real ones; with the Android model the same state, `done` and levels on those 23. The ONNX Runtime library
+for Android reports its use to Microsoft by itself; the manifest of `recite-model` takes that out. Keep it out.
+
 | Topic | Suggestion |
 |---|---|
 | Modules | `recite-engine`: pure Kotlin, no Android classes, so tests run on the computer. It takes an `interface Ear { hear(FloatArray): Heard }`. `recite-model`: ONNX Runtime and download |
@@ -855,11 +860,15 @@ folder building; the message to install the app again when only the model is mis
 
 ## 23. Open points
 
-1. **The Android model does not exist yet.** Its export, size, address and checksum must be made. Until then nothing in Nazra and Hifz can be
-   checked. Compare it with the iOS output before use.
+1. **Changing the model.** The app downloads the 41 MB file that `recite/export_model_android.py` makes (Hafs only, same answers on all 23
+   test recitations) from `https://audio.mujassir.com/recite/model-android-v1.onnx`, pinned by its SHA-256. For another, upload it under a
+   new name and change the four values of `ReciteSource` in
+   [ReciteModel.kt](../../recite-model/src/main/kotlin/com/mujassir/daura/recitemodel/ReciteModel.kt).
 2. **Levels may differ slightly between iPhone and Android** on the same voice, as the model's numbers differ a little. A family can see both. Decide what
    difference is acceptable.
-3. **Half precision on the processor.** The plan wants a half-precision model of about 41 MB. ONNX Runtime may turn half-precision steps into full ones on the processor, which costs time and memory. Not tried yet; measure it, and compare with an 8-bit model.
+3. **Speed on a phone is not measured.** On an Apple M4 Pro with 4 threads the model takes about 20 ms a check and the rest 2 ms. Only the
+   weights of the exported file are in half precision; it computes in full precision, at the same speed. If a phone needs more than 50 ms, try
+   an 8-bit model and compare it with the golden clips.
 4. **"Even madd" is judged only within the audio held** (about 10 s), although its text says "every time". Long ayat are not compared from start to end.
 5. **Tajweed remarks are not checked by a teacher**, and the app says so ("Tips can be wrong"). Children's voices were never measured, neither for the
    follower nor for likeness.

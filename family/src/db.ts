@@ -15,7 +15,7 @@ export interface TrackRow { id: string; family_id: string; child_id: string; kin
 export interface CommentRow { id: string; family_id: string; child_id: string; attempt_id: string; author_id: string; body: string; created_at: string; updated_at: string; deleted_at: string | null }
 export interface ChangeRow { seq: number; child_id: string; kind: string; record_id: string; op: string }
 export interface DailyRow { child_id: string; day: string; kind: string; attempts: number; seconds: number; score_sum: number; passed: number }
-export interface PushTokenRow { token: string; account_id: string | null; session_id: string | null; device_id: string | null; environment: string }
+export interface PushTokenRow { token: string; account_id: string | null; session_id: string | null; device_id: string | null; environment: string; provider: string }
 
 /** The tables of a family's data, for exports, restores and "delete my family's data". */
 export const FAMILY_TABLES = ["children", "devices", "pairings", "invites", "lessons", "attempts", "tracks", "comments", "recordings", "changes", "daily", "push_tokens"] as const;
@@ -429,12 +429,13 @@ export class Database {
 
   // MARK: Notifications
 
-  async putPushToken(token: string, owner: { familyId: string; accountId?: string; sessionId?: string; deviceId?: string }, environment: string, now: string) {
+  async putPushToken(token: string, owner: { familyId: string; accountId?: string; sessionId?: string; deviceId?: string }, environment: string, now: string,
+    provider: "apns" | "fcm" = "apns") {
     await this.q(
-      `INSERT INTO push_tokens (token, family_id, account_id, session_id, device_id, environment, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+      `INSERT INTO push_tokens (token, family_id, account_id, session_id, device_id, environment, updated_at, provider) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
        ON CONFLICT (token) DO UPDATE SET family_id = excluded.family_id, account_id = excluded.account_id, session_id = excluded.session_id,
-         device_id = excluded.device_id, environment = excluded.environment, updated_at = excluded.updated_at`,
-      token, owner.familyId, owner.accountId ?? null, owner.sessionId ?? null, owner.deviceId ?? null, environment, now).run();
+         device_id = excluded.device_id, environment = excluded.environment, updated_at = excluded.updated_at, provider = excluded.provider`,
+      token, owner.familyId, owner.accountId ?? null, owner.sessionId ?? null, owner.deviceId ?? null, environment, now, provider).run();
   }
 
   async deletePushToken(token: string) {
@@ -445,16 +446,16 @@ export class Database {
   parentTokens(familyId: string, wants: "notify_lessons" | "notify_weekly" | null) {
     const filter = wants === null ? "" : ` AND a.${wants} = 1`;
     return this.all<PushTokenRow>(
-      `SELECT t.token, t.account_id, t.session_id, t.device_id, t.environment FROM push_tokens t JOIN accounts a ON a.id = t.account_id
+      `SELECT t.token, t.account_id, t.session_id, t.device_id, t.environment, t.provider FROM push_tokens t JOIN accounts a ON a.id = t.account_id
        WHERE t.family_id = ?1 AND t.account_id IS NOT NULL${filter}`, familyId);
   }
 
   /** The devices of one child, or of every child. */
   deviceTokens(familyId: string, childId: string | null) {
     return childId === null
-      ? this.all<PushTokenRow>("SELECT token, account_id, session_id, device_id, environment FROM push_tokens WHERE family_id = ?1 AND device_id IS NOT NULL", familyId)
+      ? this.all<PushTokenRow>("SELECT token, account_id, session_id, device_id, environment, provider FROM push_tokens WHERE family_id = ?1 AND device_id IS NOT NULL", familyId)
       : this.all<PushTokenRow>(
-        `SELECT t.token, t.account_id, t.session_id, t.device_id, t.environment FROM push_tokens t JOIN devices d ON d.id = t.device_id
+        `SELECT t.token, t.account_id, t.session_id, t.device_id, t.environment, t.provider FROM push_tokens t JOIN devices d ON d.id = t.device_id
          WHERE t.family_id = ?1 AND d.child_id = ?2 AND d.revoked_at IS NULL`, familyId, childId);
   }
 

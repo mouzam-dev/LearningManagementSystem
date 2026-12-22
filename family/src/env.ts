@@ -17,12 +17,15 @@ export interface Env {
   APNS_KEY?: string;
   APNS_KEY_ID?: string;
   APNS_TEAM_ID?: string;
+  /** The whole JSON key of a Firebase service account, for notifications on Android. */
+  FCM_SERVICE_ACCOUNT?: string;
   ADMIN_TOKEN?: string;
   ALERT_WEBHOOK?: string;
 
-  /** Tests only: the keys that sign Apple and Google tokens, and a host standing in for Apple's push service. */
+  /** Tests only: the keys that sign Apple and Google tokens, and hosts standing in for Apple's and Google's push services. */
   TEST_JWKS?: string;
   TEST_APNS_ORIGIN?: string;
+  TEST_FCM_ORIGIN?: string;
 }
 
 /** Work done after the request that caused it. */

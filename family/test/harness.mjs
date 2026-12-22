@@ -1,4 +1,4 @@
-// Runs the Worker as Cloudflare would, with a database, buckets and a stand-in for Apple's push service, all local.
+// Runs the Worker as Cloudflare would, with a database, buckets and stand-ins for Apple's and Google's push services, all local.
 
 import { build } from "esbuild";
 import { exportJWK, generateKeyPair, exportPKCS8, SignJWT } from "jose";
@@ -40,10 +40,33 @@ export async function start(options = {}) {
   await new Promise((resolve) => apns.listen(0, "127.0.0.1", resolve));
   apns.unref(); // a failed start must not keep the tests from ending
 
+  // Firebase, standing in the same way: it gives an access token, then takes messages.
+  const messages = [], grants = [];
+  const fcm = createServer((request, response) => {
+    let body = "";
+    request.on("data", (chunk) => (body += chunk));
+    request.on("end", () => {
+      const reply = (status, value) => response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(value));
+      if (request.url === "/token") {
+        grants.push(new URLSearchParams(body));
+        return reply(200, { access_token: "firebase-access", expires_in: 3600 });
+      }
+      const { message } = JSON.parse(body);
+      messages.push({ token: message.token, url: request.url, headers: request.headers, message });
+      const answer = answers.get(message.token) ?? { status: 200, body: {} };
+      reply(answer.status, answer.body);
+    });
+  });
+  await new Promise((resolve) => fcm.listen(0, "127.0.0.1", resolve));
+  fcm.unref();
+
   // The keys that sign pretend Apple and Google tokens, and the key the service signs its pushes with.
   const signer = await generateKeyPair("RS256", { extractable: true });
   const jwk = { ...(await exportJWK(signer.publicKey)), kid: "test", alg: "RS256", use: "sig" };
   const pushKey = await generateKeyPair("ES256", { extractable: true });
+
+  const firebaseKey = await generateKeyPair("RS256", { extractable: true });
+  const firebase = { type: "service_account", project_id: "daura-test", client_email: "push@daura-test.iam.gserviceaccount.com", private_key: await exportPKCS8(firebaseKey.privateKey) };
 
   const mf = new Miniflare(convertV4MiniflareOptions({
     modules: true,
@@ -57,6 +80,7 @@ export async function start(options = {}) {
       SIZE_ALERT_BYTES: "4000000000", EXPORT_KEEP_DAYS: "30",
       APNS_KEY: await exportPKCS8(pushKey.privateKey), APNS_KEY_ID: "KEYID12345", APNS_TEAM_ID: "TEAM123456", ADMIN_TOKEN: "admin-secret",
       TEST_JWKS: JSON.stringify({ keys: [jwk] }), TEST_APNS_ORIGIN: `http://127.0.0.1:${apns.address().port}`,
+      FCM_SERVICE_ACCOUNT: JSON.stringify(firebase), TEST_FCM_ORIGIN: `http://127.0.0.1:${fcm.address().port}`,
       ...options.vars,
     },
   }));
@@ -65,10 +89,11 @@ export async function start(options = {}) {
   await migrate(db);
 
   const app = {
-    mf, db, pushes, answers,
+    mf, db, pushes, messages, grants, answers,
     async stop() {
       await mf.dispose();
       await new Promise((resolve) => apns.close(resolve));
+      await new Promise((resolve) => fcm.close(resolve));
     },
 
     /** A request to the API. Returns the status and the JSON, or the raw response with `raw`. */

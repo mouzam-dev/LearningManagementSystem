@@ -1,0 +1,352 @@
+{
+    "cursor": 0,
+    "changes": [
+        {
+            "type": "child",
+            "id": "0a000000-0000-4000-8000-000000000001",
+            "changedAt": "2026-12-20T19:30:15.000Z",
+            "data": {
+                "age": 7,
+                "relation": "daughter",
+                "stage": "qaida",
+                "stages": [
+                    "qaida",
+                    "hifz"
+                ],
+                "name": "Sara Khan"
+            }
+        },
+        {
+            "type": "lesson",
+            "id": "0a000000-0000-4000-8000-000000000010",
+            "changedAt": "2026-12-20T19:30:15.000Z",
+            "data": {
+                "childId": "0a000000-0000-4000-8000-000000000001",
+                "kind": "qaida",
+                "due": "2026-12-20T19:30:15.000Z",
+                "quick": false,
+                "plan": {
+                    "id": "0A000000-0000-4000-8000-000000000010",
+                    "created": "2026-12-20T19:30:15Z",
+                    "child": "Sara Khan",
+                    "childID": "0A000000-0000-4000-8000-000000000001",
+                    "from": "1-30.45-ا",
+                    "to": "1-33.1-ب",
+                    "repeats": 1,
+                    "tries": 2,
+                    "minimum": 0.7,
+                    "speed": "normal",
+                    "camera": true,
+                    "attempts": [],
+                    "due": "2026-12-20T19:30:15Z",
+                    "own": true
+                }
+            }
+        },
+        {
+            "type": "lesson",
+            "id": "0a000000-0000-4000-8000-000000000011",
+            "changedAt": "2026-12-20T19:30:15.000Z",
+            "data": {
+                "childId": "0a000000-0000-4000-8000-000000000001",
+                "kind": "qaida",
+                "due": null,
+                "quick": true,
+                "plan": {
+                    "id": "0A000000-0000-4000-8000-000000000011",
+                    "created": "2026-12-20T19:30:15Z",
+                    "child": "Sara Khan",
+                    "childID": "0A000000-0000-4000-8000-000000000001",
+                    "from": "1-30.45-ا",
+                    "to": "1-30.45-ا",
+                    "repeats": 1,
+                    "tries": 2,
+                    "minimum": 0.7,
+                    "speed": "normal",
+                    "attempts": [],
+                    "quick": "Page 1",
+                    "chosen": [
+                        "1-30.45-ا"
+                    ]
+                }
+            }
+        },
+        {
+            "type": "lesson",
+            "id": "0a000000-0000-4000-8000-000000000012",
+            "changedAt": "2026-12-20T19:30:15.000Z",
+            "data": {
+                "childId": "0a000000-0000-4000-8000-000000000001",
+                "kind": "qaida",
+                "due": null,
+                "quick": false,
+                "plan": {
+                    "id": "0A000000-0000-4000-8000-000000000012",
+                    "created": "2026-12-20T19:30:15Z",
+                    "child": "Sara Khan",
+                    "childID": "0A000000-0000-4000-8000-000000000001",
+                    "from": "1-30.45-ا",
+                    "to": "1-33.1-ب",
+                    "repeats": 1,
+                    "tries": 2,
+                    "minimum": 0.7,
+                    "speed": "normal",
+                    "attempts": [],
+                    "quiz": {
+                        "ask": 10,
+                        "retries": 2,
+                        "camera": true
+                    }
+                }
+            }
+        },
+        {
+            "type": "lesson",
+            "id": "0a000000-0000-4000-8000-000000000020",
+            "changedAt": "2026-12-20T19:30:15.000Z",
+            "data": {
+                "childId": "0a000000-0000-4000-8000-000000000001",
+                "kind": "hifz",
+                "due": "2026-12-20T19:30:15.000Z",
+                "quick": false,
+                "plan": {
+                    "id": "0A000000-0000-4000-8000-000000000020",
+                    "created": "2026-12-20T19:30:15Z",
+                    "practice": "hifz",
+                    "child": "Sara Khan",
+                    "childID": "0A000000-0000-4000-8000-000000000001",
+                    "surah": 114,
+                    "surahName": "An-Nas",
+                    "from": 1,
+                    "to": 2,
+                    "lines": 1.5,
+                    "repeats": 1,
+                    "minimum": 0.75,
+                    "attempts": [],
+                    "due": "2026-12-20T19:30:15Z"
+                }
+            }
+        },
+        {
+            "type": "attempt",
+            "id": "0a000000-0000-4000-8000-000000000013",
+            "changedAt": "2026-12-20T19:30:15.000Z",
+            "data": {
+                "lessonId": "0a000000-0000-4000-8000-000000000010",
+                "childId": "0a000000-0000-4000-8000-000000000001",
+                "part": "full",
+                "practisedAt": "2026-12-20T19:30:15.000Z",
+                "day": "2026-12-20",
+                "seconds": 61.25,
+                "score": 0.75,
+                "passed": true,
+                "right": 1,
+                "total": 2,
+                "missed": [
+                    "1-33.1-ب"
+                ],
+                "result": {
+                    "id": "0A000000-0000-4000-8000-000000000013",
+                    "date": "2026-12-20T19:30:15Z",
+                    "kind": "full",
+                    "seconds": 61.25,
+                    "items": [
+                        {
+                            "mark": "1-30.45-ا",
+                            "result": "right",
+                            "tries": 1,
+                            "recording": "000.wav",
+                            "clip": "000.mp4",
+                            "clipStart": 0.25
+                        },
+                        {
+                            "mark": "1-33.1-ب",
+                            "result": "close",
+                            "tries": 2,
+                            "recording": "001.wav"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "type": "attempt",
+            "id": "0a000000-0000-4000-8000-000000000014",
+            "changedAt": "2026-12-20T19:30:15.000Z",
+            "data": {
+                "lessonId": "0a000000-0000-4000-8000-000000000010",
+                "childId": "0a000000-0000-4000-8000-000000000001",
+                "part": "missed",
+                "practisedAt": "2026-12-20T19:31:15.000Z",
+                "day": "2026-12-20",
+                "seconds": 12.0,
+                "score": 1.0,
+                "passed": true,
+                "right": 1,
+                "total": 1,
+                "missed": [],
+                "result": {
+                    "id": "0A000000-0000-4000-8000-000000000014",
+                    "date": "2026-12-20T19:31:15Z",
+                    "kind": "missed",
+                    "seconds": 12.0,
+                    "items": [
+                        {
+                            "mark": "1-33.1-ب",
+                            "result": "right",
+                            "tries": 1
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "type": "attempt",
+            "id": "0a000000-0000-4000-8000-000000000015",
+            "changedAt": "2026-12-20T19:30:15.000Z",
+            "data": {
+                "lessonId": "0a000000-0000-4000-8000-000000000011",
+                "childId": "0a000000-0000-4000-8000-000000000001",
+                "part": "full",
+                "practisedAt": "2026-12-20T19:30:15.000Z",
+                "day": "2026-12-20",
+                "seconds": 3.0,
+                "score": 0.0,
+                "passed": false,
+                "right": 0,
+                "total": 1,
+                "missed": [
+                    "1-30.45-ا"
+                ],
+                "result": {
+                    "id": "0A000000-0000-4000-8000-000000000015",
+                    "date": "2026-12-20T19:30:15Z",
+                    "kind": "full",
+                    "seconds": 3.0,
+                    "items": [
+                        {
+                            "mark": "1-30.45-ا",
+                            "result": "skipped",
+                            "tries": 0
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "type": "attempt",
+            "id": "0a000000-0000-4000-8000-000000000021",
+            "changedAt": "2026-12-20T19:30:15.000Z",
+            "data": {
+                "lessonId": "0a000000-0000-4000-8000-000000000020",
+                "childId": "0a000000-0000-4000-8000-000000000001",
+                "part": "full",
+                "practisedAt": "2026-12-20T19:30:15.000Z",
+                "day": "2026-12-20",
+                "seconds": 86400.0,
+                "score": 0.75,
+                "passed": true,
+                "right": 3,
+                "total": 4,
+                "missed": [
+                    "114:2"
+                ],
+                "result": {
+                    "id": "0A000000-0000-4000-8000-000000000021",
+                    "date": "2026-12-20T19:30:15Z",
+                    "kind": "full",
+                    "seconds": 90000.0,
+                    "ayat": [
+                        {
+                            "ayah": 1,
+                            "levels": [
+                                "ok",
+                                "tip"
+                            ],
+                            "tips": {
+                                "1": [
+                                    "madd"
+                                ]
+                            },
+                            "tries": 1,
+                            "recording": "001.wav",
+                            "starts": [
+                                0.5,
+                                null
+                            ],
+                            "at": 7.881246155E8
+                        },
+                        {
+                            "ayah": 2,
+                            "levels": [
+                                "ok",
+                                "likely"
+                            ],
+                            "tries": 2,
+                            "recording": "002.wav"
+                        }
+                    ],
+                    "tajweed": true
+                }
+            }
+        },
+        {
+            "type": "track",
+            "id": "0a000000-0000-4000-8000-000000000001:qaida",
+            "changedAt": "2026-12-20T19:30:15.000Z",
+            "data": {
+                "childId": "0a000000-0000-4000-8000-000000000001",
+                "kind": "qaida",
+                "track": {
+                    "page": 4,
+                    "marked": {
+                        "17": "2026-12-20T19:30:15Z"
+                    },
+                    "start": "1-33.1-ب",
+                    "startSet": "2026-12-20T19:30:15Z",
+                    "amount": 12,
+                    "daysOff": [
+                        1,
+                        6
+                    ]
+                }
+            }
+        },
+        {
+            "type": "track",
+            "id": "0a000000-0000-4000-8000-000000000001:hifz",
+            "changedAt": "2026-12-20T19:30:15.000Z",
+            "data": {
+                "childId": "0a000000-0000-4000-8000-000000000001",
+                "kind": "hifz",
+                "track": {
+                    "surah": 114,
+                    "ayah": 2,
+                    "startSet": "2026-12-20T19:30:15Z",
+                    "amount": 15,
+                    "daysOff": [
+                        6
+                    ],
+                    "setup": {
+                        "repeats": 1,
+                        "minimum": 0.7,
+                        "reciter": 12,
+                        "speed": 1.0,
+                        "tajweed": false,
+                        "shown": 0
+                    }
+                }
+            }
+        },
+        {
+            "type": "comment",
+            "id": "0a000000-0000-4000-8000-000000000030",
+            "changedAt": "2026-12-20T19:30:15.000Z",
+            "data": {
+                "attemptId": "0a000000-0000-4000-8000-000000000013",
+                "childId": "0a000000-0000-4000-8000-000000000001",
+                "body": "ما شاء الله 🌙"
+            }
+        }
+    ]
+}
