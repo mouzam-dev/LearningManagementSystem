@@ -347,6 +347,24 @@ struct QuranAttemptShare: View {
     let sounds: () -> QuranVideoExporter.Voices
     let name: String
     let hasRecording: Bool
+
+    var body: some View {
+        let voice = name.isEmpty ? "Your voice" : "Child’s voice"
+        SharePanel(audioDetail: "\(voice), every ayah one after another", hasRecording: hasRecording,
+                   pdf: { try ReportExporter.reportFile(report(), as: .pdf) },
+                   audio: { try await QuranVideoExporter.audioFile(report(), sounds: sounds()) },
+                   video: { try await QuranVideoExporter.file(report(), name: name, sounds: sounds(), progress: $0) })
+    }
+}
+
+/// One panel, closed until it is tapped, with a row for each thing of a practice that can be shared.
+struct SharePanel: View {
+    let audioDetail: String
+    let hasRecording: Bool
+    let pdf: () async throws -> URL
+    let audio: () async throws -> URL
+    /// Told how much of it is done, 0...1.
+    let video: (@escaping (Double) -> Void) async throws -> URL
     @State private var open: Set<String> = []
     /// Counts the times a panel was opened.
     @State private var opened = 0
@@ -356,21 +374,15 @@ struct QuranAttemptShare: View {
     @State private var failed = false
 
     var body: some View {
-        let voice = name.isEmpty ? "Your voice" : "Child’s voice"
         VStack(alignment: .leading, spacing: 12) {
-            // One panel, closed until it is tapped, with a row for each thing that can be shared.
             group("Share", hasRecording ? "PDF, audio or video" : "PDF", symbol: "square.and.arrow.up",
                   note: hasRecording ? "The video is made on this device, with the full report at the end. Keep the app open while it is made." : nil) {
-                row("Share PDF", "The report, for printing or a teacher", symbol: "doc.richtext", id: "pdf") { try ReportExporter.reportFile(report(), as: .pdf) }
+                row("Share PDF", "The report, for printing or a teacher", symbol: "doc.richtext", id: "pdf", make: pdf)
                 if hasRecording {
                     Divider().padding(.leading, 66)
-                    row("Share Audio", "\(voice), every ayah one after another", symbol: "waveform", id: "voice") {
-                        try await QuranVideoExporter.audioFile(report(), sounds: sounds())
-                    }
+                    row("Share Audio", audioDetail, symbol: "waveform", id: "voice", make: audio)
                     Divider().padding(.leading, 66)
-                    row("Share Video", "The words in their colours, then the report", symbol: "video", id: "video") {
-                        try await QuranVideoExporter.file(report(), name: name, sounds: sounds()) { made = $0 }
-                    }
+                    row("Share Video", "The words in their colours, then the report", symbol: "video", id: "video") { try await video { made = $0 } }
                 }
             }
         }

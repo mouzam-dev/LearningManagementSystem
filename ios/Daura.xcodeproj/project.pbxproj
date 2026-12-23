@@ -29,6 +29,7 @@
 		2993BE57D700135D2638EEAF /* Teacher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2B83245EB937FC532968316 /* Teacher.swift */; };
 		2B642262F64F66907AE9907D /* QuranLessonVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9044B17A85D2E12E8DFF6A51 /* QuranLessonVideo.swift */; };
 		2BB4A81678518BE008577520 /* QuranLessons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6D1171C00AB0B09AD9F609 /* QuranLessons.swift */; };
+		2CD59AE7F51BD9300DDBC594 /* ArabicReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B8A7E8E767CCB83160D55E /* ArabicReport.swift */; };
 		2CEEE7CB188017A87AFF756A /* MushafAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EE39A5E99FD9CD62DA9CB2B /* MushafAudio.swift */; };
 		2DC27ED0D62830F8BF45ADE2 /* recite-license.txt in Resources */ = {isa = PBXBuildFile; fileRef = 3632EED4C59B38F0206FD0FF /* recite-license.txt */; };
 		2F14029838C38CB927687631 /* FamilyClip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A17A995D5E9D033BFF19188 /* FamilyClip.swift */; };
@@ -359,6 +360,7 @@
 		AFF22EF40F7244FF64D89DAE /* p37_x2243.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p37_x2243.jpg; sourceTree = "<group>"; };
 		B14FF74BD70C8B5FF4A09F0C /* OfflineRecitations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineRecitations.swift; sourceTree = "<group>"; };
 		B1DC08A047D7D7FFB25BF2F4 /* DauraWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DauraWidgets.entitlements; sourceTree = "<group>"; };
+		B2B8A7E8E767CCB83160D55E /* ArabicReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArabicReport.swift; sourceTree = "<group>"; };
 		B36AECD75C35CE56D5F6F112 /* WidgetSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSync.swift; sourceTree = "<group>"; };
 		B54F78F74994831A8E192917 /* Talk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Talk.swift; sourceTree = "<group>"; };
 		B94DD33E8BD1D1CD85767DC7 /* 28.webp */ = {isa = PBXFileReference; path = 28.webp; sourceTree = "<group>"; };
@@ -506,6 +508,7 @@
 				D4AB74CCBB6CC171024C8791 /* ArabicAudio.swift */,
 				2517D8F4F15E7C6C1D19F40F /* ArabicCourse.swift */,
 				495D9F1206F16E004EAA4C8A /* ArabicPractice.swift */,
+				B2B8A7E8E767CCB83160D55E /* ArabicReport.swift */,
 				5E51BEC3B4EBFB8B74306775 /* ArabicViews.swift */,
 				8413A79C7F428D7657F0EB25 /* Assets.xcassets */,
 				2CD77C48EB806DB18A77CCB7 /* Children.swift */,
@@ -930,6 +933,7 @@
 				7107D4E9D491AF35E5588391 /* ArabicAudio.swift in Sources */,
 				B5E8CC6EBAC01EF5ECB4132B /* ArabicCourse.swift in Sources */,
 				E0C4252E9B230AEA7590CD0C /* ArabicPractice.swift in Sources */,
+				2CD59AE7F51BD9300DDBC594 /* ArabicReport.swift in Sources */,
 				3AB89EFD08B63B0D5270BA9C /* ArabicViews.swift in Sources */,
 				88F366880E92AE79ADDE2D11 /* Children.swift in Sources */,
 				B59BB24F81AFCDD08C0E0E61 /* DailyVerse.swift in Sources */,

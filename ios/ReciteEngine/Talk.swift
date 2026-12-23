@@ -116,13 +116,20 @@ enum Talk {
     // MARK: Comparing
 
     /// What the model marks for tajweed is an ordinary letter here.
-    static func simple(_ heard: [Sound]) -> [Sound] {
-        brief(heard.compactMap { sound in
-            if sound == Alphabet.qalqalah { return nil }
-            if sound == Alphabet.ikhfa { return Alphabet.nun }
-            if sound == Alphabet.iqlab { return Alphabet.one("م") }
-            return sound
-        })
+    static func simple(_ heard: [Sound]) -> [Sound] { brief(heard.compactMap(plain)) }
+
+    private static func plain(_ sound: Sound) -> Sound? {
+        sound == Alphabet.qalqalah ? nil : sound == Alphabet.ikhfa ? Alphabet.nun : sound == Alphabet.iqlab ? Alphabet.one("م") : sound
+    }
+
+    /// The same, with when each was heard first and last.
+    static func timed(_ heard: Heard) -> [(sound: Sound, first: Double, last: Double)] {
+        var out: [(sound: Sound, first: Double, last: Double)] = []
+        for (sound, time) in zip(heard.sounds, heard.times) {
+            guard let sound = plain(sound) else { continue }
+            if out.last?.sound == sound { out[out.count - 1].last = time } else { out.append((sound, time, time)) }
+        }
+        return out
     }
 
     private static let near: [Set<Sound>] = ["سصث", "تط", "دض", "ذظز", "هح", "قك", "ءع", "نم", "حخ", "غخ", "ضظ"].map { Set(Alphabet.sounds($0)) }
@@ -145,12 +152,32 @@ enum Talk {
     }
 
     /// How far each word is from what was heard, from 0; nil for a word with nothing to say.
-    static func distances(_ words: [String], _ heard: [Sound]) -> [Float?] {
+    static func distances(_ words: [String], _ heard: [Sound]) -> [Float?] { compare(words, heard, whole: true).distances }
+
+    /// The same while the line is still being said: only for its first words, as many as fit what was heard so far, and how
+    /// many those are.
+    static func follow(_ words: [String], _ heard: [Sound]) -> (said: Int, distances: [Float?]) {
+        let all = compare(words, heard, whole: false)
+        return (all.said, all.distances)
+    }
+
+    /// Which of the sounds heard belong to each word; nil for a word that was not heard.
+    static func spans(_ words: [String], _ heard: [Sound]) -> [Range<Int>?] { compare(words, heard, whole: true).spans }
+
+    private static func compare(_ words: [String], _ heard: [Sound], whole: Bool) -> (said: Int, distances: [Float?], spans: [Range<Int>?]) {
         let forms = words.map(forms), n = heard.count
         let spoken = forms.indices.filter { !forms[$0].isEmpty }
         // Sounds before the first word and after the last one cost little: a cough, or a word said again.
         var cost = (0...n).map { Float($0) * 0.3 }
         var from: [[Int]] = [], price: [[Float]] = []
+        // How well the words so far fit all that was heard, and where the last of them ends.
+        func rest(_ cost: [Float]) -> (cost: Float, end: Int) {
+            // While the line is being said, sounds after the last word are more likely the next word than a cough.
+            let extra: Float = whole ? 0.3 : 0.6
+            let end = (0...n).min { cost[$0] + Float(n - $0) * extra < cost[$1] + Float(n - $1) * extra } ?? n
+            return (cost[end] + Float(n - end) * extra, end)
+        }
+        var best = (count: 0, cost: rest(cost).cost, end: 0)
         for index in spoken {
             var next = [Float](repeating: .infinity, count: n + 1), start = [Int](repeating: 0, count: n + 1), own = next
             for form in forms[index] {
@@ -174,16 +201,30 @@ enum Talk {
             from.append(start)
             price.append(own)
             cost = next
+            let fit = rest(cost)
+            if whole || fit.cost < best.cost { best = (from.count, fit.cost, fit.end) }
         }
-        var out = [Float?](repeating: nil, count: words.count)
-        var end = (0...n).min { cost[$0] + Float(n - $0) * 0.3 < cost[$1] + Float(n - $1) * 0.3 } ?? n
-        for (k, index) in spoken.enumerated().reversed() {
+        var out = [Float?](repeating: nil, count: words.count), spans = [Range<Int>?](repeating: nil, count: words.count)
+        var end = best.end
+        for (k, index) in spoken.prefix(best.count).enumerated().reversed() {
             let size = forms[index].map { $0.reduce(Float(0)) { $0 + weight[Int($1)] } }.min() ?? 1
             out[index] = price[k][end] / max(2.2, size)
+            if from[k][end] < end { spans[index] = from[k][end]..<end }
             end = from[k][end]
         }
-        return out
+        // A dash or a number after a word is passed with it.
+        let said = best.count == spoken.count ? words.count : spoken[best.count]
+        return (best.count == 0 ? 0 : said, out, spans)
     }
+}
+
+/// How far someone is with their line, while they say it.
+public struct LineProgress: Equatable, Sendable {
+    /// Words said so far. The one after them is being said, or comes next.
+    public var said = 0
+    /// How each word was said; nil for those still to come.
+    public var marks: [SaidWord?] = []
+    public init() {}
 }
 
 extension Listening {
@@ -191,11 +232,37 @@ extension Listening {
     public func judge(_ words: [String]) -> [SaidWord?] {
         let sounds = Talk.simple(heard.sounds)
         guard !sounds.isEmpty else { return words.map { _ in nil } }
-        return Talk.distances(words, sounds).map { $0.map { $0 <= Talk.right ? .right : $0 <= Talk.doubtful ? .doubtful : .wrong } }
+        return Talk.distances(words, sounds).map(Talk.mark)
+    }
+}
+
+extension Listening {
+    /// Where each word of a line is in the 16 kHz sound of `count` samples that was listened to, to hear it by itself; nil for
+    /// one that was not heard. Words run into each other, so each gets a little of its neighbours.
+    ///
+    /// Measured on 1,483 words of the course's own clips that were right in their line: by themselves the model finds 75%
+    /// right, 16% doubtful and 7% wrong, mostly very short ones, and 4% bring more than one sound of a neighbour. Parting them
+    /// where it is quietest was no better.
+    public func parts(_ words: [String], count: Int) -> [Range<Int>?] {
+        let heard = Talk.timed(heard), rate = Double(Ear.rate)
+        // The model hears a sound near its beginning, so a word ends closer to the next one.
+        func between(_ a: Double, _ b: Double) -> Double { a + (b - a) * 0.7 }
+        return Talk.spans(words, heard.map(\.sound)).map { span in
+            guard let span else { return nil }
+            var from = heard[span.lowerBound].first, to = heard[span.upperBound - 1].last
+            from = span.lowerBound > 0 ? max(from - 0.3, between(heard[span.lowerBound - 1].last, from) - 0.03) : from - 0.3
+            to = span.upperBound < heard.count ? min(to + 0.4, between(to, heard[span.upperBound].first) + 0.03) : to + 0.4
+            let start = max(0, Int(from * rate)), end = min(count, Int(to * rate))
+            return end - start > 800 ? start..<end : nil
+        }
     }
 }
 
 extension Talk {
+    static func mark(_ distance: Float?) -> SaidWord? {
+        distance.map { $0 <= right ? .right : $0 <= doubtful ? .doubtful : .wrong }
+    }
+
     /// Measured on the course's own clips, 8,053 words of 1,131 lines: of words said as written 94% are right, 5% doubtful and
     /// 1% wrong (85%, 11% and 4% with loud noise); of words swapped for another 1%, 7% and 92%; of words left out 1% are right.
     /// Those are computer voices: learners' voices were not measured.
