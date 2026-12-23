@@ -130,6 +130,12 @@ struct HomeView: View {
         .navigationDestination(isPresented: $showNazra) { NazraView() }
         .navigationDestination(isPresented: $showHifz) { HifzView() }
         .navigationDestination(isPresented: $showPrayer) { PrayerTimesView() }
+        // Also at the end of the screen; here it is seen without scrolling there.
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showCustomize = true } label: { Label("Customize Today", systemImage: "slider.horizontal.3") }
+            }
+        }
         .sheet(isPresented: $showCustomize) {
             TodayCustomizeSheet(layout: $layout, prayerSize: $prayerSize)
         }

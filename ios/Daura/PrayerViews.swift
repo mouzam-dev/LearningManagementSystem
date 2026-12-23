@@ -210,17 +210,19 @@ struct QiblaView: View {
     }
 }
 
-/// A small Kaaba: a black block with a gold band.
+/// A small Kaaba: a black block with a gold band. On the dark card it has a light edge, or it could not be seen.
 private struct KaabaGlyph: View {
     var highlighted: Bool
+    private static let edge = Palette.adaptive(light: .clear, dark: UIColor(white: 0.92, alpha: 1))
 
     var body: some View {
         RoundedRectangle(cornerRadius: 4, style: .continuous)
-            .fill(Color(white: 0.1))
+            .fill(Palette.adaptive(light: UIColor(white: 0.1, alpha: 1), dark: .black))
             .frame(width: 26, height: 26)
             .overlay(alignment: .top) {
                 Rectangle().fill(Palette.gold).frame(height: 4).padding(.top, 6)
             }
+            .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Self.edge, lineWidth: 1.5))
             .overlay(
                 RoundedRectangle(cornerRadius: 4, style: .continuous)
                     .strokeBorder(highlighted ? Palette.green : .clear, lineWidth: 2)
