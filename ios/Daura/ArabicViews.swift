@@ -7,35 +7,116 @@ import SwiftUI
 
 /// The language of the meanings.
 enum ArabicMeaning: String, CaseIterable, Identifiable {
-    case both, en, ur
+    /// ur is Roman Urdu and urdu is Urdu in its own letters.
+    case both, bothUrdu, en, ur, urdu
     static let key = "arabic.meaning"
     var id: String { rawValue }
-    var title: String { self == .both ? "English and Roman Urdu" : self == .en ? "English" : "Roman Urdu" }
+    var title: String {
+        switch self {
+        case .both: "English and Roman Urdu"
+        case .bothUrdu: "English and Urdu (اردو)"
+        case .en: "English"
+        case .ur: "Roman Urdu"
+        case .urdu: "Urdu (اردو)"
+        }
+    }
+    var hasEnglish: Bool { self != .ur && self != .urdu }
+    var hasUrdu: Bool { self != .en }
+    var isInUrduLetters: Bool { self == .urdu || self == .bothUrdu }
 }
 
-private let pronunciationKey = "arabic.pronunciation"
+let pronunciationKey = "arabic.pronunciation"
 
 /// A meaning in the chosen language, or in both with the Urdu below. Arabic inside it is in the chosen Arabic font.
-private struct MeaningText: View {
+struct MeaningText: View {
     var words: ArabicWords
     /// Only one language, where there is no room for two.
     var short = false
     var alignment = HorizontalAlignment.leading
+    var urdu = UrduText.Size.text
+    /// Next to other text on the left: Urdu takes only the width it needs instead of starting from the right.
+    var hugs = false
     @AppStorage(ArabicMeaning.key) private var meaning = ArabicMeaning.both
 
-    init(_ words: ArabicWords, short: Bool = false, alignment: HorizontalAlignment = .leading) {
-        (self.words, self.short, self.alignment) = (words, short, alignment)
+    init(_ words: ArabicWords, short: Bool = false, alignment: HorizontalAlignment = .leading, urdu: UrduText.Size = .text, hugs: Bool = false) {
+        (self.words, self.short, self.alignment, self.urdu, self.hugs) = (words, short, alignment, urdu, hugs)
     }
 
     var body: some View {
-        if meaning == .both, !short {
+        if short {
+            if meaning.hasEnglish { ArabicMixedText(words.en) } else { UrduMeaning(words, alignment: nil, size: urdu) }
+        } else if meaning.hasEnglish, meaning.hasUrdu {
             VStack(alignment: alignment, spacing: 3) {
                 ArabicMixedText(words.en)
-                ArabicMixedText(words.ur).foregroundStyle(Palette.muted)
+                UrduMeaning(words, alignment: hugs ? nil : alignment, size: urdu).foregroundStyle(Palette.muted)
             }
+        } else if meaning.hasEnglish {
+            ArabicMixedText(words.en)
         } else {
-            ArabicMixedText(meaning == .ur ? words.ur : words.en)
+            UrduMeaning(words, alignment: hugs ? nil : alignment, size: urdu)
         }
+    }
+}
+
+/// A meaning in Urdu, in the letters chosen in Options; in Roman Urdu where the other is not written yet.
+private struct UrduMeaning: View {
+    var words: ArabicWords
+    /// Where its lines start in the width there is; nil to take only the width it needs.
+    var alignment: HorizontalAlignment?
+    var size: UrduText.Size
+    @AppStorage(ArabicMeaning.key) private var meaning = ArabicMeaning.both
+
+    init(_ words: ArabicWords, alignment: HorizontalAlignment? = .leading, size: UrduText.Size = .text) {
+        (self.words, self.alignment, self.size) = (words, alignment, size)
+    }
+
+    var body: some View {
+        if meaning.isInUrduLetters, let urdu = words.urdu {
+            let text = UrduText(urdu, size: size).multilineTextAlignment(alignment == .center ? .center : .leading)
+            Group {
+                if let alignment { text.frame(maxWidth: .infinity, alignment: alignment == .center ? .center : .leading) } else { text }
+            }
+            // From the right, whatever the language of the device.
+            .environment(\.layoutDirection, .rightToLeft)
+        } else {
+            ArabicMixedText(words.ur)
+        }
+    }
+}
+
+/// Urdu in Nastaliq. The Arabic words in it, marked as {words}, are in the chosen Arabic font.
+struct UrduText: View {
+    /// Its own sizes: Nastaliq looks much smaller than Latin letters of the same size.
+    enum Size { case text, title }
+
+    var text: String
+    var size: Size
+    @ScaledMetric(relativeTo: .body) private var points: CGFloat = 20
+    @ScaledMetric(relativeTo: .title3) private var titlePoints: CGFloat = 23
+    @AppStorage(ArabicFont.storageKey) private var choice = ArabicFont.standard.rawValue
+
+    init(_ text: String, size: Size) { (self.text, self.size) = (text, size) }
+
+    var body: some View {
+        Text(styled).font(size == .title ? .system(size: titlePoints, weight: .semibold) : .system(size: points)).urdu()
+    }
+
+    private var styled: AttributedString {
+        let face = ArabicFont.resolve(choice)
+        // The mark keeps a line that starts with a digit or a quotation mark running from the right.
+        var result = AttributedString("\u{200F}")
+        for (index, part) in text.split(omittingEmptySubsequences: false, whereSeparator: { "{}".contains($0) }).enumerated() {
+            if index.isMultiple(of: 2) {
+                var piece = AttributedString(String(part))
+                piece.languageIdentifier = "ur"
+                result += piece
+            } else {
+                var piece = face.styled(String(part), size: (size == .title ? titlePoints : points) + 2)
+                piece.languageIdentifier = "ar"
+                result += piece
+            }
+        }
+        return result
     }
 }
 
@@ -135,7 +216,7 @@ private struct Ring: View {
     }
 }
 
-private extension View {
+extension View {
     /// Stops the sound with the screen, or when a recitation starts, and says why something could not play.
     func arabicSound() -> some View { modifier(ArabicSound()) }
 }
@@ -156,6 +237,7 @@ private struct ArabicSound: ViewModifier {
 // MARK: - The course
 
 struct ArabicHomeView: View {
+    static let urdu = "عربی سیکھیں"
 
     /// A lesson to open, and at which part.
     struct Opening: Hashable {
@@ -188,7 +270,7 @@ struct ArabicHomeView: View {
         }
         .dauraScreen(readable: false)
         .navigationTitle("Learn Arabic")
-        .searchable(text: $query, placement: sizeClass == .regular ? .automatic : .navigationBarDrawer(displayMode: .always), prompt: "Arabic, English or Roman Urdu")
+        .searchable(text: $query, placement: sizeClass == .regular ? .automatic : .navigationBarDrawer(displayMode: .always), prompt: "Arabic, English or Urdu")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { showOptions = true } label: { Label("Options", systemImage: "slider.horizontal.3") }
@@ -264,7 +346,7 @@ struct ArabicHomeView: View {
                     .frame(width: 48, height: 48).background(Palette.gold.gradient, in: Circle()).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(store.progress.last == nil ? "Start here" : "Continue").font(.caption.weight(.semibold)).foregroundStyle(Palette.goldDeep)
-                    Text(ArabicPlaceText.title(place)).font(.headline).foregroundStyle(Palette.ink)
+                    ArabicPlaceTitle(place: place).font(.headline).foregroundStyle(Palette.ink)
                     Text(ArabicPlaceText.position(place)).font(.footnote).foregroundStyle(Palette.muted)
                 }
                 Spacer(minLength: 0)
@@ -323,14 +405,23 @@ struct ArabicHomeView: View {
     }
 }
 
-/// A lesson's title and place, for cards.
-enum ArabicPlaceText {
-    static func title(_ place: ArabicPlace) -> String {
-        guard !place.isTest else { return "Unit test" }
-        let title = ArabicCourse.unit(place.unit)?.lessons.first { $0.n == place.lesson }?.title
-        return (UserDefaults.standard.string(forKey: ArabicMeaning.key) == ArabicMeaning.ur.rawValue ? title?.ur : title?.en) ?? "Lesson \(place.lesson)"
-    }
+/// A lesson's title, for cards.
+private struct ArabicPlaceTitle: View {
+    var place: ArabicPlace
 
+    var body: some View {
+        if place.isTest {
+            Text("Unit test")
+        } else if let title = ArabicCourse.unit(place.unit)?.lessons.first(where: { $0.n == place.lesson })?.title {
+            MeaningText(title, short: true, urdu: .title)
+        } else {
+            Text("Lesson \(place.lesson)")
+        }
+    }
+}
+
+/// Where a lesson is, for cards.
+enum ArabicPlaceText {
     static func position(_ place: ArabicPlace) -> String {
         guard let unit = ArabicCourse.unit(place.unit) else { return "" }
         return "Book \(unit.book) · Unit \(unit.unit)" + (place.isTest ? "" : " · Lesson \(place.lesson)")
@@ -356,7 +447,7 @@ struct ArabicUnitView: View {
                     HStack(alignment: .top, spacing: 14) {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(unit.title.ar ?? "").arabicFont(size: 30, relativeTo: .title).foregroundStyle(Palette.goldDeep)
-                            MeaningText(unit.title).font(.headline)
+                            MeaningText(unit.title, urdu: .title, hugs: true).font(.headline)
                             Text("\(done) of \(unit.lessons.count) lessons done").font(.subheadline).foregroundStyle(Palette.muted)
                         }
                         Spacer(minLength: 0)
@@ -461,6 +552,10 @@ struct ArabicLessonView: View {
     @State private var lesson: ArabicLesson?
     @State private var quiz: ArabicPlace?
     @State private var showOptions = false
+    @State private var choosePractice = false
+    /// Picked in the sheet; practice opens once that has closed.
+    @State private var chosen: ArabicPracticeWay?
+    @State private var practice: ArabicPracticeWay?
     @State private var width: CGFloat = 0
     @State private var store = ArabicStore.shared
     @State private var player = ArabicPlayer.shared
@@ -485,21 +580,15 @@ struct ArabicLessonView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { showOptions = true } label: { Label("Options", systemImage: "slider.horizontal.3") }
-            }
-        }
-        .safeAreaInset(edge: .bottom) {
-            if let lesson, !lesson.quiz.isEmpty {
-                Button {
-                    player.stop()
-                    quiz = place
-                } label: {
-                    Label(store.progress.score(place) == nil ? "Take the Quiz" : "Take the Quiz Again", systemImage: "checklist").frame(maxWidth: .infinity)
-                }
-                .primaryActionStyle()
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .readableBar(520)
+                Menu {
+                    if let lesson, !lesson.quiz.isEmpty {
+                        Button {
+                            player.stop()
+                            quiz = place
+                        } label: { Label(store.progress.score(place) == nil ? "Take the Quiz" : "Take the Quiz Again", systemImage: "checklist") }
+                    }
+                    Button { showOptions = true } label: { Label("Options", systemImage: "slider.horizontal.3") }
+                } label: { Label("More", systemImage: "ellipsis") }
             }
         }
         .fullScreenCover(item: $quiz) { from in
@@ -509,6 +598,12 @@ struct ArabicLessonView: View {
             }
         }
         .sheet(isPresented: $showOptions) { ArabicOptionsView() }
+        .sheet(isPresented: $choosePractice, onDismiss: { (practice, chosen) = (chosen, nil) }) {
+            ArabicPracticeChoice(lines: lesson?.dialogue ?? []) { chosen = $0 }
+        }
+        .fullScreenCover(item: $practice) { way in
+            ArabicPracticeView(way: way, items: items(lesson?.dialogue ?? []), title: "Lesson \(place.lesson)")
+        }
         .arabicSound()
         .onChange(of: place, initial: true) {
             lesson = ArabicCourse.lessons(place.unit).first { $0.n == place.lesson }
@@ -552,7 +647,7 @@ struct ArabicLessonView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(ArabicPlaceText.position(place)).font(.caption.weight(.semibold)).foregroundStyle(Palette.goldDeep)
                 ArabicVerseText(lesson.title.ar ?? "", size: 28)
-                MeaningText(lesson.title).font(.title3.weight(.bold))
+                MeaningText(lesson.title, urdu: .title).font(.title3.weight(.bold))
                 Stars(percent: store.progress.score(place), size: 18)
             }
             .card()
@@ -578,8 +673,14 @@ struct ArabicLessonView: View {
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 12) {
-                    Button { player.isPlayingAll ? player.stop() : player.playAll(items) } label: {
-                        Label(player.isPlayingAll ? "Stop" : "Play All", systemImage: player.isPlayingAll ? "stop.fill" : "play.fill")
+                    HStack(spacing: 10) {
+                        Button { player.isPlayingAll ? player.stop() : player.playAll(items) } label: {
+                            Label(player.isPlayingAll ? "Stop" : "Play All", systemImage: player.isPlayingAll ? "stop.fill" : "play.fill")
+                        }
+                        Button {
+                            player.stop()
+                            choosePractice = true
+                        } label: { Label("Practice", systemImage: "person.wave.2.fill") }
                     }
                     .secondaryActionStyle()
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -607,9 +708,9 @@ private struct IntroCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Label("What we learn", systemImage: "lightbulb.fill").font(.headline).foregroundStyle(Palette.goldDeep)
-            if meaning != .ur { ArabicMixedText(intro.en) }
-            if meaning == .both { Divider() }
-            if meaning != .en { ArabicMixedText(intro.ur) }
+            if meaning.hasEnglish { ArabicMixedText(intro.en) }
+            if meaning.hasEnglish, meaning.hasUrdu { Divider() }
+            if meaning.hasUrdu { UrduMeaning(intro) }
         }
         .lineSpacing(5)
         .card()
@@ -656,7 +757,7 @@ private struct ArabicBubble: View {
                 }
                 ArabicVerseText(line.ar, size: 25).foregroundStyle(Palette.ink)
                 if pronunciation, let tr = line.tr { Text(tr).font(.subheadline.italic()).foregroundStyle(Palette.goldDeep) }
-                MeaningText(ArabicWords(en: line.en, ur: line.ur)).font(.subheadline).foregroundStyle(Palette.ink)
+                MeaningText(line.meaning).font(.subheadline).foregroundStyle(Palette.ink)
                 if let quotes = line.quran {
                     Label("\(quotes.map(\.reference).joined(separator: ", ")) · \(MushafReciter.find(reciter).name)", systemImage: "book.closed.fill")
                         .font(.caption).foregroundStyle(Palette.green)
@@ -708,7 +809,7 @@ private struct ArabicWordGrid: View {
                 ArabicVerseText(item.line.ar, size: 26, alignment: .center).foregroundStyle(Palette.ink)
                 if pronunciation, let tr = item.line.tr { Text(tr).font(.footnote.italic()).foregroundStyle(Palette.goldDeep) }
                 // Hidden, not gone, so that the card keeps its size.
-                MeaningText(ArabicWords(en: item.line.en, ur: item.line.ur), alignment: .center).font(.subheadline).foregroundStyle(Palette.ink)
+                MeaningText(item.line.meaning, alignment: .center).font(.subheadline).foregroundStyle(Palette.ink)
                     .multilineTextAlignment(.center)
                     .opacity(covered ? 0 : 1)
                     .overlay { if covered { Image(systemName: "eye.slash").foregroundStyle(Palette.muted) } }
@@ -869,17 +970,33 @@ struct ArabicQuizView: View {
         }
         .tint(Palette.gold)
         VStack(alignment: .leading, spacing: 8) {
-            ArabicMixedText(meaning == .ur ? question.q.ur : question.q.en).font(.title3.weight(.semibold))
-            if meaning == .both { ArabicMixedText(question.q.ur).foregroundStyle(Palette.muted) }
+            if meaning.hasEnglish {
+                ArabicMixedText(question.q.en).font(.title3.weight(.semibold))
+                if meaning.hasUrdu { UrduMeaning(question.q).foregroundStyle(Palette.muted) }
+            } else {
+                UrduMeaning(question.q, size: .title)
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
         .card()
         ForEach(orders[number], id: \.self) { option in answer(question, option) }
         if let picked {
             let isRight = picked == question.answer
-            Label(isRight ? "Correct! Bilkul sahi!" : "Not quite. The answer with the tick is right.", systemImage: isRight ? "checkmark.circle.fill" : "xmark.circle.fill")
+            Label(isRight ? (meaning.isInUrduLetters || !meaning.hasUrdu ? "Correct!" : "Correct! Bilkul sahi!") : "Not quite. The answer with the tick is right.", systemImage: isRight ? "checkmark.circle.fill" : "xmark.circle.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(isRight ? Palette.green : .red)
+        }
+    }
+
+    @ViewBuilder private func optionText(_ question: ArabicQuestion, _ option: Int) -> some View {
+        if meaning.isInUrduLetters, let urdu = question.urdu(option) {
+            let words = ArabicWords(en: question.english(option), ur: "", urdu: urdu)
+            VStack(alignment: .leading, spacing: 3) {
+                if meaning.hasEnglish { ArabicMixedText(words.en) }
+                UrduMeaning(words, alignment: nil)
+            }
+        } else {
+            ArabicMixedText(question.options[option])
         }
     }
 
@@ -888,7 +1005,7 @@ struct ArabicQuizView: View {
         let tint: Color = isRight ? Palette.green : isWrong ? .red : .clear
         return Button { pick(option) } label: {
             HStack(spacing: 12) {
-                ArabicMixedText(question.options[option]).font(.body.weight(.medium)).foregroundStyle(Palette.ink)
+                optionText(question, option).font(.body.weight(.medium)).foregroundStyle(Palette.ink)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
@@ -896,6 +1013,8 @@ struct ArabicQuizView: View {
                 if isWrong { Image(systemName: "xmark.circle.fill").foregroundStyle(.red) }
             }
             .frame(minHeight: 32)
+            // In Urdu alone the answers start from the right, like the question.
+            .environment(\.layoutDirection, meaning == .urdu ? .rightToLeft : .leftToRight)
             .padding(14)
             .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))

@@ -230,6 +230,15 @@ final class ArabicPlayer: NSObject {
 
     func playAll(_ items: [Item]) { play(items, all: true) }
 
+    /// Plays one line to its end, or until it is stopped.
+    func playToEnd(_ item: Item) async {
+        play([item], all: false)
+        await task?.value
+    }
+
+    /// Practice has the microphone open between lines, so it sets up the sound for both itself.
+    @ObservationIgnored var leavesSession = false
+
     private func play(_ items: [Item], all: Bool) {
         stop()
         error = nil
@@ -278,6 +287,7 @@ final class ArabicPlayer: NSObject {
     }
 
     private func activate() {
+        guard !leavesSession else { return }
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .spokenAudio)
         try? session.setActive(true)

@@ -81,6 +81,14 @@ for now: a child's profile and a connected child's device do not show it (`Arabi
 - **Where a line's sound comes from**: a marked Qur'an line from the chosen reciter (`tools/arabic-quran.json` says which words),
   never a computer voice; else the website's clip; else ours at `audio.mujassir.com/arabic` (`tools/arabic-clips.json`); else the
   device's own Arabic voice. When new clips are uploaded, add them to `arabic-clips.json` and run the script.
+- **Practice** (`ArabicPractice.swift`): a dialogue said out loud, alone or with a partner. A dialogue can only be shared out between a
+  male and a female part, which `SPEAKERS` in the script sets for every speaker; any other is for one person. `ArabicTurnTaking`
+  notices when a line has been said. If the speech checker is on the device, `ReciteEngine/Talk.swift` then compares what it heard with how
+  the words should sound and colours them; practice goes on either way. The sound is dropped once checked. The limits and how they were
+  measured are in that file. Face to Face uses the phone's bottom
+  and top microphones in turn. The simulator has a made-up voice.
+- **Urdu script** is ours, in `tools/arabic-urdu`, one file for a unit: the Roman Urdu text and the same in Urdu letters, where `{1}`
+  is the first Arabic word of the Roman text. The script says how many are missing; the app shows Roman Urdu for those.
 - Clips are kept after the first play. A unit can be downloaded for use offline. Nothing is locked; 60% finishes a lesson.
 
 ## Noorani Qaida lessons
