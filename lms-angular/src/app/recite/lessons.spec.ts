@@ -1,4 +1,4 @@
-import { QuranLesson, lessonRange, nextSurah, revision, streak } from './lessons';
+import { QuranLesson, lessonRange, nextSurah, quizQuestions, quizScore, revision, streak } from './lessons';
 
 const lesson = (id: string, learntOn?: string): QuranLesson => ({
   id, practice: 'hifz', surah: 100, from: 1, to: 3, created: '2026-01-01T00:00:00Z',
@@ -31,5 +31,34 @@ describe('Qur\'an lessons', () => {
     const now = new Date('2026-01-10T20:00:00');
     expect(streak([lesson('a', '2026-01-08T10:00:00'), lesson('b', '2026-01-09T10:00:00')], now)).toBe(2);
     expect(streak([lesson('a', '2026-01-07T10:00:00')], now)).toBe(0);
+  });
+
+  it('does not break the streak on days off', () => {
+    const now = new Date('2026-01-10T20:00:00'); // a Saturday
+    const friday = new Date('2026-01-09T10:00:00').getDay();
+    const lessons = [lesson('a', '2026-01-08T10:00:00'), lesson('b', '2026-01-10T10:00:00')];
+    expect(streak(lessons, now)).toBe(1);
+    expect(streak(lessons, now, [friday])).toBe(2);
+  });
+
+  it('asks quiz questions only from learnt ayat, in Hifz after an ayah recited to the student', () => {
+    const learnt = { ...lesson('a', '2026-01-08T10:00:00'), surah: 112, from: 1, to: 4 };
+    const open = { ...lesson('b'), surah: 111, from: 1, to: 5 };
+    const hifz = quizQuestions([learnt, open], 'hifz', 3, 2, () => 0.3);
+    expect(hifz.length).toBe(1); // 4 ayat hold one lead and two ayat, not two of them
+    expect(hifz[0].surah).toBe(112);
+    expect(hifz[0].from).toBe(hifz[0].lead! + 1);
+    expect(hifz[0].to).toBe(hifz[0].lead! + 2);
+    expect(hifz[0].to).toBeLessThanOrEqual(4);
+    const nazra = quizQuestions([{ ...learnt, practice: 'nazra' }], 'nazra', 3, 2);
+    expect(nazra.length).toBe(2);
+    expect(quizQuestions([open], 'hifz')).toEqual([]);
+  });
+
+  it('scores a quiz by its ayat, an unanswered question as nothing', () => {
+    const q = (from: number, to: number, score?: number): QuranLesson =>
+      ({ ...lesson('q'), from, to, attempts: score === undefined ? [] : [{ date: '2026-01-01T00:00:00Z', score }] });
+    expect(quizScore([q(1, 2, 1), q(5, 6, 0.5)])).toBe(0.75);
+    expect(quizScore([q(1, 3, 1), q(5, 5)])).toBe(0.75);
   });
 });
