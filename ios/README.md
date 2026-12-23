@@ -69,6 +69,14 @@ account and no server.
 - A child whose own device is connected is not on the profile screen. With every child elsewhere there is no lock.
 - It is a convenience, not security: a child can still delete the app.
 
+## Learn Salah
+
+Learn → Learn Salah (`SalahViews.swift`): the book's chapters, each in short lessons, in the look of Learn Arabic, with the
+lessons read and where to go on. `SalahBook.plan` says where each lesson starts: one is about a page of an 11-inch iPad.
+A swipe or the buttons turn to the next and previous lesson, also across chapters. The menu of every screen sets the language of the explanations (English, Roman Urdu or Urdu), pronunciation, pictures
+and footnotes. The book is `Resources/salah.json`, the website's file, in Urdu and Roman Urdu. The English is the app's own:
+edit `tools/salah-english/*.txt` and run `python3 tools/salah_english.py`, which writes `Resources/salah-en.json`.
+
 ## Learn Arabic
 
 Learn → Learn Arabic (issue #62): the website's four-book course with dialogues, words, quizzes and unit tests. Myself only

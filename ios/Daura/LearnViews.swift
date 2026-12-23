@@ -64,7 +64,7 @@ struct LearnHubView: View {
                         FeatureRow(title: "Duas", subtitle: "Daily supplications with meaning", symbol: "hands.and.sparkles.fill", tint: .teal)
                     }
                     NavigationLink { SalahView() } label: {
-                        FeatureRow(title: "Learn Salah", subtitle: "The prayer step by step", symbol: "figure.stand", tint: .orange)
+                        FeatureRow(title: "Learn Salah", urdu: SalahView.urdu, subtitle: "The prayer step by step", symbol: "figure.stand", tint: .orange)
                     }
                 }
             }
