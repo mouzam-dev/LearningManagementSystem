@@ -12,6 +12,7 @@ import numpy as np
 
 from checker import CORES
 from follower import Follower, surah
+import qaida
 
 SURAHS = {str(n): surah(n) for n in range(1, 115)}
 MAX_BYTES = 16000 * 2 * 30  # 30 s of 16 kHz, 16-bit sound in one request
@@ -22,6 +23,7 @@ AT_ONCE = 3 * CORES
 lock = threading.Lock()
 reciters = {}  # user -> their recitation in progress
 ids = itertools.count(1)
+checking = threading.BoundedSemaphore(CORES)  # Qaida tries, each heard at once: no more at a time than cores
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -61,6 +63,8 @@ class Handler(BaseHTTPRequestHandler):
             ayat = SURAHS[asked['surah']]
             if asked.get('word') in map(str, range(sum(map(len, ayat)))):
                 return self.reply(*start(user, ayat, int(asked['word']), asked.get('strict') == '1'))
+        if user and url.path == '/qaida' and len(body) % 2 == 0 and asked.get('lesson', '').isdigit():
+            return self.reply(*check_qaida(int(asked['lesson']), asked.get('start', ''), body))
         if user and url.path == '/feed' and len(body) % 2 == 0:
             return self.reply(*feed(user, asked.get('id'), np.frombuffer(body, '<i2').astype(np.float32) / 32768))
         self.reply(404, {'message': 'Not found'})
@@ -75,6 +79,20 @@ def start(user, ayat, word, strict=False):
             return 503, {'message': 'Many people are reciting right now. Please try again in a minute.'}
         r = reciters[user] = SimpleNamespace(id=next(ids), follower=Follower(ayat, word, strict), heard=now, lock=threading.Lock())
     return 200, {'id': r.id}
+
+
+def check_qaida(lesson, start, body):
+    try:
+        start = float(start)
+    except ValueError:
+        return 404, {'message': 'Not found'}
+    if not checking.acquire(timeout=10):
+        return 503, {'message': 'Many people are reciting right now. Please try again in a minute.'}
+    try:
+        likeness = qaida.judge(lesson, start, np.frombuffer(body, '<i2').astype(np.float32) / 32768)
+    finally:
+        checking.release()
+    return (200, {'likeness': likeness}) if likeness else (404, {'message': 'This part of the Qaida is not checked.'})
 
 
 def feed(user, number, sound):

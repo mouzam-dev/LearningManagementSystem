@@ -10,7 +10,7 @@ ADD --chmod=755 --checksum=sha256:44851c4df6bccc718ea56f843693b343539f268a2b340c
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
-COPY checker.py follower.py server.py ./
+COPY checker.py follower.py qaida.py qaida-teacher.json server.py ./
 # Compiled now, so waking up from a full stop is quicker.
 RUN python -m compileall -q .
 

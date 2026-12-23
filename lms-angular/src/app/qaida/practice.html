@@ -1,0 +1,139 @@
+<section class="mx-auto w-full max-w-3xl px-4 pb-24 pt-5 sm:px-6 sm:pt-8 lg:pb-8">
+  <header class="mb-4">
+    @if (practice()) {
+      <button type="button" (click)="leave()" class="text-sm font-semibold text-primary-700 hover:underline dark:text-primary-300">← All lessons</button>
+    } @else {
+      <a routerLink="/qaida" class="text-sm font-semibold text-primary-700 hover:underline dark:text-primary-300">← Qaida book</a>
+    }
+    <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-4xl">Qaida practice</h1>
+    <p class="mt-2 text-sm text-muted">
+      @if (practice(); as p) { Lesson {{ p.lesson }}, {{ lessonName(p.lesson) }}{{ p.only ? ' · the missed ones' : '' }}. }
+      @else { Listen to the teacher, read each letter after them, and the checker tells you how it went. }
+    </p>
+  </header>
+
+  @if (practice(); as p) {
+    @if (step() === 'done') {
+      <div class="rounded-2xl border border-line bg-surface p-5 text-center">
+        <p class="text-4xl tracking-widest text-amber-500" [attr.aria-label]="stars(score(results())) + ' stars'">
+          @for (s of [1, 2, 3]; track s) { <span [class.opacity-25]="s > stars(score(results()))">★</span> }
+        </p>
+        <p class="mt-2 text-2xl font-bold text-ink">{{ percent(score(results())) }}</p>
+        <p class="text-sm text-muted">{{ results().length }} letters and words · correct counts whole, nearly counts half</p>
+        <div class="mt-4 flex flex-wrap justify-center gap-2">
+          @if (missed().length) {
+            <button type="button" (click)="start(p.lesson, missed())" class="min-h-12 rounded-xl bg-primary-600 px-5 text-sm font-semibold text-white hover:bg-primary-700">Practise the {{ missed().length }} missed</button>
+          }
+          <button type="button" (click)="start(p.lesson)" class="min-h-12 rounded-xl border border-line px-5 text-sm font-semibold text-ink">Do the lesson again</button>
+          <button type="button" (click)="leave()" class="min-h-12 rounded-xl border border-line px-5 text-sm font-semibold text-ink">All lessons</button>
+        </div>
+      </div>
+      <ul class="mt-3 divide-y divide-line rounded-2xl border border-line bg-surface px-4">
+        @for (r of results(); track $index) {
+          <li class="flex items-center gap-3 py-2">
+            <span dir="rtl" lang="ar" class="font-ar min-w-12 text-center text-2xl text-ink">{{ r.label }}</span>
+            <span class="flex-1 text-sm text-muted">{{ r.tries }} {{ r.tries === 1 ? 'try' : 'tries' }}</span>
+            <span class="rounded-full px-2 py-0.5 text-xs font-semibold"
+              [class]="r.verdict === 'same' ? 'bg-accent-100 text-accent-700 dark:bg-accent-900/50 dark:text-accent-300' : r.verdict === 'close' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700'">{{ labels[r.verdict] }}</span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <!-- YouTube needs its player in view while it plays. -->
+      <div #videoBox class="mx-auto mb-3 h-[200px] w-full max-w-[400px] overflow-hidden rounded-xl bg-black"></div>
+
+      @if (mark(); as m) {
+        <div class="mb-3 h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" [attr.aria-valuenow]="results().length" [attr.aria-valuemax]="marks().length">
+          <div class="h-full bg-accent-500 transition-[width]" [style.width.%]="(100 * results().length) / marks().length"></div>
+        </div>
+        <div class="relative">
+          <img [src]="'/noorani-qaida/' + (m.page < 10 ? '0' : '') + m.page + '.webp'" width="1200" height="1738" [alt]="'Noorani Qaida page ' + m.page"
+            class="h-auto w-full rounded-xl border border-line bg-white" />
+          @for (b of m.boxes; track $index) {
+            <span class="absolute rounded bg-amber-300 mix-blend-multiply ring-4 ring-amber-400" aria-hidden="true"
+              [style.left.%]="b[0] / 12" [style.top.%]="b[1] / 17.38" [style.width.%]="(b[2] - b[0]) / 12" [style.height.%]="(b[3] - b[1]) / 17.38"></span>
+          }
+        </div>
+
+        <div class="sticky bottom-[calc(66px+var(--safe-bottom))] z-20 mt-3 rounded-2xl border bg-surface p-3 shadow-lg lg:bottom-3"
+          [class]="verdict() && !isGood(verdict()!) ? 'border-rose-500' : verdict() ? 'border-accent-500' : 'border-line'">
+          <p class="mb-2 text-sm text-muted">{{ results().length + 1 }} of {{ marks().length }} · <span dir="rtl" lang="ar" class="font-ar text-lg text-ink">{{ m.label }}</span></p>
+          <div class="flex flex-wrap items-center gap-2">
+            @switch (step()) {
+              @case ('teacher') { <p role="status" class="flex-1 text-sm font-semibold text-ink">Listen to the teacher…</p> }
+              @case ('recording') {
+                <span class="relative flex size-11 shrink-0 items-center justify-center" aria-hidden="true">
+                  <span class="absolute inset-0 rounded-full bg-accent-200 transition-transform dark:bg-accent-800" [style.transform]="'scale(' + (0.45 + 0.55 * level()) + ')'"></span>
+                  <span class="relative size-4 rounded-full bg-accent-600"></span>
+                </span>
+                <p role="status" class="flex-1 text-sm font-semibold text-ink">Your turn: read it now</p>
+              }
+              @case ('checking') { <p role="status" class="flex-1 text-sm text-ink">Checking…</p> }
+              @case ('result') {
+                <p role="status" class="flex-1 text-base font-bold" [class]="isGood(verdict()!) ? 'text-accent-600 dark:text-accent-300' : 'text-rose-600 dark:text-rose-400'">
+                  {{ labels[verdict()!] }}
+                  @if (!isGood(verdict()!) && tries() < 3) { <span class="block text-sm font-normal text-muted">{{ 3 - tries() }} {{ 3 - tries() === 1 ? 'try' : 'tries' }} left</span> }
+                </p>
+                @if (!isGood(verdict()!) && tries() < 3) {
+                  <button type="button" (click)="listen()" class="min-h-12 rounded-xl border border-line px-4 text-sm font-semibold text-ink">▶ Listen again</button>
+                  <button type="button" (click)="read()" class="min-h-12 rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700">🎤 Try again</button>
+                  <button type="button" (click)="skip()" class="min-h-12 px-3 text-sm font-semibold text-muted hover:text-ink">Skip</button>
+                }
+              }
+              @default {
+                <p class="flex-1 text-sm text-ink">{{ error() || 'Ready.' }}</p>
+                <button type="button" (click)="listen()" class="min-h-12 rounded-xl border border-line px-4 text-sm font-semibold text-ink">▶ Listen</button>
+                <button type="button" (click)="read()" class="min-h-12 rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700">🎤 Read</button>
+              }
+            }
+          </div>
+        </div>
+      }
+    }
+  } @else {
+    @if (unfinished().length) {
+      <div class="mb-3 rounded-2xl border border-line bg-surface p-4">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-muted">Continue</h2>
+        <ul class="mt-2 divide-y divide-line">
+          @for (p of unfinished(); track p.id) {
+            <li class="flex items-center gap-3 py-2">
+              <span class="min-w-0 flex-1 text-sm text-ink">Lesson {{ p.lesson }}, {{ lessonName(p.lesson) }} <span class="text-muted">· {{ p.results.length }} of {{ count(p) }} done</span></span>
+              <button type="button" (click)="open(p)" class="min-h-11 rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white">Continue</button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    <div class="rounded-2xl border border-line bg-surface p-4">
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-muted">Lessons</h2>
+      <ul class="mt-2 divide-y divide-line">
+        @for (l of lessons; track l[0]) {
+          <li class="flex items-center gap-3 py-2">
+            <span class="min-w-0 flex-1 text-sm text-ink">{{ l[0] }}. {{ l[1] }}</span>
+            <button type="button" (click)="start(l[0])" class="min-h-11 rounded-xl border border-line px-4 text-sm font-semibold text-ink hover:border-line-strong">Practise</button>
+          </li>
+        }
+      </ul>
+    </div>
+
+    @if (history().length) {
+      <div class="mt-3 rounded-2xl border border-line bg-surface p-4">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-muted">History</h2>
+        <ul class="mt-2 divide-y divide-line">
+          @for (p of history(); track p.id) {
+            <li class="flex items-center gap-2 py-2">
+              <button type="button" (click)="open(p)" class="min-w-0 flex-1 text-start text-sm text-ink hover:underline">
+                Lesson {{ p.lesson }}{{ p.only ? ' · missed' : '' }} <span class="text-muted">· {{ p.date.slice(0, 10) }}</span>
+              </button>
+              <span class="text-sm font-semibold" [class]="p.finished ? 'text-ink' : 'text-muted'">{{ p.finished ? percent(score(p.results)) + ' ' + '★'.repeat(stars(score(p.results))) : 'unfinished' }}</span>
+              <button type="button" (click)="remove(p)" [attr.aria-label]="'Delete practice of lesson ' + p.lesson" class="min-h-11 min-w-11 text-muted hover:text-rose-600">✕</button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  }
+
+  <p class="mt-4 text-center text-xs text-muted">A practice aid: it can be wrong and does not replace a teacher. Your voice is checked and not saved.</p>
+</section>
