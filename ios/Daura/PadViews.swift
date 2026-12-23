@@ -79,6 +79,19 @@ enum PadSection: String, CaseIterable, Identifiable {
         }
     }
 
+    /// What it is of Learn, for its name in the supporting language.
+    var learn: LearnSection? {
+        switch self {
+        case .qaida: .qaida
+        case .nazra: .nazra
+        case .hifz: .hifz
+        case .arabic: .arabic
+        case .duas: .duas
+        case .salah: .salah
+        default: nil
+        }
+    }
+
     /// The place to learn in that this opens, if it is one.
     var place: Child.Stage? { self == .qaida ? .qaida : self == .nazra ? .nazra : self == .hifz ? .hifz : nil }
 
@@ -135,7 +148,7 @@ struct PadRootView: View {
         case .prayer: PadPrayerView()
         case .tracker: PrayerHistoryView()
         case .qibla: QiblaView()
-        case .duas: DuasView()
+        case .duas: LearnDuaView()
         case .salah: SalahView()
         case .settings: SettingsView(showsDone: false)
         }
@@ -177,7 +190,14 @@ private struct PadSidebar: View {
 
     private func row(_ section: PadSection) -> some View {
         Label {
-            Text(section.title)
+            // Its name in the supporting language, where there is room for both.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    Text(section.title)
+                    if let learn = section.learn { SupportTitle(section: learn) }
+                }
+                Text(section.title)
+            }
         } icon: {
             IconTile(symbol: section.symbol, tint: section.tint, size: 28)
         }

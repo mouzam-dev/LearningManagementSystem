@@ -1,0 +1,225 @@
+; The Urdu of duas.json in Latin letters, spelled as in Learn Salah. Ours to edit; run tools/duas.py after a change.
+; # id | title | when      - a line of the dua, with [who says it]      ~ the note      = set | its name
+= cover | Mujhe pukaro, main tumhari dua qubool karunga.
+= morning | Subah o shaam
+= sleep | Neend
+= home | Ghar aur wuzu
+= food | Khana
+= mosque | Azaan aur masjid
+= salah | Namaz ke baad
+= people | Safar, log aur baarish
+= hard-times | Pareshani aur faisle
+= knowledge | Tawakkul aur ilm
+= rabbana-1 | Rabbana ki duayein 1
+= rabbana-2 | Rabbana ki duayein 2
+= rabbana-3 | Rabbana ki duayein 3
+= rabbana-4 | Rabbana ki duayein 4
+= rabbana-5 | Rabbana ki duayein 5
+= ibrahim | Hazrat Ibrahim ki duayein
+= musa | Hazrat Musa ki duayein
+= prophets-1 | Hazrat Nuh, Yusuf aur Sulaiman ki duayein
+= prophets-2 | Hazrat Ayyub, Yunus aur Zakariyya ki duayein
+= quran-more | Quran ki mazeed duayein
+
+# morning | Subah ki dua | Subah ke waqt
+- Aye Allah! Teri hi madad se hum ne subah ki aur teri hi madad se shaam ki, tere hi hukm se hum jeete hain aur tere hi hukm se marenge, aur teri hi taraf uth kar jaana hai.
+# evening | Shaam ki dua | Shaam ke waqt
+- Aye Allah! Teri hi madad se hum ne shaam ki aur teri hi madad se subah ki, tere hi hukm se hum jeete hain aur tere hi hukm se marenge, aur teri hi taraf lautna hai.
+# protection | Hifazat ki dua | Har subah aur shaam
+- Allah ke naam se, jis ke naam ke saath zameen aur aasman ki koi cheez nuqsan nahin pahuncha sakti, aur woh khoob sunne wala, khoob jaanne wala hai.
+# best-forgiveness | Sayyidul Istighfar | Har subah aur shaam, maafi maangne ke liye
+- Aye Allah! Tu mera Rab hai, tere siwa koi ma'bood nahin. Tu ne mujhe paida kiya aur main tera banda hoon, aur jahan tak ho sake main tere ahd aur wa'de par qaim hoon. Main apne kiye ke shar se teri panah maangta hoon. Main apne upar teri ne'mat ka iqraar karta hoon aur apne gunah ka bhi iqraar karta hoon, pas mujhe bakhsh de, kyunke tere siwa koi gunah nahin bakhshta.
+# before-sleeping | Sone ki dua | Sone ke liye lette waqt
+- Aye Allah! Tere hi naam se main marta hoon aur jeeta hoon.
+# waking | Jaagne ki dua | Neend se jaagte waqt
+- Sab ta'reef Allah ke liye hai jis ne hamein maut dene ke baad zindagi di, aur usi ki taraf uth kar jaana hai.
+# leaving-house | Ghar se nikalne ki dua | Ghar se nikalte waqt
+- Allah ke naam se, main ne Allah par bharosa kiya, Allah ke baghair na koi taaqat hai aur na koi quwwat.
+# entering-toilet | Bait-ul-khala jaane ki dua | Bait-ul-khala mein dakhil hone se pehle
+- Aye Allah! Main napaak jinnon aur napaak jinniyon se teri panah maangta hoon.
+# leaving-toilet | Bait-ul-khala se nikalne ki dua | Bait-ul-khala se nikalte waqt
+- Main teri bakhshish maangta hoon.
+# after-wudu | Wuzu ke baad ki dua | Wuzu mukammal karne ke baad
+- Main gawahi deta hoon ke Allah ke siwa koi ma'bood nahin, woh akela hai, us ka koi shareek nahin, aur main gawahi deta hoon ke Muhammad ﷺ us ke bande aur Rasool hain.
+# before-eating | Khane se pehle ki dua | Khana shuru karne se pehle
+- Allah ke naam se.
+# forgot-bismillah | Shuru mein bhool jayein to | Khane ke dauran, agar shuru mein Bismillah bhool gaye hon
+- Allah ke naam se, is ke shuru mein bhi aur aakhir mein bhi.
+~ Abu Dawood 3767 mein yeh lafz "fi" ke baghair hai.
+# after-eating | Khane ke baad ki dua | Khana khatam karne ke baad
+- Sab ta'reef Allah ke liye hai jis ne mujhe yeh khilaya aur meri kisi taaqat aur quwwat ke baghair mujhe ata kiya.
+# after-adhan | Azaan ke baad ki dua | Azaan khatam hone ke baad
+- Aye Allah! Is kaamil pukaar aur qaim hone wali namaz ke Rab! Muhammad ﷺ ko waseela aur fazeelat ata farma, aur unhein us maqam-e-mahmood par pahuncha jis ka tu ne un se wa'da kiya hai.
+~ Aakhir mein "innaka la tukhliful mee'aad" Bukhari mein nahin, aur is ke baare mein ulama ka ikhtilaf hai.
+# entering-mosque | Masjid mein dakhil hone ki dua | Masjid mein dakhil hote waqt
+- Aye Allah! Mere liye apni rahmat ke darwaze khol de.
+# leaving-mosque | Masjid se nikalne ki dua | Masjid se nikalte waqt
+- Aye Allah! Main tujh se tera fazl maangta hoon.
+# after-salam | Salam ke fauran baad | Farz namaz ke salam ke fauran baad
+- Main Allah se bakhshish maangta hoon.
+- Aye Allah! Tu hi salamati wala hai aur tujh hi se salamati hai, tu badi barkat wala hai, aye buzurgi aur izzat wale!
+# tasbih | Namaz ke baad ki tasbeeh | Har farz namaz ke baad
+- Allah paak hai.
+- Sab ta'reef Allah ke liye hai.
+- Allah sab se bada hai.
+- Allah ke siwa koi ma'bood nahin, woh akela hai, us ka koi shareek nahin, usi ki badshahi hai aur usi ke liye ta'reef hai, aur woh har cheez par qaadir hai.
+# help-me-remember | Zikr aur shukr ki dua | Har namaz ke aakhir mein
+- Aye Allah! Apne zikr, apne shukr aur apni achhi ibadat mein meri madad farma.
+# riding | Sawari ki dua | Sawari par baithte ya safar shuru karte waqt
+- Paak hai woh zaat jis ne ise hamare qaabu mein kar diya, halanke hum khud ise qaabu mein nahin la sakte the, aur hum apne Rab hi ki taraf lautne wale hain.
+# visiting-sick | Beemar ki iyadat ki dua | Jab kisi beemar se milne jayein
+- Koi harj nahin, in sha Allah yeh (gunahon se) paak karne wali hai.
+# sneezing | Chheenk ki dua aur jawab | Jab aap ko ya aap ke paas kisi ko chheenk aaye
+- [Chheenkne wala] Sab ta'reef Allah ke liye hai.
+- [Sunne wala] Allah tum par rahm kare.
+- [Chheenkne wale ka jawab] Allah tumhein hidayat de aur tumhare halaat durust kare.
+# rain | Baarish ki dua | Baarish dekhte waqt
+- Aye Allah! Ise faida dene wali baarish bana.
+# worry | Fikr aur gham ki dua | Jab fikr ya gham ho
+- Aye Allah! Main teri panah maangta hoon fikr aur gham se, aajizi aur susti se, kanjoosi aur buzdili se, qarz ke bojh se aur logon ke ghalbe se.
+# distress | Sakht pareshani ki dua | Jab sakht pareshani ho
+- Allah ke siwa koi ma'bood nahin jo azmat wala, burdbaar hai. Allah ke siwa koi ma'bood nahin jo Arsh-e-Azeem ka Rab hai. Allah ke siwa koi ma'bood nahin jo aasmanon ka Rab, zameen ka Rab aur Arsh-e-Kareem ka Rab hai.
+# istikharah | Istikhare ki dua | Kisi faisle se pehle, do nafl rak'aton ke baad
+- Aye Allah! Main tere ilm ke zariye tujh se bhalai maangta hoon, teri qudrat ke zariye tujh se taaqat maangta hoon, aur tere bade fazl ka sawal karta hoon. Tu qudrat rakhta hai aur main nahin rakhta, tu jaanta hai aur main nahin jaanta, aur tu sab chhupi baaton ko khoob jaanta hai.
+- Aye Allah! Agar tu jaanta hai ke yeh kaam mere deen, meri zindagi aur mere anjaam ke liye behtar hai to ise mere liye muqaddar kar de, ise mere liye aasan kar de, phir is mein mere liye barkat daal de.
+- Aur agar tu jaanta hai ke yeh kaam mere deen, meri zindagi aur mere anjaam ke liye bura hai to ise mujh se pher de aur mujhe is se pher de, aur jahan bhi bhalai ho use mere liye muqaddar kar de, phir mujhe us par raazi kar de.
+~ "Hadhal amr" ki jagah apni zaroorat ka naam lein. Raavi ko ek jumle mein shak tha, woh yahan shamil nahin.
+# trusting-allah | Allah par bharosa | Jab Allah par bharosa karna ho
+- Mujhe Allah kaafi hai, us ke siwa koi ma'bood nahin, main ne usi par bharosa kiya aur wohi Arsh-e-Azeem ka Rab hai.
+~ Subah o shaam saat baar padhne ki riwayat (Abu Dawood 5081) ke baare mein ulama ka ikhtilaf hai.
+# useful-knowledge | Nafa dene wale ilm ki dua | Jab Allah se nafa dene wala ilm maangna ho
+- Aye Allah! Jo tu ne mujhe sikhaya us se mujhe nafa de, mujhe woh sikha jo mujhe nafa de, aur mere ilm mein izafa farma.
+~ Is ki sanad ke baare mein ulama ka ikhtilaf hai. Ma'ni durust hain.
+# more-knowledge | Ilm mein izafe ki dua | Padhte waqt ya ilm mein izafe ke liye
+- Aye mere Rab! Mere ilm mein izafa farma.
+# for-parents | Walidain ke liye dua | Walidain ke liye dua karte waqt
+- Aye mere Rab! In donon par rahm farma jaise inhon ne mujhe bachpan mein paala.
+# 2-201 | Duniya aur aakhirat ki bhalai | Jab duniya aur aakhirat ki bhalai maangni ho
+- Aye hamare Rab! Hamein duniya mein bhalai de aur aakhirat mein bhi bhalai de, aur hamein aag ke azaab se bacha.
+# 2-127 | Hum se qubool farma | Kisi nek kaam ke baad
+- Aye hamare Rab! Hum se qubool farma, beshak tu hi khoob sunne wala, khoob jaanne wala hai.
+# 7-23 | Hazrat Adam o Hawwa ki dua | Jab ghalati ho jaye aur maafi maangni ho
+- Aye hamare Rab! Hum ne apne upar zulm kiya, aur agar tu ne hamein na bakhsha aur hum par rahm na kiya to hum zaroor nuqsan uthane walon mein se honge.
+# 23-109 | Bakhshish aur rahmat | Jab bakhshish aur rahmat maangni ho
+- Aye hamare Rab! Hum iman laaye, pas hamein bakhsh de aur hum par rahm farma, aur tu sab se behtar rahm karne wala hai.
+# 14-41 | Walidain aur mominon ki bakhshish | Jab apne, walidain aur sab mominon ke liye bakhshish maangni ho
+- Aye hamare Rab! Mujhe, mere walidain ko aur sab mominon ko us din bakhsh dena jis din hisaab qaim hoga.
+# 3-8 | Dilon ki saabit qadmi | Jab hidayat par qaim rehne ki dua karni ho
+- Aye hamare Rab! Hamein hidayat dene ke baad hamare dilon ko tedha na karna, aur hamein apne paas se rahmat ata farma, beshak tu hi bahut ata karne wala hai.
+# 18-10 | Ashab-e-Kahf ki dua | Jab rahmat aur sahih raaste ki zaroorat ho
+- Aye hamare Rab! Hamein apne paas se rahmat de, aur hamare kaam mein hamare liye durust raah muhayya farma.
+# 25-74 | Aankhon ki thandak | Ghar walon ke liye dua karte waqt
+- Aye hamare Rab! Hamein hamari biwiyon aur aulaad ki taraf se aankhon ki thandak de, aur hamein parhezgaron ka peshwa bana.
+# 59-10 | Sab mominon ke liye dua | Doosre mominon ke liye dua karte waqt
+- Aye hamare Rab! Hamein aur hamare un bhaiyon ko bakhsh de jo hum se pehle iman laaye, aur hamare dilon mein iman walon ke liye koi keena na rakh. Aye hamare Rab! Beshak tu bada shafeeq, nihayat meherban hai.
+# 66-8 | Hamara noor mukammal farma | Jab noor aur bakhshish maangni ho
+- Aye hamare Rab! Hamare liye hamara noor mukammal farma aur hamein bakhsh de, beshak tu har cheez par qaadir hai.
+# 2-128 | Hamein apna farmanbardar bana | Apne aur apni aulaad ke liye dua karte waqt
+- Aye hamare Rab! Hum donon ko apna farmanbardar bana, aur hamari aulaad mein se apni ek farmanbardar ummat bana, hamein hamari ibadat ke tareeqe dikha aur hamari tauba qubool farma. Beshak tu hi bahut tauba qubool karne wala, nihayat meherban hai.
+~ Hazrat Ibrahim aur Hazrat Ismail ne Ka'ba banate hue yeh dua ki.
+# 2-250 | Sabr aur saabit qadmi | Jab kisi mushkil ka saamna ho
+- Aye hamare Rab! Hum par sabr undel de, hamare qadam jama de, aur kaafir qaum ke muqable mein hamari madad farma.
+~ Taloot ke saath iman walon ne Jaloot aur us ke lashkar ke saamne yeh dua ki.
+# 2-286 | Taaqat se zyada bojh na daal | Jab bhool chook ho jaye ya bojh zyada lage
+- Aye hamare Rab! Agar hum bhool jayein ya khata kar baithein to hamari pakad na karna. Aye hamare Rab! Hum par waisa bojh na daal jaisa tu ne hum se pehle logon par daala tha. Aye hamare Rab! Hum se woh bojh na uthwa jis ki hum mein taaqat nahin. Hamein maaf farma, hamein bakhsh de aur hum par rahm farma. Tu hi hamara Maula hai, pas kaafir qaum ke muqable mein hamari madad farma.
+# 3-9 | Jis din ke aane mein shak nahin | Jab qiyamat ka din yaad aaye
+- Aye hamare Rab! Beshak tu sab logon ko us din jama karne wala hai jis ke aane mein koi shak nahin. Beshak Allah wa'da khilafi nahin karta.
+# 3-16 | Hum iman laaye, hamein bakhsh de | Jab bakhshish maangni ho
+- Aye hamare Rab! Beshak hum iman laaye, pas hamare gunah bakhsh de aur hamein aag ke azaab se bacha.
+# 3-53 | Hamein gawahon mein likh de | Jab apne iman ko taza karna ho
+- Aye hamare Rab! Hum us par iman laaye jo tu ne utaara aur hum ne Rasool ki pairvi ki, pas hamein gawahi dene walon mein likh de.
+~ Yeh Hazrat Isa ke hawariyon ki dua hai.
+# 3-147 | Bakhshish aur saabit qadmi | Mushkil waqt mein saabit qadam rehne ke liye
+- Aye hamare Rab! Hamare gunah aur hamare kaam mein hamari zyadatiyan bakhsh de, hamare qadam jama de, aur kaafir qaum ke muqable mein hamari madad farma.
+~ Yeh un logon ki dua hai jo Ambiya ke saath saabit qadam rahe.
+# 3-191 | Yeh sab bemaqsad nahin banaya | Jab aasman aur zameen par ghaur karein
+- Aye hamare Rab! Tu ne yeh sab bemaqsad paida nahin kiya. Tu paak hai, pas hamein aag ke azaab se bacha. Aye hamare Rab! Jise tu ne aag mein daala use tu ne yaqeenan ruswa kar diya, aur zaalimon ka koi madadgaar nahin.
+~ Yeh un ki dua hai jo Allah ko yaad karte hain aur aasmanon aur zameen ki paidaish par ghaur karte hain.
+# 3-193 | Nek logon ke saath maut | Jab bakhshish aur achha khatma maangna ho
+- Aye hamare Rab! Hum ne ek pukaarne wale ko iman ki taraf pukaarte suna ke apne Rab par iman lao, to hum iman le aaye. Aye hamare Rab! Hamare gunah bakhsh de, hamari buraiyan hum se door kar de, aur hamein nek logon ke saath maut de. Aye hamare Rab! Hamein woh ata farma jis ka wa'da tu ne apne Rasoolon ke zariye hum se kiya, aur qiyamat ke din hamein ruswa na karna. Beshak tu wa'da khilafi nahin karta.
+# 5-83 | Jab haq dil mein utar jaye | Jab Quran dil par asar kare
+- Aye hamare Rab! Hum iman laaye, pas hamein gawahi dene walon mein likh de.
+~ Yeh un logon ki dua hai jin ki aankhein Quran sun kar aur haq pehchaan kar aansuon se bhar gayin.
+# 7-47 | Zaalimon ke saath na karna | Jab zaalimon se door rehne ki dua karni ho
+- Aye hamare Rab! Hamein zaalim logon ke saath na karna.
+~ A'raf wale jab dozakh walon ko dekhenge to yeh dua karenge.
+# 7-89 | Hamare darmiyan haq ka faisla farma | Jab koi jhagda ho
+- Aye hamare Rab! Hamare aur hamari qaum ke darmiyan haq ke saath faisla farma de, aur tu sab se behtar faisla karne wala hai.
+~ Hazrat Shu'aib ne yeh dua us waqt ki jab un ki qaum ne unhein dhamki di.
+# 7-126 | Sabr, aur Islam par maut | Jab zulm ka saamna ho
+- Aye hamare Rab! Hum par sabr undel de, aur hamein is haal mein maut de ke hum Musalman hon.
+~ Iman laane wale jadugaron ne Firaun ki dhamki par yeh dua ki.
+# 10-85 | Apni rahmat se najaat de | Jab zaalimon ka khauf ho
+- Aye hamare Rab! Hamein zaalim logon ke liye aazmaish na bana, aur apni rahmat se hamein kaafir logon se najaat de.
+~ Yeh Hazrat Musa par iman laane walon ki dua hai.
+# 25-65 | Jahannam ka azaab hum se pher de | Jab jahannam se panah maangni ho
+- Aye hamare Rab! Jahannam ka azaab hum se pher de, beshak us ka azaab chimat jaane wala hai.
+~ Yeh Rahman ke bandon ki duaon mein se hai.
+# 14-35 | Shehar ka aman | Jab apne shehar ke liye dua karni ho
+- Aye mere Rab! Is shehar ko aman wala bana, aur mujhe aur meri aulaad ko buton ki ibadat se door rakh.
+~ Hazrat Ibrahim ne yeh dua Makkah ke liye ki.
+# 14-38 | Tu hamare dil ka haal jaanta hai | Jab dil ki baat sirf Allah se kehni ho
+- Aye hamare Rab! Beshak tu jaanta hai jo hum chhupate hain aur jo hum zaahir karte hain, aur zameen aur aasman mein koi cheez Allah se chhupi hui nahin.
+# 14-40 | Namaz ki pabandi | Apne aur apni aulaad ke liye namaz ki pabandi maangte waqt
+- Aye mere Rab! Mujhe namaz qaim karne wala bana, aur meri aulaad ko bhi. Aye hamare Rab! Meri dua qubool farma.
+# 26-83 | Hikmat, nek naami aur jannat | Jab hikmat aur nek logon ka saath maangna ho
+- Aye mere Rab! Mujhe hikmat ata farma aur mujhe nek logon ke saath mila de, baad mein aane walon mein mera zikr-e-khair baaqi rakh, aur mujhe ne'maton wali jannat ke warison mein se bana.
+# 37-100 | Nek aulaad | Jab Allah se aulaad maangni ho
+- Aye mere Rab! Mujhe nek aulaad ata farma.
+# 60-4 | Tujh hi par bharosa, teri hi taraf ruju | Jab apna muamla Allah ke supurd karna ho
+- Aye hamare Rab! Hum ne tujh hi par bharosa kiya, teri hi taraf ruju kiya, aur teri hi taraf lautna hai. Aye hamare Rab! Hamein kaafiron ke liye aazmaish na bana, aur aye hamare Rab! Hamein bakhsh de. Beshak tu hi zabardast, hikmat wala hai.
+~ Yeh Hazrat Ibrahim aur un ke saathiyon ki dua hai.
+# 7-151 | Mere aur mere bhai ke liye | Jab apne aur apne bhai ke liye bakhshish maangni ho
+- Aye mere Rab! Mujhe aur mere bhai ko bakhsh de aur hamein apni rahmat mein dakhil farma, aur tu sab rahm karne walon se badh kar rahm karne wala hai.
+~ Hazrat Musa ke bhai Hazrat Haroon hain.
+# 20-25 | Seena khol de, kaam aasan kar de | Bolne, padhane ya mushkil kaam shuru karne se pehle
+- Aye mere Rab! Mera seena khol de, mera kaam mere liye aasan kar de, aur meri zabaan ki girah khol de taake log meri baat samajh sakein.
+~ Hazrat Musa ne yeh dua us waqt ki jab Allah ne unhein Firaun ki taraf bheja.
+# 28-16 | Main ne apne upar zulm kiya | Jaise hi koi ghalati ho jaye
+- Aye mere Rab! Beshak main ne apne upar zulm kiya, pas mujhe bakhsh de.
+~ Ayat mein aage hai: to Allah ne unhein bakhsh diya.
+# 28-21 | Zaalimon se najaat | Jab kisi ka darr ho
+- Aye mere Rab! Mujhe zaalim logon se najaat de.
+~ Hazrat Musa ne shehar se darte hue nikalte waqt yeh dua ki.
+# 28-24 | Har bhalai ka mohtaaj | Jab rozi, ghar ya kisi bhi bhalai ki zaroorat ho
+- Aye mere Rab! Tu jo bhalai bhi meri taraf utaare, main us ka mohtaaj hoon.
+~ Hazrat Musa ne do khawateen ke jaanwaron ko paani pilane ke baad saaye mein yeh dua ki.
+# 23-29 | Babarkat utarna | Jab kisi nayi jagah pahunchein
+- Aye mere Rab! Mujhe barkat wali jagah utaar, aur tu sab se behtar utaarne wala hai.
+~ Allah ne Hazrat Nuh ko kashti mein yeh dua kehne ka hukm diya.
+# 71-28 | Walidain aur iman walon ke liye | Jab apne ghar aur sab iman walon ke liye bakhshish maangni ho
+- Aye mere Rab! Mujhe, mere walidain ko, har us shakhs ko jo mere ghar mein momin ho kar dakhil ho, aur sab momin mardon aur momin auraton ko bakhsh de, aur zaalimon ki tabahi ke siwa kisi cheez mein izafa na kar.
+~ Yeh Hazrat Nuh ki dua hai.
+# 12-101 | Islam par khatma | Jab Allah ka shukr karna aur achha khatma maangna ho
+- Aye mere Rab! Tu ne mujhe hukoomat ata ki aur mujhe khwabon ki ta'beer sikhayi. Aye aasmanon aur zameen ke paida karne wale! Duniya aur aakhirat mein tu hi mera kaarsaaz hai. Mujhe Islam ki haalat mein maut de aur mujhe nek logon ke saath mila de.
+~ Yeh Hazrat Yusuf ki dua hai.
+# 27-19 | Ne'maton ka shukr | Jab Allah ki ne'maton ka shukr ada karna ho
+- Aye mere Rab! Mujhe taufeeq de ke main teri us ne'mat ka shukr ada karoon jo tu ne mujh par aur mere walidain par ki, aur aise nek kaam karoon jin se tu raazi ho, aur apni rahmat se mujhe apne nek bandon mein dakhil farma.
+~ Hazrat Sulaiman ne chyunti ki baat sun kar yeh dua ki.
+# 21-83 | Hazrat Ayyub ki dua | Jab beemari ya takleef ho
+- Mujhe takleef pahunchi hai, aur tu sab rahm karne walon se badh kar rahm karne wala hai.
+~ Agli ayat mein hai ke Allah ne un ki dua qubool ki aur un ki takleef door kar di.
+# 21-87 | Hazrat Yunus ki dua | Jab pareshani mein hon
+- Tere siwa koi ma'bood nahin, tu paak hai, beshak main hi zaalimon mein se tha.
+~ Hazrat Yunus ne machhli ke pet mein yeh dua ki. Agli ayat mein hai ke Allah ne un ki dua qubool ki aur unhein najaat di.
+# 3-38 | Paakeeza aulaad | Jab paakeeza aulaad maangni ho
+- Aye mere Rab! Mujhe apne paas se paakeeza aulaad ata farma, beshak tu dua sunne wala hai.
+~ Yeh Hazrat Zakariyya ki dua hai.
+# 21-89 | Mujhe akela na chhod | Jab tanhai mehsoos ho ya aulaad ki khwahish ho
+- Aye mere Rab! Mujhe akela na chhod, aur tu sab se behtar waris hai.
+~ Yeh Hazrat Zakariyya ki dua hai. Allah ne unhein Hazrat Yahya ata kiye.
+# 17-80 | Sachai ke saath aaghaz aur anjaam | Jab koi kaam shuru karein ya khatam karein
+- Aye mere Rab! Mujhe sachai ke saath dakhil kar aur sachai ke saath nikaal, aur mujhe apne paas se madad dene wali quwwat ata farma.
+# 23-97 | Shaitanon ke waswason se panah | Jab bure khayalaat aayein
+- Aye mere Rab! Main shaitanon ke waswason se teri panah maangta hoon, aur aye mere Rab! Main is se bhi teri panah maangta hoon ke woh mere paas aayein.
+# 23-118 | Bakhsh de aur rahm farma | Kisi bhi waqt
+- Aye mere Rab! Bakhsh de aur rahm farma, aur tu sab se behtar rahm karne wala hai.
+# 46-15 | Walidain, aulaad aur apne liye | Jab bade ho kar ghar walon ke liye dua karein
+- Aye mere Rab! Mujhe taufeeq de ke main teri us ne'mat ka shukr ada karoon jo tu ne mujh par aur mere walidain par ki, aur aise nek kaam karoon jin se tu raazi ho, aur meri aulaad ko mere liye nek bana de. Main teri taraf tauba karta hoon aur beshak main Musalmanon mein se hoon.
+~ Ayat mein us shakhs ka zikr hai jo chaalees saal ki umr ko pahuncha.
+# 66-11 | Jannat mein apne paas ghar | Jab jannat aur zaalimon se najaat maangni ho
+- Aye mere Rab! Mere liye apne paas jannat mein ek ghar bana, mujhe Firaun aur us ke amal se najaat de, aur mujhe zaalim logon se najaat de.
+~ Yeh Firaun ki biwi ki dua hai.
+# 40-7 | Iman walon ke liye farishton ki dua | Jab doosron aur un ke ghar walon ke liye dua karni ho
+- Aye hamare Rab! Teri rahmat aur tera ilm har cheez ko ghere hue hai, pas un logon ko bakhsh de jinhon ne tauba ki aur tere raaste par chale, aur unhein jahannam ke azaab se bacha. Aye hamare Rab! Unhein hamesha rehne wale baaghon mein dakhil farma jin ka tu ne un se wa'da kiya, aur un ke baap dada, biwiyon aur aulaad mein se jo nek hon unhein bhi. Beshak tu hi zabardast, hikmat wala hai. Aur unhein buraiyon se bacha, aur jise tu ne us din buraiyon se bacha liya us par tu ne yaqeenan rahm kiya, aur yahi badi kaamyabi hai.
+~ Arsh uthane wale aur us ke gird ke farishte iman walon ke liye yeh dua karte hain.

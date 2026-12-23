@@ -244,8 +244,8 @@ struct IconTile: View {
 /// A list row with an icon tile, a title and an optional subtitle.
 struct FeatureRow: View {
     var title: String
-    /// The title in Urdu, shown after it.
-    var urdu: String?
+    /// Shows its name in the supporting language after the title.
+    var section: LearnSection?
     var subtitle: String?
     var symbol: String
     var tint: Color
@@ -256,7 +256,7 @@ struct FeatureRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
                     Text(title).font(.body.weight(.medium)).foregroundStyle(Palette.ink)
-                    if let urdu { Text(urdu).font(.subheadline).urdu().foregroundStyle(Palette.green) }
+                    if let section { SupportTitle(section: section) }
                 }
                 if let subtitle {
                     Text(subtitle).font(.footnote).foregroundStyle(Palette.muted)

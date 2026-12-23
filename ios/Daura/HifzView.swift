@@ -4,7 +4,6 @@ import SwiftUI
 
 /// Practice Hifz: memorising the Qur'an. A child has lessons; "Myself" also has the free practice.
 struct HifzView: View {
-    static let urdu = "حفظ قرآن"
     enum Tab: String { case practice, lessons }
 
     @State private var tab: Tab
@@ -67,7 +66,7 @@ struct HifzView: View {
             ToolbarItem(placement: .principal) {
                 HStack(spacing: 8) {
                     Text("Practice Hifz").font(.headline)
-                    Text(Self.urdu).font(.subheadline).urdu().foregroundStyle(Palette.green)
+                    SupportTitle(section: .hifz)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Practice Hifz")
