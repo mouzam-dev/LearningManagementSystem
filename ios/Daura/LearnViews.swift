@@ -20,8 +20,7 @@ struct LearnHubView: View {
                             VStack(alignment: .leading, spacing: 5) {
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Text("Noorani Qaida").font(.headline)
-                                    Text(QaidaHomeView.urdu).font(.body.weight(.medium)).urdu().foregroundStyle(Palette.green)
-                                        .lineLimit(1).fixedSize()
+                                    SupportTitle(section: .qaida, font: .body.weight(.medium))
                                 }
                             }
                         }
@@ -38,12 +37,12 @@ struct LearnHubView: View {
                 Section("Qur'an") {
                     if places.contains(.nazra) {
                         NavigationLink { NazraView() } label: {
-                            FeatureRow(title: "Nazra Quran", urdu: NazraView.urdu, subtitle: "Practice Tilawat: listen, repeat and improve", symbol: "mic.fill", tint: .red)
+                            FeatureRow(title: "Nazra Quran", section: .nazra, subtitle: "Practice Tilawat: listen, repeat and improve", symbol: "mic.fill", tint: .red)
                         }
                     }
                     if places.contains(.hifz) {
                         NavigationLink { HifzView() } label: {
-                            FeatureRow(title: "Practice Hifz", urdu: HifzView.urdu, subtitle: "Recite from memory and check each word", symbol: "brain.head.profile.fill", tint: .purple)
+                            FeatureRow(title: "Practice Hifz", section: .hifz, subtitle: "Recite from memory and check each word", symbol: "brain.head.profile.fill", tint: .purple)
                         }
                     }
                 }
@@ -52,7 +51,7 @@ struct LearnHubView: View {
             if ArabicStore.isShown {
                 Section("Arabic language") {
                     NavigationLink { ArabicHomeView() } label: {
-                        FeatureRow(title: "Learn Arabic", urdu: ArabicHomeView.urdu, subtitle: "Four books of dialogues, words and quizzes", symbol: "character.bubble.fill", tint: .indigo)
+                        FeatureRow(title: "Learn Arabic", section: .arabic, subtitle: "Four books of dialogues, words and quizzes", symbol: "character.bubble.fill", tint: .indigo)
                     }
                 }
             }
@@ -60,11 +59,11 @@ struct LearnHubView: View {
             // A child's Learn is their lessons only.
             if !Family.isChildDevice {
                 Section("Prayer") {
-                    NavigationLink { DuasView() } label: {
-                        FeatureRow(title: "Duas", subtitle: "Daily supplications with meaning", symbol: "hands.and.sparkles.fill", tint: .teal)
+                    NavigationLink { LearnDuaView() } label: {
+                        FeatureRow(title: "Duas", section: .duas, subtitle: "Daily duas with sound, meaning and source", symbol: "hands.and.sparkles.fill", tint: .teal)
                     }
                     NavigationLink { SalahView() } label: {
-                        FeatureRow(title: "Learn Salah", urdu: SalahView.urdu, subtitle: "The prayer step by step", symbol: "figure.stand", tint: .orange)
+                        FeatureRow(title: "Learn Salah", section: .salah, subtitle: "The prayer step by step", symbol: "figure.stand", tint: .orange)
                     }
                 }
             }

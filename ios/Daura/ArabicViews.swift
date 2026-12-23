@@ -237,8 +237,6 @@ private struct ArabicSound: ViewModifier {
 // MARK: - The course
 
 struct ArabicHomeView: View {
-    static let urdu = "عربی سیکھیں"
-
     /// A lesson to open, and at which part.
     struct Opening: Hashable {
         var place: ArabicPlace

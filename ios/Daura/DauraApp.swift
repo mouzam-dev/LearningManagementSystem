@@ -9,6 +9,7 @@ struct DauraApp: App {
 
     init() {
         SharedStore.migrate()
+        SupportLanguage.start()
         let model = AppModel()
         _model = State(initialValue: model)
         WidgetSync.start(model)
@@ -57,6 +58,9 @@ struct RootView: View {
     @State private var pairing: PairingCode?
     @State private var profiles = Profiles.shared
     @State private var alerts = FamilyAlerts.shared
+    @State private var offer = SupportOffer.shared
+    /// Goes up to show Settings from its start, not the page left open in it.
+    @State private var settingsTurn = 0
     /// A finished lesson that was tapped in an alert.
     @State private var result: FamilyAlerts.Result?
     /// Something for the parent, opened while a child's profile or the profile screen shows. It waits for the check.
@@ -162,6 +166,15 @@ struct RootView: View {
         } message: {
             Text(family.notice ?? "")
         }
+        .alert("Use \(offer.language?.name ?? "") across the app?", isPresented: Binding(get: { offer.language != nil }, set: { if !$0 { offer.language = nil } })) {
+            Button("Change in Settings") {
+                settingsTurn += 1
+                (tab, section) = (.settings, .settings)
+            }
+            Button("Not Now", role: .cancel) {}
+        } message: {
+            Text("You changed the translation here only. Supporting Language in Settings also shows the names in Learn in this language.")
+        }
     }
 
     private var tabs: some View {
@@ -179,7 +192,7 @@ struct RootView: View {
                 NavigationStack { AskView() }
             }
             Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
-                NavigationStack { SettingsView(showsDone: false) }
+                NavigationStack { SettingsView(showsDone: false) }.id(settingsTurn)
             }
         }
         .modifier(MinimizingTabBar())

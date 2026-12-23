@@ -453,7 +453,7 @@ private struct AskPermissionSheet: View {
 private struct AskResultRow: View {
     let place: AskPlace
     let library: AskLibrary
-    @AppStorage(SalahLanguage.storageKey) private var salahLanguage = SalahLanguage.roman
+    @AppStorage(SalahLanguage.storageKey) private var salahLanguage = SalahLanguage.english
     @AppStorage("quran.translation") private var translation = 20
     @State private var meaning: String?
 

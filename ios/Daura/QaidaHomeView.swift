@@ -2,8 +2,6 @@ import SwiftUI
 
 /// Where the Noorani Qaida opens: quick play, progress, the child's lessons, and the book's own 27 lessons.
 struct QaidaHomeView: View {
-    static let urdu = "نورانی قاعدہ"
-
     @Environment(AppModel.self) private var model
     @State private var store = QaidaLessonStore.shared
     @State private var filter = LessonHistoryTab.toDo
@@ -92,7 +90,7 @@ struct QaidaHomeView: View {
             ToolbarItem(placement: .principal) {
                 HStack(spacing: 8) {
                     Text("Noorani Qaida").font(.headline)
-                    Text(Self.urdu).font(.subheadline).urdu().foregroundStyle(Palette.green)
+                    SupportTitle(section: .qaida)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Noorani Qaida")
