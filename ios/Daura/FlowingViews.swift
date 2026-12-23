@@ -158,12 +158,13 @@ struct FlowingReaderView: View {
     private var model: MushafModel { .shared }
     private var audio: MushafAudio { .shared }
 
-    /// Opens at the start of a surah when one is given, otherwise where reading stopped.
-    init(startSurah: Int? = nil) {
+    /// Opens at the start of a surah when one is given, or at one of its ayat, marked; otherwise where reading stopped.
+    init(startSurah: Int? = nil, startAyah: Int? = nil) {
         let saved = max(1, UserDefaults.standard.integer(forKey: "flowing.surah"))
         let savedAyah = max(1, UserDefaults.standard.integer(forKey: "flowing.ayah"))
         _surah = State(initialValue: startSurah ?? saved)
-        _pendingAyah = State(initialValue: startSurah == nil ? savedAyah : nil)
+        _pendingAyah = State(initialValue: startSurah == nil ? savedAyah : startAyah)
+        _highlight = State(initialValue: startAyah)
     }
 
     private var ayahBookmarks: Set<Int> { Set(ayahBookmarksRaw.split(separator: ",").compactMap { Int($0) }) }

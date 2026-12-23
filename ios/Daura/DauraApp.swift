@@ -36,12 +36,20 @@ struct DauraApp: App {
 }
 
 enum AppTab: Hashable {
-    case today, quran, learn, prayer, settings
+    case today, quran, learn, ask, settings
+}
+
+/// How search is named: a child's profile has it without the AI.
+@MainActor enum AskTab {
+    static var title: String { Family.isChildDevice ? "Search" : "Ask AI" }
+    static var symbol: String { Family.isChildDevice ? "magnifyingglass" : "sparkle.magnifyingglass" }
 }
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @SceneStorage("tab") private var tab: AppTab = .today
+    /// Prayer times are open on Today.
+    @State private var showPrayer = false
     @SceneStorage("pad.section") private var section: PadSection = .today
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var family = FamilySession.shared
@@ -131,6 +139,7 @@ struct RootView: View {
             }
             guard let link = DauraLink(url: url) else { return }
             tab = AppTab(link)
+            showPrayer = [.prayer, .tracker, .qibla].contains(link)
             section = PadSection(link)
             linked = profiles.isChoosing
         }
@@ -158,7 +167,7 @@ struct RootView: View {
     private var tabs: some View {
         TabView(selection: $tab) {
             Tab("Today", systemImage: "sun.horizon", value: AppTab.today) {
-                NavigationStack { HomeView(tab: $tab) }
+                NavigationStack { HomeView(tab: $tab, showPrayer: $showPrayer) }
             }
             Tab("Qur'an", systemImage: "book", value: AppTab.quran) {
                 NavigationStack { QuranListView() }
@@ -166,8 +175,8 @@ struct RootView: View {
             Tab("Learn", systemImage: "graduationcap", value: AppTab.learn) {
                 NavigationStack { LearnHubView() }
             }
-            Tab("Prayer", systemImage: "moon.stars", value: AppTab.prayer) {
-                NavigationStack { PrayerTimesView() }
+            Tab(AskTab.title, systemImage: AskTab.symbol, value: AppTab.ask) {
+                NavigationStack { AskView() }
             }
             Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
                 NavigationStack { SettingsView(showsDone: false) }
@@ -181,10 +190,10 @@ extension AppTab {
     /// The tab a widget's link opens on iPhone.
     init(_ link: DauraLink) {
         switch link {
-        case .today: self = .today
+        // Prayer times open from Today.
+        case .today, .prayer, .tracker, .qibla: self = .today
         case .quran: self = .quran
         case .learn, .qaida, .nazra, .hifz: self = .learn
-        case .prayer, .tracker, .qibla: self = .prayer
         }
     }
 }
@@ -211,7 +220,7 @@ extension AppTab: RawRepresentable {
         case "today": self = .today
         case "quran": self = .quran
         case "learn": self = .learn
-        case "prayer": self = .prayer
+        case "ask": self = .ask
         case "settings": self = .settings
         default: return nil
         }
@@ -222,7 +231,7 @@ extension AppTab: RawRepresentable {
         case .today: "today"
         case .quran: "quran"
         case .learn: "learn"
-        case .prayer: "prayer"
+        case .ask: "ask"
         case .settings: "settings"
         }
     }

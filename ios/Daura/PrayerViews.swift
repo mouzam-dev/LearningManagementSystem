@@ -302,9 +302,12 @@ final class Compass: NSObject, ObservableObject, CLLocationManagerDelegate {
 
 struct DuasView: View {
     @State private var category: String?
-    @State private var query = ""
+    @State private var query: String
     private let duas: [Dua] = Bundle.main.decode("duas.json")
     private let categories = ["Morning & evening", "After salah", "Mosque", "Home", "Food", "Travel", "Sleep", "Knowledge", "From the Qur'an"]
+
+    /// Opens with a search already made, to show one dua.
+    init(query: String = "") { _query = State(initialValue: query) }
 
     private var shown: [Dua] {
         duas.filter { dua in
@@ -387,165 +390,6 @@ struct Dua: Decodable, Identifiable {
     var source: String
     var times: String?
     var id: String { title }
-}
-
-struct SalahView: View {
-    /// The 2D Animation lessons are hidden for now; true brings them back.
-    private static let showsAnimation = false
-
-    private let book: SalahBook = Bundle.main.decode("salah.json")
-
-    var body: some View {
-        List {
-            if Self.showsAnimation {
-                Section {
-                    ForEach(SalahLesson.allCases, id: \.self) { lesson in
-                        NavigationLink { SalahLessonView(lesson: lesson) } label: {
-                            FeatureRow(title: lesson.title, subtitle: lesson.subtitle, symbol: lesson.symbol,
-                                       tint: lesson == .wudu ? .blue : Palette.green)
-                        }
-                    }
-                } header: {
-                    Text("2D Animation")
-                } footer: {
-                    Text("A figure moves through each step. These steps follow the Hanafi school.")
-                }
-            }
-
-            Section {
-                ForEach(Array(book.chapters.enumerated()), id: \.element.id) { index, chapter in
-                    NavigationLink {
-                        SalahChapterView(chapter: chapter, pages: book.pages)
-                    } label: {
-                        HStack(spacing: 14) {
-                            Text("\(index + 1)")
-                                .font(.subheadline.weight(.bold).monospacedDigit())
-                                .foregroundStyle(.white)
-                                .frame(width: 30, height: 30)
-                                .background(Color.orange.gradient, in: Circle())
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(chapter.roman).font(.body.weight(.medium))
-                                Text(chapter.ur).font(.subheadline).urdu().foregroundStyle(Palette.muted)
-                            }
-                        }
-                        .padding(.vertical, 2)
-                    }
-                }
-            } header: {
-                Text("Text Book")
-            } footer: {
-                Text("Learn the prayer step by step, with pictures for each position.")
-            }
-        }
-        .listStyle(.insetGrouped)
-        .dauraScreen()
-        .navigationTitle("Learn Salah")
-    }
-}
-
-struct SalahChapterView: View {
-    let chapter: SalahChapter
-    let pages: [String: SalahPage]
-
-    var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
-                ForEach(chapter.pages.start...chapter.pages.end, id: \.self) { number in
-                    if let page = pages[String(number)] {
-                        ForEach(Array(page.roman.enumerated()), id: \.offset) { _, block in
-                            SalahBlockView(block: block)
-                        }
-                        .textSelection(.enabled)
-                    }
-                }
-            }
-            .padding()
-        }
-        .dauraScreen()
-        .navigationTitle(chapter.roman)
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-struct SalahBlockView: View {
-    let block: SalahBlock
-
-    var body: some View {
-        switch block.t {
-        case "title", "heading":
-            Text(block.ur ?? "")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(Palette.ink)
-                .padding(.top, 8)
-                .accessibilityAddTraits(.isHeader)
-        case "arabic":
-            VStack(alignment: .leading, spacing: 8) {
-                ArabicVerseText(block.ar ?? "", size: 24, relativeTo: .title2)
-                if let roman = block.roman { Text(roman).font(.subheadline).italic().foregroundStyle(Palette.muted) }
-                if let ur = block.ur { Text(ur).font(.subheadline) }
-            }
-            .card(padding: 16, radius: 18)
-        case "image":
-            if let name = block.file, let image = salahImage(name) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .accessibilityHidden(true)
-            }
-        default:
-            Text(plain(block.ur ?? "")).foregroundStyle(Palette.ink)
-        }
-    }
-
-    private func plain(_ text: String) -> String {
-        text.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
-    }
-
-    private func salahImage(_ file: String) -> UIImage? {
-        let base = (file as NSString).deletingPathExtension
-        let url = Bundle.main.url(forResource: base, withExtension: "jpg", subdirectory: "salah")
-            ?? Bundle.main.url(forResource: base, withExtension: "jpg")
-        guard let url else { return nil }
-        return UIImage(contentsOfFile: url.path)
-    }
-}
-
-struct SalahBook: Decodable {
-    var chapters: [SalahChapter]
-    var pages: [String: SalahPage]
-}
-
-struct SalahChapter: Decodable, Identifiable {
-    var id: Int
-    var ur: String
-    var roman: String
-    var pages: Pages
-    struct Pages: Decodable {
-        var start: Int
-        var end: Int
-        init(from decoder: Decoder) throws {
-            var container = try decoder.unkeyedContainer()
-            start = try container.decode(Int.self)
-            end = try container.decode(Int.self)
-        }
-    }
-}
-
-extension SalahChapter.Pages {
-    // pages is decoded as a pair; expose 0 and 1 through a tuple-like helper
-}
-
-struct SalahPage: Decodable {
-    var roman: [SalahBlock]
-}
-
-struct SalahBlock: Decodable {
-    var t: String
-    var ur: String?
-    var ar: String?
-    var roman: String?
-    var file: String?
 }
 
 extension Bundle {

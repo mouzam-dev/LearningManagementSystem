@@ -29,6 +29,7 @@
 		2993BE57D700135D2638EEAF /* Teacher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2B83245EB937FC532968316 /* Teacher.swift */; };
 		2B642262F64F66907AE9907D /* QuranLessonVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9044B17A85D2E12E8DFF6A51 /* QuranLessonVideo.swift */; };
 		2BB4A81678518BE008577520 /* QuranLessons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6D1171C00AB0B09AD9F609 /* QuranLessons.swift */; };
+		2CD59AE7F51BD9300DDBC594 /* ArabicReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B8A7E8E767CCB83160D55E /* ArabicReport.swift */; };
 		2CEEE7CB188017A87AFF756A /* MushafAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EE39A5E99FD9CD62DA9CB2B /* MushafAudio.swift */; };
 		2DC27ED0D62830F8BF45ADE2 /* recite-license.txt in Resources */ = {isa = PBXBuildFile; fileRef = 3632EED4C59B38F0206FD0FF /* recite-license.txt */; };
 		2F14029838C38CB927687631 /* FamilyClip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A17A995D5E9D033BFF19188 /* FamilyClip.swift */; };
@@ -94,6 +95,7 @@
 		7D824033A179CB75D8B51D9C /* mushaf-madinah.json in Resources */ = {isa = PBXBuildFile; fileRef = 1F249D2ADB2AA3C58EE3CC2A /* mushaf-madinah.json */; };
 		8036E486090412928F68A0BE /* p39_x2313.jpg in Resources */ = {isa = PBXBuildFile; fileRef = D9E9B9459BD0C669BC9A40BE /* p39_x2313.jpg */; };
 		811BCC03164C6FEF7D30EDDF /* SalahFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8ECF737E8347CA68A963A00 /* SalahFigure.swift */; };
+		822E7978594F700DEDBCA0E0 /* AskVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 217E36409027C68D0151784E /* AskVoice.swift */; };
 		824C0398B0F7C5C4D920B0E1 /* SalahVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C73AD19290FE30775F9B02 /* SalahVoice.swift */; };
 		841592895D7BA839002858AC /* MoreWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF83DA3BF668CB13628280B1 /* MoreWidgets.swift */; };
 		84566F5EC687CAE9FDA9005F /* 30.webp in Resources */ = {isa = PBXBuildFile; fileRef = 26F0ECE370723C50908D3DDF /* 30.webp */; };
@@ -107,6 +109,7 @@
 		8B897E611316B142E3044032 /* PracticeSplit.swift in Sources */ = {isa = PBXBuildFile; fileRef = D878BED83327A7A80CD06203 /* PracticeSplit.swift */; };
 		8C72012D9C8D917739A7A895 /* 16.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2AC220474316D00EED56DA68 /* 16.webp */; };
 		8E9128DCD970FB51218A64E0 /* islam-basics-license.txt in Resources */ = {isa = PBXBuildFile; fileRef = E59E75C083296A3D1BCDC9F8 /* islam-basics-license.txt */; };
+		8E97D73CA0B23BF49AD59064 /* SalahViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B601A21568987534FCD1E4D /* SalahViews.swift */; };
 		9118802A72E87CFBE290BEA4 /* ProfileViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D77D21DACFA603AC9EB5D22C /* ProfileViews.swift */; };
 		9224819983DF93B218171012 /* duas.json in Resources */ = {isa = PBXBuildFile; fileRef = 26DC99170AB94E8B9B0D4CE8 /* duas.json */; };
 		93B74DFAB7432B371BF7D216 /* 33.webp in Resources */ = {isa = PBXBuildFile; fileRef = E5D6804411995829ACB7AF7F /* 33.webp */; };
@@ -124,11 +127,13 @@
 		A643541CB09E3479A42DE0FE /* QaidaCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1EF86ABCCC7F3CB8B2A2EA0 /* QaidaCheck.swift */; };
 		A6EAEED17CCAC1583752E705 /* LearnViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04D6BF3100D5A73528EACED5 /* LearnViews.swift */; };
 		A9F33B699E1FDF020FD98B8B /* PrayerWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B9B689612D806E42FD3F42 /* PrayerWidgets.swift */; };
+		AB2224C9D13DCA193862A9C4 /* AskService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D5585887D29A48B31D19289 /* AskService.swift */; };
 		AC2A7CF303D29DEA7CDA17A6 /* p37_x2243.jpg in Resources */ = {isa = PBXBuildFile; fileRef = AFF22EF40F7244FF64D89DAE /* p37_x2243.jpg */; };
 		AC852DACD3E324BAA49CCE66 /* p33_x2079.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 680C0014C7ADDF95DC2EC0C4 /* p33_x2079.jpg */; };
 		AE41C6A6999BBD8E2C602241 /* PracticeReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2089EF6D95E4B9E27D0FD906 /* PracticeReport.swift */; };
 		AFC5EF3EEDA6DC0146D37157 /* 17.webp in Resources */ = {isa = PBXBuildFile; fileRef = 8BD7460288BF68BEF85C513F /* 17.webp */; };
 		AFD580F42611D7F301AC1B68 /* 08.webp in Resources */ = {isa = PBXBuildFile; fileRef = EFA81DDE2DC715BB9F7CF0E9 /* 08.webp */; };
+		B0C12FE342A0498FEF57A33A /* salah-en.json in Resources */ = {isa = PBXBuildFile; fileRef = 6F6678BA79E507658FECFC9F /* salah-en.json */; };
 		B309D8C5E23457198E2FE1BA /* Likeness.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A40439EE2ADFF59480DBC9C /* Likeness.swift */; };
 		B38097F1082807E2E891F8DA /* mushaf-15.json in Resources */ = {isa = PBXBuildFile; fileRef = 3DA24445870C7128A318DC65 /* mushaf-15.json */; };
 		B48D0EBC5ABACBB3B637E167 /* translator-84.jpg in Resources */ = {isa = PBXBuildFile; fileRef = DF423FEC258C912261D0B211 /* translator-84.jpg */; };
@@ -146,9 +151,11 @@
 		BC5F50E31909CFADCA2ED1D3 /* QaidaTrackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B2710A019CC7B5FC56FE043 /* QaidaTrackView.swift */; };
 		BEB9060148AEC033D7505984 /* translator-19.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1D61F0289CC6F05DDB1C6907 /* translator-19.jpg */; };
 		BF1E85CEE8DA4830FADE745E /* 37.webp in Resources */ = {isa = PBXBuildFile; fileRef = 6848D4498B8F2F8698638438 /* 37.webp */; };
+		C04DDB10EF533DA648B78B08 /* AskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5D5811FC245F5B4D9A5840D /* AskView.swift */; };
 		C1A5B12B44E1FE98BBF1DE40 /* QaidaLessonReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 587387B3318A332863B79B28 /* QaidaLessonReport.swift */; };
 		C2CF0B70C71436E39A0AE0F0 /* 03.webp in Resources */ = {isa = PBXBuildFile; fileRef = 8E4D26B066B1B156AAB3136C /* 03.webp */; };
 		C5DA6BCD775DE68A3D57AB47 /* PrayerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC105355B8BD301FA11A1F62 /* PrayerViews.swift */; };
+		C5DD21777C831B4CB6563D55 /* LineTurn.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6901DC85B1DC59D06345A78 /* LineTurn.swift */; };
 		C748017761640F2DD587ACF5 /* mushaf-16.json in Resources */ = {isa = PBXBuildFile; fileRef = 74CE3CFBF32C12CD91D10B99 /* mushaf-16.json */; };
 		CB2627D8C6CDA4F69DD356FE /* Follower.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78F1E6E7803190179C50491A /* Follower.swift */; };
 		CB3F59FEF546AF09073983E6 /* QaidaHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C29C1ED8CBFCED5315B3403 /* QaidaHomeView.swift */; };
@@ -179,6 +186,7 @@
 		EC52847FFFF1CC00A5599001 /* p18_x961.jpg in Resources */ = {isa = PBXBuildFile; fileRef = C30849959746635C80EA50D9 /* p18_x961.jpg */; };
 		ED555F26899D11E769D347F9 /* IndoPakNastaleeq.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5649D07A1C2D25ADE40D98F3 /* IndoPakNastaleeq.ttf */; };
 		EED974B24F5A342A678EA826 /* arabic in Resources */ = {isa = PBXBuildFile; fileRef = 66AEAC4E27652518FB19574A /* arabic */; };
+		EF0ECFD48D27A6D1D732288E /* AskPlaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35308072AED72E5EE24F612B /* AskPlaces.swift */; };
 		EFFCF3BABE78AC5A6C8D4FBD /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FAEEE47B620C9F14EFE0549 /* AppModel.swift */; };
 		F18FEB94763A2D126C560CC9 /* 21.webp in Resources */ = {isa = PBXBuildFile; fileRef = E3189AF288F6261E19289290 /* 21.webp */; };
 		F266204AC9081B10012D478C /* FamilySession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8230C6DB3803B55E910FA04B /* FamilySession.swift */; };
@@ -246,6 +254,7 @@
 		1D61F0289CC6F05DDB1C6907 /* translator-19.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-19.jpg"; sourceTree = "<group>"; };
 		1F249D2ADB2AA3C58EE3CC2A /* mushaf-madinah.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "mushaf-madinah.json"; sourceTree = "<group>"; };
 		2089EF6D95E4B9E27D0FD906 /* PracticeReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeReport.swift; sourceTree = "<group>"; };
+		217E36409027C68D0151784E /* AskVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskVoice.swift; sourceTree = "<group>"; };
 		2243246ACC13951F22B8B029 /* 10.webp */ = {isa = PBXFileReference; path = 10.webp; sourceTree = "<group>"; };
 		2517D8F4F15E7C6C1D19F40F /* ArabicCourse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArabicCourse.swift; sourceTree = "<group>"; };
 		26DC99170AB94E8B9B0D4CE8 /* duas.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = duas.json; sourceTree = "<group>"; };
@@ -260,6 +269,7 @@
 		30723FA92DF5FC30BA325132 /* 29.webp */ = {isa = PBXFileReference; path = 29.webp; sourceTree = "<group>"; };
 		319B2FE54BA810CB3A09FC9C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		32B9B689612D806E42FD3F42 /* PrayerWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerWidgets.swift; sourceTree = "<group>"; };
+		35308072AED72E5EE24F612B /* AskPlaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskPlaces.swift; sourceTree = "<group>"; };
 		3632EED4C59B38F0206FD0FF /* recite-license.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "recite-license.txt"; sourceTree = "<group>"; };
 		370C38EC04A238042DAA0566 /* QaidaMyselfView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaMyselfView.swift; sourceTree = "<group>"; };
 		3721E44BF0CB7F7C62984714 /* FamilySync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilySync.swift; sourceTree = "<group>"; };
@@ -292,6 +302,7 @@
 		587387B3318A332863B79B28 /* QaidaLessonReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaLessonReport.swift; sourceTree = "<group>"; };
 		591D23D486AE131AA27FD1B9 /* p31_x2017.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p31_x2017.jpg; sourceTree = "<group>"; };
 		5B57C68A828F83C98FA0FF62 /* LessonReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonReview.swift; sourceTree = "<group>"; };
+		5B601A21568987534FCD1E4D /* SalahViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalahViews.swift; sourceTree = "<group>"; };
 		5C8AF4AE47679C3C324E9B84 /* translator-32.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-32.jpg"; sourceTree = "<group>"; };
 		5CC01FBD65DA86473AB069E3 /* p45_x2480.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p45_x2480.jpg; sourceTree = "<group>"; };
 		5E0603FDFEDFAB450E5EE831 /* QuranQuiz.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranQuiz.swift; sourceTree = "<group>"; };
@@ -309,6 +320,7 @@
 		68BE7330848D363C6A190886 /* QuranLessonViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranLessonViews.swift; sourceTree = "<group>"; };
 		6B2710A019CC7B5FC56FE043 /* QaidaTrackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaTrackView.swift; sourceTree = "<group>"; };
 		6CAABB55D4B9B634C20C51AC /* 11.webp */ = {isa = PBXFileReference; path = 11.webp; sourceTree = "<group>"; };
+		6F6678BA79E507658FECFC9F /* salah-en.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "salah-en.json"; sourceTree = "<group>"; };
 		74CE3CFBF32C12CD91D10B99 /* mushaf-16.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "mushaf-16.json"; sourceTree = "<group>"; };
 		755BE24E4E6477D3150393E8 /* SalahAnimationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalahAnimationView.swift; sourceTree = "<group>"; };
 		78F1E6E7803190179C50491A /* Follower.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Follower.swift; sourceTree = "<group>"; };
@@ -328,6 +340,7 @@
 		8BB37117AF43F01C596C0B43 /* FamilyStores.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyStores.swift; sourceTree = "<group>"; };
 		8BD7460288BF68BEF85C513F /* 17.webp */ = {isa = PBXFileReference; path = 17.webp; sourceTree = "<group>"; };
 		8D3C14F153E346E8EBAD711E /* ReciteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReciteView.swift; sourceTree = "<group>"; };
+		8D5585887D29A48B31D19289 /* AskService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskService.swift; sourceTree = "<group>"; };
 		8E4D26B066B1B156AAB3136C /* 03.webp */ = {isa = PBXFileReference; path = 03.webp; sourceTree = "<group>"; };
 		8EE7FE129ADD179CB15A0A2F /* 36.webp */ = {isa = PBXFileReference; path = 36.webp; sourceTree = "<group>"; };
 		9044B17A85D2E12E8DFF6A51 /* QuranLessonVideo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranLessonVideo.swift; sourceTree = "<group>"; };
@@ -345,6 +358,7 @@
 		A431C26E7C80642970205E97 /* translator-151.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-151.jpg"; sourceTree = "<group>"; };
 		A470BCB3FB667204A788469D /* translator-44.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-44.jpg"; sourceTree = "<group>"; };
 		A5152AAA8DBE55A9BB41313A /* 01.webp */ = {isa = PBXFileReference; path = 01.webp; sourceTree = "<group>"; };
+		A5D5811FC245F5B4D9A5840D /* AskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskView.swift; sourceTree = "<group>"; };
 		A5ED2D3666542DCEF5C9B1E8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		A66B02FE04774EE17AB104B8 /* Download.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Download.swift; sourceTree = "<group>"; };
 		A8DE83D99542951142913CE7 /* DailyVerse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyVerse.swift; sourceTree = "<group>"; };
@@ -358,6 +372,7 @@
 		AFF22EF40F7244FF64D89DAE /* p37_x2243.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p37_x2243.jpg; sourceTree = "<group>"; };
 		B14FF74BD70C8B5FF4A09F0C /* OfflineRecitations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineRecitations.swift; sourceTree = "<group>"; };
 		B1DC08A047D7D7FFB25BF2F4 /* DauraWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DauraWidgets.entitlements; sourceTree = "<group>"; };
+		B2B8A7E8E767CCB83160D55E /* ArabicReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArabicReport.swift; sourceTree = "<group>"; };
 		B36AECD75C35CE56D5F6F112 /* WidgetSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSync.swift; sourceTree = "<group>"; };
 		B54F78F74994831A8E192917 /* Talk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Talk.swift; sourceTree = "<group>"; };
 		B94DD33E8BD1D1CD85767DC7 /* 28.webp */ = {isa = PBXFileReference; path = 28.webp; sourceTree = "<group>"; };
@@ -406,6 +421,7 @@
 		EFA81DDE2DC715BB9F7CF0E9 /* 08.webp */ = {isa = PBXFileReference; path = 08.webp; sourceTree = "<group>"; };
 		F2B83245EB937FC532968316 /* Teacher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Teacher.swift; sourceTree = "<group>"; };
 		F5CF82F08910FA8FE4A10891 /* QaidaLessonVideo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaLessonVideo.swift; sourceTree = "<group>"; };
+		F6901DC85B1DC59D06345A78 /* LineTurn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineTurn.swift; sourceTree = "<group>"; };
 		F7D175A5659143AEB23D39E9 /* 31.webp */ = {isa = PBXFileReference; path = 31.webp; sourceTree = "<group>"; };
 		F7D1E8DF1B2AEAA39EA2DEBF /* 32.webp */ = {isa = PBXFileReference; path = 32.webp; sourceTree = "<group>"; };
 		FC105355B8BD301FA11A1F62 /* PrayerViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerViews.swift; sourceTree = "<group>"; };
@@ -504,7 +520,12 @@
 				D4AB74CCBB6CC171024C8791 /* ArabicAudio.swift */,
 				2517D8F4F15E7C6C1D19F40F /* ArabicCourse.swift */,
 				495D9F1206F16E004EAA4C8A /* ArabicPractice.swift */,
+				B2B8A7E8E767CCB83160D55E /* ArabicReport.swift */,
 				5E51BEC3B4EBFB8B74306775 /* ArabicViews.swift */,
+				35308072AED72E5EE24F612B /* AskPlaces.swift */,
+				8D5585887D29A48B31D19289 /* AskService.swift */,
+				A5D5811FC245F5B4D9A5840D /* AskView.swift */,
+				217E36409027C68D0151784E /* AskVoice.swift */,
 				8413A79C7F428D7657F0EB25 /* Assets.xcassets */,
 				2CD77C48EB806DB18A77CCB7 /* Children.swift */,
 				794E301624C35D1A960E24A8 /* Daura.entitlements */,
@@ -564,6 +585,7 @@
 				8D3C14F153E346E8EBAD711E /* ReciteView.swift */,
 				755BE24E4E6477D3150393E8 /* SalahAnimationView.swift */,
 				A8ECF737E8347CA68A963A00 /* SalahFigure.swift */,
+				5B601A21568987534FCD1E4D /* SalahViews.swift */,
 				D4C73AD19290FE30775F9B02 /* SalahVoice.swift */,
 				DF2D0FA4A0F771027BCA05F3 /* SettingsViews.swift */,
 				A3894AF0127E1E6220EE7C34 /* SpeechListener.swift */,
@@ -621,6 +643,7 @@
 				3632EED4C59B38F0206FD0FF /* recite-license.txt */,
 				C6478A2BC56D5CC83E42EEC2 /* recite-model */,
 				5650BE5297F4699EFDB462C4 /* recite-sounds */,
+				6F6678BA79E507658FECFC9F /* salah-en.json */,
 				579363E72275A86749A38951 /* salah-steps.json */,
 				BFA0E64F625CABFDAB27F7B7 /* salah.json */,
 				AA2A7F33D4265C0A352FE30F /* timezones.txt */,
@@ -650,6 +673,7 @@
 				0CB614C4F35F99A4A9A564D8 /* Ear.swift */,
 				78F1E6E7803190179C50491A /* Follower.swift */,
 				1A40439EE2ADFF59480DBC9C /* Likeness.swift */,
+				F6901DC85B1DC59D06345A78 /* LineTurn.swift */,
 				88A0859FCF47EF8DB24D1859 /* Rule.swift */,
 				41453CED7555E243C63EE731 /* Sounds.swift */,
 				AD656381D0B90C4A0C7CFD55 /* SurahSounds.swift */,
@@ -880,6 +904,7 @@
 				2DC27ED0D62830F8BF45ADE2 /* recite-license.txt in Resources */,
 				A323C8FB0189EFBDDF3DF8B7 /* recite-model in Resources */,
 				97CDB3F3882B0D2E21320464 /* recite-sounds in Resources */,
+				B0C12FE342A0498FEF57A33A /* salah-en.json in Resources */,
 				D2C31991AB51BD6C3DAEA298 /* salah-steps.json in Resources */,
 				530A369FC6F4A0F72223DCA5 /* salah.json in Resources */,
 				9C89FC6FBCE1CE606EE1E7E0 /* timezones.txt in Resources */,
@@ -927,7 +952,12 @@
 				7107D4E9D491AF35E5588391 /* ArabicAudio.swift in Sources */,
 				B5E8CC6EBAC01EF5ECB4132B /* ArabicCourse.swift in Sources */,
 				E0C4252E9B230AEA7590CD0C /* ArabicPractice.swift in Sources */,
+				2CD59AE7F51BD9300DDBC594 /* ArabicReport.swift in Sources */,
 				3AB89EFD08B63B0D5270BA9C /* ArabicViews.swift in Sources */,
+				EF0ECFD48D27A6D1D732288E /* AskPlaces.swift in Sources */,
+				AB2224C9D13DCA193862A9C4 /* AskService.swift in Sources */,
+				C04DDB10EF533DA648B78B08 /* AskView.swift in Sources */,
+				822E7978594F700DEDBCA0E0 /* AskVoice.swift in Sources */,
 				88F366880E92AE79ADDE2D11 /* Children.swift in Sources */,
 				B59BB24F81AFCDD08C0E0E61 /* DailyVerse.swift in Sources */,
 				F4C16F7197D51C76E2ECE8CC /* DauraApp.swift in Sources */,
@@ -986,6 +1016,7 @@
 				EB78874936D5160828002C61 /* ReciteView.swift in Sources */,
 				3072AA5C02AE7F1FF91ECE6D /* SalahAnimationView.swift in Sources */,
 				811BCC03164C6FEF7D30EDDF /* SalahFigure.swift in Sources */,
+				8E97D73CA0B23BF49AD59064 /* SalahViews.swift in Sources */,
 				824C0398B0F7C5C4D920B0E1 /* SalahVoice.swift in Sources */,
 				7AFE970E9E97DBA68421B728 /* SettingsViews.swift in Sources */,
 				471486376C1185CA0B949323 /* SharedStore.swift in Sources */,
@@ -1021,6 +1052,7 @@
 				647B9B8B5E11AC402681CBB1 /* Ear.swift in Sources */,
 				CB2627D8C6CDA4F69DD356FE /* Follower.swift in Sources */,
 				B309D8C5E23457198E2FE1BA /* Likeness.swift in Sources */,
+				C5DD21777C831B4CB6563D55 /* LineTurn.swift in Sources */,
 				54DC28E15290EA24B54B37AE /* Rule.swift in Sources */,
 				D86EFAD7B5DC8D227E0B893C /* Sounds.swift in Sources */,
 				E2592D638499DE1AFFEA8C80 /* SurahSounds.swift in Sources */,
@@ -1067,6 +1099,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASK_API_URL = "https://daura-search.mujassir.com";
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -1148,8 +1181,8 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Daura films your child during a lesson or a quiz, when you turn that on, to show them when you review it and in the video you share. It also scans the code that connects a device to a parent.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Daura uses Face ID so that only you can open the parent's part of the app.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Daura uses your location for prayer times and the Qibla.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Daura uses the microphone so you can recite and have each word checked, and to follow you when you practise Arabic dialogues.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Daura turns speech into text to follow your recitation.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Daura uses the microphone so you can recite and have each word checked, to follow you when you practise Arabic dialogues, and to hear a question you ask by voice.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Daura turns speech into text to follow your recitation and to write down a question you ask by voice.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDefault;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -1206,8 +1239,8 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Daura films your child during a lesson or a quiz, when you turn that on, to show them when you review it and in the video you share. It also scans the code that connects a device to a parent.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Daura uses Face ID so that only you can open the parent's part of the app.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Daura uses your location for prayer times and the Qibla.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Daura uses the microphone so you can recite and have each word checked, and to follow you when you practise Arabic dialogues.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Daura turns speech into text to follow your recitation.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Daura uses the microphone so you can recite and have each word checked, to follow you when you practise Arabic dialogues, and to hear a question you ask by voice.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Daura turns speech into text to follow your recitation and to write down a question you ask by voice.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDefault;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -1250,6 +1283,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASK_API_URL = "https://daura-search.mujassir.com";
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";

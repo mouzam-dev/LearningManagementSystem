@@ -6,6 +6,7 @@ Native SwiftUI app for Daura-e-Ilmiyah Shariyah. It is separate from the Capacit
 - API: `https://duare-shariye.fly.dev`
 - Qur'an text: `https://api.quran.com/api/v4`
 - Prayer times: Umm al-Qura, calculated on the phone
+- Ask AI: ask by text or voice, and the app opens the ayah, dua or lesson. The AI only names the place; every word shown is the app's own. The service is in [`../search`](../search/README.md). A child's profile searches by words on the device instead
 - Noorani Qaida voices: bundled with the app, so letters play without a network connection
 
 Open `ios/Daura.xcodeproj` in Xcode, or regenerate it:
@@ -69,6 +70,14 @@ account and no server.
 - A child whose own device is connected is not on the profile screen. With every child elsewhere there is no lock.
 - It is a convenience, not security: a child can still delete the app.
 
+## Learn Salah
+
+Learn → Learn Salah (`SalahViews.swift`): the book's chapters, each in short lessons, in the look of Learn Arabic, with the
+lessons read and where to go on. `SalahBook.plan` says where each lesson starts: one is about a page of an 11-inch iPad.
+A swipe or the buttons turn to the next and previous lesson, also across chapters. The menu of every screen sets the language of the explanations (English, Roman Urdu or Urdu), pronunciation, pictures
+and footnotes. The book is `Resources/salah.json`, the website's file, in Urdu and Roman Urdu. The English is the app's own:
+edit `tools/salah-english/*.txt` and run `python3 tools/salah_english.py`, which writes `Resources/salah-en.json`.
+
 ## Learn Arabic
 
 Learn → Learn Arabic (issue #62): the website's four-book course with dialogues, words, quizzes and unit tests. Myself only
@@ -82,9 +91,11 @@ for now: a child's profile and a connected child's device do not show it (`Arabi
   never a computer voice; else the website's clip; else ours at `audio.mujassir.com/arabic` (`tools/arabic-clips.json`); else the
   device's own Arabic voice. When new clips are uploaded, add them to `arabic-clips.json` and run the script.
 - **Practice** (`ArabicPractice.swift`): a dialogue said out loud, alone or with a partner. A dialogue can only be shared out between a
-  male and a female part, which `SPEAKERS` in the script sets for every speaker; any other is for one person. `ArabicTurnTaking`
-  notices when a line has been said. If the speech checker is on the device, `ReciteEngine/Talk.swift` then compares what it heard with how
-  the words should sound and colours them; practice goes on either way. The sound is dropped once checked. The limits and how they were
+  male and a female part, which `SPEAKERS` in the script sets for every speaker; any other is for one person. `ReciteEngine/LineTurn.swift`
+  notices when a line has been said, by the voice and, if the speech checker is on the device, by the words. The microphone stays on
+  between lines, as starting it loses the first word. While it is said, the word to say is lit and the ones before it take their
+  colour. `ReciteEngine/Talk.swift` compares what it heard with how
+  the words should sound and colours them; practice goes on either way. The end has a report (`ArabicReport.swift`) to share as a PDF, a sound file or a video, made on the device; the learner's voice is kept in memory for it until the practice is closed. A word to work on is tapped to hear it cut from the line's clip (a word of the Qur'an: read by a reciter), and then from the learner's voice. The limits and how they were
   measured are in that file. Face to Face uses the phone's bottom
   and top microphones in turn. The simulator has a made-up voice.
 - **Urdu script** is ours, in `tools/arabic-urdu`, one file for a unit: the Roman Urdu text and the same in Urdu letters, where `{1}`
