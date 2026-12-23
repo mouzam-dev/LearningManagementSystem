@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mujassir.daura.core.content.arabic.hasArabicCourse
 import com.mujassir.daura.core.data.people.People
 import com.mujassir.daura.core.data.people.Stage
 import com.mujassir.daura.core.design.ArabicLabel
@@ -75,6 +77,9 @@ fun LearnScreen(onOpen: (Any) -> Unit, model: LearnViewModel = hiltViewModel()) 
                 if (Stage.Nazra in places && Stage.Hifz in places) HorizontalDivider(Modifier.padding(start = 64.dp), color = Daura.colors.line)
                 if (Stage.Hifz in places) FeatureRow(Stage.Hifz.title, Icons.Rounded.Psychology, Tints.purple, urdu = "حفظ قرآن",
                     subtitle = "Recite from memory and check each word", onClick = { onOpen(Routes.Hifz()) }) { Chevron() }
+            }
+            if (who.hasArabicCourse) SettingsGroup("Arabic language") {
+                FeatureRow("Learn Arabic", Icons.Rounded.Translate, Tints.indigo, subtitle = "Four books of dialogues, words and quizzes", onClick = { onOpen(Routes.LearnArabic) }) { Chevron() }
             }
             if (!who.isChildView) SettingsGroup("Prayer") {
                 FeatureRow("Duas", Icons.Rounded.VolunteerActivism, Tints.teal, subtitle = "Daily supplications with meaning", onClick = { onOpen(Routes.Duas) }) { Chevron() }

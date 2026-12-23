@@ -40,6 +40,8 @@ object Routes {
     @Serializable data object Qibla
     @Serializable data object Duas
     @Serializable data object LearnSalah
+    /** The course of four books. Only where `Who.hasArabicCourse`. */
+    @Serializable data object LearnArabic
 
     // People
     @Serializable data object AccountSetup

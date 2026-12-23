@@ -20,28 +20,29 @@ class TodayRulesTest {
 
     @Test fun `reading a layout`() {
         val layout = TodayLayout.of("verse,-prayer,quran")
-        assertEquals("verse,prayer,tracker,quran,children,qaida,nazra,hifz,shortcuts", keys(layout))
+        assertEquals("verse,prayer,tracker,quran,children,qaida,nazra,hifz,arabic,shortcuts", keys(layout))
         assertEquals(setOf(TodayCard.Prayer), layout.hidden)
-        assertEquals("verse,-prayer,tracker,quran,children,qaida,nazra,hifz,shortcuts", layout.toString())
+        assertEquals("verse,-prayer,tracker,quran,children,qaida,nazra,hifz,arabic,shortcuts", layout.toString())
         assertEquals(layout, TodayLayout.of(layout.toString()))
         assertEquals(TodayLayout(), TodayLayout.of(""))
-        assertEquals("prayer,tracker,quran,children,qaida,nazra,hifz,shortcuts,verse", TodayLayout().toString())
+        assertEquals("prayer,tracker,quran,children,qaida,nazra,hifz,arabic,shortcuts,verse", TodayLayout().toString())
         // Unknown and repeated names; the first card missing.
-        assertEquals("prayer,tracker,hifz,shortcuts,verse,quran,children,qaida,nazra", keys(TodayLayout.of("tracker,moon,-hifz,hifz,quran")))
+        assertEquals("prayer,tracker,hifz,arabic,shortcuts,verse,quran,children,qaida,nazra", keys(TodayLayout.of("tracker,moon,-hifz,hifz,quran")))
     }
 
     @Test fun `what shows for whom`() {
         val all = TodayLayout()
-        assertEquals(listOf("prayer", "tracker", "quran", "nazra", "hifz", "shortcuts", "verse"), all.visible(false, false, Stage.entries).map { it.key })
-        assertEquals(listOf("prayer", "tracker", "quran", "children", "qaida", "shortcuts", "verse"), all.visible(true, true, listOf(Stage.Qaida)).map { it.key })
-        assertFalse(TodayCard.Verse in all.show(TodayCard.Verse, false).visible(true, true, Stage.entries))
+        assertEquals(listOf("prayer", "tracker", "quran", "nazra", "hifz", "shortcuts", "verse"), all.visible(false, false, Stage.entries, false).map { it.key })
+        assertEquals(listOf("prayer", "tracker", "quran", "children", "qaida", "shortcuts", "verse"), all.visible(true, true, listOf(Stage.Qaida), false).map { it.key })
+        assertEquals(listOf("prayer", "tracker", "quran", "nazra", "hifz", "arabic", "shortcuts", "verse"), all.visible(false, false, Stage.entries, true).map { it.key })
+        assertFalse(TodayCard.Verse in all.show(TodayCard.Verse, false).visible(true, true, Stage.entries, true))
     }
 
     @Test fun `cards that do not show keep their place`() {
         val layout = TodayLayout()
         // Children and the Qaida do not show, and stay between the Qur'an's and Nazra's places.
         val moved = layout.arranged(listOf(TodayCard.Verse, TodayCard.Prayer, TodayCard.Tracker, TodayCard.Quran, TodayCard.Nazra, TodayCard.Hifz, TodayCard.Shortcuts))
-        assertEquals("verse,prayer,tracker,children,qaida,quran,nazra,hifz,shortcuts", keys(moved))
+        assertEquals("verse,prayer,tracker,children,qaida,quran,nazra,arabic,hifz,shortcuts", keys(moved))
         assertEquals(listOf(TodayCard.Tracker, TodayCard.Prayer), layout.move(TodayCard.Prayer, 1).order.take(2))
         assertEquals(layout, layout.move(TodayCard.Prayer, -1))
     }

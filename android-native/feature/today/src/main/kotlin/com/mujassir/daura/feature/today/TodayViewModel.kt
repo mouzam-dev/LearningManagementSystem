@@ -2,6 +2,10 @@ package com.mujassir.daura.feature.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mujassir.daura.core.content.arabic.ArabicContent
+import com.mujassir.daura.core.content.arabic.ArabicProgress
+import com.mujassir.daura.core.content.arabic.ArabicStore
+import com.mujassir.daura.core.content.arabic.hasArabicCourse
 import com.mujassir.daura.core.content.quran.MushafKind
 import com.mujassir.daura.core.content.quran.QuranContent
 import com.mujassir.daura.core.content.quran.ReadingPlaces
@@ -76,6 +80,9 @@ sealed interface Reading {
     data class Flowing(val surah: Int, val name: String, val ayah: Int) : Reading
 }
 
+/** [text]: such as "Book 1 · Unit 2 · Lesson 3", empty for the moment it takes to read the course. */
+data class ArabicPlaceNow(val text: String = "", val share: Float? = null)
+
 data class ChildEntry(val child: Child, val stage: Stage, val row: ChildRow)
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -83,15 +90,17 @@ data class ChildEntry(val child: Child, val stage: Stage, val row: ChildRow)
 class TodayViewModel @Inject constructor(
     private val people: People, private val settings: AppSettings, places: PlaceStore, private val quran: QuranContent,
     private val qaidaLessons: QaidaLessonStore, private val quranLessons: QuranLessonStore, private val openings: Openings,
-    overviews: Set<@JvmSuppressWildcards LearningOverview>, playback: Optional<QuranPlayback>,
+    private val arabicContent: ArabicContent, private val arabicStore: ArabicStore, overviews: Set<@JvmSuppressWildcards LearningOverview>, playback: Optional<QuranPlayback>,
 ) : ViewModel() {
     data class State(
         val who: Who, val layout: TodayLayout, val size: PrayerCardSize, val day: LocalDate, val verseLeads: Boolean, val qaidaStarted: Boolean,
         val learning: Map<Stage, LearningCard>,
+        /** Where Learn Arabic goes on; null until it was opened once, and for a child. */
+        val arabic: ArabicPlaceNow? = null,
     ) {
         val verse = DailyVerse.on(day)
         /** In their own order, which the first opening of the day does not change. */
-        val visible = layout.visible(qaidaStarted, who.children.isNotEmpty(), who.places)
+        val visible = layout.visible(qaidaStarted, who.children.isNotEmpty(), who.places, arabic != null)
         val leads get() = verseLeads && TodayCard.Verse in visible
         val cards = if (leads) listOf(TodayCard.Verse) + (visible - TodayCard.Verse) else visible
     }
@@ -104,12 +113,20 @@ class TodayViewModel @Inject constructor(
     private val verseLeads = MutableStateFlow(isFirstToday())
     private var seenOpening = -1
 
-    private data class Own(val person: String, val layout: TodayLayout, val size: PrayerCardSize, val qaidaStarted: Boolean)
+    private data class Own(val person: String, val layout: TodayLayout, val size: PrayerCardSize, val qaidaStarted: Boolean, val arabic: ArabicPlaceNow?)
     private val own: Flow<Own> = person.flatMapLatest { person ->
         combine(
             settings.flow(Settings.todayLayout.of(person)).map(TodayLayout::of), settings.flow(Settings.todayPrayerSize.of(person)).map(PrayerCardSize::of),
-            settings.flow(Settings.qaidaStarted.of(person)), settings.flow(Settings.qaidaPage.of(person)),
-        ) { layout, size, started, page -> Own(person, layout, size, started || page > 0) }
+            settings.flow(Settings.qaidaStarted.of(person)), settings.flow(Settings.qaidaPage.of(person)), arabicStore.progress,
+        ) { layout, size, started, page, progress -> Own(person, layout, size, started || page > 0, arabic(progress)) }
+    }
+
+    private suspend fun arabic(progress: ArabicProgress): ArabicPlaceNow? {
+        if (!progress.opened) return null
+        val course = arabicContent.course()
+        val place = progress.resume(course) ?: return ArabicPlaceNow()
+        val unit = course.unit(place.unit) ?: return ArabicPlaceNow()
+        return ArabicPlaceNow("Book ${unit.book} · Unit ${unit.unit} · " + if (place.isTest) "Test" else "Lesson ${place.lesson}", progress.share(unit))
     }
 
     private val learning: Flow<Map<Stage, LearningCard>> =
@@ -120,13 +137,13 @@ class TodayViewModel @Inject constructor(
         }
 
     private fun state(who: Who, own: Own, day: LocalDate, leads: Boolean, learning: Map<Stage, LearningCard>) =
-        State(who, own.layout, own.size, day, leads, own.qaidaStarted || learning[Stage.Qaida]?.used == true, learning)
+        State(who, own.layout, own.size, day, leads, own.qaidaStarted || learning[Stage.Qaida]?.used == true, learning, own.arabic.takeIf { who.hasArabicCourse })
 
     val state: StateFlow<State> = combine(people.who, own, day, verseLeads, learning, ::state)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), people.now.let { who ->
             val started = settings[Settings.qaidaStarted.of(who.person)] || settings[Settings.qaidaPage.of(who.person)] > 0
             val layout = TodayLayout.of(settings[Settings.todayLayout.of(who.person)])
-            state(who, Own(who.person, layout, PrayerCardSize.of(settings[Settings.todayPrayerSize.of(who.person)]), started), LocalDate.now(), verseLeads.value, emptyMap())
+            state(who, Own(who.person, layout, PrayerCardSize.of(settings[Settings.todayPrayerSize.of(who.person)]), started, if (arabicStore.progress.value.opened) ArabicPlaceNow() else null), LocalDate.now(), verseLeads.value, emptyMap())
         })
 
     // Opening Today

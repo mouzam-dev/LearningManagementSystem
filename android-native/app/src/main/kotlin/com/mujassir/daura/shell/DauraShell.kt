@@ -48,6 +48,7 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.Routes
+import com.mujassir.daura.feature.arabic.arabicGraph
 import com.mujassir.daura.feature.family.ProfilesScreen
 import com.mujassir.daura.feature.family.familyGraph
 import com.mujassir.daura.feature.practice.practiceGraph
@@ -163,6 +164,7 @@ private fun NavGraphBuilder.tab(tab: Tab, nav: NavHostController) {
         qaidaGraph(nav)
         practiceGraph(nav)
         prayerGraph(nav)
+        arabicGraph(nav)
         familyGraph(nav)
         settingsGraph(nav)
     }

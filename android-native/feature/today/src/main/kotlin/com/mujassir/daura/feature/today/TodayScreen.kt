@@ -83,6 +83,7 @@ fun TodayScreen(onOpen: (Any) -> Unit, onPrayer: () -> Unit, canSearch: Boolean,
                             TodayCard.Qaida, TodayCard.Nazra, TodayCard.Hifz -> LearningRow(card, state.learning[card.stage]) {
                                 open(if (card == TodayCard.Qaida) Routes.Qaida() else if (card == TodayCard.Nazra) Routes.Nazra() else Routes.Hifz())
                             }
+                            TodayCard.Arabic -> ArabicRow(state.arabic) { open(Routes.LearnArabic) }
                             TodayCard.Shortcuts -> Titled("Shortcuts") { ShortcutsCard(state.who.places, canSearch, open) }
                             TodayCard.Verse -> Titled("Verse of the day") { VerseCard(state.verse) }
                         }

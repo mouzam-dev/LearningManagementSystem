@@ -206,6 +206,21 @@ internal fun LearningRow(which: TodayCard, card: LearningCard?, onOpen: () -> Un
     }
 }
 
+/** Where Learn Arabic goes on, and how much of that unit is done. */
+@Composable
+internal fun ArabicRow(now: ArabicPlaceNow?, onOpen: () -> Unit) = DauraCard(Modifier.fillMaxWidth(), onOpen, 14.dp) {
+    val tint = TodayCard.Arabic.tint
+    Row(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Box(Modifier.size(56.dp).background(tint.copy(alpha = 0.13f), MaterialTheme.shapes.medium).clearAndSetSemantics {}, Alignment.Center) { ArabicLabel("ض", size = 26.sp, color = tint) }
+        Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
+            Text(TodayCard.Arabic.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Line(now?.text.orEmpty())
+            Bar(now?.share ?: 0f, tint)
+        }
+        Chevron()
+    }
+}
+
 @Composable
 private fun Bar(progress: Float, color: Color, modifier: Modifier = Modifier) =
     LinearProgressIndicator({ progress }, modifier.fillMaxWidth(), color = color, trackColor = color.copy(alpha = 0.16f), drawStopIndicator = {})
