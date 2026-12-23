@@ -82,8 +82,9 @@ for now: a child's profile and a connected child's device do not show it (`Arabi
   never a computer voice; else the website's clip; else ours at `audio.mujassir.com/arabic` (`tools/arabic-clips.json`); else the
   device's own Arabic voice. When new clips are uploaded, add them to `arabic-clips.json` and run the script.
 - **Practice** (`ArabicPractice.swift`): a dialogue said out loud, alone or with a partner. A dialogue can only be shared out between a
-  male and a female part, which `SPEAKERS` in the script sets for every speaker; any other is for one person. `ArabicTurnTaking`
-  notices when a line has been said. If the speech checker is on the device, `ReciteEngine/Talk.swift` then compares what it heard with how
+  male and a female part, which `SPEAKERS` in the script sets for every speaker; any other is for one person. `ReciteEngine/LineTurn.swift`
+  notices when a line has been said, by the voice and, if the speech checker is on the device, by the words. The microphone stays on
+  between lines, as starting it loses the first word. `ReciteEngine/Talk.swift` then compares what it heard with how
   the words should sound and colours them; practice goes on either way. The sound is dropped once checked. The limits and how they were
   measured are in that file. Face to Face uses the phone's bottom
   and top microphones in turn. The simulator has a made-up voice.

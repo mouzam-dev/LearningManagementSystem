@@ -38,7 +38,7 @@ extension ArabicLine.Part {
 actor ArabicLineChecker {
     static let shared = ArabicLineChecker()
     static let key = "arabic.practice.check"
-    /// On, unless it was turned off, and the model has been downloaded.
+    /// Whether the words are coloured: unless that was turned off, and once the model has been downloaded.
     static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true && ReciteModel.saved != nil }
     private var ear: Ear?
 
@@ -50,27 +50,13 @@ actor ArabicLineChecker {
         return ear
     }
 
+    /// What was said in 16 kHz mono sound; nil without a model.
+    func listen(_ sound: [Float]) -> Listening? { try? loaded()?.listen(sound) }
+
     /// How each word was said, or nil if it could not be checked.
-    func judge(_ sound: ArabicVoice, words: [String]) -> [SaidWord?]? {
-        // The model takes in 30 s at most.
-        guard sound.seconds < 28, let audio = sound.resampled, audio.count > 3200, let heard = try? loaded()?.listen(audio), !heard.isEmpty else { return nil }
+    func judge(_ sound: [Float], words: [String]) -> [SaidWord?]? {
+        guard sound.count > 3200, let heard = listen(sound), !heard.isEmpty else { return nil }
         return heard.judge(words)
-    }
-}
-
-/// What the microphone heard in one turn.
-struct ArabicVoice: Sendable {
-    var samples: [Float] = []
-    var rate = 48000.0
-    var seconds: Double { Double(samples.count) / rate }
-
-    /// 16 kHz, as the model takes it.
-    var resampled: [Float]? {
-        guard let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: 1, interleaved: false),
-              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(max(1, samples.count))) else { return nil }
-        buffer.frameLength = AVAudioFrameCount(samples.count)
-        samples.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count) }
-        return QaidaSound.resample(buffer)
     }
 }
 
@@ -237,13 +223,23 @@ final class ArabicPractice {
     private(set) var hasStarted = false
     /// Without it the learner taps when a line is said.
     private(set) var hasMicrophone = true
+    /// Sound is coming in. A microphone takes a moment to start, and what is said before that is lost.
+    private(set) var isHearing = false
     /// How the words of a line were said, by its place in the dialogue.
     private(set) var said: [Int: [SaidWord?]] = [:]
 
-    @ObservationIgnored private var voice = ArabicVoice()
     @ObservationIgnored private let microphone = Microphone()
     @ObservationIgnored private var task: Task<Void, Never>?
-    @ObservationIgnored private var turn = ArabicTurnTaking(line: "")
+    @ObservationIgnored private var turn = LineTurn(words: [])
+    /// How loud the room was in the last turn.
+    @ObservationIgnored private var room: Float?
+    /// When the turn began, and when sound last came in, in seconds of the device's clock.
+    @ObservationIgnored private var from = 0.0
+    @ObservationIgnored private var lastSound = 0.0
+    /// The model helps to hear when a line is said, also when the words are not coloured.
+    @ObservationIgnored private var hasModel = false
+    @ObservationIgnored private var isChecking = false
+    @ObservationIgnored private var watch: Task<Void, Never>?
     /// Sound still on its way from an earlier turn is left out.
     @ObservationIgnored private var turnNumber = 0
     @ObservationIgnored private var isOpen = false
@@ -270,14 +266,15 @@ final class ArabicPractice {
         MushafAudio.shared.pause()
         hasMicrophone = await AVAudioApplication.requestRecordPermission()
         guard isOpen else { return } // closed while the question was on the screen
-        if ArabicLineChecker.isOn { Task { await ArabicLineChecker.shared.prepare() } }
+        hasModel = ReciteModel.saved != nil
+        if hasModel { Task { await ArabicLineChecker.shared.prepare() } }
         go(to: 0)
     }
 
     func close() {
         isOpen = false
         halt()
-        microphone.stop()
+        closeMicrophone()
         guard ArabicPlayer.shared.leavesSession else { return }
         ArabicPlayer.shared.leavesSession = false
         let session = AVAudioSession.sharedInstance()
@@ -291,6 +288,7 @@ final class ArabicPractice {
     func pause() {
         guard ![.paused, .finished, .ready].contains(state) else { return }
         halt()
+        closeMicrophone()
         state = .paused
     }
 
@@ -313,7 +311,7 @@ final class ArabicPractice {
         task = Task {
             await say()
             guard !Task.isCancelled else { return }
-            listen()
+            listen(afterApp: true)
         }
     }
 
@@ -324,26 +322,28 @@ final class ArabicPractice {
         stopListening()
     }
 
-    private func go(to index: Int) {
+    private func go(to index: Int, afterApp: Bool = false) {
         halt()
         guard isOpen else { return }
         guard items.indices.contains(index) else {
             state = .finished
-            microphone.stop()
+            closeMicrophone()
             return
         }
         self.index = index
         prepareSound()
         if speaker != nil {
-            if UserDefaults.standard.bool(forKey: Self.playFirstKey) { hearLine() } else { listen() }
+            if UserDefaults.standard.bool(forKey: Self.playFirstKey) { hearLine() } else { listen(afterApp: afterApp) }
             return
         }
         task = Task {
             await say()
             guard !Task.isCancelled else { return }
-            try? await Task.sleep(for: .milliseconds(250))
+            // Whoever answers may do so at once.
+            let isAnswered = next.map { way.roles.speaker($0) != nil } ?? false
+            if !isAnswered { try? await Task.sleep(for: .milliseconds(250)) }
             guard !Task.isCancelled else { return }
-            go(to: index + 1)
+            go(to: index + 1, afterApp: true)
         }
     }
 
@@ -355,79 +355,134 @@ final class ArabicPractice {
 
     // MARK: The microphone
 
-    /// One set-up for playing and listening, so that turns follow each other without a gap.
+    /// One set-up for playing and listening, and the microphone stays on from line to line: starting it takes a moment, and
+    /// people answer the moment a line ends. What it hears while the app speaks is thrown away.
     private func prepareSound() {
         guard hasMicrophone else {
             ArabicPlayer.shared.leavesSession = false
             return
         }
+        #if targetEnvironment(simulator)
+        let isOn = isHearing
+        #else
+        let isOn = microphone.isRunning
+        #endif
+        guard !isOn else { return }
+        isHearing = false
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
             try session.setActive(true)
             ArabicPlayer.shared.leavesSession = true
+            #if targetEnvironment(simulator)
+            isHearing = true
+            #else
+            var converter: AVAudioConverter?
+            // A small piece at a time, so that the end of a line is noticed soon.
+            try microphone.start(bufferSize: 1024) { [weak self] buffer, time in
+                if converter?.inputFormat != buffer.format { converter = AVAudioConverter(from: buffer.format, to: QaidaSound.output) }
+                guard let piece = QaidaSound.resample(buffer, using: converter) else { return }
+                let start = time.isHostTimeValid ? AVAudioTime.seconds(forHostTime: time.hostTime) : Self.now
+                Task { @MainActor in self?.hear(piece, from: start) }
+            }
+            #endif
         } catch {
-            hasMicrophone = false
-            ArabicPlayer.shared.leavesSession = false
+            // Tried again while listening.
         }
     }
 
-    private func listen() {
+    private func closeMicrophone() {
+        microphone.stop()
+        isHearing = false
+    }
+
+    private nonisolated static var now: Double { AVAudioTime.seconds(forHostTime: mach_absolute_time()) }
+
+    private func listen(afterApp: Bool = false) {
+        if hasMicrophone, chooseMicrophone() { closeMicrophone() }
+        prepareSound()
         turnNumber += 1
-        turn = ArabicTurnTaking(line: line.ar, room: turn.room)
+        turn = LineTurn(words: line.spokenWords, room: room)
+        isChecking = false
+        // The app's voice is still in the air for a moment.
+        from = Self.now + (afterApp ? AVAudioSession.sharedInstance().outputLatency + 0.05 : 0)
         (levels, hasStarted, state) = ([], false, .listening)
-        voice = ArabicVoice()
         said[index] = nil
         guard hasMicrophone else { return }
         #if targetEnvironment(simulator)
         pretend(turnNumber)
         #else
-        chooseMicrophone()
-        let number = turnNumber
-        do {
-            try microphone.start(bufferSize: 1024) { [weak self] buffer, _ in
-                let sound = Self.loudness(buffer), rate = buffer.format.sampleRate
-                let samples = buffer.floatChannelData.map { Array(UnsafeBufferPointer(start: $0[0], count: Int(buffer.frameLength))) } ?? []
-                Task { @MainActor in
-                    self?.keep(samples, rate: rate, turn: number)
-                    self?.heard(sound, turn: number)
-                }
-            }
-        } catch {
-            hasMicrophone = false
-        }
+        keepListening(turnNumber)
         #endif
+    }
+
+    /// A microphone can fail to start, or go silent when headphones are connected. Then it is started again.
+    private func keepListening(_ number: Int) {
+        lastSound = Self.now
+        watch = Task {
+            var failures = 0
+            while number == turnNumber, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard number == turnNumber, !Task.isCancelled, Self.now - lastSound > 1 else { continue }
+                failures += 1
+                if failures > 4 {
+                    closeMicrophone()
+                    hasMicrophone = false // the learner taps instead
+                    return
+                }
+                closeMicrophone()
+                prepareSound()
+                lastSound = Self.now
+            }
+        }
     }
 
     private func stopListening() {
         turnNumber += 1
-        microphone.stop()
+        watch?.cancel()
+        watch = nil
+        if state == .listening { room = turn.room }
         (levels, hasStarted) = ([], false)
     }
 
-    private func heard(_ sound: [(decibels: Double, seconds: Double)], turn number: Int) {
-        for bit in sound {
-            guard number == turnNumber, state == .listening else { return }
-            let isDone = turn.hear(bit.decibels, for: bit.seconds)
-            levels = levels.suffix(23) + [turn.level]
-            if turn.hasStarted != hasStarted { hasStarted = turn.hasStarted }
-            if isDone { return done() }
+    /// Takes in what the microphone heard, whoever's turn it is.
+    private func hear(_ piece: [Float], from start: Double) {
+        lastSound = Self.now
+        // It gives pure silence while it starts.
+        if !isHearing {
+            guard piece.contains(where: { abs($0) > 0.00001 }) else { return }
+            isHearing = true
         }
-    }
-
-    /// The voice of this turn, with a second before it began.
-    private func keep(_ samples: [Float], rate: Double, turn number: Int) {
-        guard number == turnNumber, state == .listening, ArabicLineChecker.isOn, voice.seconds < 30 else { return }
-        voice.rate = rate
-        voice.samples += samples
-        if !hasStarted, voice.seconds > 1.5 { voice.samples.removeFirst(voice.samples.count - Int(rate)) }
+        guard state == .listening else { return }
+        let early = Int((from - start) * QaidaSound.output.sampleRate)
+        guard early < piece.count else { return }
+        let isOver = turn.add(early > 0 ? Array(piece[early...]) : piece)
+        levels = levels.suffix(7) + [turn.level]
+        if turn.hasStarted != hasStarted { hasStarted = turn.hasStarted }
+        guard hasModel else {
+            if isOver { done() }
+            return
+        }
+        guard turn.isDue, !isChecking else { return }
+        isChecking = true
+        turn.willCheck()
+        let sound = turn.sound, number = turnNumber
+        Task {
+            let heard = await ArabicLineChecker.shared.listen(sound)
+            guard number == turnNumber, state == .listening else { return }
+            isChecking = false
+            guard let heard else {
+                hasModel = false
+                return
+            }
+            if turn.check(heard, count: sound.count) { done() }
+        }
     }
 
     /// Colours the line's words once they are checked, while practice goes on.
     private func check() {
         guard ArabicLineChecker.isOn else { return }
-        let sound = voice, index = index, words = line.spokenWords
-        voice = ArabicVoice()
+        let sound = turn.sound, index = index, words = line.spokenWords
         Task {
             guard let marks = await ArabicLineChecker.shared.judge(sound, words: words), isOpen else { return }
             withAnimation { said[index] = marks }
@@ -448,49 +503,40 @@ final class ArabicPractice {
     }
 
     /// For Face to Face: the microphone at the end of the phone where the speaker sits. Devices without a choice use the one they have.
-    private func chooseMicrophone() {
-        guard way == .faceToFace else { return }
+    /// Whether it is another one than before.
+    private func chooseMicrophone() -> Bool {
+        guard way == .faceToFace else { return false }
         let session = AVAudioSession.sharedInstance()
-        guard let port = session.availableInputs?.first(where: { $0.portType == .builtInMic }) else { return }
+        guard let port = session.availableInputs?.first(where: { $0.portType == .builtInMic }) else { return false }
         try? session.setPreferredInput(port)
         let wanted: AVAudioSession.Orientation = speaker == far ? .front : .bottom
-        guard let source = port.dataSources?.first(where: { $0.orientation == wanted }) else { return }
+        guard let source = port.dataSources?.first(where: { $0.orientation == wanted }),
+              port.preferredDataSource?.dataSourceID != source.dataSourceID else { return false }
         // The top microphone can favour what is in front of it.
         if source.supportedPolarPatterns?.contains(.cardioid) == true { try? source.setPreferredPolarPattern(.cardioid) }
         try? port.setPreferredDataSource(source)
+        return true
     }
 
     /// The part of the partner at the top of the phone.
     var far = ArabicLine.Part.female
 
-    /// How loud each 1/30 s of the sound is.
-    nonisolated private static func loudness(_ buffer: AVAudioPCMBuffer) -> [(decibels: Double, seconds: Double)] {
-        guard let samples = buffer.floatChannelData?[0] else { return [] }
-        let rate = buffer.format.sampleRate, count = Int(buffer.frameLength), size = max(1, Int(rate / 30))
-        return stride(from: 0, to: count, by: size).map { start in
-            let end = min(count, start + size)
-            var sum = 0.0
-            for i in start..<end { sum += Double(samples[i]) * Double(samples[i]) }
-            return (10 * log10(sum / Double(end - start) + 1e-10), Double(end - start) / rate)
-        }
-    }
-
     #if targetEnvironment(simulator)
-    /// The simulator would listen to the Mac's room. This is a made-up voice instead, to see the screens at work.
+    /// The simulator would listen to the Mac's room. This is the line's own clip next to a fan instead, or every third time
+    /// that of another line, for the other colours.
     private func pretend(_ number: Int) {
-        let talk = turn.expected + 1.2
-        // What is checked is the line's own clip, or every third time that of another line, for the other colours.
         let line = index % 3 == 2 ? items[(index + 2) % items.count].line : line
-        if let name = line.audio, let url = ArabicClips.shared.local(name), let sound = QaidaSound.read(url, from: 0, to: 28) {
-            voice = ArabicVoice(samples: sound, rate: 16000)
-        }
+        let voice = line.audio.flatMap { ArabicClips.shared.local($0) }.flatMap { QaidaSound.read($0, from: 0, to: 25) } ?? []
         Task {
-            var time = 0.0
+            var place = -16000, hum: Float = 0
             while number == turnNumber {
-                try? await Task.sleep(for: .milliseconds(33))
-                time += 0.033
-                let isVoice = time > 1.2 && time < talk
-                heard([(isVoice ? -24 + 9 * sin(time * 11) : -58, 0.033)], turn: number)
+                try? await Task.sleep(for: .milliseconds(100))
+                let piece = (0..<1600).map { i -> Float in
+                    hum = hum * 0.98 + Float.random(in: -0.002...0.002)
+                    return hum + (voice.indices.contains(place + i) ? voice[place + i] * 0.5 : 0)
+                }
+                place += 1600
+                hear(piece, from: Self.now)
             }
         }
     }
@@ -809,6 +855,7 @@ private struct ArabicTurnLabel: View {
         case .listening:
             guard let speaker = practice.speaker else { return " " }
             if let part, speaker != part, speaker != .everyone { return "Listen to your partner" }
+            if practice.hasMicrophone, !practice.isHearing { return "One moment…" }
             if practice.hasStarted { return "Listening…" }
             if speaker == .everyone { return practice.way == .myself ? "Your turn: say it out loud" : "Say it together" }
             return practice.way == .sideBySide ? "\(speaker.title): say it out loud" : "Your turn: say it out loud"
@@ -826,7 +873,7 @@ private struct ArabicSeat: View {
     var isNamed = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var isListening: Bool { practice.state == .listening && part != nil && (practice.speaker == part || practice.speaker == .everyone) }
+    private var isListening: Bool { practice.state == .listening && (practice.isHearing || !practice.hasMicrophone) && part != nil && (practice.speaker == part || practice.speaker == .everyone) }
     /// The app says this one's line, for them to hear first, or its own.
     private var isSpeaking: Bool { practice.state == .speaking && practice.speaker == part }
     private var isHeard: Bool { practice.state == .heard && (practice.speaker == part || practice.speaker == .everyone) && part != nil }
@@ -891,7 +938,7 @@ private struct ArabicSeat: View {
         let levels = practice.levels
         return HStack(spacing: 3) {
             ForEach(0..<5, id: \.self) { bar in
-                let value = isListening ? (levels.count > bar * 3 ? levels[levels.count - 1 - bar * 3] : 0)
+                let value = isListening ? (levels.count > bar ? levels[levels.count - 1 - bar] : 0)
                     : isSpeaking ? (reduceMotion ? 0.4 : (sin(now * 9 - Double(bar) * 1.1) + 1) / 2 * (0.9 - Double(bar) * 0.13)) : 0
                 Capsule().fill(tint.opacity(0.85 - Double(bar) * 0.13)).frame(width: 4, height: 5 + size * 0.55 * value)
             }
