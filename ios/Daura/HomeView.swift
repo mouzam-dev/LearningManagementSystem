@@ -130,6 +130,12 @@ struct HomeView: View {
         .navigationDestination(isPresented: $showNazra) { NazraView() }
         .navigationDestination(isPresented: $showHifz) { HifzView() }
         .navigationDestination(isPresented: $showPrayer) { PrayerTimesView() }
+        // Also at the end of the screen; here it is seen without scrolling there.
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showCustomize = true } label: { Label("Customize Today", systemImage: "slider.horizontal.3") }
+            }
+        }
         .sheet(isPresented: $showCustomize) {
             TodayCustomizeSheet(layout: $layout, prayerSize: $prayerSize)
         }
@@ -282,7 +288,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("Noorani Qaida").font(.headline).foregroundStyle(Palette.ink)
-                    Text(QaidaHomeView.urdu).font(.subheadline).urdu().foregroundStyle(Palette.green).lineLimit(1).fixedSize()
+                    SupportTitle(section: .qaida)
                 }
                 Text(model.qaidaPage > 0 ? "Page \(model.qaidaPage) of 39" : "Start with the single letters")
                     .font(.subheadline)
@@ -309,7 +315,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("Learn Arabic").font(.headline).foregroundStyle(Palette.ink)
-                    Text(ArabicHomeView.urdu).font(.subheadline).urdu().foregroundStyle(Palette.green).lineLimit(1).fixedSize()
+                    SupportTitle(section: .arabic)
                 }
                 if let place {
                     Text(ArabicPlaceText.position(place) + (place.isTest ? " · Test" : "")).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
@@ -347,7 +353,7 @@ struct HomeView: View {
     private func destination(_ target: Shortcut.Target) -> some View {
         switch target {
         case .qibla: QiblaView()
-        case .duas: DuasView()
+        case .duas: if Family.isChildDevice { DuasView() } else { LearnDuaView() }
         case .salah: SalahView()
         case .recite: NazraView()
         case .memorize: HifzView()

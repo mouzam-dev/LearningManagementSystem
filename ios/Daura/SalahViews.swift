@@ -186,7 +186,7 @@ struct SalahRead: RawRepresentable, Equatable {
 
 /// The options every screen has in its menu.
 private struct SalahOptions: View {
-    @AppStorage(SalahLanguage.storageKey) private var language = SalahLanguage.roman
+    @AppStorage(SalahLanguage.storageKey) private var language = SalahLanguage.english
     @AppStorage(SalahOption.pronunciation) private var pronunciation = true
     @AppStorage(SalahOption.pictures) private var pictures = true
     @AppStorage(SalahOption.notes) private var notes = true
@@ -206,7 +206,10 @@ private struct SalahOptions: View {
     }
 
     private func choice(_ name: String, _ value: SalahLanguage) -> some View {
-        Toggle(name, isOn: Binding(get: { language == value }, set: { _ in language = value }))
+        Toggle(name, isOn: Binding(get: { language == value }, set: { _ in
+            language = value
+            if value == .urdu { SupportOffer.shared.chose(.urdu) }
+        }))
     }
 }
 
@@ -221,7 +224,7 @@ private struct SalahRichText: View {
     var size = Size.text
     /// nil leaves the colour to the parent, as on the green card.
     var ruling: Color? = Palette.goldDeep
-    @AppStorage(SalahLanguage.storageKey) private var language = SalahLanguage.roman
+    @AppStorage(SalahLanguage.storageKey) private var language = SalahLanguage.english
     @AppStorage(ArabicFont.storageKey) private var choice = ArabicFont.standard.rawValue
     @ScaledMetric(relativeTo: .body) private var unit: CGFloat = 1
 
@@ -327,7 +330,6 @@ extension SalahBook {
 }
 
 struct SalahView: View {
-    static let urdu = "نماز سیکھیں"
     /// The 2D Animation lessons are hidden for now; true brings them back.
     private static let showsAnimation = false
 
@@ -661,7 +663,7 @@ struct SalahTopicPage: View {
     @AppStorage(SalahOption.pronunciation) private var pronunciation = true
     @AppStorage(SalahOption.pictures) private var pictures = true
     @AppStorage(SalahOption.notes) private var notes = true
-    @AppStorage(SalahLanguage.storageKey) private var language = SalahLanguage.roman
+    @AppStorage(SalahLanguage.storageKey) private var language = SalahLanguage.english
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     /// A number stands where its line starts: on the right in Urdu.

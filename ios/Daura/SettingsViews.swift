@@ -31,6 +31,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("appearance") private var appearance = Appearance.system.rawValue
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
+    @AppStorage(SupportLanguage.key) private var supportLanguage = SupportLanguage.english
     @State private var updateMessage: String?
     @State private var checking = false
     @State private var showUpdate = false
@@ -53,6 +54,16 @@ struct SettingsView: View {
         guard all > 0 else { return "Just me" }
         let people = "You and \(all) \(all == 1 ? "child" : "children")"
         return away == 0 ? "\(people) on this \(Device.name)" : "\(people), \(away) on their own device"
+    }
+
+    private var supportLabel: some View {
+        Label { Text("Supporting Language").foregroundStyle(Palette.ink) } icon: { Image(systemName: "globe") }
+    }
+    private var supportValue: some View {
+        HStack(spacing: 4) {
+            Text(supportLanguage.name).lineLimit(1)
+            Image(systemName: "chevron.up.chevron.down").font(.footnote)
+        }
     }
 
     var body: some View {
@@ -82,6 +93,30 @@ struct SettingsView: View {
                 .controlSize(.extraLarge) // a taller strip, easier to tap
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
+            }
+
+            Section {
+                // Not a Picker: that does nothing when the chosen language is tapped again, which here sets
+                // Learn Salah and Duas back to it.
+                Menu {
+                    ForEach(SupportLanguage.allCases) { language in
+                        Toggle(language.name, isOn: Binding(get: { supportLanguage == language }, set: { _ in language.choose() }))
+                    }
+                } label: {
+                    // On one line, unless the text is too large for that.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { supportLabel; Spacer(minLength: 8); supportValue }
+                        VStack(alignment: .leading, spacing: 4) { supportLabel; supportValue }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // The whole row opens the menu, up to its edges.
+                    .padding(.horizontal, 20).padding(.vertical, 12)
+                    .contentShape(Rectangle())
+                }
+                .padding(.horizontal, -20).padding(.vertical, -12)
+                .accessibilityLabel("Supporting Language").accessibilityValue(supportLanguage.name)
+            } footer: {
+                Text("Shown beside the English names in Learn. It also sets the translations in Learn Salah and Duas, which you can change there.")
             }
 
             Section("Qur'an") {

@@ -70,6 +70,14 @@ account and no server.
 - A child whose own device is connected is not on the profile screen. With every child elsewhere there is no lock.
 - It is a convenience, not security: a child can still delete the app.
 
+## Supporting language
+
+Settings → Supporting Language (`SupportLanguage.swift`): English, which it starts with, or Urdu. With Urdu the sections of Learn have
+their Urdu names beside the English ones, also on Today and in the iPad sidebar. Choosing one also sets the translations of Learn Salah and Duas; each can
+then be changed in its own menu. On the first start with this setting, both go to English, whatever was chosen in them before.
+The first time someone chooses Urdu in either while the app is in English, it asks whether to change the setting and opens Settings (`SupportOffer`). Learn Arabic and the Qur'an keep their own settings. A new language needs its names in that file and its
+text in Learn Salah and Duas.
+
 ## Learn Salah
 
 Learn → Learn Salah (`SalahViews.swift`): the book's chapters, each in short lessons, in the look of Learn Arabic, with the
@@ -101,6 +109,19 @@ for now: a child's profile and a connected child's device do not show it (`Arabi
 - **Urdu script** is ours, in `tools/arabic-urdu`, one file for a unit: the Roman Urdu text and the same in Urdu letters, where `{1}`
   is the first Arabic word of the Roman text. The script says how many are missing; the app shows Roman Urdu for those.
 - Clips are kept after the first play. A unit can be downloaded for use offline. Nothing is locked; 60% finishes a lesson.
+
+## Duas
+
+Learn → Duas (`LearnDua.swift`), in the look of Learn Salah: 80 duas in sets (54 from the Qur’an), each on a page with its sound, its meaning in English, Roman Urdu or Urdu,
+and a "Reference" (سند, in Urdu). Turning to the next one marks a dua as read. A child's profile and
+device keep the earlier list (`DuasView`, `duas.json`) for now.
+
+- **The text** is `tools/duas/duas.json`. Edit it there and run `python3 ios/tools/duas.py`, which checks it and writes
+  `Resources/learn-duas.json`. The Qur'an's words are never typed: `quran` says which, and the script takes them from the app's Qur'an.
+- **A teacher has not checked the Arabic, meanings and grades yet.** They must before a release.
+- **Sound**: a reciter for the Qur'an. The others are clips in the voices of Learn Arabic's dialogues, Hamdan or Fatima, which come
+  with the app: after a change to their words run `python3 ios/tools/dua_voices.py` (`pip3 install edge-tts`). They are computer voices:
+  a teacher has not listened to them, and permission to use them in a released app is still open.
 
 ## Noorani Qaida lessons
 

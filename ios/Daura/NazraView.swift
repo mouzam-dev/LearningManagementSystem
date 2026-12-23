@@ -5,7 +5,6 @@ import UIKit
 
 /// Nazra Quran: reading the Qur'an aloud with a reciter's help, one ayah at a time or a whole surah.
 struct NazraView: View {
-    static let urdu = "ناظرہ قرآن"
     enum Tab: String { case lessons, ayah, full }
 
     @State private var tab: Tab
@@ -79,7 +78,7 @@ struct NazraView: View {
             ToolbarItem(placement: .principal) {
                 HStack(spacing: 8) {
                     Text("Nazra Quran").font(.headline)
-                    Text(Self.urdu).font(.subheadline).urdu().foregroundStyle(Palette.green)
+                    SupportTitle(section: .nazra)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Nazra Quran")
