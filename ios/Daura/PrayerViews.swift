@@ -302,9 +302,12 @@ final class Compass: NSObject, ObservableObject, CLLocationManagerDelegate {
 
 struct DuasView: View {
     @State private var category: String?
-    @State private var query = ""
+    @State private var query: String
     private let duas: [Dua] = Bundle.main.decode("duas.json")
     private let categories = ["Morning & evening", "After salah", "Mosque", "Home", "Food", "Travel", "Sleep", "Knowledge", "From the Qur'an"]
+
+    /// Opens with a search already made, to show one dua.
+    init(query: String = "") { _query = State(initialValue: query) }
 
     private var shown: [Dua] {
         duas.filter { dua in

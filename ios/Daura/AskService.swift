@@ -1,0 +1,57 @@
+import Foundation
+
+/// Asks the search service (search/ in the repository), which asks Claude, where in the app a question is covered.
+enum AskService {
+    enum Failure: Error { case limit, unreachable }
+
+    /// Where the service is. nil when the build has none; the app then searches by words on the device.
+    static let address = (Bundle.main.object(forInfoDictionaryKey: "AskAPIURL") as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) }
+
+    static let longest = 300
+
+    /// A number made for this alone, so the service can limit how much one device asks. It says nothing about the person.
+    private static var device: String {
+        if let kept = UserDefaults.standard.string(forKey: "ask.device") { return kept }
+        let made = UUID().uuidString
+        UserDefaults.standard.set(made, forKey: "ask.device")
+        return made
+    }
+
+    /// An earlier question and the places found for it, sent along so that a follow-up can be understood.
+    struct Turn: Encodable { var question: String, places: [String] }
+
+    struct Answer {
+        var places: [AskPlace]
+        /// There are more places than these.
+        var more: Bool
+        /// The question names nothing to look for.
+        var broad: Bool
+        /// The question asks for a number, which the AI is not trusted with.
+        var count: Bool
+    }
+
+    /// The most places for one question, however often more are asked for.
+    static let most = 20
+
+    /// `shown` are the places already found for the same question, to get others.
+    static func ask(_ question: String, earlier: [Turn], shown: [AskPlace] = []) async throws -> Answer {
+        guard let address else { throw Failure.unreachable }
+        struct Question: Encodable { var question: String, device: String, earlier: [Turn], shown: [String] }
+        struct Reply: Decodable { var places: [String], more: Bool, broad: Bool, count: Bool }
+        var request = URLRequest(url: address.appending(path: "v1/ask"), timeoutInterval: 20)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(Question(question: question, device: device, earlier: earlier, shown: shown.map(\.id)))
+        let data: Data, response: URLResponse
+        do {
+            (data, response) = try await URLSession.shared.data(for: request)
+        } catch {
+            if Task.isCancelled { throw CancellationError() }
+            throw Failure.unreachable
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode
+        if status == 429 { throw Failure.limit }
+        guard status == 200, let reply = try? JSONDecoder().decode(Reply.self, from: data) else { throw Failure.unreachable }
+        return Answer(places: reply.places.compactMap(AskPlace.init(id:)), more: reply.more, broad: reply.broad, count: reply.count)
+    }
+}
