@@ -55,6 +55,7 @@ class Microphone @Inject constructor(@ApplicationContext private val context: Co
     private val lock = Any()
     private var running: Run? = null
     private var asked = 0
+    private var end: PhoneEnd? = null
 
     private val _trouble = MutableSharedFlow<MicrophoneTrouble>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     /** Only while it is on. It does not stop by itself: call [stop]. */
@@ -69,19 +70,27 @@ class Microphone @Inject constructor(@ApplicationContext private val context: Co
      * [takeSound]: other apps are silent meanwhile, and a call gives [trouble]. Say false when the app's own player plays while
      * the microphone is on: the player would lose the sound to it. Then stopping for a call is up to the player.
      *
-     * [end]: the end of the phone to listen at, where it has a microphone at both and lets an app choose. Otherwise it changes nothing.
-     *
      * [onSound] is called on the microphone's own thread about 25 times a second, with the sound and when its first sample was
      * heard, on the clock of [System.nanoTime]. The array is a new one each time.
      */
-    suspend fun start(takeSound: Boolean = true, end: PhoneEnd? = null, onSound: (sound: ShortArray, nanos: Long) -> Unit) {
+    suspend fun start(takeSound: Boolean = true, onSound: (sound: ShortArray, nanos: Long) -> Unit) {
         stop()
         val turn = synchronized(lock) { ++asked }
         withContext(Dispatchers.IO) {
-            val run = Run(takeSound, end, onSound)
+            val run = Run(takeSound, onSound)
             val wanted = synchronized(lock) { (asked == turn).also { if (it) running = run } }
             if (wanted) run.begin() else run.drop()
         }
+    }
+
+    /** Where to listen from now on, where the phone has a microphone at both ends and lets an app choose. Otherwise it changes nothing. */
+    fun turnTo(end: PhoneEnd) {
+        val run = synchronized(lock) {
+            if (this.end == end) return
+            this.end = end
+            running
+        }
+        run?.turnTo(end)
     }
 
     fun stop() {
@@ -93,8 +102,8 @@ class Microphone @Inject constructor(@ApplicationContext private val context: Co
     }
 
     /** One time that the microphone is on. */
-    private inner class Run(takeSound: Boolean, end: PhoneEnd?, private val onSound: (ShortArray, Long) -> Unit) {
-        private val record = open().also { if (end != null) choose(it, end) }
+    private inner class Run(takeSound: Boolean, private val onSound: (ShortArray, Long) -> Unit) {
+        private val record = open().also { record -> end?.let { choose(record, it) } }
         @Volatile private var over = false
 
         private val focus = if (!takeSound) null else AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
@@ -134,6 +143,10 @@ class Microphone @Inject constructor(@ApplicationContext private val context: Co
 
         fun begin() { thread(name = "Microphone") { listen() } }
 
+        // Not while it is let go.
+        fun turnTo(end: PhoneEnd) = synchronized(record) { if (!released) choose(record, end) }
+        private var released = false
+
         /** It was turned off before it began. */
         fun drop() {
             end()
@@ -142,7 +155,7 @@ class Microphone @Inject constructor(@ApplicationContext private val context: Co
 
         private fun letGo() {
             runCatching { record.stop() }
-            record.release()
+            synchronized(record) { released = true; record.release() }
         }
 
         private fun listen() {

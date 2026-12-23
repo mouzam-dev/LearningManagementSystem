@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,9 +22,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material.icons.rounded.TrackChanges
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,10 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,8 +39,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -67,11 +57,6 @@ import com.mujassir.daura.core.design.ArabicLabel
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraCard
 import com.mujassir.daura.core.design.ProgressRing
-import com.mujassir.daura.core.media.SharedFiles
-import java.io.File
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.launch
 
 /** How a practice went, at its end: the score, how each ayah went, the words to work on, and sharing. */
 @Composable
@@ -200,39 +185,4 @@ private fun TajweedItems(items: List<PracticeReport.TajweedItem>, onWord: ((Int,
         }
     }
     if (items.size > 4) TextButton({ all = !all }) { Text(if (all) "Show Fewer" else "Show All ${items.size} Rules") }
-}
-
-/** Makes files of a report and hands them to the phone's share sheet. Leaving the screen stops it. */
-@Composable
-internal fun ShareButtons(make: List<ShareAction>) {
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    var working by remember { mutableStateOf<ShareAction?>(null) }
-    var progress by remember { mutableFloatStateOf(0f) }
-    var failed by remember { mutableStateOf(false) }
-    KeepScreenOn(working?.isLong == true)
-    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Arrangement.spacedBy(8.dp)) {
-        for (action in make) FilledTonalButton({
-            working = action
-            progress = 0f
-            scope.launch {
-                try {
-                    val file = action.make { progress = it }
-                    SharedFiles.share(context, file, action.type(file))
-                } catch (reason: CancellationException) { throw reason } catch (error: Exception) {
-                    android.util.Log.w("Daura", "Nothing to share was made", error)
-                    failed = true
-                } finally { working = null }
-            }
-        }, Modifier.heightIn(min = 48.dp), enabled = working == null) {
-            if (working?.title == action.title) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Icon(action.icon, null, Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(if (working?.title == action.title && action.isLong) "Making the video… ${(progress * 100).toInt()}%" else action.title)
-        }
-    }
-    if (failed) AlertDialog({ failed = false }, { TextButton({ failed = false }) { Text("OK") } }, title = { Text("Could not prepare it") }, text = { Text("Check that the phone has room, then try again.") })
-}
-
-internal class ShareAction(val title: String, val icon: ImageVector, val isLong: Boolean = false, val make: suspend (progress: (Float) -> Unit) -> File) {
-    fun type(file: File) = when (file.extension) { "png" -> "image/png"; "pdf" -> "application/pdf"; "m4a" -> "audio/mp4"; else -> "video/mp4" }
 }

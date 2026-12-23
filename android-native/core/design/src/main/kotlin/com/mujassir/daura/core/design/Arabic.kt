@@ -7,14 +7,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.Font
@@ -26,6 +32,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** The typeface of all Arabic in the app, except the 15- and 16-line mushafs, which are laid out for Indo-Pak. */
@@ -110,9 +117,9 @@ fun ArabicText(
     ArabicBlock(remember(text, size, font) { font.styled(text, size, assets) }, modifier, size, color, align, font)
 }
 
-/** The same for words that each have a colour of their own; [color] where that is null. */
+/** The same for words that each have a colour of their own; [color] where that is null. [boxed]: a word to point at, with a box behind it. */
 @Composable
-fun ArabicText(words: List<Pair<String, Color?>>, modifier: Modifier = Modifier, size: TextUnit = 26.sp, color: Color = Daura.colors.ink) {
+fun ArabicText(words: List<Pair<String, Color?>>, modifier: Modifier = Modifier, size: TextUnit = 26.sp, color: Color = Daura.colors.ink, boxed: Int? = null) {
     val assets = LocalContext.current.assets
     val font = LocalArabicFont.current
     val styled = remember(words, size, font) {
@@ -123,13 +130,25 @@ fun ArabicText(words: List<Pair<String, Color?>>, modifier: Modifier = Modifier,
             }
         }
     }
-    ArabicBlock(styled, modifier, size, color, TextAlign.Start, font)
+    val laidOut = remember { mutableStateOf<TextLayoutResult?>(null) }
+    val tint = Daura.colors.goldDeep.copy(alpha = 0.2f)
+    // A background of the text itself would give each piece of the word a box of its own height.
+    ArabicBlock(styled, modifier, size, color, TextAlign.Start, font, { laidOut.value = it }, Modifier.drawBehind {
+        val layout = laidOut.value ?: return@drawBehind
+        val word = words.getOrNull(boxed ?: return@drawBehind) ?: return@drawBehind
+        val from = words.take(boxed).sumOf { it.first.length + 1 }
+        if (from + word.first.length > layout.layoutInput.text.length) return@drawBehind
+        val area = layout.getPathForRange(from, from + word.first.length).getBounds()
+        val aside = 4.dp.toPx()
+        val within = area.height * 0.08f
+        drawRoundRect(tint, Offset(area.left - aside, area.top + within), Size(area.width + 2 * aside, area.height - 2 * within), CornerRadius(9.dp.toPx()))
+    })
 }
 
 @Composable
-private fun ArabicBlock(styled: AnnotatedString, modifier: Modifier, size: TextUnit, color: Color, align: TextAlign, font: ArabicFont) =
+private fun ArabicBlock(styled: AnnotatedString, modifier: Modifier, size: TextUnit, color: Color, align: TextAlign, font: ArabicFont, onLayout: (TextLayoutResult) -> Unit = {}, behind: Modifier = Modifier) =
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Text(styled, modifier.fillMaxWidth(), color = color, style = arabicStyle(size, font, align))
+        Text(styled, modifier.fillMaxWidth().then(behind), color = color, onTextLayout = onLayout, style = arabicStyle(size, font, align))
     }
 
 /** A short piece of Arabic beside other text: a name, a title, a single letter. As wide as it needs. */

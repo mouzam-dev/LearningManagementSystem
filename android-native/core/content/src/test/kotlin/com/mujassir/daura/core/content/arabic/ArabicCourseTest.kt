@@ -73,29 +73,6 @@ class ArabicCourseTest {
         assertEquals(parts.map { it.part }, parts.map(ArabicRoles.Partners::speaker))
     }
 
-    @Test fun `a turn ends when the voice does`() {
-        val line = "السَّلامُ عَلَيْكُمْ"
-        /** Seconds until it says the line is done, for a voice between [from] and [to]. */
-        fun ends(from: Double, to: Double, voice: Double = -24.0, room: Double = -58.0, until: Double = 12.0): Double? {
-            val turn = ArabicTurnTaking(line)
-            var time = 0.0
-            while (time < until) { time += 0.04; if (turn.hear(if (time > from && time < to) voice else room, 0.04)) return time }
-            return null
-        }
-        assertEquals(3.1, ends(1.0, 2.0)!!, 0.1)
-        // Only part of the line: it waits longer.
-        assertEquals(1.4 + 2.4, ends(1.0, 1.4)!!, 0.1)
-        // A knock, silence, and a loud room are not a voice.
-        assertNull(ends(1.0, 1.15))
-        assertNull(ends(0.0, 0.0))
-        assertNull(ends(0.0, 0.0, room = -35.0))
-        assertNull(ends(0.0, 0.0, room = -100.0))
-        // Speaking at once, and in a loud room.
-        assertEquals(2.1, ends(0.0, 1.0)!!, 0.1)
-        assertEquals(6.1, ends(4.0, 5.0, voice = -14.0, room = -40.0)!!, 0.2)
-        assertEquals(0.6, ArabicTurnTaking("").expected, 0.0)
-    }
-
     @Test fun scores() {
         assertEquals(listOf(0, 33, 67, 100, 0), listOf(0 to 3, 1 to 3, 2 to 3, 3 to 3, 0 to 0).map { (right, all) -> ArabicScore.percent(right, all) })
         assertEquals(listOf(0, 1, 1, 2, 2, 3, 3), listOf(null, 0, 59, 60, 89, 90, 100).map(ArabicScore::stars))

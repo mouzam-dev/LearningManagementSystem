@@ -15,7 +15,9 @@ import com.mujassir.daura.core.media.SharedFiles
 import com.mujassir.daura.core.media.Slide
 import com.mujassir.daura.core.media.VideoMaker
 import com.mujassir.daura.core.media.box
+import com.mujassir.daura.core.media.colored
 import com.mujassir.daura.core.media.dot
+import com.mujassir.daura.core.media.face
 import com.mujassir.daura.core.media.scoreRing
 import java.io.File
 import java.time.ZoneId

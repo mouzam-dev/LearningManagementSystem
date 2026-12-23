@@ -2,6 +2,7 @@ package com.mujassir.daura.feature.arabic
 
 import android.app.Application
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Looper
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -43,6 +44,7 @@ import com.mujassir.daura.core.audio.arabic.Heard
 import com.mujassir.daura.core.audio.offline.OfflineRecitations
 import com.mujassir.daura.core.content.ContentFiles
 import com.mujassir.daura.core.content.arabic.ArabicContent
+import com.mujassir.daura.core.content.arabic.ArabicLine
 import com.mujassir.daura.core.content.arabic.ArabicPart
 import com.mujassir.daura.core.content.arabic.ArabicPlace
 import com.mujassir.daura.core.content.arabic.ArabicRoles
@@ -56,9 +58,12 @@ import com.mujassir.daura.core.data.db.DocWriter
 import com.mujassir.daura.core.data.net.Downloader
 import com.mujassir.daura.core.data.people.People
 import com.mujassir.daura.core.data.settings.AppSettings
+import com.mujassir.daura.core.design.ArabicFont
 import com.mujassir.daura.core.design.DauraTheme
-import com.mujassir.daura.recitemodel.ReciteModel
+import com.mujassir.daura.core.media.Reports
+import com.mujassir.daura.core.media.VideoMaker
 import com.mujassir.daura.reciteengine.SaidWord
+import com.mujassir.daura.recitemodel.ReciteModel
 import java.io.File
 import java.io.IOException
 import java.time.Duration
@@ -329,37 +334,115 @@ class ScreensTest {
         assertEquals(PracticeRoute(shared.first.unit, shared.first.lesson, "SideBySide"), opened.last())
     }
 
-    @Test fun `side by side, from the first line to the end`() {
+    /** The report as the model makes it, with everything it would play. */
+    private fun report(practice: Practice, state: Practice.State = practice.state.value) = DialogueReport("Lesson 2", position(shared.first, course), course.lesson(shared.first)?.title, 83.0, practice.way.isShared,
+        practice.items.mapIndexed { index, item -> DialogueReport.Line(index, item.line, practice.way.roles.speaker(item.line), state.said[index], state.voices[index]) })
+    private val played = mutableListOf<File>()
+    private val source = object : VoiceSource {
+        override suspend fun hear(sound: FloatArray) = stage.hear(sound)
+        override suspend fun clip(line: ArabicLine) = FloatArray(16000) { 0.3f * kotlin.math.sin(it * 0.09f) }
+        override suspend fun recited(place: Int, line: ArabicLine): File? = null
+        override suspend fun play(file: File): Boolean { played += file; return true }
+    }
+    private val voices = WordVoices(source, File(context.cacheDir, "practice"), CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
+
+    @Test fun `side by side, from the first line to the report`() {
         val practice = practice(PracticeWay.SideBySide)
-        show { PracticePage(practice, "Lesson 2", ArabicOptions(Meaning.BothUrdu), {}, {}) }
+        show {
+            PracticePage(practice, "Lesson 2", ArabicOptions(Meaning.BothUrdu), {}, {
+                ReportPage(practice, report(practice), voices, { ReportFiles(context, report(practice), Meaning.BothUrdu, ArabicFont.IndoPak) { null } }, {})
+            }) {}
+        }
         practice.begin()
-        wait("say it out loud")
+        wait("One moment…")
+        stage.speak(0.2, voice = false)
         val first = shared.second[0].part!!.title
-        compose.onNodeWithText("$first: say it out loud").assertIsDisplayed()
-        stage.marks = marks(0)
-        stage.speak(1.2)
+        wait("$first: say it out loud")
+        stage.speak(0.6)
         wait("Listening…")
         save("practice-listening")
-        stage.speak(6.0, voice = false)
+        stage.speak(1.2)
+        for (piece in 1..400) { if (practice.state.value.phase != Practice.Phase.Listening) break; stage.speak(0.04, voice = false); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20)) }
         wait("Heard you!")
         save("practice-heard")
         wait { practice.state.value.index == 1 }
         save("practice-second")
         repeat(shared.second.size) { compose.onAllNodesWithContentDescription("Next Line").fetchSemanticsNodes().firstOrNull()?.let { compose.onNodeWithContentDescription("Next Line").performClick() } }
-        wait("Well done!")
-        compose.onNodeWithText("Your words").assertIsDisplayed()
-        save("practice-finished")
-        compose.onNodeWithText("Swap Places").performClick()
-        wait("say it out loud")
+        wait("1 of ${shared.second.size} lines said")
+        compose.onNodeWithText("Your lines").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Hear yourself").performScrollTo().performClick()
+        wait { played.size == 1 }
+        compose.onNodeWithText("Swap Places").performScrollTo().performClick()
+        wait { practice.state.value.phase == Practice.Phase.Listening && practice.state.value.voices.isEmpty() }
         practice.close()
+    }
+
+    /** A practice as if all was said: the marks go round, and every third line was skipped. */
+    private fun finished(way: PracticeWay): DialogueReport = practice(way).let { practice ->
+        val mine = practice.items.indices.filter { way.roles.speaker(practice.items[it].line) != null && it % 3 != 2 }
+        report(practice, Practice.State(
+            said = mine.associateWith { line -> marks(line).mapIndexed { index, mark -> if (index % 4 == 0) mark else SaidWord.Right } },
+            voices = mine.associateWith { line -> val words = practice.items[line].line.spokenWords.size; Voice(FloatArray(32000) { 0.2f * kotlin.math.sin(it * 0.09f) }, List(words) { (it + 1) * 1.5 / words }, 0.2..1.6) },
+        ))
+    }
+
+    @Test fun `the report, and a word to work on`() {
+        val report = finished(PracticeWay.SideBySide)
+        show { ReportPage(practice(PracticeWay.SideBySide), report, voices, { ReportFiles(context, report, Meaning.Both, ArabicFont.IndoPak) { null } }, {}) }
+        compose.onNodeWithText("Words to work on").assertIsDisplayed()
+        compose.onNodeWithText("Male: ", substring = true).assertExists()
+        save("report")
+        compose.onNodeWithContentDescription("${report.focus[0].text}, ${report.focus[0].mark.title}").performScrollTo().performClick()
+        wait("Correct")
+        // First as it should be, then as it was said.
+        wait("Your Voice")
+        save("report-word")
+        compose.onNodeWithContentDescription("Next word").performClick()
+        compose.onNodeWithContentDescription("Previous word").assertExists()
+    }
+
+    @Test fun `the report in the dark with very large text, and nothing said`() {
+        var report by mutableStateOf(finished(PracticeWay.Female))
+        show(dark = true, fontScale = 2f) { ReportPage(practice(PracticeWay.Female), report, voices, { ReportFiles(context, report, Meaning.Both, ArabicFont.IndoPak) { null } }, {}) }
+        save("report-large")
+        report = report(practice(PracticeWay.Female))
+        compose.onNodeWithText("Nothing said this time").assertIsDisplayed()
+        compose.onNodeWithText("Share PDF").assertDoesNotExist()
+        compose.onNodeWithText("Your lines").assertDoesNotExist()
+    }
+
+    @Test fun `the files to share`() {
+        val folder = System.getenv("DAURA_PAGES")
+        for (meaning in listOf(Meaning.Both, Meaning.Urdu)) {
+            val report = finished(PracticeWay.SideBySide)
+            val files = ReportFiles(context, report, meaning, ArabicFont.IndoPak) { null }
+            val blocks = files.blocks()
+            assertTrue(blocks.all { it.height > 0 && it.height < Reports.HEIGHT })
+            val slides = files.slides(report.lines.map { line -> line.voice?.cut()?.let { ReportFiles.Part(line, it.first, it.second) } ?: ReportFiles.Part(line, FloatArray(0), emptyList()) })
+            // A cover, each line, and the report on as many slides as it needs.
+            assertTrue(slides.size >= report.lines.size + 2)
+            assertTrue(slides.all { slide -> slide.later.zipWithNext().all { (a, b) -> a.from <= b.from } && (slide.sound?.size ?: 0) / 16000.0 <= slide.seconds })
+            fun picture(name: String, width: Int, height: Int, draw: (Canvas) -> Unit) {
+                val bitmap = Bitmap.createBitmap(width * 2, height * 2, Bitmap.Config.ARGB_8888)
+                Canvas(bitmap).run { drawColor(if (width == VideoMaker.WIDTH) VideoMaker.BACKGROUND else -1); scale(2f, 2f); draw(this) }
+                if (folder != null) File(folder, "arabic-$name-${meaning.key}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 90, it) }
+            }
+            picture("paper", Reports.WIDTH, 1500) { canvas ->
+                canvas.translate(Reports.MARGIN.toFloat(), Reports.MARGIN.toFloat())
+                for (block in blocks) { block.draw(canvas); canvas.translate(0f, block.height) }
+            }
+            picture("cover", VideoMaker.WIDTH, VideoMaker.HEIGHT, slides[0].draw)
+            slides[5].let { slide -> picture("page", VideoMaker.WIDTH, VideoMaker.HEIGHT, slide.later.lastOrNull()?.draw ?: slide.draw) }
+            picture("summary", VideoMaker.WIDTH, VideoMaker.HEIGHT, slides[report.lines.size + 1].draw)
+        }
     }
 
     @Test fun `face to face, each half is turned to its reader`() {
         val practice = practice(PracticeWay.FaceToFace)
-        show { PracticePage(practice, "Lesson 2", ArabicOptions(Meaning.Both), {}, {}) }
+        show { PracticePage(practice, "Lesson 2", ArabicOptions(Meaning.Both), {}, {}) {} }
         practice.begin()
         wait("Listen to your partner")
-        stage.speak(0.6)
+        stage.speak(0.8)
         save("practice-face")
         // Only the one whose line it is can hear it.
         compose.onAllNodesWithText("Play").assertCountEquals(1)
@@ -373,7 +456,7 @@ class ScreensTest {
     @Test @Config(qualifiers = "w891dp-h411dp-420dpi") fun `a phone on its side, very large text, no microphone`() {
         stage.mayListen = false
         val practice = practice(PracticeWay.Female)
-        show(dark = true, fontScale = 1.6f) { PracticePage(practice, "Lesson 2", ArabicOptions(), {}, {}) }
+        show(dark = true, fontScale = 1.6f) { PracticePage(practice, "Lesson 2", ArabicOptions(), {}, {}) {} }
         practice.begin()
         wait { practice.state.value.phase == Practice.Phase.Listening }
         wait("Without the microphone")
@@ -386,7 +469,7 @@ class ScreensTest {
 
     @Test fun `alone with the app, in the dark with very large text`() {
         val practice = practice(PracticeWay.Female)
-        show(dark = true, fontScale = 2f) { PracticePage(practice, "Lesson 2", ArabicOptions(Meaning.Urdu), {}, {}) }
+        show(dark = true, fontScale = 2f) { PracticePage(practice, "Lesson 2", ArabicOptions(Meaning.Urdu), {}, {}) {} }
         practice.begin()
         wait { practice.state.value.phase == Practice.Phase.Listening }
         compose.onNodeWithText("Play").assertIsDisplayed()

@@ -13,7 +13,7 @@ enum class SaidWord { Right, Doubtful, Wrong }
 fun Listening.judge(words: List<String>): List<SaidWord?> {
     val sounds = Talk.simple(heard.sounds)
     if (sounds.isEmpty()) return words.map { null }
-    return Talk.distances(words, sounds).map { far -> far?.let { if (it <= Talk.RIGHT) SaidWord.Right else if (it <= Talk.DOUBTFUL) SaidWord.Doubtful else SaidWord.Wrong } }
+    return Talk.distances(words, sounds).map(Talk::mark)
 }
 
 internal object Talk {
@@ -136,9 +136,22 @@ internal object Talk {
     // Comparing
 
     /** What the model marks for tajweed is an ordinary letter here. */
-    fun simple(heard: ByteArray): ByteArray = brief(
-        heard.filter { it != Alphabet.qalqalah }.map { if (it == Alphabet.ikhfa) Alphabet.nun else if (it == Alphabet.iqlab) Alphabet.one('م'.code) else it }.toByteArray(),
-    )
+    fun simple(heard: ByteArray): ByteArray = brief(ByteArray(heard.size) { plain(heard[it]) }.filter { it != Alphabet.qalqalah }.toByteArray())
+
+    private fun plain(sound: Byte) = if (sound == Alphabet.ikhfa) Alphabet.nun else if (sound == Alphabet.iqlab) Alphabet.one('م'.code) else sound
+
+    /** The same, with when each was heard first and last, in seconds. */
+    fun timed(heard: Heard): List<Timed> {
+        val out = ArrayList<Timed>()
+        heard.sounds.forEachIndexed { index, one ->
+            if (one == Alphabet.qalqalah) return@forEachIndexed
+            val sound = plain(one)
+            val time = heard.times[index]
+            if (out.lastOrNull()?.sound == sound) out.last().last = time else out += Timed(sound, time, time)
+        }
+        return out
+    }
+    class Timed(val sound: Byte, val first: Double, var last: Double)
 
     private val near = listOf("سصث", "تط", "دض", "ذظز", "هح", "قك", "ءع", "نم", "حخ", "غخ", "ضظ").map { Alphabet.sounds(it).toSet() }
     private val weak = Alphabet.long or Alphabet.vowels
@@ -162,17 +175,33 @@ internal object Talk {
         }
     }
 
-    /** Sounds before the first word and after the last one cost little: a cough, or a word said again. */
-    private const val EXTRA = 0.3f
-
     /** How far each word is from what was heard, from 0; null for a word with nothing to say. */
-    fun distances(words: List<String>, heard: ByteArray): List<Float?> {
+    fun distances(words: List<String>, heard: ByteArray): List<Float?> = compare(words, heard, whole = true).distances
+
+    /** The same while the line is still being said: only for its first words, as many as fit what was heard so far. */
+    fun follow(words: List<String>, heard: ByteArray): Fit = compare(words, heard, whole = false)
+
+    /** Which of the sounds heard belong to each word; null for a word that was not heard. */
+    fun spans(words: List<String>, heard: ByteArray): List<IntRange?> = compare(words, heard, whole = true).spans
+
+    /** [said]: how many of the words were compared, from the first one. */
+    class Fit(val said: Int, val distances: List<Float?>, val spans: List<IntRange?>)
+
+    private fun compare(words: List<String>, heard: ByteArray, whole: Boolean): Fit {
         val forms = words.map(::forms)
         val n = heard.size
         val spoken = forms.indices.filter { forms[it].isNotEmpty() }
-        var cost = FloatArray(n + 1) { it * EXTRA }
+        // Sounds before the first word and after the last one cost little: a cough, or a word said again.
+        var cost = FloatArray(n + 1) { it * 0.3f }
         val from = ArrayList<IntArray>()
         val price = ArrayList<FloatArray>()
+        // While the line is being said, sounds after the last word are more likely the next word than a cough.
+        val extra = if (whole) 0.3f else 0.6f
+        /** Where the last word so far ends, for the best fit to all that was heard, and what that costs. */
+        fun rest(cost: FloatArray): Pair<Int, Float> = (0..n).minBy { cost[it] + (n - it) * extra }.let { it to cost[it] + (n - it) * extra }
+        var count = 0
+        var (_, least) = rest(cost)
+        var end = 0
         for (index in spoken) {
             val next = FloatArray(n + 1) { Float.POSITIVE_INFINITY }
             val start = IntArray(n + 1)
@@ -205,14 +234,51 @@ internal object Talk {
             from += start
             price += own
             cost = next
+            val (place, fit) = rest(cost)
+            if (whole || fit < least) { count = from.size; least = fit; end = place }
         }
         val out = arrayOfNulls<Float>(words.size)
-        var end = (0..n).minBy { cost[it] + (n - it) * EXTRA }
-        for (k in spoken.indices.reversed()) {
+        val spans = arrayOfNulls<IntRange>(words.size)
+        for (k in (0 until count).reversed()) {
             val size = forms[spoken[k]].minOf { form -> form.sumOf { weight[it.toInt()].toDouble() } }.toFloat()
             out[spoken[k]] = price[k][end] / maxOf(2.2f, size)
+            if (from[k][end] < end) spans[spoken[k]] = from[k][end] until end
             end = from[k][end]
         }
-        return out.toList()
+        // A dash or a number after a word is passed with it.
+        return Fit(if (count == 0) 0 else if (count == spoken.size) words.size else spoken[count], out.toList(), spans.toList())
+    }
+
+    fun mark(distance: Float?) = distance?.let { if (it <= RIGHT) SaidWord.Right else if (it <= DOUBTFUL) SaidWord.Doubtful else SaidWord.Wrong }
+}
+
+/** How far someone is with their line, while they say it. */
+data class LineProgress(
+    /** Words said so far. The one after them is being said, or comes next. */
+    val said: Int = 0,
+    /** How each word was said; null for those still to come. */
+    val marks: List<SaidWord?> = emptyList(),
+)
+
+/**
+ * Where each word of a line is in the 16 kHz sound of [count] samples that was listened to, to hear it by itself; null for one
+ * that was not heard. Words run into each other, so each gets a little of its neighbours.
+ *
+ * The iPhone app's rules, measured there on 1,483 words of the course's own clips that were right in their line: by themselves
+ * the model finds 75% right, 16% doubtful and 7% wrong, mostly very short ones.
+ */
+fun Listening.parts(words: List<String>, count: Int): List<IntRange?> {
+    val sounds = Talk.timed(heard)
+    // The model hears a sound near its beginning, so a word ends closer to the next one.
+    fun between(a: Double, b: Double) = a + (b - a) * 0.7
+    return Talk.spans(words, ByteArray(sounds.size) { sounds[it].sound }).map { span ->
+        if (span == null) return@map null
+        val first = sounds[span.first].first
+        val last = sounds[span.last].last
+        val from = if (span.first > 0) maxOf(first - 0.3, between(sounds[span.first - 1].last, first) - 0.03) else first - 0.3
+        val to = if (span.last + 1 < sounds.size) minOf(last + 0.4, between(last, sounds[span.last + 1].first) + 0.03) else last + 0.4
+        val start = maxOf(0, (from * Ear.RATE).toInt())
+        val end = minOf(count, (to * Ear.RATE).toInt())
+        if (end - start > 800) start until end else null
     }
 }

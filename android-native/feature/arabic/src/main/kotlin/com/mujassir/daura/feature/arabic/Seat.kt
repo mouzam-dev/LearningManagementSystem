@@ -59,7 +59,7 @@ import kotlin.math.sin
 internal fun Seat(practice: Practice, state: Practice.State, part: ArabicPart?, isAlone: Boolean, size: Dp = 64.dp, named: Boolean = true) {
     val speaker = practice.speaker(state)
     val isTheirs = part != null && (speaker == part || speaker == ArabicPart.Everyone)
-    val isListening = state.phase == Phase.Listening && isTheirs
+    val isListening = state.phase == Phase.Listening && isTheirs && (state.isHearing || !state.hasMicrophone)
     // The app says this one's line, for them to hear first, or its own.
     val isSpeaking = state.phase == Phase.Speaking && speaker == part
     val isHeard = state.phase == Phase.Heard && isTheirs

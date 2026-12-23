@@ -45,6 +45,21 @@ class TalkTest {
         assertTrue("$again", again.all { it!! <= Talk.RIGHT })
     }
 
+    @Test fun `followed while it is said`() {
+        val words = "هٰذَا كِتَابٌ - جَدِيدٌ".split(' ')
+        fun said(heard: String) = Talk.follow(words, Talk.simple(Alphabet.sounds(heard)))
+        assertEquals(0, said("").said)
+        assertEquals(1, said("هَاذَا").said)
+        assertEquals(1, said("هَاذَاكِ").said)
+        // A dash is passed with the word before it.
+        assertEquals(3, said("هَاذَاكِتَابُن").said)
+        val whole = said("هَاذَاكِتَابُنجَدِ\u06E6د")
+        assertEquals(4, whole.said)
+        assertEquals(null, whole.spans[2])
+        assertEquals(0, whole.spans[0]!!.first)
+        assertEquals(whole.spans[1]!!.last + 1, whole.spans[3]!!.first)
+    }
+
     /**
      * Every line of the course said just as written: its words are right. But two of the same letter in a row, as in هَلْ لَدَيْكَ,
      * are heard as one, so a short word may lose its end to the next one.

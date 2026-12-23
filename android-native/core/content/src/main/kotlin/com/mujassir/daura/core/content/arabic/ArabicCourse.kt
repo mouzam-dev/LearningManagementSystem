@@ -171,53 +171,6 @@ sealed interface ArabicRoles {
     }
 }
 
-/**
- * Follows how loud the microphone is, to know when someone has said their line. It only knows that there was a voice and
- * that it stopped, not what was said. [room]: how loud the room is without a voice, in decibels below the loudest there can
- * be, if an earlier turn has heard it.
- */
-class ArabicTurnTaking(line: String, room: Double? = null) {
-    /** About how long the line takes to say, in seconds. */
-    val expected = maxOf(0.6, line.count { it in '\u0621'..'\u064A' } * 0.075)
-    var room = room
-        private set
-    /** How loud the voice is, from 0 to 1, for the animation. */
-    var level = 0.0
-        private set
-    private var spoken = 0.0
-    private var silence = 0.0
-    /** Seconds left to hear how loud the room is, the first time: a fan or a street must not pass for a voice. */
-    private var learning = if (room == null) 0.4 else 0.0
-    val hasStarted get() = spoken >= 0.25
-
-    /** Takes in the next bit of sound. True once the line has been said. */
-    fun hear(decibels: Double, seconds: Double): Boolean {
-        // Pure silence is a microphone that is still starting, not the room.
-        if (decibels < -95) return false
-        val sound = decibels.coerceIn(-80.0, 0.0)
-        val before = room
-        val room = when {
-            // Not higher, for someone who speaks at once.
-            before == null -> sound.coerceIn(-65.0, -35.0)
-            // Quickly down to the quietest moment, and slowly up again when the room gets louder.
-            sound < before -> maxOf(-65.0, before + (sound - before) * if (learning > 0) 1.0 else 0.4)
-            else -> minOf(-30.0, before + 1.5 * seconds)
-        }
-        this.room = room
-        learning -= seconds
-        val isVoice = sound > maxOf(room + 9, -46.0)
-        level = if (isVoice) ((sound - room) / 35).coerceIn(0.12, 1.0) else level * 0.7
-        if (isVoice) { spoken += seconds; silence = 0.0 } else silence += seconds
-        if (!hasStarted) {
-            // A knock or a cough is not a start.
-            if (silence > 1) spoken = 0.0
-            return false
-        }
-        // Someone who is only part of the way may be reading ahead: they get more time.
-        return silence >= if (spoken >= expected * 0.6) 1.1 else 2.4
-    }
-}
-
 /** Where a line's recording is. */
 object ArabicSound {
     /** The clip that comes with the app, as an asset; null when it is downloaded. */

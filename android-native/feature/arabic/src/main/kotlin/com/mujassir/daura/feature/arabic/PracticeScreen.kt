@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,23 +28,19 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -66,14 +62,12 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -89,6 +83,7 @@ import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraCard
 import com.mujassir.daura.core.design.DauraColors
 import com.mujassir.daura.core.design.LoadingState
+import com.mujassir.daura.core.design.LocalArabicFont
 import com.mujassir.daura.core.design.rememberHaptics
 import com.mujassir.daura.feature.arabic.Practice.Phase
 import com.mujassir.daura.reciteengine.SaidWord
@@ -115,7 +110,11 @@ internal fun PracticeScreen(onClose: () -> Unit, model: PracticeModel = hiltView
         // Nobody touches the screen while speaking.
         val view = LocalView.current
         DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
-        PracticePage(practice, model.title, options, onClose) {
+        val font = LocalArabicFont.current
+        PracticePage(practice, model.title, options, onClose, {
+            val report = remember(practice.state.collectAsStateWithLifecycle().value) { model.report(practice) }
+            ReportPage(practice, report, model.voices, { remember(report, options.meaning, font) { ReportFiles(context, report, options.meaning, font, model::clip) } }, onClose)
+        }) {
             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
         CannotPlay(course.player)
@@ -123,12 +122,12 @@ internal fun PracticeScreen(onClose: () -> Unit, model: PracticeModel = hiltView
 }
 
 @Composable
-internal fun PracticePage(practice: Practice, title: String, options: ArabicOptions, onClose: () -> Unit, onSettings: () -> Unit) {
+internal fun PracticePage(practice: Practice, title: String, options: ArabicOptions, onClose: () -> Unit, ending: @Composable () -> Unit, onSettings: () -> Unit) {
     val state by practice.state.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     LaunchedEffect(state.phase) { if (state.phase == Phase.Heard) haptics.success() }
     when {
-        state.phase == Phase.Finished -> Finished(practice, state, onClose)
+        state.phase == Phase.Finished -> ending()
         practice.way == PracticeWay.FaceToFace -> FaceToFace(practice, state, options, onClose, onSettings)
         else -> Together(practice, state, title, options, onClose, onSettings)
     }
@@ -191,7 +190,7 @@ private fun Lines(practice: Practice, state: Practice.State, options: ArabicOpti
     state.said.keys.filter { it < state.index }.maxOrNull()?.let { last -> SaidText(practice.items[last].line, state.said[last], 20.sp, Modifier.padding(horizontal = 16.dp)) }
     AnimatedContent(state.index, transitionSpec = { slideInVertically { it / 2 } + fadeIn() togetherWith fadeOut() }, label = "line") { index ->
         val line = practice.items[index].line
-        LineCard(line, Daura.colors.of(practice.way.roles.speaker(line)), state.said[index], options)
+        LineCard(line, Daura.colors.of(practice.way.roles.speaker(line)), if (index == state.index) practice.marks(state) else state.said[index], options, word = state.word.takeIf { index == state.index })
     }
     practice.items.getOrNull(state.index + 1)?.let { next ->
         Column(Modifier.padding(horizontal = 16.dp).clearAndSetSemantics {}) {
@@ -203,24 +202,24 @@ private fun Lines(practice: Practice, state: Practice.State, options: ArabicOpti
 
 /** The line to say or to hear. [compact]: without the speaker's name, for half of the screen. */
 @Composable
-private fun LineCard(line: ArabicLine, tint: Color, marks: List<SaidWord?>?, options: ArabicOptions, compact: Boolean = false) =
+private fun LineCard(line: ArabicLine, tint: Color, marks: List<SaidWord?>?, options: ArabicOptions, compact: Boolean = false, word: Int? = null) =
     DauraCard(Modifier.border(2.dp, tint.copy(alpha = 0.6f), MaterialTheme.shapes.large).semantics(mergeDescendants = true) {}, padding = if (compact) 12.dp else 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
             if (!compact) line.who?.let { ArabicLabel(it, Modifier.align(Alignment.End), size = 18.sp, color = tint) }
-            SaidText(line, marks, if (compact) 25.sp else 30.sp)
+            SaidText(line, marks, if (compact) 25.sp else 30.sp, word = word)
             val style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge
             line.tr?.takeIf { options.pronunciation }?.let { Text(it, style = style, fontStyle = FontStyle.Italic, color = Daura.colors.goldDeep) }
             MeaningText(line.meaning, options.meaning, style = style)
         }
     }
 
-/** A line with its words in the colour of how they were said. */
+/** A line with its words in the colour of how they were said. [word]: the one to say now, in a box. */
 @Composable
-private fun SaidText(line: ArabicLine, marks: List<SaidWord?>?, size: TextUnit, modifier: Modifier = Modifier) {
+internal fun SaidText(line: ArabicLine, marks: List<SaidWord?>?, size: TextUnit, modifier: Modifier = Modifier, word: Int? = null) {
     val colors = Daura.colors
     val words = line.spokenWords.mapIndexed { index, word -> word to marks?.getOrNull(index)?.let(colors::of) }
     val missed = line.spokenWords.filterIndexed { index, _ -> marks?.getOrNull(index).let { it != null && it != SaidWord.Right } }
-    ArabicText(words, if (marks == null) modifier else modifier.semantics { stateDescription = if (missed.isEmpty()) "All words right" else "Try again: ${missed.joinToString()}" }, size)
+    ArabicText(words, if (marks == null || word != null) modifier else modifier.semantics { stateDescription = if (missed.isEmpty()) "All words right" else "Try again: ${missed.joinToString()}" }, size, boxed = word)
 }
 
 @Composable
@@ -260,6 +259,7 @@ internal fun turnText(practice: Practice, state: Practice.State, part: ArabicPar
         when {
             speaker == null -> ""
             part != null && speaker != part && speaker != ArabicPart.Everyone -> "Listen to your partner"
+            state.hasMicrophone && !state.isHearing -> "One moment…"
             state.hasStarted -> "Listening…"
             speaker == ArabicPart.Everyone && practice.way != PracticeWay.Myself -> "Say it together"
             practice.way == PracticeWay.SideBySide -> "${speaker.title}: say it out loud"
@@ -307,7 +307,7 @@ private fun Half(practice: Practice, state: Practice.State, part: ArabicPart, op
     val isMine = speaker == part || speaker == ArabicPart.Everyone
     val tint = Daura.colors.of(part)
     Column(modifier.fillMaxWidth().background(if (isMine) tint.copy(alpha = 0.12f) else Color.Transparent).padding(12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-        Centered(Modifier.weight(1f).widthIn(max = 620.dp).alpha(if (isMine) 1f else 0.45f)) { LineCard(practice.line(state), Daura.colors.of(speaker), state.said[state.index], options, compact = true) }
+        Centered(Modifier.weight(1f).widthIn(max = 620.dp).alpha(if (isMine) 1f else 0.45f)) { LineCard(practice.line(state), Daura.colors.of(speaker), practice.marks(state), options, compact = true, word = state.word) }
         Row(Modifier.widthIn(max = 620.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             Seat(practice, state, part, isAlone = false, size = 44.dp, named = false)
             Column(Modifier.weight(1f)) {
@@ -317,38 +317,4 @@ private fun Half(practice: Practice, state: Practice.State, part: ArabicPart, op
             if (isMine) PlayLine(practice, state)
         }
     }
-}
-
-// The end
-
-@Composable
-private fun Finished(practice: Practice, state: Practice.State, onClose: () -> Unit) = Centered(Modifier.fillMaxSize().safeDrawingPadding()) {
-    Column(Modifier.widthIn(max = 620.dp).padding(24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-        Icon(Icons.Rounded.Verified, null, Modifier.size(72.dp), tint = Daura.colors.gold)
-        Text("Well done!", Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Daura.colors.ink)
-        Text("You went through the whole dialogue${if (practice.way.isShared) " together" else ""}.", color = Daura.colors.muted, textAlign = TextAlign.Center)
-        Column(Modifier.widthIn(max = 340.dp).padding(top = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
-            WideButton("Practise Again", Icons.Rounded.Replay, onClick = practice::again)
-            if (practice.way.isShared) WideButton("Swap Places", Icons.Rounded.SwapHoriz, first = false) { practice.swap(); practice.again() }
-            TextButton(onClose) { Text("Done") }
-        }
-        if (state.said.isNotEmpty()) DauraCard {
-            FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Text("Your words", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Key("Right", SaidWord.Right)
-                Key("Not sure", SaidWord.Doubtful)
-                Key("Different", SaidWord.Wrong)
-            }
-            for (index in state.said.keys.sorted()) {
-                HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Daura.colors.line)
-                SaidText(practice.items[index].line, state.said[index], 22.sp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Key(title: String, word: SaidWord, size: Dp = 9.dp) = Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-    Box(Modifier.size(size).background(Daura.colors.of(word), CircleShape))
-    Text(title, style = MaterialTheme.typography.labelMedium, color = Daura.colors.muted)
 }

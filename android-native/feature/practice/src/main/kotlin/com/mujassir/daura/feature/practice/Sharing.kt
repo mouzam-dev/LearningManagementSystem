@@ -1,19 +1,10 @@
 package com.mujassir.daura.feature.practice
 
 import android.content.Context
-import android.content.res.AssetManager
 import android.graphics.Canvas
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.text.Layout
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
-import android.text.style.TypefaceSpan
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.sp
 import com.mujassir.daura.core.audio.mic.Wave
 import com.mujassir.daura.core.data.lessons.WordLevel
 import com.mujassir.daura.core.data.lessons.percent
@@ -25,7 +16,9 @@ import com.mujassir.daura.core.media.Reports
 import com.mujassir.daura.core.media.SharedFiles
 import com.mujassir.daura.core.media.SoundFiles
 import com.mujassir.daura.core.media.box
+import com.mujassir.daura.core.media.colored
 import com.mujassir.daura.core.media.dot
+import com.mujassir.daura.core.media.face
 import com.mujassir.daura.core.media.scoreRing
 import java.io.File
 import java.time.ZoneId
@@ -35,30 +28,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 // A practice as files to send: a picture or PDF of the report, and the student's own voice.
-
-/** The typeface chosen for Arabic, for pages drawn without Compose. */
-internal fun ArabicFont.face(context: Context): Typeface = when (this) {
-    ArabicFont.IndoPak -> Typeface.createFromAsset(context.assets, "IndoPakNastaleeq.ttf")
-    ArabicFont.Madinah -> Typeface.createFromAsset(context.assets, "UthmanicHafs.ttf")
-    ArabicFont.System -> Typeface.DEFAULT
-}
-
-/** Words of the Qur'an in their colours. The Madinah font writes some marks under other codes, and has dots for what it lacks: see [ArabicFont.styled]. */
-internal fun colored(words: List<Pair<String, Color>>, font: ArabicFont, assets: AssetManager, gap: String = " "): SpannableStringBuilder {
-    val line = SpannableStringBuilder()
-    for ((word, color) in words) {
-        val start = line.length
-        // A size of 1 is only for telling which parts are in the phone's own font.
-        val styled = font.styled(word, 1.sp, assets)
-        line.append(styled.text)
-        for (span in styled.spanStyles) if (span.item.fontFamily == FontFamily.Default && font != ArabicFont.System) {
-            line.setSpan(TypefaceSpan(Typeface.DEFAULT), start + span.start, start + span.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        line.append(gap)
-        line.setSpan(ForegroundColorSpan(color.toArgb()), start, line.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-    }
-    return line
-}
 
 internal val WordLevel.paper get() = when (this) { WordLevel.Ok -> PaperColors.green; WordLevel.Tip -> TIP; WordLevel.Maybe -> PaperColors.goldDeep; WordLevel.Likely -> PaperColors.red }
 private val TIP = Color(0xFFB26F00)
