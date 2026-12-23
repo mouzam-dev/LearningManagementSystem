@@ -52,7 +52,7 @@ struct LearnHubView: View {
             if ArabicStore.isShown {
                 Section("Arabic language") {
                     NavigationLink { ArabicHomeView() } label: {
-                        FeatureRow(title: "Learn Arabic", subtitle: "Four books of dialogues, words and quizzes", symbol: "character.bubble.fill", tint: .indigo)
+                        FeatureRow(title: "Learn Arabic", urdu: ArabicHomeView.urdu, subtitle: "Four books of dialogues, words and quizzes", symbol: "character.bubble.fill", tint: .indigo)
                     }
                 }
             }

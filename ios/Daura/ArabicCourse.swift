@@ -3,11 +3,14 @@ import Foundation
 // Learn Arabic (issue #62): a course of four books. The text comes with the app, made from the website's course by
 // tools/arabic_course.py. Only Foundation here, so that the scores and the order of lessons are easy to test.
 
-/// The same words in Arabic, English and Roman Urdu.
+/// The same words in Arabic, English and Urdu.
 struct ArabicWords: Codable, Hashable {
     var ar: String?
     var en: String
+    /// Urdu in Latin letters.
     var ur: String
+    /// Urdu in its own letters, with the Arabic words in it as {words}. nil where it is not written yet.
+    var urdu: String?
 }
 
 /// Words quoted from the Qur'an, from one word of an ayah to another. Each place is an ayah and a word in it, from 1.
@@ -22,13 +25,18 @@ struct ArabicQuote: Codable, Hashable {
 
 /// A line of a dialogue or text, or a word to learn.
 struct ArabicLine: Codable, Hashable {
+    enum Part: String, Codable { case male = "m", female = "f", everyone = "all" }
+
     /// Who says it, in Arabic. Words have none.
     var who: String?
+    /// Whose part it is in a dialogue; nil for a text or an example, which nobody says.
+    var part: Part?
     var ar: String
     /// How it is said, in Latin letters.
     var tr: String?
     var en: String
     var ur: String
+    var urdu: String?
     /// quran, hadith or poem.
     var src: String?
     var audio: String?
@@ -36,12 +44,20 @@ struct ArabicLine: Codable, Hashable {
 
     /// The same everywhere the line's sound is the same.
     var sound: String { audio ?? ar }
+    var meaning: ArabicWords { ArabicWords(en: en, ur: ur, urdu: urdu) }
 }
 
 struct ArabicQuestion: Codable, Hashable {
     var q: ArabicWords
+    /// In Arabic, or in English and Roman Urdu: "Fine / Theek".
     var options: [String]
+    /// The options in Urdu's own letters; nil for those in Arabic or not written yet.
+    var urduOptions: [String?]?
     var answer: Int
+
+    func urdu(_ option: Int) -> String? { urduOptions.flatMap { $0.indices.contains(option) ? $0[option] : nil } }
+    /// An option without its Roman Urdu.
+    func english(_ option: Int) -> String { options[option].components(separatedBy: " / ")[0] }
 }
 
 struct ArabicLesson: Codable, Identifiable, Hashable {
@@ -224,15 +240,15 @@ enum ArabicSearch {
     static func index() -> [Hit] {
         var hits: [Hit] = []
         func add(_ kind: Hit.Kind, _ place: ArabicPlace, _ ar: String, _ words: ArabicWords, _ tr: String = "") {
-            hits.append(Hit(id: hits.count, kind: kind, place: place, ar: ar, words: words, text: plain("\(ar) | \(words.en) | \(words.ur) | \(tr)")))
+            hits.append(Hit(id: hits.count, kind: kind, place: place, ar: ar, words: words, text: plain("\(ar) | \(words.en) | \(words.ur) | \(tr) | \(words.urdu ?? "")")))
         }
         for unit in ArabicCourse.units {
             add(.unit, ArabicPlace(unit: unit.id, lesson: unit.lessons.first?.n ?? 1), unit.title.ar ?? "", unit.title)
             for lesson in ArabicCourse.lessons(unit.id) {
                 let place = ArabicPlace(unit: unit.id, lesson: lesson.n)
                 add(.lesson, place, lesson.title.ar ?? "", lesson.title)
-                for word in lesson.words ?? [] { add(.word, place, word.ar, ArabicWords(en: word.en, ur: word.ur), word.tr ?? "") }
-                for line in lesson.dialogue ?? [] { add(.line, place, line.ar, ArabicWords(en: line.en, ur: line.ur), line.tr ?? "") }
+                for word in lesson.words ?? [] { add(.word, place, word.ar, word.meaning, word.tr ?? "") }
+                for line in lesson.dialogue ?? [] { add(.line, place, line.ar, line.meaning, line.tr ?? "") }
             }
         }
         return hits
@@ -247,5 +263,73 @@ enum ArabicSearch {
             if found.count == limit { break }
         }
         return found
+    }
+}
+
+// MARK: - Practising a dialogue
+
+/// Who says which line when a dialogue is practised.
+enum ArabicRoles: Hashable {
+    /// One person says every line.
+    case myself
+    /// One person takes a part, and the app says the rest.
+    case part(ArabicLine.Part)
+    /// Two people, each with a part.
+    case partners
+
+    /// A dialogue between male and female speakers can be shared out. Any other is for one person.
+    static func canShare(_ lines: [ArabicLine]) -> Bool {
+        lines.contains { $0.part == .male } && lines.contains { $0.part == .female }
+    }
+
+    /// Who says a line: a part, or nil for the app.
+    func speaker(_ line: ArabicLine) -> ArabicLine.Part? {
+        switch self {
+        case .myself: .everyone
+        case .part(let mine): line.part == mine || line.part == .everyone ? mine : nil
+        case .partners: line.part
+        }
+    }
+}
+
+/// Follows how loud the microphone is, to know when someone has said their line. It only knows that there was a voice and
+/// that it stopped, not what was said.
+struct ArabicTurnTaking {
+    /// About how long the line takes to say, in seconds.
+    let expected: Double
+    /// How loud the room is without a voice, in decibels below the loudest there can be.
+    private(set) var room: Double
+    /// How loud the voice is, from 0 to 1, for the animation.
+    private(set) var level = 0.0
+    private(set) var spoken = 0.0
+    private var silence = 0.0
+    var hasStarted: Bool { spoken >= 0.25 }
+
+    init(line: String, room: Double = -50) {
+        let letters = line.unicodeScalars.filter { ("\u{0621}"..."\u{064A}").contains($0) }.count
+        expected = max(0.6, Double(letters) * 0.075)
+        self.room = room
+    }
+
+    /// Takes in the next bit of sound. True once the line has been said.
+    mutating func hear(_ decibels: Double, for seconds: Double) -> Bool {
+        let sound = min(0, max(-80, decibels))
+        // Quickly down to the quietest moment, and slowly up again when the room gets louder.
+        room = sound < room ? max(-65, room + (sound - room) * 0.4) : min(-30, room + 1.5 * seconds)
+        let isVoice = sound > max(room + 9, -46)
+        level = isVoice ? min(1, max(0.12, (sound - room) / 35)) : level * 0.7
+        if isVoice {
+            spoken += seconds
+            silence = 0
+        } else {
+            silence += seconds
+        }
+        guard hasStarted else {
+            // A knock or a cough is not a start.
+            if silence > 1 { spoken = 0 }
+            return false
+        }
+        // Someone who is only part of the way may be reading ahead: they get more time.
+        return silence >= (spoken >= expected * 0.6 ? 1.1 : 2.4)
     }
 }

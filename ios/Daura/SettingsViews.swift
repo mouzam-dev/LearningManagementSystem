@@ -242,6 +242,13 @@ private struct StoreListing: Decodable {
 struct WhatsNewView: View {
     var body: some View {
         List {
+            // Only where Learn Arabic itself is shown.
+            if ArabicStore.isShown {
+                Section("Version 1.1.3") {
+                    whatsNew("Learn Arabic", "Four books of dialogues, words and quizzes, from greetings onwards. Tap a line to hear it, or play the whole dialogue. In Learn.", "character.bubble.fill", .indigo)
+                    whatsNew("Lessons without internet", "Download a unit’s audio from its page and learn offline.", "arrow.down.circle.fill", Palette.green)
+                }
+            }
             Section("Version 1.1.2") {
                 whatsNew("Profiles on one device", "Share one \(Device.name) with your children. Each opens their own lessons with a tap; you plan in Myself, which you can lock with Face ID. In Settings, under Account Setup.", "person.crop.circle.badge.checkmark", .blue)
                 whatsNew("Just their own lessons", "In a child’s profile, Learn shows only the tracks you chose for them.", "graduationcap.fill", Palette.green)

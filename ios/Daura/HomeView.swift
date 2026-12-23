@@ -304,7 +304,10 @@ struct HomeView: View {
                 .background(.indigo.opacity(0.13), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Learn Arabic").font(.headline).foregroundStyle(Palette.ink)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("Learn Arabic").font(.headline).foregroundStyle(Palette.ink)
+                    Text(ArabicHomeView.urdu).font(.subheadline).urdu().foregroundStyle(Palette.green).lineLimit(1).fixedSize()
+                }
                 if let place {
                     Text(ArabicPlaceText.position(place) + (place.isTest ? " · Test" : "")).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
                     if let unit = ArabicCourse.unit(place.unit) { ProgressView(value: progress.share([unit])).tint(.indigo) }
