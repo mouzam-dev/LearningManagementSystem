@@ -685,7 +685,7 @@ Please try again."
 | Item | iOS value |
 |---|---|
 | Version | `model-v1` |
-| Address | `https://audio.mujassir.com/recite/model-v1.bin` (weights only) |
+| Address | `https://audio.mujassir.com/speech-models/recite/model-v1.bin` (weights only) |
 | Size | 41 MB (41,232,790 bytes) |
 | SHA-256 | `b258dac7c63d2524281cd8a7105ae0115b95002c542a54b78ce937aeb1928294` |
 | Kept in | Application Support `ReciteModel/model-v1.mlmodelc`, not backed up |
@@ -861,7 +861,7 @@ folder building; the message to install the app again when only the model is mis
 ## 23. Open points
 
 1. **Changing the model.** The app downloads the 41 MB file that `recite/export_model_android.py` makes (Hafs only, same answers on all 23
-   test recitations) from `https://audio.mujassir.com/recite/model-android-v1.onnx`, pinned by its SHA-256. For another, upload it under a
+   test recitations) from `https://audio.mujassir.com/speech-models/recite/model-android-v1.onnx`, pinned by its SHA-256. For another, upload it under a
    new name and change the four values of `ReciteSource` in
    [ReciteModel.kt](../../recite-model/src/main/kotlin/com/mujassir/daura/recitemodel/ReciteModel.kt).
 2. **Levels may differ slightly between iPhone and Android** on the same voice, as the model's numbers differ a little. A family can see both. Decide what
