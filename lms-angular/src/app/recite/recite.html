@@ -3,9 +3,12 @@
     @if (lesson(); as l) {
       <a routerLink="/memorize/lessons" [queryParams]="{ practice: l.practice }" class="text-sm font-semibold text-primary-700 hover:underline dark:text-primary-300">← Lessons</a>
     }
-    <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-4xl">{{ lesson() ? (memorize() ? 'Hifz lesson' : 'Nazra lesson') : memorize() ? 'Memorize' : 'Recite & check' }}</h1>
+    <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-4xl">{{ question() ? 'Quiz · question ' + question()!.number + ' of ' + question()!.of : lesson() ? (memorize() ? 'Hifz lesson' : 'Nazra lesson') : memorize() ? 'Memorize' : 'Recite & check' }}</h1>
     <p class="mt-2 text-sm text-muted">
-      @if (lesson(); as l) { {{ chapterName(l.surah) }}, ayat {{ l.from }}–{{ l.to }}. Recite to the end; 70% of the words right passes. }
+      @if (lesson(); as l) {
+        @if (l.lead) { {{ chapterName(l.surah) }}: listen to ayah {{ l.lead }}, then go on by heart for ayat {{ l.from }}–{{ l.to }}. }
+        @else { {{ chapterName(l.surah) }}, ayat {{ l.from }}–{{ l.to }}. Recite to the end; 70% of the words right passes. }
+      }
       @else if (memorize()) { Pick a surah and recite from memory. Words appear as you go. Stuck? Tap Hint.
         <a routerLink="/memorize/lessons" class="font-semibold text-primary-700 hover:underline dark:text-primary-300">Daily lessons →</a> }
       @else { Pick a surah, tap Recite and read aloud. It stops you at a mistake. }
@@ -33,6 +36,17 @@
     <input type="checkbox" [checked]="strict()" [disabled]="running()" (change)="setStrict($any($event.target).checked)" class="size-4 accent-primary-600" />
     Strict: stop at doubtful words too, not only clear mistakes
   </label>
+  }
+
+  @if (lesson(); as l) {
+    @if (l.lead) {
+      <button type="button" (click)="listen(l.lead)" [disabled]="running()" class="mb-3 min-h-11 rounded-xl border border-primary-400 px-4 text-sm font-semibold text-primary-700 disabled:opacity-50 dark:text-primary-300">{{ playing() ? '■ Stop' : '▶ Hear ayah ' + l.lead + ' to start from' }}</button>
+    } @else if (!memorize()) {
+      <label class="mb-3 flex min-h-11 items-center gap-2 text-sm text-ink-soft">
+        <input type="checkbox" [checked]="repeat()" [disabled]="running() || turn() > 0" (change)="setRepeat($any($event.target).checked)" class="size-4 accent-primary-600" />
+        Repeat after the reciter: each ayah is read to you first
+      </label>
+    }
   }
 
   <div #text dir="rtl" lang="ar" class="rounded-2xl border border-line bg-surface px-3 py-5 text-center font-ar text-[1.9rem] leading-[2.15] text-ink sm:px-6 sm:text-[2.2rem]">
@@ -101,7 +115,7 @@
           <button type="button" (click)="stop()" class="min-h-12 rounded-xl border border-line px-6 text-sm font-semibold text-ink transition hover:border-line-strong">Stop</button>
         }
         @case ('starting') {
-          <p role="status" class="flex-1 text-sm text-ink">Getting ready… allow the microphone if asked.</p>
+          <p role="status" class="flex-1 text-sm text-ink">{{ turn() && playing() ? 'Listen to the reciter: ayah ' + turn() + '…' : 'Getting ready… allow the microphone if asked.' }}</p>
           <button type="button" (click)="stop()" class="min-h-12 rounded-xl border border-line px-6 text-sm font-semibold text-ink">Cancel</button>
         }
         @case ('mistake') {
@@ -139,8 +153,15 @@
           @if (memorize() && (state() === 'stopped' || state() === 'lost')) {
             <button type="button" (click)="hint()" class="min-h-12 rounded-xl border border-primary-400 px-4 text-sm font-semibold text-primary-700 dark:text-primary-300">Hint</button>
           }
+          @if (recorded().length && (state() === 'finished' || state() === 'stopped')) {
+            <button type="button" (click)="hearYourself()" class="min-h-12 rounded-xl border border-line px-4 text-sm font-semibold text-ink transition hover:border-line-strong">{{ playing() ? '■ Stop' : '▶ Hear yourself' }}</button>
+          }
           @if (lesson() && state() === 'finished') {
-            <a routerLink="/memorize/lessons" [queryParams]="{ practice: lesson()!.practice }" class="flex min-h-12 items-center rounded-xl border border-line px-4 text-sm font-semibold text-ink transition hover:border-line-strong">Back to lessons</a>
+            @if (question()?.next; as next) {
+              <a [routerLink]="[memorize() ? '/memorize' : '/recite']" [queryParams]="{ lesson: next }" class="flex min-h-12 items-center rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white">Next question →</a>
+            } @else {
+              <a routerLink="/memorize/lessons" [queryParams]="{ practice: lesson()!.practice }" class="flex min-h-12 items-center rounded-xl border border-line px-4 text-sm font-semibold text-ink transition hover:border-line-strong">{{ question() ? 'See the quiz result' : 'Back to lessons' }}</a>
+            }
           }
           @if (state() === 'stopped' && current() > 0) {
             <button type="button" (click)="goOn()" class="min-h-12 rounded-xl border border-line px-4 text-sm font-semibold text-ink transition hover:border-line-strong">Go on</button>

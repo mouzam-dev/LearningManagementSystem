@@ -41,6 +41,16 @@
           <option [value]="n" [selected]="n === formLines()">About {{ n }} lines</option>
         }
       </select>
+      <fieldset class="mt-3">
+        <legend class="text-sm font-semibold text-ink">Days off</legend>
+        <div class="mt-1 flex flex-wrap gap-1">
+          @for (d of weekdays; track $index) {
+            <button type="button" (click)="toggleDayOff($index)" [attr.aria-pressed]="formDaysOff().includes($index)"
+              class="min-h-11 min-w-11 rounded-xl border px-2 text-sm font-semibold"
+              [class]="formDaysOff().includes($index) ? 'border-primary-600 bg-primary-600 text-white' : 'border-line text-ink-soft'">{{ d }}</button>
+          }
+        </div>
+      </fieldset>
       <div class="mt-4 flex gap-2">
         <button type="submit" class="min-h-12 flex-1 rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700">Save</button>
         @if (track()) {
@@ -60,6 +70,10 @@
       } @else if (finished()) {
         <p class="mt-1 text-lg font-bold text-ink">You have reached the end of the Qur'an, al-hamdu lillah.</p>
       } @else {
+        @if (dayOff() && !doneToday()) {
+          <p class="mt-1 text-lg font-bold text-ink">Day off today</p>
+          <p class="text-sm text-muted">Rest, or do a lesson anyway; days off do not break your streak.</p>
+        }
         @if (doneToday()) {
           <p class="mt-1 text-lg font-bold text-accent-600 dark:text-accent-300">Today's lesson is done ✓</p>
         }
@@ -96,6 +110,33 @@
       </div>
     }
 
+    <div class="mt-3 rounded-2xl border border-line bg-surface p-4">
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-muted">Quizzes</h2>
+      <p class="mt-1 text-sm text-muted">
+        {{ practice() === 'hifz' ? 'An ayah you learnt is recited to you, and you go on from it by heart for two ayat, at three places picked at random.' : 'Read two ayat from the page without the reciter, at three places picked at random from what you have read.' }}
+      </p>
+      <button type="button" (click)="startQuiz()" [disabled]="!canQuiz()"
+        class="mt-3 min-h-12 w-full rounded-xl border border-primary-400 px-4 text-sm font-semibold text-primary-700 disabled:opacity-50 dark:text-primary-300">
+        {{ canQuiz() ? 'Start a quiz' : 'Pass a few more ayat first' }}
+      </button>
+      @if (quizzes().length) {
+        <ul class="mt-2 divide-y divide-line">
+          @for (q of quizzes(); track q.quiz.id) {
+            <li class="flex items-center gap-2 py-2">
+              <span class="min-w-0 flex-1 text-sm text-ink">{{ q.quiz.created.slice(0, 10) }} <span class="text-muted">· {{ q.done }} of {{ q.questions.length }} answered</span></span>
+              @if (q.finished) {
+                <span class="rounded-full px-2 py-0.5 text-xs font-semibold"
+                  [class]="q.score >= pass ? 'bg-accent-100 text-accent-700 dark:bg-accent-900/50 dark:text-accent-300' : 'bg-rose-100 text-rose-700'">{{ q.score >= pass ? 'Passed' : 'Not passed' }} {{ percent(q.score) }}</span>
+              } @else {
+                <button type="button" (click)="continueQuiz(q.questions)" class="min-h-11 rounded-xl bg-primary-600 px-3 text-sm font-semibold text-white">Continue</button>
+              }
+              <button type="button" (click)="removeQuiz(q.quiz)" aria-label="Delete this quiz" class="min-h-11 min-w-11 text-muted hover:text-rose-600">✕</button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
     <div class="mt-3 grid grid-cols-3 gap-2 text-center">
       <div class="rounded-2xl border border-line bg-surface p-3"><p class="text-2xl font-bold text-ink">{{ stats().lessons }}</p><p class="text-xs text-muted">lessons passed</p></div>
       <div class="rounded-2xl border border-line bg-surface p-3"><p class="text-2xl font-bold text-ink">{{ stats().ayat }}</p><p class="text-xs text-muted">ayat {{ practice() === 'hifz' ? 'learnt' : 'read' }}</p></div>
@@ -103,6 +144,7 @@
     </div>
 
     @if (history().length) {
+      <button type="button" (click)="report()" class="mt-3 min-h-11 w-full rounded-xl border border-line px-4 text-sm font-semibold text-ink hover:border-line-strong">Save or send a report (picture)</button>
       <div class="mt-3 rounded-2xl border border-line bg-surface p-4">
         <h2 class="text-sm font-semibold uppercase tracking-wide text-muted">All lessons</h2>
         <ul class="mt-2 divide-y divide-line">

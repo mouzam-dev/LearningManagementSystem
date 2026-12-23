@@ -6,9 +6,11 @@ import {
   OnDestroy,
   OnInit,
   computed,
+  effect,
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 
@@ -23,6 +25,19 @@ import { TajweedPart, tajweedWords } from './tajweed';
 
 const LAST_SURAH = 'recite.lastSurah';
 const STRICT = 'recite.strict';
+const REPEAT = 'recite.repeat';
+
+/** The microphone's 16 kHz, 16-bit sound as a WAV file, to play back. */
+function wav(parts: Blob[]): Blob {
+  const size = parts.reduce((n, p) => n + p.size, 0);
+  const head = new DataView(new ArrayBuffer(44));
+  const text = (at: number, s: string) => [...s].forEach((c, i) => head.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); head.setUint32(4, 36 + size, true); text(8, 'WAVEfmt ');
+  head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
+  head.setUint32(24, 16000, true); head.setUint32(28, 32000, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true);
+  text(36, 'data'); head.setUint32(40, size, true);
+  return new Blob([head, ...parts], { type: 'audio/wav' });
+}
 const EVERY = 300; // ms between pieces of sound
 
 type State = 'ready' | 'starting' | 'listening' | 'stopped' | 'mistake' | 'lost' | 'finished' | 'failed';
@@ -78,15 +93,35 @@ export class RecitePage implements OnInit, OnDestroy {
   /** Memorize: words shown by a hint or a mistake. */
   readonly hints = signal<ReadonlySet<number>>(new Set());
 
+  /** Nazra lessons: the reciter reads each ayah and the student repeats it. */
+  readonly repeat = signal(localStorage.getItem(REPEAT) === '1');
+  /** Repeating: the ayah being repeated now; 0 otherwise. */
+  readonly turn = signal(0);
+  /** The student's own voice, this go, to hear back. Kept on this page only. */
+  readonly recorded = signal<Blob[]>([]);
+  readonly quiz = computed(() => (this.lesson()?.quiz ? this.lessons.quiz(this.lesson()!.quiz!) : undefined));
+  /** In a quiz: this question's place, and the question after it. */
+  readonly question = computed(() => {
+    const q = this.quiz(), l = this.lesson();
+    if (!q || !l) return undefined;
+    const at = q.questions.indexOf(l.id);
+    return { number: at + 1, of: q.questions.length, next: q.questions[at + 1] };
+  });
+
   /** The ayat on screen: a lesson's only. */
   readonly shownAyat = computed(() => {
     const l = this.lesson();
     return l ? this.ayat().filter((a) => a.number >= l.from && a.number <= l.to) : this.ayat();
   });
-  /** The place of the word after the last one to recite. */
-  readonly end = computed(() => {
+  /** The place of the word after the last one of the lesson (or surah). */
+  readonly lessonEnd = computed(() => {
     const last = this.shownAyat().at(-1);
     return last ? last.words[last.words.length - 1].index + 1 : this.words().length;
+  });
+  /** The place of the word after the last one to recite now: when repeating, the end of this ayah. */
+  readonly end = computed(() => {
+    const ayah = this.turn() ? this.ayat().find((a) => a.number === this.turn()) : undefined;
+    return ayah ? ayah.words[ayah.words.length - 1].index + 1 : this.lessonEnd();
   });
   /** A finished lesson's score: words recited right, of all its words. */
   readonly score = signal<number | undefined>(undefined);
@@ -111,6 +146,21 @@ export class RecitePage implements OnInit, OnDestroy {
   private timer?: ReturnType<typeof setInterval>;
   private awake?: WakeLockSentinel;
   private loads = 0;
+
+  constructor() {
+    // The next quiz question is this same page with another ?lesson: open it afresh.
+    let shown: string | undefined;
+    effect(() => {
+      const id = this.lessonParam();
+      untracked(() => {
+        if (shown !== undefined && id && id !== shown) {
+          this.stop();
+          void this.open(this.lesson()?.surah ?? this.surah());
+        }
+        shown = id ?? '';
+      });
+    });
+  }
 
   ngOnInit(): void {
     this.player.onended = this.player.onpause = () => this.playing.set(false);
@@ -158,6 +208,8 @@ export class RecitePage implements OnInit, OnDestroy {
     this.missed.set({});
     this.hints.set(new Set());
     this.score.set(undefined);
+    this.turn.set(0);
+    this.recorded.set([]);
     this.state.set('ready');
     this.goTo(this.firstWord(ayah));
   }
@@ -169,7 +221,52 @@ export class RecitePage implements OnInit, OnDestroy {
     }
     // A lesson starts over afresh, so an earlier go's mistakes do not count again.
     if (this.lesson() && this.state() !== 'ready') this.reset(this.lesson()!.from);
+    if (this.lesson() && this.repeat() && !this.memorize()) {
+      void this.repeatAyah(this.lesson()!.from);
+      return;
+    }
     void this.start(this.firstWord(this.fromAyah()));
+  }
+
+  setRepeat(on: boolean): void {
+    this.repeat.set(on);
+    localStorage.setItem(REPEAT, on ? '1' : '0');
+  }
+
+  /** Repeating: the reciter reads the ayah, then the student's turn. */
+  private async repeatAyah(ayah: number): Promise<void> {
+    this.turn.set(ayah);
+    this.goTo(this.firstWord(ayah));
+    this.state.set('starting');
+    await this.playAyah(ayah);
+    if (this.turn() === ayah && this.state() === 'starting') {
+      this.state.set('ready');
+      void this.start(this.firstWord(ayah));
+    }
+  }
+
+  /** Plays one ayah by the reciter; resolves when it ends, or fails. */
+  private playAyah(ayah: number): Promise<void> {
+    this.player.src = `https://everyayah.com/data/Husary_64kbps/${[this.surah(), ayah].map((n) => String(n).padStart(3, '0')).join('')}.mp3`;
+    this.playing.set(true);
+    return new Promise<void>((done) => {
+      this.player.addEventListener('ended', () => done(), { once: true });
+      this.player.addEventListener('error', () => done(), { once: true });
+      this.player.addEventListener('pause', () => done(), { once: true }); // stopped meanwhile
+      this.player.play().catch(() => done());
+    }).then(() => this.playing.set(false));
+  }
+
+  /** The student's own recitation of this go. */
+  hearYourself(): void {
+    if (this.playing()) {
+      this.player.pause();
+      return;
+    }
+    URL.revokeObjectURL(this.player.src);
+    this.player.src = URL.createObjectURL(wav(this.recorded()));
+    this.playing.set(true);
+    this.player.play().catch(() => this.playing.set(false));
   }
 
   /** After a mistake: go on from that word. */
@@ -193,12 +290,12 @@ export class RecitePage implements OnInit, OnDestroy {
     this.state.set('stopped');
   }
 
-  listen(): void {
+  listen(ayah = this.currentAyah()): void {
     if (this.playing()) {
       this.player.pause();
       return;
     }
-    const file = [this.surah(), this.currentAyah()].map((n) => String(n).padStart(3, '0')).join('');
+    const file = [this.surah(), ayah].map((n) => String(n).padStart(3, '0')).join('');
     this.player.src = `https://everyayah.com/data/Husary_64kbps/${file}.mp3`;
     this.playing.set(true);
     this.player.play().catch(() => this.playing.set(false));
@@ -314,6 +411,7 @@ export class RecitePage implements OnInit, OnDestroy {
       const piece = mic.take();
       if (!piece) return;
       this.level.set(Math.min(1, piece.level * 2));
+      this.recorded.update((r) => [...r, piece.sound]);
       busy = true;
       try {
         const answer = await this.api.feed(started.value.id, piece.sound);
@@ -354,11 +452,17 @@ export class RecitePage implements OnInit, OnDestroy {
 
   /** Done: a lesson keeps its score, the words that stopped the recitation counting as wrong. */
   private finish(): void {
-    this.state.set('finished');
     const l = this.lesson();
+    // Repeating: on to the next ayah, read first by the reciter.
+    if (l && this.turn() && this.turn() < l.to) {
+      void this.repeatAyah(this.turn() + 1);
+      return;
+    }
+    this.turn.set(0);
+    this.state.set('finished');
     if (!l) return;
-    const start = this.firstWord(l.from), all = this.end() - start;
-    const wrong = Object.keys(this.missed()).filter((i) => +i >= start && +i < this.end()).length;
+    const start = this.firstWord(l.from), all = this.lessonEnd() - start;
+    const wrong = Object.keys(this.missed()).filter((i) => +i >= start && +i < this.lessonEnd()).length;
     this.score.set(1 - wrong / Math.max(1, all));
     this.lessons.record(l.id, this.score()!);
   }
