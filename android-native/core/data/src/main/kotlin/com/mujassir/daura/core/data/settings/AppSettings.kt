@@ -83,6 +83,8 @@ object Settings {
     val appearance = setting("appearance", "system")
     val arabicFont = setting("arabic.font", "indopak")
     val tab = setting("tab", "today")
+    /** Of the explanations in Learn Salah: `en`, `ro` or `ur`. */
+    val salahLanguage = setting("salah.language", "ro")
 
     val placeLat = setting("place.lat", 0.0)
     val placeLng = setting("place.lng", 0.0)

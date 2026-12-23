@@ -357,7 +357,7 @@ private fun ContinueCard(state: HomeModel.State, go: (Any) -> Unit, practise: (S
     val page = state.page
     val lesson = state.book.lessonOn(page)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open the page") { go(ReadPage(page)) }, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open the page") { go(Routes.QaidaPage(page)) }, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             Thumbnail(page, width = 58.dp)
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
                 Caption("Quick play")
@@ -378,7 +378,7 @@ private fun ContinueCard(state: HomeModel.State, go: (Any) -> Unit, practise: (S
 private fun QuickPlay(state: HomeModel.State, go: (Any) -> Unit, practise: (String, List<QaidaMark>) -> Unit) = DauraCard {
     val page = state.page
     val lesson = state.book.lessonOn(page)
-    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open the page") { go(ReadPage(page)) }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open the page") { go(Routes.QaidaPage(page)) }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Thumbnail(page)
         Column(Modifier.weight(1f)) {
             Text(lesson?.english ?: "Noorani Qaida", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = Daura.colors.ink)
@@ -396,7 +396,7 @@ private fun QuickButtons(state: HomeModel.State, go: (Any) -> Unit, practise: (S
     val next = remember(state) { state.progress.next(state.page) }
     val weak = state.progress.weak.take(10)
     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
-        QuickButton("Listen", Icons.AutoMirrored.Rounded.VolumeUp, onGreen, filled = true) { go(ReadPage(state.page, play = true)) }
+        QuickButton("Listen", Icons.AutoMirrored.Rounded.VolumeUp, onGreen, filled = true) { go(Routes.QaidaPage(state.page, play = true)) }
         QuickButton("Practise", Icons.Rounded.Mic, onGreen, enabled = next.isNotEmpty(), label = "Practise ${next.size} items, checked") { practise("Quick practice", next) }
         if (weak.isNotEmpty()) QuickButton("Improve ${weak.size}", Icons.Rounded.TrackChanges, onGreen, label = "Practise ${weak.size} letters to improve") { practise("Letters to improve", weak) }
     }

@@ -54,6 +54,7 @@ import com.mujassir.daura.core.content.qaida.QaidaLesson
 import com.mujassir.daura.core.content.qaida.QaidaMark
 import com.mujassir.daura.core.data.lessons.day
 import com.mujassir.daura.core.data.lessons.percent
+import com.mujassir.daura.core.design.Routes
 import com.mujassir.daura.core.design.ArabicLabel
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraCard
@@ -144,14 +145,14 @@ private fun TrackRow(state: HomeModel.State, lesson: QaidaLesson, last: Boolean,
             }
             if (!last) Box(Modifier.width(3.dp).fillMaxHeight().background(if (done) Daura.colors.green else Daura.colors.line))
         }
-        Column(Modifier.weight(1f).heightIn(min = 56.dp).clickable(onClickLabel = "Open page ${lesson.page}") { go(ReadPage(lesson.page)) }.padding(top = 4.dp, bottom = 16.dp), Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.weight(1f).heightIn(min = 56.dp).clickable(onClickLabel = "Open page ${lesson.page}") { go(Routes.QaidaPage(lesson.page)) }.padding(top = 4.dp, bottom = 16.dp), Arrangement.spacedBy(4.dp)) {
             Text(lesson.english, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Daura.colors.ink)
             ArabicLabel(lesson.arabic, size = 16.sp, color = Daura.colors.goldDeep)
             if (learnt > 0 && !done) LinearProgressIndicator({ learnt / items.size.toFloat() }, Modifier.fillMaxWidth(), color = if (current) Daura.colors.gold else Daura.colors.green, trackColor = Daura.colors.line, drawStopIndicator = {})
             Text(trackDetail(progress, lesson, learnt, items.size), style = MaterialTheme.typography.bodySmall, color = if (done) Daura.colors.green else Daura.colors.muted)
         }
         Overflow("Options for ${lesson.english}", Daura.colors.muted) { close ->
-            MenuEntry("Open Page ${lesson.page}", Icons.AutoMirrored.Rounded.MenuBook) { close(); go(ReadPage(lesson.page)) }
+            MenuEntry("Open Page ${lesson.page}", Icons.AutoMirrored.Rounded.MenuBook) { close(); go(Routes.QaidaPage(lesson.page)) }
             if (items.isNotEmpty()) MenuEntry("Practise", Icons.Rounded.Mic) { close(); practise(lesson.english, progress.next(lesson)) }
             // Marking by hand is a parent's.
             if (state.canPlan && !done) MenuEntry("Mark as Complete", Icons.Rounded.CheckCircle) { close(); mark(lesson.number, true) }

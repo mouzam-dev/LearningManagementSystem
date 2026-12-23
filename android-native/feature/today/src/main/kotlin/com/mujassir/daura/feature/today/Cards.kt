@@ -29,7 +29,7 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.RecordVoiceOver
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material.icons.rounded.Wifi
@@ -287,16 +287,16 @@ private fun Small(text: String, color: Color) = Text(text, style = MaterialTheme
 private class Shortcut(val title: String, val icon: ImageVector, val tint: Color, val route: Any)
 
 @Composable
-internal fun ShortcutsCard(places: List<Stage>, canSearch: Boolean, onOpen: (Any) -> Unit) {
+internal fun ShortcutsCard(places: List<Stage>, onOpen: (Any) -> Unit) {
     val green = Color(0xFF1F6438)
-    val shortcuts = remember(places, canSearch) {
+    val shortcuts = remember(places) {
         listOfNotNull(
             Shortcut("Qibla", Icons.Rounded.Explore, green, Routes.Qibla),
-            Shortcut("Duas", Icons.Rounded.VolunteerActivism, Tints.teal, Routes.Duas),
+            Shortcut("Duas", Icons.Rounded.VolunteerActivism, Tints.teal, Routes.Duas()),
             Shortcut("Salah", Icons.Rounded.Mosque, Tints.orange, Routes.LearnSalah),
             if (Stage.Nazra in places) Shortcut("Nazra", Icons.Rounded.Mic, Tints.red, Routes.Nazra()) else null,
             if (Stage.Hifz in places) Shortcut("Hifz", Icons.Rounded.Psychology, Tints.purple, Routes.Hifz()) else null,
-            if (canSearch) Shortcut("Search", Icons.Rounded.Search, Tints.gray, Routes.QuranSearch) else null,
+            Shortcut("Prayer", Icons.Rounded.Schedule, Tints.indigo, Routes.Prayer),
         )
     }
     DauraCard(padding = 10.dp) {

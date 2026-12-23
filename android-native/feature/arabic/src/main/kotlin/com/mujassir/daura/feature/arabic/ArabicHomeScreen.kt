@@ -60,6 +60,7 @@ import com.mujassir.daura.core.content.arabic.ArabicPlace
 import com.mujassir.daura.core.content.arabic.ArabicProgress
 import com.mujassir.daura.core.content.arabic.ArabicSearch
 import com.mujassir.daura.core.content.arabic.ArabicUnit
+import com.mujassir.daura.core.design.Routes
 import com.mujassir.daura.core.design.ArabicLabel
 import com.mujassir.daura.core.design.ArabicText
 import com.mujassir.daura.core.design.Daura
@@ -116,7 +117,7 @@ fun ArabicHomeScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: ArabicMod
                         }
                     }
                 }
-                items(units, { it.id }) { unit -> UnitCard(unit, progress, options) { onOpen(UnitRoute(unit.id)) } }
+                items(units, { it.id }) { unit -> UnitCard(unit, progress, options) { onOpen(Routes.ArabicUnit(unit.id)) } }
             }
         }
     }
@@ -183,7 +184,7 @@ private fun Results(query: String, course: ArabicCourse, options: ArabicOptions,
         items(hits, { it.id }) { hit ->
             DauraCard(onClick = {
                 val part = when (hit.kind) { ArabicSearch.Kind.Word -> LessonPart.Words; ArabicSearch.Kind.Line -> LessonPart.Dialogue; else -> null }
-                onOpen(if (hit.kind == ArabicSearch.Kind.Unit) UnitRoute(hit.place.unit) else LessonRoute(hit.place.unit, hit.place.lesson, part?.name.orEmpty()))
+                onOpen(if (hit.kind == ArabicSearch.Kind.Unit) Routes.ArabicUnit(hit.place.unit) else Routes.ArabicLesson(hit.place.unit, hit.place.lesson, part?.name.orEmpty()))
             }, padding = 14.dp) {
                 ArabicText(hit.ar, size = 21.sp)
                 MeaningText(hit.words, options.meaning, style = MaterialTheme.typography.bodyMedium)

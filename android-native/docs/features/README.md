@@ -23,7 +23,7 @@ documents with it.
 ## 1. The app in one page
 
 - **On a shared device** the app starts in Myself, or on the profile screen when the lock is on.
-- **Five tabs:** Today, Qur'an, Learn, Prayer, Settings.
+- **Five tabs:** Today, Qur'an, Learn, Ask AI, Settings. Prayer times open from Today.
 - **Three ways to learn:** Noorani Qaida (letters), Nazra (reading aloud), Hifz (from memory). All three share the same
   idea: listen, recite, get checked on the device, see a score, repeat what was missed.
 - **Works without an account.** Reading, prayer and practice need no sign-in. A family account only connects devices.
@@ -125,10 +125,11 @@ A feature is done when its acceptance checks pass on the target phones.
 - [ ] Written and spoken translations ([02.10](02-quran-reading-audio.md#10-written-translations), [02.11](02-quran-reading-audio.md#11-spoken-translations))
 - [ ] Offline recitations ([02.12](02-quran-reading-audio.md#12-offline-recitations))
 - [ ] Today and the next prayer card ([01.3](01-shell-today-prayer-settings.md#3-today), [01.4](01-shell-today-prayer-settings.md#4-next-prayer-card))
-- [ ] Prayer times, location and Prayer tab ([01.5](01-shell-today-prayer-settings.md#5-prayer-time-calculation), [01.6](01-shell-today-prayer-settings.md#6-location), [01.7](01-shell-today-prayer-settings.md#7-prayer-tab))
+- [ ] Prayer times, location and the prayer screen ([01.5](01-shell-today-prayer-settings.md#5-prayer-time-calculation), [01.6](01-shell-today-prayer-settings.md#6-location), [01.7](01-shell-today-prayer-settings.md#7-prayer-times))
 - [ ] Data kept per person, ready for profiles ([rule A1](#quran-prayer-and-today))
 - [ ] Reminders, tracker and streak ([01.8](01-shell-today-prayer-settings.md#8-prayer-reminders), [01.9](01-shell-today-prayer-settings.md#9-prayer-tracker-and-streak))
 - [ ] Qibla, duas and Learn Salah ([01.10](01-shell-today-prayer-settings.md#10-qibla), [01.12](01-shell-today-prayer-settings.md#12-duas), [01.13](01-shell-today-prayer-settings.md#13-learn-salah-text-book))
+- [ ] Ask AI ([01.18](01-shell-today-prayer-settings.md#18-ask-ai))
 
 ### Phase 3: Noorani Qaida
 - [ ] Children on this device: add, edit, remove, choose ([06.2](06-children-profiles-family.md#2-children))
@@ -207,7 +208,7 @@ The "On Android" column in section 6 is agreed too.
 | A1 | **Each person has their own** prayer log, streak, bookmarks, reading place and Today layout | Store them under the person: Myself or the child's id. A new child starts empty. Widgets show the person using the app. Turning sharing off shows Myself's data again and deletes nothing. They stay on the device and are not synced. Reminders, location, theme, font and reciter stay shared |
 | A2 | **Prayer times follow the iOS rule first:** Umm al-Qura, Isha 90 minutes after Maghrib, standard Asr | Keep the method in one replaceable place. Other methods and Hanafi Asr come later, in both apps together |
 | A3 | **Arabic fonts:** Indo-Pak, Madinah Mushaf and the system font | Three choices instead of seven |
-| A4 | **Learn Salah is the text book,** as on iOS now | Leave the hidden 2D animation and its files out |
+| A4 | **Learn Salah is the text book,** in 64 lessons, as on iOS now | Leave the hidden 2D animation and its files out |
 | A5 | **No reciting along on the mushaf** in the first release | Do not show a button for it. Build it later on the recitation engine |
 
 ### Lessons

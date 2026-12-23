@@ -82,9 +82,9 @@ fun LearnScreen(onOpen: (Any) -> Unit, model: LearnViewModel = hiltViewModel()) 
                 FeatureRow("Learn Arabic", Icons.Rounded.Translate, Tints.indigo, urdu = "عربی سیکھیں", subtitle = "Four books of dialogues, words and quizzes", onClick = { onOpen(Routes.LearnArabic) }) { Chevron() }
             }
             if (!who.isChildView) SettingsGroup("Prayer") {
-                FeatureRow("Duas", Icons.Rounded.VolunteerActivism, Tints.teal, subtitle = "Daily supplications with meaning", onClick = { onOpen(Routes.Duas) }) { Chevron() }
+                FeatureRow("Duas", Icons.Rounded.VolunteerActivism, Tints.teal, subtitle = "Daily supplications with meaning", onClick = { onOpen(Routes.Duas()) }) { Chevron() }
                 HorizontalDivider(Modifier.padding(start = 64.dp), color = Daura.colors.line)
-                FeatureRow("Learn Salah", Icons.Rounded.Mosque, Tints.orange, subtitle = "The prayer step by step", onClick = { onOpen(Routes.LearnSalah) }) { Chevron() }
+                FeatureRow("Learn Salah", Icons.Rounded.Mosque, Tints.orange, urdu = "نماز سیکھیں", subtitle = "The prayer step by step", onClick = { onOpen(Routes.LearnSalah) }) { Chevron() }
             }
         }
     }

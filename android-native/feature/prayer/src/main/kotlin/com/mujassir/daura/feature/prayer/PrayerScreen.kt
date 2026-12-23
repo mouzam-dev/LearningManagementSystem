@@ -64,11 +64,11 @@ import java.time.ZoneId
 /** Times for any day, the reminders, and the way to the Qibla and the tracker. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PrayerScreen(onQibla: () -> Unit, onTracker: () -> Unit, model: PrayerControls = hiltViewModel()) {
+fun PrayerScreen(onBack: () -> Unit, onQibla: () -> Unit, onTracker: () -> Unit, model: PrayerControls = hiltViewModel()) {
     val place by model.place.collectAsStateWithLifecycle()
     val search by model.locator.state.collectAsStateWithLifecycle()
     val locate = rememberLocate(model.locator)
-    DauraScreen("Prayer") { padding ->
+    DauraScreen("Prayer", onBack) { padding ->
         PullToRefreshBox(search.searching, locate, Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             LazyColumn(
                 Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),

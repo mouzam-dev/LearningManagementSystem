@@ -8,13 +8,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.WbTwilight
@@ -49,6 +49,7 @@ import androidx.navigation.compose.rememberNavController
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.Routes
 import com.mujassir.daura.feature.arabic.arabicGraph
+import com.mujassir.daura.feature.ask.askGraph
 import com.mujassir.daura.feature.family.ProfilesScreen
 import com.mujassir.daura.feature.family.familyGraph
 import com.mujassir.daura.feature.practice.practiceGraph
@@ -63,18 +64,20 @@ import kotlinx.serialization.Serializable
 @Serializable data object TodayTab
 @Serializable data object QuranTab
 @Serializable data object LearnTab
-@Serializable data object PrayerTab
+@Serializable data object AskTab
 @Serializable data object SettingsTab
 
 enum class Tab(val key: String, val title: String, val icon: ImageVector, val chosen: ImageVector, val graph: Any, val first: Any) {
     Today("today", "Today", Icons.Outlined.WbTwilight, Icons.Rounded.WbTwilight, TodayTab, Routes.Today),
     Quran("quran", "Qur’an", Icons.AutoMirrored.Outlined.MenuBook, Icons.AutoMirrored.Rounded.MenuBook, QuranTab, Routes.Quran),
     Learn("learn", "Learn", Icons.Outlined.School, Icons.Rounded.School, LearnTab, Routes.Learn),
-    Prayer("prayer", "Prayer", Icons.Outlined.DarkMode, Icons.Rounded.DarkMode, PrayerTab, Routes.Prayer),
+    Ask("ask", "Ask AI", Icons.Outlined.TravelExplore, Icons.Rounded.TravelExplore, AskTab, Routes.Ask),
     Settings("settings", "Settings", Icons.Outlined.Settings, Icons.Rounded.Settings, SettingsTab, Routes.Settings);
 
     val graphClass: KClass<out Any> get() = graph::class
     val firstClass: KClass<out Any> get() = first::class
+    /** A child has search without the AI. */
+    fun title(isChild: Boolean) = if (this == Ask && isChild) "Search" else title
 }
 
 /** The profile screen, or the five tabs. */
@@ -109,6 +112,7 @@ private fun Tabs(model: ShellViewModel, start: Tab) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val asked by model.asked.collectAsStateWithLifecycle()
+    val who by model.who.collectAsStateWithLifecycle()
     val current = Tab.entries.firstOrNull { tab -> entry?.destination?.hierarchy?.any { it.hasRoute(tab.graphClass) } == true }
     // Reading and practising take the whole screen; the bar shows on each tab's first screen and those that are lists.
     val bar = entry == null || Tab.entries.any { entry?.destination?.hasRoute(it.firstClass) == true }
@@ -137,7 +141,7 @@ private fun Tabs(model: ShellViewModel, start: Tab) {
                     label = {
                         // Five tabs share the width: a large text size shrinks to fit rather than being cut off.
                         val size = MaterialTheme.typography.labelMedium.fontSize
-                        Text(tab.title, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(8.sp, size, 0.5.sp))
+                        Text(tab.title(who.isChildView), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(8.sp, size, 0.5.sp))
                     },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer, selectedTextColor = Daura.colors.green,
@@ -165,6 +169,7 @@ private fun NavGraphBuilder.tab(tab: Tab, nav: NavHostController) {
         practiceGraph(nav)
         prayerGraph(nav)
         arabicGraph(nav)
+        askGraph(nav)
         familyGraph(nav)
         settingsGraph(nav)
     }
@@ -172,7 +177,7 @@ private fun NavGraphBuilder.tab(tab: Tab, nav: NavHostController) {
         Tab.Today -> navigation<TodayTab>(startDestination = tab.first, builder = content)
         Tab.Quran -> navigation<QuranTab>(startDestination = tab.first, builder = content)
         Tab.Learn -> navigation<LearnTab>(startDestination = tab.first, builder = content)
-        Tab.Prayer -> navigation<PrayerTab>(startDestination = tab.first, builder = content)
+        Tab.Ask -> navigation<AskTab>(startDestination = tab.first, builder = content)
         Tab.Settings -> navigation<SettingsTab>(startDestination = tab.first, builder = content)
     }
 }

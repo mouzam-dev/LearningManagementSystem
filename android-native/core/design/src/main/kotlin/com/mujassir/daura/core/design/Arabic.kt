@@ -25,6 +25,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -166,3 +167,7 @@ fun ArabicLabel(
 fun UrduText(text: String, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current, color: Color = Color.Unspecified) {
     Text(text, modifier, color = color, style = style.copy(textDirection = TextDirection.Rtl, localeList = LocaleList("ur"), lineHeight = style.fontSize * 2))
 }
+
+private var urduFace: FontFamily? = null
+/** Noto Nastaliq Urdu. It comes with the app, as many phones have no Nastaliq. */
+fun nastaliq(assets: AssetManager): FontFamily = urduFace ?: FontFamily(listOf(FontWeight.Normal, FontWeight.SemiBold, FontWeight.Bold).map { Font("NotoNastaliqUrdu.ttf", assets, it) }).also { urduFace = it }

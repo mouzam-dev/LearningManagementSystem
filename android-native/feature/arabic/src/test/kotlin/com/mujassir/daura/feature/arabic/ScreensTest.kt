@@ -58,6 +58,7 @@ import com.mujassir.daura.core.data.db.DocWriter
 import com.mujassir.daura.core.data.net.Downloader
 import com.mujassir.daura.core.data.people.People
 import com.mujassir.daura.core.data.settings.AppSettings
+import com.mujassir.daura.core.design.Routes
 import com.mujassir.daura.core.design.ArabicFont
 import com.mujassir.daura.core.design.DauraTheme
 import com.mujassir.daura.core.media.Reports
@@ -129,7 +130,7 @@ class ScreensTest {
         wait("Start here")
         save("home")
         compose.onNodeWithText("Start here").performClick()
-        assertEquals(LessonRoute("b1u01", 1), opened.last())
+        assertEquals(Routes.ArabicLesson("b1u01", 1), opened.last())
         assertTrue(store.progress.value.opened)
         compose.onNodeWithText("Book 3").performClick()
         compose.waitUntil { settings[ArabicStore.BOOK] == 3 }
@@ -137,7 +138,7 @@ class ScreensTest {
         wait("Sentence ·")
         save("search")
         compose.onAllNodesWithText("Sentence ·", substring = true).onFirst().performClick()
-        assertEquals("Dialogue", (opened.last() as LessonRoute).part)
+        assertEquals("Dialogue", (opened.last() as Routes.ArabicLesson).part)
     }
 
     @Test fun `home shows where to go on, also with very large text`() {
@@ -151,7 +152,7 @@ class ScreensTest {
         compose.onNodeWithText("Book 4").performScrollTo().assertIsDisplayed()
         save("home-large")
         compose.onNodeWithText("Continue").performClick()
-        assertEquals(LessonRoute("b1u01", 4), opened.last())
+        assertEquals(Routes.ArabicLesson("b1u01", 4), opened.last())
     }
 
     @Test fun `a unit lists its lessons and test`() {

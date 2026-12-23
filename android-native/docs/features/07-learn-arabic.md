@@ -85,7 +85,7 @@ ends. Text with Latin letters is laid out from the left, and what stands between
 sides, so that «مِصْر → مِصْرِيّ» reads from the left. Left out: blanks to fill (`_`), dots, `←` and a lone `-`, which stand
 inside one Arabic sentence. Text all in Arabic is laid out from the right.
 
-**Urdu script** is laid out from the right in Noto Nastaliq Urdu, which comes with the app (`feature/arabic/src/main/assets`,
+**Urdu script** is laid out from the right in Noto Nastaliq Urdu, which comes with the app (`core/design/src/main/assets`,
 SIL Open Font License, shown under Terms). Arabic words inside it are marked `{like this}` in the course files and are in the
 chosen Arabic font. Text without Urdu script shows Roman Urdu. It fills the width and starts from the right, except next to the
 ring on a unit's page and in quiz answers with English, where it takes only the width it needs.
@@ -112,17 +112,23 @@ files) can be shared out; any other is for one person.
 
 In a shared story, the app says the narrator's lines.
 
-**Turns** (`ArabicTurnTaking`, `Practice.kt`). The microphone only follows how loud it is. A line is over after 1.1 s of silence, or
-2.4 s when less was said than the line should take. Then the next line comes, after 1.3 s if words are checked and 0.45 s if not.
-How loud the room is, is learned in the first 0.4 s and kept from turn to turn.
+**Turns** (`LineTurn.kt` in `recite-engine`, the same as the iPhone app's `LineTurn.swift`: change both). The microphone hears a voice come and
+go, also next to a fan. With the speech checker on the phone, what was said counts too: each word is marked as it is said, a pause before
+the last word is not the end, and people talking nearby do not count. The voice of a line is learned against how loud the room is, which is kept
+from turn to turn.
 
-**Checking** (`Talk.kt` in `recite-engine`, the same as the iPhone app's `Talk.swift`: change both). With the speech checker on the
-phone (41 MB, offered in the choice), each word becomes green (right), brown (not sure) or red (different). Practice never stops for
-it. Endings may be dropped, and lengths do not count. Measured with the Android model on 260 of the course's own clips: of 2,279
-words 94.3% right, 4.7% not sure, 1.0% different, and of words swapped for another 96% different. Those are computer voices; learners
-were not measured. `TalkClipsTest` says how to run it again.
+**Checking** (`Talk.kt` in `recite-engine`, the same as `Talk.swift`: change both). With the speech checker (41 MB, offered in the choice), each
+word becomes green (right), brown (not sure) or red (different). Practice never stops for it. Endings may be dropped, and lengths do not
+count. It was measured with the course's own computer voices only, not with learners. `TalkClipsTest` says how to run it again.
 
-- The sound of a line is only in memory, until it is checked. Nothing is kept or sent.
+**Options:** colours on or off, and hearing each line first.
+
+**The report** comes at the end (`Report.kt`, `ReportScreen.kt`): how many words were right, the words to work on, and every line to hear again,
+as it should sound and as it was said. It can be shared as sound, video or PDF (`ReportFiles.kt`), with the meanings in English, Urdu or
+both. A tap on a word opens its panel, to hear it said
+correctly, as the learner said it, or both.
+
+- The learner's voice is only in memory, until practice is closed. Nothing is sent, and a file is only made when they share it.
 - A line that cannot play pauses practice, with the message that says why.
 - Leaving the app, a call or unplugged headphones pause it. The screen stays on.
 - Without the microphone, one taps Next Line. It is asked for again at every line, so allowing it in Settings is enough.

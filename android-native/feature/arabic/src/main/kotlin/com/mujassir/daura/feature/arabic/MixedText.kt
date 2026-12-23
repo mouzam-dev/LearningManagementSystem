@@ -1,6 +1,5 @@
 package com.mujassir.daura.feature.arabic
 
-import android.content.res.AssetManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,9 +14,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -28,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.mujassir.daura.core.content.arabic.ArabicWords
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.LocalArabicFont
+import com.mujassir.daura.core.design.nastaliq
 
 /** A text cut where Arabic starts and ends, with marks that keep it in the right order. */
 internal data class MixedRuns(val runs: List<Run>, /** All of it is Arabic, and reads from the right. */ val isArabic: Boolean) {
@@ -126,7 +123,3 @@ internal fun Nastaliq(text: String, modifier: Modifier = Modifier, style: TextSt
         fontSize = size, fontFamily = nastaliq(assets), lineHeight = TextUnit.Unspecified, letterSpacing = TextUnit.Unspecified, textDirection = TextDirection.Rtl, localeList = LocaleList("ur"),
     ))
 }
-
-private var loaded: FontFamily? = null
-/** Noto Nastaliq Urdu. It comes with the app, as many phones have no Nastaliq. */
-private fun nastaliq(assets: AssetManager) = loaded ?: FontFamily(listOf(FontWeight.Normal, FontWeight.SemiBold, FontWeight.Bold).map { Font("NotoNastaliqUrdu.ttf", assets, it) }).also { loaded = it }

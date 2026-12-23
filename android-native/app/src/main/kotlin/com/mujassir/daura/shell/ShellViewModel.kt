@@ -70,9 +70,11 @@ class ShellViewModel @Inject constructor(
         "qaida" -> Place(Tab.Learn, Routes.Qaida())
         "nazra" -> Place(Tab.Learn, Routes.Nazra())
         "hifz" -> Place(Tab.Learn, Routes.Hifz())
-        "prayer" -> Place(Tab.Prayer)
-        "tracker" -> Place(Tab.Prayer, Routes.Tracker)
-        "qibla" -> Place(Tab.Prayer, Routes.Qibla)
+        "ask" -> Place(Tab.Ask)
+        // Prayer times open from Today.
+        "prayer" -> Place(Tab.Today, Routes.Prayer)
+        "tracker" -> Place(Tab.Today, Routes.Tracker)
+        "qibla" -> Place(Tab.Today, Routes.Qibla)
         else -> null
     }
 

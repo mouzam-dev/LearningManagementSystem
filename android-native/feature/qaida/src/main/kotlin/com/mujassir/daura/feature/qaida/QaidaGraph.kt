@@ -12,8 +12,6 @@ import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.rememberSlots
 import kotlinx.serialization.Serializable
 
-/** A page of the book. [page] -1: the one last read. */
-@Serializable internal data class ReadPage(val page: Int = -1, val play: Boolean = false)
 @Serializable internal data object Track
 /** Lessons for the next days, for whoever is chosen. */
 @Serializable internal data object PlanLessons
@@ -36,7 +34,7 @@ fun NavGraphBuilder.qaidaGraph(nav: NavController) {
         if (screen != null) screen.Content(route.kind, route.id, route.attempt, nav)
         else DauraScreen("Lesson", back) { MessageState("Lesson not found", "This version of Daura does not know this kind of lesson.") }
     }
-    composable<ReadPage> { PageScreen(back) }
+    composable<Routes.QaidaPage> { PageScreen(back) }
     composable<Track> { TrackScreen(back) { route -> nav.navigate(route) } }
     composable<PlanLessons> { PlanScreen(back) }
     composable<StartPlace> {
