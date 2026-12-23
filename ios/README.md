@@ -69,6 +69,20 @@ account and no server.
 - A child whose own device is connected is not on the profile screen. With every child elsewhere there is no lock.
 - It is a convenience, not security: a child can still delete the app.
 
+## Learn Arabic
+
+Learn → Learn Arabic (issue #62): the website's four-book course with dialogues, words, quizzes and unit tests. Myself only
+for now: a child's profile and a connected child's device do not show it (`ArabicStore.isShown`), and nothing of it is synced.
+
+- **The course is in the app**, in `Resources/arabic`, written by `python3 ios/tools/arabic_course.py` from the website's
+  course files, which it only reads. Do not edit the JSON by hand; run the script again after the website's course changes.
+- **`ArabicCourse.swift`** is the course, scores and progress (Foundation only), **`ArabicAudio.swift`** the store, downloads and
+  player, **`ArabicViews.swift`** the screens. Progress is in `arabic-progress.json` on the device.
+- **Where a line's sound comes from**: a marked Qur'an line from the chosen reciter (`tools/arabic-quran.json` says which words),
+  never a computer voice; else the website's clip; else ours at `audio.mujassir.com/arabic` (`tools/arabic-clips.json`); else the
+  device's own Arabic voice. When new clips are uploaded, add them to `arabic-clips.json` and run the script.
+- Clips are kept after the first play. A unit can be downloaded for use offline. Nothing is locked; 60% finishes a lesson.
+
 ## Noorani Qaida lessons
 
 A parent makes lessons inside the Qaida (the checklist button), on the same iPhone or iPad. No account or server.

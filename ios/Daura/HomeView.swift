@@ -47,7 +47,8 @@ struct HomeView: View {
     private var verse: Verse { dailyVerse(on: today) }
 
     private var widgets: [TodayWidget] {
-        let visible = layout.visible(qaidaStarted: model.qaidaStarted, hasChildren: !ChildStore.shared.children.isEmpty, places: ChildStore.shared.places)
+        let visible = layout.visible(qaidaStarted: model.qaidaStarted, hasChildren: !ChildStore.shared.children.isEmpty, places: ChildStore.shared.places,
+                                     arabicStarted: ArabicStore.isShown && ArabicStore.shared.progress.opened)
         guard verseLeads, visible.contains(.verse) else { return visible }
         return [.verse] + visible.filter { $0 != .verse }
     }
@@ -181,6 +182,9 @@ struct HomeView: View {
         case .hifz:
             NavigationLink { HifzView() } label: { PracticeCard(kind: .hifz) }
                 .buttonStyle(.plain)
+        case .arabic:
+            NavigationLink { ArabicHomeView() } label: { arabicCard }
+                .buttonStyle(.plain)
         case .shortcuts:
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(title: "Shortcuts")
@@ -226,7 +230,7 @@ struct HomeView: View {
         case .verse: 2.4
         case .tracker: 2.2
         case .quran: 1.8
-        case .qaida, .nazra, .hifz: 1.1
+        case .qaida, .nazra, .hifz, .arabic: 1.1
         case .children: 0.5 + 0.9 * Double(ChildStore.shared.children.count)
         case .shortcuts: 2.6
         }
@@ -288,6 +292,30 @@ struct HomeView: View {
         .card(padding: 14)
         .accessibilityElement(children: .combine)
         .accessibilityHint("Opens the Qaida where you left off")
+    }
+
+    private var arabicCard: some View {
+        let progress = ArabicStore.shared.progress, place = progress.resume(in: ArabicCourse.units)
+        return HStack(spacing: 14) {
+            Text("ض")
+                .arabicFont(size: 28, relativeTo: .title)
+                .foregroundStyle(.indigo)
+                .frame(width: 56, height: 56)
+                .background(.indigo.opacity(0.13), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Learn Arabic").font(.headline).foregroundStyle(Palette.ink)
+                if let place {
+                    Text(ArabicPlaceText.position(place) + (place.isTest ? " · Test" : "")).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
+                    if let unit = ArabicCourse.unit(place.unit) { ProgressView(value: progress.share([unit])).tint(.indigo) }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Chevron()
+        }
+        .card(padding: 14)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens Learn Arabic")
     }
 
     private var verseCard: some View {
@@ -949,7 +977,7 @@ private struct TightLabelStyle: LabelStyle {
 // MARK: - Customizable widgets
 
 enum TodayWidget: String, CaseIterable, Identifiable {
-    case prayer, tracker, quran, children, qaida, nazra, hifz, shortcuts, verse
+    case prayer, tracker, quran, children, qaida, nazra, hifz, arabic, shortcuts, verse
 
     var id: String { rawValue }
 
@@ -965,6 +993,7 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .qaida: "Noorani Qaida"
         case .nazra: "Nazra Quran"
         case .hifz: "Practice Hifz"
+        case .arabic: "Learn Arabic"
         case .shortcuts: "Shortcuts"
         case .verse: "Verse of the Day"
         }
@@ -979,6 +1008,7 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .qaida: "Pick up your lesson. Shows once you've opened the Qaida."
         case .nazra: "Recite after a reciter, from the surah you practised last"
         case .hifz: "Recite from memory, with the ayat you've memorised"
+        case .arabic: "Go on with your lesson. Shows once you've opened Learn Arabic."
         case .shortcuts: "Qibla, duas, Nazra, Hifz and more"
         case .verse: "A new ayah each day. Comes first when you open Today for the first time that day."
         }
@@ -993,6 +1023,7 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .qaida: "character.book.closed.fill"
         case .nazra: "mic.fill"
         case .hifz: "brain.head.profile.fill"
+        case .arabic: "character.bubble.fill"
         case .shortcuts: "square.grid.2x2.fill"
         case .verse: "quote.opening"
         }
@@ -1007,6 +1038,7 @@ enum TodayWidget: String, CaseIterable, Identifiable {
         case .qaida: Palette.goldDeep
         case .nazra: .red
         case .hifz: .purple
+        case .arabic: .indigo
         case .shortcuts: .indigo
         case .verse: Palette.gold
         }
@@ -1074,10 +1106,10 @@ struct TodayLayout: RawRepresentable, Equatable {
         order.map { hidden.contains($0) ? "-\($0.rawValue)" : $0.rawValue }.joined(separator: ",")
     }
 
-    func visible(qaidaStarted: Bool, hasChildren: Bool, places: [Child.Stage]) -> [TodayWidget] {
+    func visible(qaidaStarted: Bool, hasChildren: Bool, places: [Child.Stage], arabicStarted: Bool) -> [TodayWidget] {
         order.filter {
             !hidden.contains($0) && (qaidaStarted || $0 != .qaida) && (hasChildren || $0 != .children)
-                && ($0.place.map(places.contains) ?? true)
+                && ($0.place.map(places.contains) ?? true) && (arabicStarted || $0 != .arabic)
         }
     }
 }

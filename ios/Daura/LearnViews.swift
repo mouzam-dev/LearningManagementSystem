@@ -49,6 +49,14 @@ struct LearnHubView: View {
                 }
             }
 
+            if ArabicStore.isShown {
+                Section("Arabic language") {
+                    NavigationLink { ArabicHomeView() } label: {
+                        FeatureRow(title: "Learn Arabic", subtitle: "Four books of dialogues, words and quizzes", symbol: "character.bubble.fill", tint: .indigo)
+                    }
+                }
+            }
+
             // A child's Learn is their lessons only.
             if !Family.isChildDevice {
                 Section("Prayer") {
