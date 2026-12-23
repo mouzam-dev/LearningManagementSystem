@@ -5,8 +5,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  // Errors and request lines only. A question is in the body of a request, which is never logged.
-  "observability": { "enabled": true },
+  // Errors only: no line for each request, and the code logs nothing but failures, never a question.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
 
   "routes": [{ "pattern": "daura-search.mujassir.com", "custom_domain": true }],
 

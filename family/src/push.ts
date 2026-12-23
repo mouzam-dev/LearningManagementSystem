@@ -61,10 +61,7 @@ export async function send(env: Env, db: Database, tokens: PushTokenRow[], notic
 
 async function sendApns(env: Env, db: Database, tokens: PushTokenRow[], notice: Notice): Promise<void> {
   if (tokens.length === 0) return;
-  if (!env.APNS_KEY || !env.APNS_KEY_ID || !env.APNS_TEAM_ID) {
-    console.log("push not set up; skipped", tokens.length);
-    return;
-  }
+  if (!env.APNS_KEY || !env.APNS_KEY_ID || !env.APNS_TEAM_ID) return; // not set up
   const authorization = `bearer ${await providerToken(env, Date.now())}`;
   const payload = JSON.stringify({
     aps: notice.alert ? { alert: notice.alert, sound: "default", "content-available": 1 } : { "content-available": 1 },

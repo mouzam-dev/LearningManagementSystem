@@ -5,7 +5,8 @@
   "name": "daura-family",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  "observability": { "enabled": true },
+  // Errors only: no line for each request, and the code logs nothing but failures.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
 
   // Our own address, so the app never depends on a workers.dev name.
   "routes": [{ "pattern": "daura-family.mujassir.com", "custom_domain": true }],
