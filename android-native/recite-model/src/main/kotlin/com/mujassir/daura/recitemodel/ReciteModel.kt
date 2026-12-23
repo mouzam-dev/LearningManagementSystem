@@ -30,7 +30,7 @@ internal data class ReciteSource(val version: String, val url: String, val sha25
          */
         val current = ReciteSource(
             version = "android-v1",
-            url = "https://audio.mujassir.com/recite/model-android-v1.onnx",
+            url = "https://audio.mujassir.com/speech-models/recite/model-android-v1.onnx",
             sha256 = "77c6e6b59202cfe84ffbdaada70de0effaffb87180436055ff63718bbc4aeb44",
             bytes = 41_353_601,
         )

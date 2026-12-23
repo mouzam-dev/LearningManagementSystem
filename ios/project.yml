@@ -17,8 +17,8 @@ settings:
     TARGETED_DEVICE_FAMILY: "1,2"
     SWIFT_VERSION: "5.0"
     IPHONEOS_DEPLOYMENT_TARGET: "18.0"
-    MARKETING_VERSION: "1.1.2"
-    CURRENT_PROJECT_VERSION: "7"
+    MARKETING_VERSION: "1.1.3"
+    CURRENT_PROJECT_VERSION: "8"
 targets:
   Daura:
     type: application
@@ -29,11 +29,15 @@ targets:
           - "**/*.md"
           - Resources/recite-sounds
           - Resources/recite-model
+          - Resources/arabic
       # Every surah's words and sounds (made by recite/export_ios.py), copied as one folder.
       - path: Daura/Resources/recite-sounds
         type: folder
       # The speech model without its weights, which the app downloads (ReciteModel.swift).
       - path: Daura/Resources/recite-model
+        type: folder
+      # The Arabic course (made by tools/arabic_course.py).
+      - path: Daura/Resources/arabic
         type: folder
       # Code the app shares with its widgets.
       - path: Shared
@@ -83,7 +87,7 @@ targets:
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Daura uses your location for prayer times and the Qibla.
         INFOPLIST_KEY_NSFaceIDUsageDescription: Daura uses Face ID so that only you can open the parent's part of the app.
         INFOPLIST_KEY_NSCameraUsageDescription: Daura films your child during a lesson or a quiz, when you turn that on, to show them when you review it and in the video you share. It also scans the code that connects a device to a parent.
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: Daura uses the microphone so you can recite and have each word checked.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Daura uses the microphone so you can recite and have each word checked, and to follow you when you practise Arabic dialogues.
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Daura turns speech into text to follow your recitation.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO

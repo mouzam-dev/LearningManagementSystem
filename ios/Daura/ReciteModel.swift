@@ -11,7 +11,7 @@ final class ReciteModel {
     static let shared = ReciteModel()
     nonisolated private static let version = "model-v1"
     nonisolated private static let checksum = "b258dac7c63d2524281cd8a7105ae0115b95002c542a54b78ce937aeb1928294"
-    nonisolated private static let source = URL(string: "https://audio.mujassir.com/recite/\(version).bin")!
+    nonisolated private static let source = URL(string: "https://audio.mujassir.com/speech-models/recite/\(version).bin")!
     nonisolated private static let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("ReciteModel", isDirectory: true)
 

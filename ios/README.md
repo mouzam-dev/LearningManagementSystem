@@ -69,6 +69,29 @@ account and no server.
 - A child whose own device is connected is not on the profile screen. With every child elsewhere there is no lock.
 - It is a convenience, not security: a child can still delete the app.
 
+## Learn Arabic
+
+Learn → Learn Arabic (issue #62): the website's four-book course with dialogues, words, quizzes and unit tests. Myself only
+for now: a child's profile and a connected child's device do not show it (`ArabicStore.isShown`), and nothing of it is synced.
+
+- **The course is in the app**, in `Resources/arabic`, written by `python3 ios/tools/arabic_course.py` from the website's
+  course files, which it only reads. Do not edit the JSON by hand; run the script again after the website's course changes.
+- **`ArabicCourse.swift`** is the course, scores and progress (Foundation only), **`ArabicAudio.swift`** the store, downloads and
+  player, **`ArabicViews.swift`** the screens. Progress is in `arabic-progress.json` on the device.
+- **Where a line's sound comes from**: a marked Qur'an line from the chosen reciter (`tools/arabic-quran.json` says which words),
+  never a computer voice; else the website's clip; else ours at `audio.mujassir.com/arabic` (`tools/arabic-clips.json`); else the
+  device's own Arabic voice. When new clips are uploaded, add them to `arabic-clips.json` and run the script.
+- **Practice** (`ArabicPractice.swift`): a dialogue said out loud, alone or with a partner. A dialogue can only be shared out between a
+  male and a female part, which `SPEAKERS` in the script sets for every speaker; any other is for one person. `ReciteEngine/LineTurn.swift`
+  notices when a line has been said, by the voice and, if the speech checker is on the device, by the words. The microphone stays on
+  between lines, as starting it loses the first word. `ReciteEngine/Talk.swift` then compares what it heard with how
+  the words should sound and colours them; practice goes on either way. The sound is dropped once checked. The limits and how they were
+  measured are in that file. Face to Face uses the phone's bottom
+  and top microphones in turn. The simulator has a made-up voice.
+- **Urdu script** is ours, in `tools/arabic-urdu`, one file for a unit: the Roman Urdu text and the same in Urdu letters, where `{1}`
+  is the first Arabic word of the Roman text. The script says how many are missing; the app shows Roman Urdu for those.
+- Clips are kept after the first play. A unit can be downloaded for use offline. Nothing is locked; 60% finishes a lesson.
+
 ## Noorani Qaida lessons
 
 A parent makes lessons inside the Qaida (the checklist button), on the same iPhone or iPad. No account or server.
