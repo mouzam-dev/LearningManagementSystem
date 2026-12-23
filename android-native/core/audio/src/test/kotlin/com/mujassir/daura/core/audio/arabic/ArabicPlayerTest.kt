@@ -34,6 +34,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
@@ -126,6 +127,25 @@ class ArabicPlayerTest {
         assertNotNull(state.current)
         player.toggle(item("b1u01/x"))
         assertNull(state.current)
+    }
+
+    @Test fun `practice waits for a line's end, and hears when there was none`() {
+        val ends = mutableListOf<Boolean>()
+        fun say(item: ArabicPlayer.Item) = CoroutineScope(Dispatchers.Main.immediate).launch { ends += player.playToEnd(item) }
+        say(item("b1u01-1"))
+        run(20)
+        assertTrue(ends.isEmpty())
+        until("its end") { ends.size == 1 }
+        assertNull(state.current)
+        say(item("b1u01-1"))
+        run(40)
+        player.stop()
+        until("the stop") { ends.size == 2 }
+        answer = null
+        say(ayah)
+        until("the message") { ends.size == 3 }
+        assertNotNull(state.error)
+        assertEquals(listOf(true, false, false), ends)
     }
 
     @Test fun `without the clip the phone's voice reads, or it says why not`() {

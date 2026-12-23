@@ -87,7 +87,7 @@ fun ArabicHomeScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: ArabicMod
         Column(Modifier.fillMaxSize().padding(padding)) {
             OutlinedTextField(
                 query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), singleLine = true, shape = CircleShape,
-                placeholder = { Text("Arabic, English or Roman Urdu", maxLines = 1) }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                placeholder = { Text("Arabic, English or Urdu", maxLines = 1) }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Close, "Clear search") } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             )

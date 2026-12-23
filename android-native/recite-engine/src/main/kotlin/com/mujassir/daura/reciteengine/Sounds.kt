@@ -30,7 +30,7 @@ internal object Alphabet {
         for (i in from until to) appendCodePoint(points[sounds[i] - 1])
     }
 
-    private fun one(point: Int) = id(point).also { check(it != 0.toByte()) }
+    fun one(point: Int) = id(point).also { check(it != 0.toByte()) }
 
     val nun = one('ن'.code)
     val ikhfa = one(0x06BA)

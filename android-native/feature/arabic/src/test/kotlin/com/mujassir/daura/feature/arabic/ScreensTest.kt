@@ -2,11 +2,16 @@ package com.mujassir.daura.feature.arabic
 
 import android.app.Application
 import android.graphics.Bitmap
+import android.os.Looper
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
@@ -38,7 +43,9 @@ import com.mujassir.daura.core.audio.arabic.Heard
 import com.mujassir.daura.core.audio.offline.OfflineRecitations
 import com.mujassir.daura.core.content.ContentFiles
 import com.mujassir.daura.core.content.arabic.ArabicContent
+import com.mujassir.daura.core.content.arabic.ArabicPart
 import com.mujassir.daura.core.content.arabic.ArabicPlace
+import com.mujassir.daura.core.content.arabic.ArabicRoles
 import com.mujassir.daura.core.content.arabic.ArabicStore
 import com.mujassir.daura.core.content.quran.QuranContent
 import com.mujassir.daura.core.content.quran.ReadingPlaces
@@ -50,8 +57,11 @@ import com.mujassir.daura.core.data.net.Downloader
 import com.mujassir.daura.core.data.people.People
 import com.mujassir.daura.core.data.settings.AppSettings
 import com.mujassir.daura.core.design.DauraTheme
+import com.mujassir.daura.recitemodel.ReciteModel
+import com.mujassir.daura.reciteengine.SaidWord
 import java.io.File
 import java.io.IOException
+import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -63,6 +73,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -91,14 +102,17 @@ class ScreensTest {
     private val voice = object : ArabicVoice { override suspend fun speak(text: String) = Heard.Failed; override fun stop() {} }
     private val clips = ArabicClips(context, downloader, content, scope)
     private val player = ArabicPlayer(context, clips, voice, recitation, settings)
-    private val model = ArabicModel(content, store, clips, player, settings)
+    private val speech = ReciteModel(context, downloader, scope)
+    private val model = ArabicModel(content, store, clips, player, speech, settings)
     private val opened = mutableListOf<Any>()
     private val open: (Any) -> Unit = { opened += it }
 
     private fun show(dark: Boolean = false, fontScale: Float = 1f, screen: @Composable () -> Unit) = compose.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) { DauraTheme(dark) { Surface { screen() } } }
     }
-    private fun wait(text: String) = compose.waitUntil(20_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    /** The time of the app's own pauses, which the test's clock does not have, goes on here. */
+    private fun wait(until: () -> Boolean) = compose.waitUntil(20_000) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); until() }
+    private fun wait(text: String) = wait { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
     private fun save(name: String) {
         val folder = System.getenv("DAURA_PAGES") ?: return
         compose.waitForIdle()
@@ -114,7 +128,7 @@ class ScreensTest {
         assertTrue(store.progress.value.opened)
         compose.onNodeWithText("Book 3").performClick()
         compose.waitUntil { settings[ArabicStore.BOOK] == 3 }
-        compose.onNodeWithText("Arabic, English or Roman Urdu").performTextInput("السلام")
+        compose.onNodeWithText("Arabic, English or Urdu").performTextInput("السلام")
         wait("Sentence ·")
         save("search")
         compose.onAllNodesWithText("Sentence ·", substring = true).onFirst().performClick()
@@ -163,13 +177,15 @@ class ScreensTest {
         compose.onNodeWithText("Words").performClick()
         compose.waitForIdle()
         save("words")
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Options").assertIsDisplayed()
         compose.onNodeWithText("Take the Quiz").performClick()
         assertEquals(QuizRoute("b1u01", 1), opened.last())
     }
 
     @Test fun `a lesson with large text in the dark`() {
         show(dark = true, fontScale = 2f) { LessonScreen(ArabicPlace("b1u01", 1), LessonPart.Words, {}, open, model) }
-        wait("Take the Quiz")
+        compose.waitUntil(20_000) { compose.onAllNodesWithContentDescription("More").fetchSemanticsNodes().isNotEmpty() && compose.onAllNodesWithText("Words").fetchSemanticsNodes().isNotEmpty() }
         save("words-large")
     }
 
@@ -252,6 +268,129 @@ class ScreensTest {
         compose.onNodeWithText("Reciter").performScrollTo().performClick()
         compose.onNodeWithText("Alafasy", substring = true).performScrollTo().performClick()
         compose.waitUntil { settings[MEANING] == "ur" && !settings[PRONUNCIATION] && settings[ArabicPlayer.RECITER] == 7 }
-        assertEquals(ArabicOptions(Meaning.Urdu, false, 7), model.options.value)
+        assertEquals(ArabicOptions(Meaning.Roman, false, 7), model.options.value)
+    }
+
+    @Test fun `meanings and quizzes in Urdu letters`() {
+        model.choose(Meaning.Urdu)
+        var screen by mutableStateOf(0)
+        val quiz = quiz(1)
+        show { when (screen) { 0 -> UnitScreen("b1u01", {}, open, model); 1 -> LessonScreen(ArabicPlace("b1u01", 1), LessonPart.Dialogue, {}, open, model); 2 -> LessonScreen(ArabicPlace("b1u01", 1), LessonPart.Learn, {}, open, model); 3 -> LessonScreen(ArabicPlace("b1u01", 1), LessonPart.Words, {}, open, model); else -> QuizScreen({}, {}, quiz, model) } }
+        for (meaning in listOf(Meaning.Urdu, Meaning.BothUrdu)) {
+            model.choose(meaning)
+            compose.waitUntil { model.options.value.meaning == meaning }
+            for ((index, sign) in listOf("Lessons", "Play All", "What we learn", "", "Question ").withIndex()) {
+                screen = index
+                if (sign.isEmpty()) compose.waitForIdle() else wait(sign)
+                save("${meaning.key}-$index")
+            }
+        }
+        // The verdict has no Roman Urdu then.
+        quiz.pick(quiz.state.value.question!!.answer)
+        wait("Correct!")
+        assertTrue(compose.onAllNodesWithText("Bilkul", substring = true).fetchSemanticsNodes().isEmpty())
+        save("urdu-answer")
+    }
+
+    // Practice
+
+    /** A dialogue between a man and a woman. */
+    private val shared = course.units.firstNotNullOf { unit -> runBlocking { content.lessons(unit.id) }.firstOrNull { ArabicRoles.canShare(it.dialogue) }?.let { ArabicPlace(unit.id, it.n) to it.dialogue } }
+    private val stage = PracticeTest.Stage()
+
+    private fun practice(way: PracticeWay) = Practice(way, items(shared.first, shared.second, "d"), stage, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
+    /** Marks for the picture, as if a line had been checked. */
+    private fun marks(line: Int) = shared.second[line].spokenWords.mapIndexed { index, _ -> SaidWord.entries[index % 3] }
+
+    @Test fun `a dialogue is shared out, or for one person`() {
+        val chosen = mutableListOf<PracticeWay>()
+        var lines by mutableStateOf(shared.second)
+        show { Surface { PracticeChoice(lines, model) { chosen += it } } }
+        compose.onNodeWithText("Download (41 MB)").performScrollTo().assertIsDisplayed()
+        save("practice-choice")
+        for (way in listOf("Male", "Female", "Side by Side", "Face to Face")) compose.onNodeWithText(way).performScrollTo().performClick()
+        assertEquals(PracticeWay.entries - PracticeWay.Myself, chosen)
+        compose.onNodeWithText("Check My Words").performScrollTo().performClick()
+        compose.waitUntil { compose.onAllNodesWithText("Download (41 MB)").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Play My Line First").performClick()
+        compose.waitUntil { settings[PLAY_FIRST] && !settings[CHECK_WORDS] }
+        lines = lines.filter { it.part == ArabicPart.Male }
+        compose.onNodeWithText("Myself").performScrollTo().performClick()
+        assertEquals(PracticeWay.Myself, chosen.last())
+    }
+
+    @Test fun `a lesson opens practice`() {
+        show { LessonScreen(shared.first, LessonPart.Dialogue, {}, open, model) }
+        wait("Play All")
+        save("practice-button")
+        compose.onNodeWithText("Practice").performClick()
+        wait("Side by Side")
+        compose.onNodeWithText("Side by Side").performScrollTo().performClick()
+        assertEquals(PracticeRoute(shared.first.unit, shared.first.lesson, "SideBySide"), opened.last())
+    }
+
+    @Test fun `side by side, from the first line to the end`() {
+        val practice = practice(PracticeWay.SideBySide)
+        show { PracticePage(practice, "Lesson 2", ArabicOptions(Meaning.BothUrdu), {}, {}) }
+        practice.begin()
+        wait("say it out loud")
+        val first = shared.second[0].part!!.title
+        compose.onNodeWithText("$first: say it out loud").assertIsDisplayed()
+        stage.marks = marks(0)
+        stage.speak(1.2)
+        wait("Listening…")
+        save("practice-listening")
+        stage.speak(6.0, voice = false)
+        wait("Heard you!")
+        save("practice-heard")
+        wait { practice.state.value.index == 1 }
+        save("practice-second")
+        repeat(shared.second.size) { compose.onAllNodesWithContentDescription("Next Line").fetchSemanticsNodes().firstOrNull()?.let { compose.onNodeWithContentDescription("Next Line").performClick() } }
+        wait("Well done!")
+        compose.onNodeWithText("Your words").assertIsDisplayed()
+        save("practice-finished")
+        compose.onNodeWithText("Swap Places").performClick()
+        wait("say it out loud")
+        practice.close()
+    }
+
+    @Test fun `face to face, each half is turned to its reader`() {
+        val practice = practice(PracticeWay.FaceToFace)
+        show { PracticePage(practice, "Lesson 2", ArabicOptions(Meaning.Both), {}, {}) }
+        practice.begin()
+        wait("Listen to your partner")
+        stage.speak(0.6)
+        save("practice-face")
+        // Only the one whose line it is can hear it.
+        compose.onAllNodesWithText("Play").assertCountEquals(1)
+        compose.onNodeWithContentDescription("Pause").performClick()
+        compose.onAllNodesWithText("Paused").assertCountEquals(2)
+        compose.onNodeWithContentDescription("Continue").performClick()
+        wait("Listen to your partner")
+        practice.close()
+    }
+
+    @Test @Config(qualifiers = "w891dp-h411dp-420dpi") fun `a phone on its side, very large text, no microphone`() {
+        stage.mayListen = false
+        val practice = practice(PracticeWay.Female)
+        show(dark = true, fontScale = 1.6f) { PracticePage(practice, "Lesson 2", ArabicOptions(), {}, {}) }
+        practice.begin()
+        wait { practice.state.value.phase == Practice.Phase.Listening }
+        wait("Without the microphone")
+        save("practice-wide")
+        val before = practice.state.value.index
+        compose.onNodeWithContentDescription("Next Line").performClick()
+        wait { practice.state.value.index > before }
+        practice.close()
+    }
+
+    @Test fun `alone with the app, in the dark with very large text`() {
+        val practice = practice(PracticeWay.Female)
+        show(dark = true, fontScale = 2f) { PracticePage(practice, "Lesson 2", ArabicOptions(Meaning.Urdu), {}, {}) }
+        practice.begin()
+        wait { practice.state.value.phase == Practice.Phase.Listening }
+        compose.onNodeWithText("Play").assertIsDisplayed()
+        save("practice-large")
+        practice.close()
     }
 }

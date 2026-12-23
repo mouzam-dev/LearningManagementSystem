@@ -118,6 +118,11 @@ internal fun SoundSign(id: String, state: ArabicPlayer.State) = Box(Modifier.siz
 @Composable
 internal fun SoundOfScreen(player: ArabicPlayer) {
     LifecycleStartEffect(player) { onStopOrDispose { player.stop() } }
+    CannotPlay(player)
+}
+
+@Composable
+internal fun CannotPlay(player: ArabicPlayer) {
     val state by player.state.collectAsStateWithLifecycle()
     state.error?.let { AlertDialog(player::seen, title = { Text("Can’t Play") }, text = { Text(it) }, confirmButton = { TextButton(player::seen) { Text("OK") } }) }
 }
@@ -127,7 +132,7 @@ internal fun position(place: ArabicPlace, course: ArabicCourse): String {
     return "Book ${unit.book} · Unit ${unit.unit}" + if (place.isTest) "" else " · Lesson ${place.lesson}"
 }
 
-internal val UNIT_TEST = ArabicWords("Unit test", "Unit ka imtihaan")
+internal val UNIT_TEST = ArabicWords("Unit test", "Unit ka imtihaan", urdu = "یونٹ کا امتحان")
 internal fun title(place: ArabicPlace, course: ArabicCourse): ArabicWords =
     if (place.isTest) UNIT_TEST else course.lesson(place)?.title ?: "Lesson ${place.lesson}".let { ArabicWords(it, it) }
 
@@ -167,7 +172,7 @@ private fun WordCard(item: ArabicPlayer.Item, options: ArabicOptions, player: Ar
             if (options.pronunciation && line.tr != null) Text(line.tr!!, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, color = Daura.colors.goldDeep, textAlign = TextAlign.Center)
             Box(contentAlignment = Alignment.Center) {
                 // Hidden, not gone, so that the card keeps its size.
-                MeaningText(ArabicWords(line.en, line.ur), options.meaning, if (covered) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier, MaterialTheme.typography.bodyMedium, centered = true)
+                MeaningText(line.meaning, options.meaning, if (covered) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier, MaterialTheme.typography.bodyMedium, centered = true)
                 if (covered) Icon(Icons.Rounded.VisibilityOff, "Meaning hidden", tint = Daura.colors.muted)
             }
             Spacer(Modifier.weight(1f))

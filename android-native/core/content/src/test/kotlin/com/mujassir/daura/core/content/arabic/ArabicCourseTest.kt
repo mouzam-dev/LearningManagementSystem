@@ -49,6 +49,53 @@ class ArabicCourseTest {
         assertEquals(names.size, names.mapTo(HashSet(), ArabicSound::file).size)
     }
 
+    @Test fun `every meaning is there in Urdu letters`() {
+        val all = lessons.values.flatten()
+        val words = course.units.map { it.title } + all.flatMap { lesson -> listOf(lesson.title, lesson.intro) + lesson.quiz.map { it.q } + (lesson.dialogue + lesson.words).map { it.meaning } }
+        assertTrue(words.all { !it.urdu.isNullOrBlank() })
+        // The Arabic words in it are marked in pairs.
+        assertTrue(words.all { word -> word.urdu!!.filter { it in "{}" }.chunked(2).all { it == "{}" } })
+        val questions = all.flatMap { it.quiz }
+        assertTrue(questions.all { it.urduOptions == null || it.urduOptions!!.size == it.options.size })
+        // What is not in Urdu letters is Arabic: no option is left in Latin letters.
+        assertTrue(questions.all { question -> question.options.indices.all { question.urdu(it) != null || question.options[it].none { letter -> letter in 'a'..'z' } } })
+        val question = ArabicQuestion(ArabicWords("", ""), listOf("Fine / Theek", "بخير"), 0, listOf("ٹھیک", null))
+        assertEquals(listOf("Fine", "بخير", "ٹھیک", null, null), listOf(question.english(0), question.english(1), question.urdu(0), question.urdu(1), question.urdu(9)))
+    }
+
+    @Test fun `who says which line`() {
+        val all = lessons.values.flatten().map { it.dialogue }.filter { it.isNotEmpty() }
+        assertEquals(32, all.count(ArabicRoles::canShare))
+        fun line(part: ArabicPart?) = ArabicLine("", "", "", part = part)
+        val parts = listOf(ArabicPart.Male, ArabicPart.Female, ArabicPart.Everyone, null).map(::line)
+        assertEquals(List(4) { ArabicPart.Everyone }, parts.map(ArabicRoles.Myself::speaker))
+        assertEquals(listOf(null, ArabicPart.Female, ArabicPart.Female, null), parts.map(ArabicRoles.Part(ArabicPart.Female)::speaker))
+        assertEquals(parts.map { it.part }, parts.map(ArabicRoles.Partners::speaker))
+    }
+
+    @Test fun `a turn ends when the voice does`() {
+        val line = "السَّلامُ عَلَيْكُمْ"
+        /** Seconds until it says the line is done, for a voice between [from] and [to]. */
+        fun ends(from: Double, to: Double, voice: Double = -24.0, room: Double = -58.0, until: Double = 12.0): Double? {
+            val turn = ArabicTurnTaking(line)
+            var time = 0.0
+            while (time < until) { time += 0.04; if (turn.hear(if (time > from && time < to) voice else room, 0.04)) return time }
+            return null
+        }
+        assertEquals(3.1, ends(1.0, 2.0)!!, 0.1)
+        // Only part of the line: it waits longer.
+        assertEquals(1.4 + 2.4, ends(1.0, 1.4)!!, 0.1)
+        // A knock, silence, and a loud room are not a voice.
+        assertNull(ends(1.0, 1.15))
+        assertNull(ends(0.0, 0.0))
+        assertNull(ends(0.0, 0.0, room = -35.0))
+        assertNull(ends(0.0, 0.0, room = -100.0))
+        // Speaking at once, and in a loud room.
+        assertEquals(2.1, ends(0.0, 1.0)!!, 0.1)
+        assertEquals(6.1, ends(4.0, 5.0, voice = -14.0, room = -40.0)!!, 0.2)
+        assertEquals(0.6, ArabicTurnTaking("").expected, 0.0)
+    }
+
     @Test fun scores() {
         assertEquals(listOf(0, 33, 67, 100, 0), listOf(0 to 3, 1 to 3, 2 to 3, 3 to 3, 0 to 0).map { (right, all) -> ArabicScore.percent(right, all) })
         assertEquals(listOf(0, 1, 1, 2, 2, 3, 3), listOf(null, 0, 59, 60, 89, 90, 100).map(ArabicScore::stars))
@@ -104,6 +151,9 @@ class ArabicCourseTest {
         assertEquals(ArabicSearch.plain("الى مدرسه"), ArabicSearch.plain("إلى مدرسة"))
         assertEquals(11_815, search.hits.size)
         for (query in listOf("السلام عليكم", "salamu", "peace be upon you", "kitaab")) assertTrue(query, search.find(query).isNotEmpty())
+        // In Urdu letters, and Arabic as an Urdu keyboard writes it.
+        for (query in listOf("ٹھیک", "کتاب", "مدرسہ")) assertTrue(query, search.find(query).isNotEmpty())
+        assertEquals(ArabicSearch.plain("كتابي"), ArabicSearch.plain("کتابی"))
         assertEquals(80, search.find("a").size)
         assertTrue(search.find("  ").isEmpty() && search.find("zzzz").isEmpty())
     }

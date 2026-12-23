@@ -16,8 +16,10 @@ import kotlinx.serialization.Serializable
 @Serializable internal data class QuizRoute(val unit: String, val lesson: Int)
 /** [unit] empty: the whole book. */
 @Serializable internal data class WordsRoute(val book: Int, val unit: String = "")
+/** [way]: a [PracticeWay] by name. */
+@Serializable internal data class PracticeRoute(val unit: String, val lesson: Int, val way: String)
 
-/** Learn Arabic: the course, a unit, a lesson, its quiz and word cards. Nothing is locked. */
+/** Learn Arabic: the course, a unit, a lesson, its quiz, practice and word cards. Nothing is locked. */
 fun NavGraphBuilder.arabicGraph(nav: NavController) {
     val back: () -> Unit = { nav.popBackStack() }
     val open: (Any) -> Unit = { nav.navigate(it) { launchSingleTop = true } }
@@ -28,6 +30,7 @@ fun NavGraphBuilder.arabicGraph(nav: NavController) {
         LessonScreen(ArabicPlace(route.unit, route.lesson), LessonPart.entries.firstOrNull { it.name == route.part }, back, open)
     }
     composable<WordsRoute> { entry -> entry.toRoute<WordsRoute>().let { WordsScreen(it.book, it.unit.ifEmpty { null }, back) } }
+    composable<PracticeRoute> { PracticeScreen(back) }
     composable<QuizRoute> {
         QuizScreen(back, onLesson = { next ->
             // The next lesson takes the place of the quiz and of the lesson it was for.

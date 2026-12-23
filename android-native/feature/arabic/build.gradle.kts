@@ -2,6 +2,7 @@ plugins { id("daura.feature") }
 
 dependencies {
     implementation(project(":core:audio"))
+    implementation(project(":recite-model"))
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.test.junit4)
     testImplementation(libs.datastore)

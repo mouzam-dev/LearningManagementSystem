@@ -15,6 +15,7 @@ import com.mujassir.daura.core.content.arabic.ArabicSearch
 import com.mujassir.daura.core.content.arabic.ArabicStore
 import com.mujassir.daura.core.data.settings.AppSettings
 import com.mujassir.daura.core.data.settings.setting
+import com.mujassir.daura.recitemodel.ReciteModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Deferred
@@ -29,9 +30,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The language of the meanings. */
+/** The language of the meanings. The keys are the iPhone app's. */
 enum class Meaning(val key: String, val title: String) {
-    Both("both", "English and Roman Urdu"), English("en", "English"), Urdu("ur", "Roman Urdu");
+    Both("both", "English and Roman Urdu"), BothUrdu("bothUrdu", "English and Urdu (اردو)"), English("en", "English"), Roman("ur", "Roman Urdu"), Urdu("urdu", "Urdu (اردو)");
+    val hasEnglish get() = this != Roman && this != Urdu
+    val hasUrdu get() = this != English
+    val isInUrduLetters get() = this == Urdu || this == BothUrdu
     companion object { fun of(key: String) = entries.firstOrNull { it.key == key } ?: Both }
 }
 
@@ -44,7 +48,8 @@ internal val PRONUNCIATION = setting("arabic.pronunciation", true)
 /** What every screen of the course needs. */
 @HiltViewModel
 class ArabicModel @Inject constructor(
-    val content: ArabicContent, private val store: ArabicStore, val clips: ArabicClips, val player: ArabicPlayer, private val settings: AppSettings,
+    val content: ArabicContent, private val store: ArabicStore, val clips: ArabicClips, val player: ArabicPlayer, val speech: ReciteModel,
+    private val settings: AppSettings,
 ) : ViewModel() {
     private val _course = MutableStateFlow(content.courseNow)
     val course: StateFlow<ArabicCourse?> = _course
@@ -53,6 +58,8 @@ class ArabicModel @Inject constructor(
     private fun options(meaning: String, pronunciation: Boolean, reciter: Int) = ArabicOptions(Meaning.of(meaning), pronunciation, reciter)
     val options: StateFlow<ArabicOptions> = combine(settings.flow(MEANING), settings.flow(PRONUNCIATION), settings.flow(ArabicPlayer.RECITER), ::options)
         .stateIn(viewModelScope, SharingStarted.Eagerly, options(settings[MEANING], settings[PRONUNCIATION], settings[ArabicPlayer.RECITER]))
+    val playsFirst = settings.flow(PLAY_FIRST).stateIn(viewModelScope, SharingStarted.Eagerly, settings[PLAY_FIRST])
+    val checksWords = settings.flow(CHECK_WORDS).stateIn(viewModelScope, SharingStarted.Eagerly, settings[CHECK_WORDS])
     val book: StateFlow<Int> = settings.flow(ArabicStore.BOOK).stateIn(viewModelScope, SharingStarted.Eagerly, settings[ArabicStore.BOOK])
 
     init { viewModelScope.launch { _course.value = content.course() } }
@@ -60,6 +67,8 @@ class ArabicModel @Inject constructor(
     fun choose(book: Int) { settings[ArabicStore.BOOK] = book }
     fun choose(meaning: Meaning) { settings[MEANING] = meaning.key }
     fun pronunciation(on: Boolean) { settings[PRONUNCIATION] = on }
+    fun playsFirst(on: Boolean) { settings[PLAY_FIRST] = on }
+    fun checksWords(on: Boolean) { settings[CHECK_WORDS] = on }
     fun reciter(id: Int) { player.stop(); settings[ArabicPlayer.RECITER] = id }
 
     fun opened() = store.opened()

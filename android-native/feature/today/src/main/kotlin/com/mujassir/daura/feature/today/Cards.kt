@@ -213,7 +213,10 @@ internal fun ArabicRow(now: ArabicPlaceNow?, onOpen: () -> Unit) = DauraCard(Mod
     Row(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Box(Modifier.size(56.dp).background(tint.copy(alpha = 0.13f), MaterialTheme.shapes.medium).clearAndSetSemantics {}, Alignment.Center) { ArabicLabel("ض", size = 26.sp, color = tint) }
         Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
-            Text(TodayCard.Arabic.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(TodayCard.Arabic.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                UrduText("عربی سیکھیں", style = MaterialTheme.typography.bodyMedium, color = Daura.colors.green)
+            }
             Line(now?.text.orEmpty())
             Bar(now?.share ?: 0f, tint)
         }

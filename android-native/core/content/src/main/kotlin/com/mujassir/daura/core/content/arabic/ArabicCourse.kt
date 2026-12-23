@@ -5,13 +5,23 @@ import java.text.Normalizer
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 // Learn Arabic (issues #62 and #63): a course of four books. The text comes with the app, from the same files as the
 // iPhone app's (ios/tools/arabic_course.py writes them). No Android here, so that the rules are easy to test.
 
-/** The same words in Arabic, English and Roman Urdu. */
-@Serializable data class ArabicWords(val en: String, val ur: String, val ar: String? = null)
+/**
+ * The same words in Arabic, English and Urdu. [ur] is Urdu in Latin letters. [urdu] is Urdu in its own letters, with the
+ * Arabic words in it as {words}; null where it is not written yet.
+ */
+@Serializable data class ArabicWords(val en: String, val ur: String, val ar: String? = null, val urdu: String? = null)
+
+/** Whose part a line is in a dialogue. */
+@Serializable enum class ArabicPart(val title: String) {
+    @SerialName("m") Male("Male"), @SerialName("f") Female("Female"), @SerialName("all") Everyone("Everyone");
+    val other get() = if (this == Male) Female else Male
+}
 
 /** Words quoted from the Qur'an, from one word of an ayah to another. Each place is an ayah and a word in it, from 1. */
 @Serializable data class ArabicQuote(val s: Int, val from: List<Int>, val to: List<Int>, val name: String) {
@@ -20,18 +30,32 @@ import kotlinx.serialization.Serializable
 
 /** A line of a dialogue or text, or a word to learn. */
 @Serializable data class ArabicLine(
-    val ar: String, val en: String, val ur: String,
+    val ar: String, val en: String, val ur: String, val urdu: String? = null,
     /** Who says it, in Arabic. Words have none. */
     val who: String? = null,
+    /** null for a text or an example, which nobody says. */
+    val part: ArabicPart? = null,
     /** How it is said, in Latin letters. */
     val tr: String? = null,
     /** Where its sound is, see [ArabicSound]. */
     val audio: String? = null,
     /** Only a reciter's own recording may play these words, never another voice. */
     val quran: List<ArabicQuote>? = null,
-)
+) {
+    val meaning get() = ArabicWords(en, ur, urdu = urdu)
+    /** As they are checked and coloured. */
+    val spokenWords get() = ar.split(' ').filter { it.isNotEmpty() }
+}
 
-@Serializable data class ArabicQuestion(val q: ArabicWords, val options: List<String>, val answer: Int)
+/**
+ * [options] are in Arabic, or in English and Roman Urdu: "Fine / Theek". [urduOptions] are the same in Urdu's own letters;
+ * null for those in Arabic or not written yet.
+ */
+@Serializable data class ArabicQuestion(val q: ArabicWords, val options: List<String>, val answer: Int, val urduOptions: List<String?>? = null) {
+    fun urdu(option: Int) = urduOptions?.getOrNull(option)
+    /** An option without its Roman Urdu. */
+    fun english(option: Int) = options[option].substringBefore(" / ")
+}
 
 @Serializable data class ArabicLesson(
     val n: Int, val title: ArabicWords, val intro: ArabicWords, val quiz: List<ArabicQuestion>,
@@ -125,6 +149,75 @@ data class ArabicProgress(
     }
 }
 
+/** Who says which line when a dialogue is practised. */
+sealed interface ArabicRoles {
+    /** One person says every line. */
+    data object Myself : ArabicRoles
+    /** One person takes a part, and the app says the rest. */
+    data class Part(val mine: ArabicPart) : ArabicRoles
+    /** Two people, each with a part. */
+    data object Partners : ArabicRoles
+
+    /** Who says a line: a part, or null for the app. */
+    fun speaker(line: ArabicLine): ArabicPart? = when (this) {
+        Myself -> ArabicPart.Everyone
+        is Part -> mine.takeIf { line.part == mine || line.part == ArabicPart.Everyone }
+        Partners -> line.part
+    }
+
+    companion object {
+        /** A dialogue between male and female speakers can be shared out. Any other is for one person. */
+        fun canShare(lines: List<ArabicLine>) = lines.any { it.part == ArabicPart.Male } && lines.any { it.part == ArabicPart.Female }
+    }
+}
+
+/**
+ * Follows how loud the microphone is, to know when someone has said their line. It only knows that there was a voice and
+ * that it stopped, not what was said. [room]: how loud the room is without a voice, in decibels below the loudest there can
+ * be, if an earlier turn has heard it.
+ */
+class ArabicTurnTaking(line: String, room: Double? = null) {
+    /** About how long the line takes to say, in seconds. */
+    val expected = maxOf(0.6, line.count { it in '\u0621'..'\u064A' } * 0.075)
+    var room = room
+        private set
+    /** How loud the voice is, from 0 to 1, for the animation. */
+    var level = 0.0
+        private set
+    private var spoken = 0.0
+    private var silence = 0.0
+    /** Seconds left to hear how loud the room is, the first time: a fan or a street must not pass for a voice. */
+    private var learning = if (room == null) 0.4 else 0.0
+    val hasStarted get() = spoken >= 0.25
+
+    /** Takes in the next bit of sound. True once the line has been said. */
+    fun hear(decibels: Double, seconds: Double): Boolean {
+        // Pure silence is a microphone that is still starting, not the room.
+        if (decibels < -95) return false
+        val sound = decibels.coerceIn(-80.0, 0.0)
+        val before = room
+        val room = when {
+            // Not higher, for someone who speaks at once.
+            before == null -> sound.coerceIn(-65.0, -35.0)
+            // Quickly down to the quietest moment, and slowly up again when the room gets louder.
+            sound < before -> maxOf(-65.0, before + (sound - before) * if (learning > 0) 1.0 else 0.4)
+            else -> minOf(-30.0, before + 1.5 * seconds)
+        }
+        this.room = room
+        learning -= seconds
+        val isVoice = sound > maxOf(room + 9, -46.0)
+        level = if (isVoice) ((sound - room) / 35).coerceIn(0.12, 1.0) else level * 0.7
+        if (isVoice) { spoken += seconds; silence = 0.0 } else silence += seconds
+        if (!hasStarted) {
+            // A knock or a cough is not a start.
+            if (silence > 1) spoken = 0.0
+            return false
+        }
+        // Someone who is only part of the way may be reading ahead: they get more time.
+        return silence >= if (spoken >= expected * 0.6) 1.1 else 2.4
+    }
+}
+
 /** Where a line's recording is. */
 object ArabicSound {
     /** The clip that comes with the app, as an asset; null when it is downloaded. */
@@ -150,8 +243,10 @@ class ArabicSearch(val hits: List<Hit>) {
             for (letter in Normalizer.normalize(text, Normalizer.Form.NFD).lowercase(Locale.ROOT)) when (letter) {
                 'ـ', '\'', 'ʾ', 'ʿ', '‘', '’' -> {}
                 'ٱ' -> append('ا')
-                'ى' -> append('ي')
-                'ة' -> append('ه')
+                // Also as an Urdu keyboard writes them.
+                'ى', 'ی' -> append('ي')
+                'ة', 'ہ' -> append('ه')
+                'ک' -> append('ك')
                 else -> if (Character.getType(letter) != Character.NON_SPACING_MARK.toInt()) append(letter)
             }
         }
@@ -159,15 +254,15 @@ class ArabicSearch(val hits: List<Hit>) {
         fun of(course: ArabicCourse, lessons: (String) -> List<ArabicLesson>): ArabicSearch {
             val hits = ArrayList<Hit>()
             fun add(kind: Kind, place: ArabicPlace, ar: String, words: ArabicWords, tr: String = "") {
-                hits += Hit(hits.size, kind, place, ar, words, plain("$ar | ${words.en} | ${words.ur} | $tr"))
+                hits += Hit(hits.size, kind, place, ar, words, plain("$ar | ${words.en} | ${words.ur} | $tr | ${words.urdu.orEmpty().filter { it != '{' && it != '}' }}"))
             }
             for (unit in course.units) {
                 add(Kind.Unit, ArabicPlace(unit.id, unit.lessons.firstOrNull()?.n ?: 1), unit.title.ar.orEmpty(), unit.title)
                 for (lesson in lessons(unit.id)) {
                     val place = ArabicPlace(unit.id, lesson.n)
                     add(Kind.Lesson, place, lesson.title.ar.orEmpty(), lesson.title)
-                    for (word in lesson.words) add(Kind.Word, place, word.ar, ArabicWords(word.en, word.ur), word.tr.orEmpty())
-                    for (line in lesson.dialogue) add(Kind.Line, place, line.ar, ArabicWords(line.en, line.ur), line.tr.orEmpty())
+                    for (word in lesson.words) add(Kind.Word, place, word.ar, word.meaning, word.tr.orEmpty())
+                    for (line in lesson.dialogue) add(Kind.Line, place, line.ar, line.meaning, line.tr.orEmpty())
                 }
             }
             return ArabicSearch(hits)

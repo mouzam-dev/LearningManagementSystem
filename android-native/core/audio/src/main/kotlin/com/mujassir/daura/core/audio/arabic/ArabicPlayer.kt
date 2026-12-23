@@ -26,6 +26,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -80,23 +81,38 @@ class ArabicPlayer @Inject constructor(
     @MainThread
     fun playAll(items: List<Item>) = play(items, all = true)
 
-    private fun play(items: List<Item>, all: Boolean) {
+    /** Plays one line to its end, for practice. false: it was stopped, or could not play. */
+    @MainThread
+    suspend fun playToEnd(item: Item): Boolean {
+        val heard = CompletableDeferred<Boolean>()
+        play(listOf(item), all = false) { heard.complete(it) }
+        return heard.await()
+    }
+
+    /** [onEnd]: with whether everything was heard. */
+    private fun play(items: List<Item>, all: Boolean, onEnd: (Boolean) -> Unit = {}) {
         stop()
-        if (items.isEmpty()) return
+        if (items.isEmpty()) return onEnd(false)
         recitation.pause()
         _state.value = State(items.first().id, isPlayingAll = all)
-        job = scope.launch {
+        var whole = false
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             for ((index, item) in items.withIndex()) {
                 _state.update { it.copy(current = item.id, isLoading = false) }
                 // The next clip loads while this one plays.
                 items.getOrNull(index + 1)?.line?.takeIf { it.quran == null }?.audio?.let { if (clips.local(it) == null) clips.prefetch(it) }
                 // What cannot play ends a dialogue too: it must not go on under the message that says why.
-                if (say(item.line) != Heard.Whole) break
+                val heard = say(item.line)
                 ensureActive()
+                whole = heard == Heard.Whole
+                if (!whole) break
                 if (all && index < items.lastIndex) delay(350)
             }
             finish()
         }
+        this.job = job
+        job.invokeOnCompletion { reason -> onEnd(whole && reason == null) }
+        job.start()
     }
 
     @MainThread

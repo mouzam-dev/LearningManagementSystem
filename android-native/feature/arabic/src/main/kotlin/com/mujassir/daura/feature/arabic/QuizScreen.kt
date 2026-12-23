@@ -26,11 +26,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -40,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -78,9 +81,15 @@ internal fun QuizScreen(onBack: () -> Unit, onLesson: (ArabicPlace) -> Unit, qui
                 else if (question != null) {
                     Text("Question ${state.number + 1} of ${questions.size}", style = MaterialTheme.typography.labelLarge, color = Daura.colors.muted)
                     LinearProgressIndicator({ state.number.toFloat() / questions.size }, Modifier.fillMaxWidth(), color = Daura.colors.gold, trackColor = Daura.colors.gold.copy(alpha = 0.16f), drawStopIndicator = {})
-                    DauraCard { MeaningText(question.q, options.meaning, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)) }
-                    for (option in state.orders[state.number]) Answer(question, option, state.picked) { quiz.pick(option)?.let { if (it) haptics.success() else haptics.reject() } }
-                    state.picked?.let { Verdict(it == question.answer, question.options[question.answer]) }
+                    DauraCard {
+                        val title = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+                        if (options.meaning.hasEnglish) {
+                            MixedText(question.q.en, style = title)
+                            if (options.meaning.hasUrdu) UrduMeaning(question.q, options.meaning, Modifier.padding(top = 8.dp), MaterialTheme.typography.bodyLarge, Daura.colors.muted)
+                        } else UrduMeaning(question.q, options.meaning, style = title)
+                    }
+                    for (option in state.orders[state.number]) Answer(question, option, state.picked, options.meaning) { quiz.pick(option)?.let { if (it) haptics.success() else haptics.reject() } }
+                    state.picked?.let { Verdict(it == question.answer, question.options[question.answer], options.meaning) }
                 }
             }
         }
@@ -88,15 +97,18 @@ internal fun QuizScreen(onBack: () -> Unit, onLesson: (ArabicPlace) -> Unit, qui
 }
 
 @Composable
-private fun Answer(question: ArabicQuestion, option: Int, picked: Int?, onPick: () -> Unit) {
+private fun Answer(question: ArabicQuestion, option: Int, picked: Int?, meaning: Meaning, onPick: () -> Unit) {
     val isRight = picked != null && option == question.answer
     val isWrong = picked == option && !isRight
     val tint = if (isRight) Daura.colors.green else if (isWrong) Daura.colors.red else null
     val content: @Composable () -> Unit = {
-        Row(Modifier.heightIn(min = 56.dp).padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            MixedText(question.options[option], Modifier.weight(1f), MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
-            if (isRight) Icon(Icons.Rounded.CheckCircle, null, tint = Daura.colors.green)
-            if (isWrong) Icon(Icons.Rounded.Cancel, null, tint = Daura.colors.red)
+        // In Urdu alone the answers start from the right, like the question.
+        CompositionLocalProvider(LocalLayoutDirection provides if (meaning == Meaning.Urdu) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+            Row(Modifier.heightIn(min = 56.dp).padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { Option(question, option, meaning) }
+                if (isRight) Icon(Icons.Rounded.CheckCircle, null, tint = Daura.colors.green)
+                if (isWrong) Icon(Icons.Rounded.Cancel, null, tint = Daura.colors.red)
+            }
         }
     }
     Surface(
@@ -106,13 +118,24 @@ private fun Answer(question: ArabicQuestion, option: Int, picked: Int?, onPick: 
     )
 }
 
+/** In Urdu's own letters where they are chosen and the option has them. */
+@Composable
+private fun Option(question: ArabicQuestion, option: Int, meaning: Meaning) {
+    val style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
+    val urdu = question.urdu(option)?.takeIf { meaning.isInUrduLetters } ?: return MixedText(question.options[option], style = style)
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        if (meaning.hasEnglish) MixedText(question.english(option), style = style)
+        Nastaliq(urdu, style = style.copy(fontWeight = FontWeight.Normal))
+    }
+}
+
 /** TalkBack says it, with the right answer. */
 @Composable
-private fun Verdict(isRight: Boolean, answer: String) {
+private fun Verdict(isRight: Boolean, answer: String, meaning: Meaning) {
     val color = if (isRight) Daura.colors.green else Daura.colors.red
     Row(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite; if (!isRight) contentDescription = "Not quite. The answer is $answer" }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Icon(if (isRight) Icons.Rounded.CheckCircle else Icons.Rounded.Cancel, null, tint = color)
-        Text(if (isRight) "Correct! Bilkul sahi!" else "Not quite. The answer with the tick is right.", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = color)
+        Text(if (!isRight) "Not quite. The answer with the tick is right." else if (meaning.isInUrduLetters || !meaning.hasUrdu) "Correct!" else "Correct! Bilkul sahi!", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = color)
     }
 }
 

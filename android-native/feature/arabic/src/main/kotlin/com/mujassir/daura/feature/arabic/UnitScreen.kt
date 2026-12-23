@@ -72,7 +72,7 @@ internal fun UnitScreen(id: String, onBack: () -> Unit, onOpen: (Any) -> Unit, m
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
                         ArabicLabel(unit.title.ar.orEmpty(), size = 28.sp, color = Daura.colors.goldDeep)
-                        MeaningText(unit.title, options.meaning, style = MaterialTheme.typography.titleMedium)
+                        MeaningText(unit.title, options.meaning, style = MaterialTheme.typography.titleMedium, hugs = true)
                         Text("$done of ${unit.lessons.size} lessons done", style = MaterialTheme.typography.bodyMedium, color = Daura.colors.muted)
                     }
                     Ring(progress.share(unit), 62.dp)

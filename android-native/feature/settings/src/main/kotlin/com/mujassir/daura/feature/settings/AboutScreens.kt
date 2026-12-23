@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.HorizontalDivider
@@ -57,6 +58,7 @@ fun WhatsNewScreen(onBack: () -> Unit) = Page("What’s New", onBack) {
         News("Daura for Android", "The Qur’an, the prayer, and lessons for you and your children, in one app without ads.", Icons.AutoMirrored.Rounded.MenuBook, green),
         News("Nazra Quran and Practice Hifz", "Recite and have each word checked, right on your phone.", Icons.Rounded.Mic, Tints.red),
         News("Noorani Qaida", "Tap a letter to hear it, or let the page play from the top.", Icons.Rounded.Translate, gold),
+        News("Learn Arabic", "Four books of dialogues, words and quizzes, with meanings in English and Urdu. Practise a dialogue out loud, alone or with a partner. In Learn.", Icons.Rounded.RecordVoiceOver, Tints.indigo),
         News("Lessons day by day", "Plan lessons for each child, choose the days off, and follow their scores and progress.", Icons.Rounded.EventNote, green),
         News("Quizzes", "Choose what a quiz covers, how much it asks and the passing marks. The app picks at random, and your child answers without the reciter’s help.", Icons.Rounded.Checklist, Tints.orange),
         News("Profiles on one device", "Share one phone with your children. Each opens their own lessons with a tap; you plan in Myself, which you can lock. In Settings, under Account Setup.", Icons.Rounded.Group, Tints.blue),
@@ -132,9 +134,9 @@ private val credits = listOf(
     "Prayer times: Umm al-Qura method, calculated on this phone.",
 )
 
-/** The licences of the speech model and the Qur'an font, which ask to be shown with them. */
+/** The licences of the speech model, the Qur'an font and the Urdu font, which ask to be shown with them. */
 private suspend fun licences(context: Context): List<String> = withContext(Dispatchers.IO) {
-    listOf("recite-license.txt", "uthmanic-hafs-license.txt").flatMap { name ->
+    listOf("recite-license.txt", "uthmanic-hafs-license.txt", "noto-nastaliq-urdu-license.txt").flatMap { name ->
         context.assets.open(name).bufferedReader().use { it.readText() }.trim().split(Regex("\\n\\s*\\n"))
     }
 }

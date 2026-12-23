@@ -1,7 +1,9 @@
 package com.mujassir.daura.feature.arabic
 
+import android.content.res.AssetManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,6 +15,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -77,12 +82,51 @@ internal fun MixedText(text: String, modifier: Modifier = Modifier, style: TextS
         textAlign = align, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
-/** A meaning in the chosen language, or in both with the Urdu below. [short]: only one, where there is no room for two. */
+/** A meaning in the chosen language, or in both with the Urdu below. [short]: only one, where there is no room for two. [hugs]: see [UrduMeaning]. */
 @Composable
-internal fun MeaningText(words: ArabicWords, meaning: Meaning, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current, color: Color = Daura.colors.ink, short: Boolean = false, centered: Boolean = false, maxLines: Int = Int.MAX_VALUE) {
+internal fun MeaningText(
+    words: ArabicWords, meaning: Meaning, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current, color: Color = Daura.colors.ink, short: Boolean = false, centered: Boolean = false,
+    hugs: Boolean = false, maxLines: Int = Int.MAX_VALUE,
+) {
     val align = if (centered) TextAlign.Center else TextAlign.Left
-    if (meaning == Meaning.Both && !short) Column(modifier, Arrangement.spacedBy(3.dp), if (centered) Alignment.CenterHorizontally else Alignment.Start) {
+    if (!meaning.hasEnglish) UrduMeaning(words, meaning, modifier, style, color, centered, hugs || short, maxLines)
+    else if (meaning.hasUrdu && !short) Column(modifier, Arrangement.spacedBy(3.dp), if (centered) Alignment.CenterHorizontally else Alignment.Start) {
         MixedText(words.en, style = style, color = color, align = align)
-        MixedText(words.ur, style = style, color = Daura.colors.muted, align = align)
-    } else MixedText(if (meaning == Meaning.Urdu) words.ur else words.en, modifier, style, color, align, maxLines)
+        UrduMeaning(words, meaning, style = style, color = Daura.colors.muted, centered = centered, hugs = hugs)
+    } else MixedText(words.en, modifier, style, color, align, maxLines)
 }
+
+/**
+ * A meaning in Urdu, in the letters chosen in Options; in Roman Urdu where the other is not written yet. [hugs]: next to
+ * other text on the left, it takes only the width it needs instead of starting from the right.
+ */
+@Composable
+internal fun UrduMeaning(words: ArabicWords, meaning: Meaning, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current, color: Color = Daura.colors.ink, centered: Boolean = false, hugs: Boolean = false, maxLines: Int = Int.MAX_VALUE) {
+    val urdu = words.urdu?.takeIf { meaning.isInUrduLetters } ?: return MixedText(words.ur, modifier, style, color, if (centered) TextAlign.Center else TextAlign.Left, maxLines)
+    Nastaliq(urdu, if (hugs) modifier else modifier.fillMaxWidth(), style, color, if (centered) TextAlign.Center else TextAlign.Right, maxLines)
+}
+
+/** Urdu in Nastaliq. The Arabic words in it, marked as {words}, are in the chosen Arabic font. */
+@Composable
+internal fun Nastaliq(text: String, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current, color: Color = Color.Unspecified, align: TextAlign = TextAlign.Right, maxLines: Int = Int.MAX_VALUE) {
+    val font = LocalArabicFont.current
+    val assets = LocalContext.current.assets
+    // Nastaliq looks much smaller than Latin letters of the same size.
+    val size = style.fontSize * 1.12f
+    val styled = remember(text, font, size) {
+        buildAnnotatedString {
+            // The mark keeps a line that starts with a digit or a quotation mark running from the right.
+            append('\u200F')
+            text.split('{', '}').forEachIndexed { index, part ->
+                if (index % 2 == 0) append(part) else withStyle(SpanStyle(localeList = LocaleList("ar"))) { append(font.styled(part, size * 1.2f, assets)) }
+            }
+        }
+    }
+    Text(styled, modifier, color, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = align, style = style.copy(
+        fontSize = size, fontFamily = nastaliq(assets), lineHeight = TextUnit.Unspecified, letterSpacing = TextUnit.Unspecified, textDirection = TextDirection.Rtl, localeList = LocaleList("ur"),
+    ))
+}
+
+private var loaded: FontFamily? = null
+/** Noto Nastaliq Urdu. It comes with the app, as many phones have no Nastaliq. */
+private fun nastaliq(assets: AssetManager) = loaded ?: FontFamily(listOf(FontWeight.Normal, FontWeight.SemiBold, FontWeight.Bold).map { Font("NotoNastaliqUrdu.ttf", assets, it) }).also { loaded = it }

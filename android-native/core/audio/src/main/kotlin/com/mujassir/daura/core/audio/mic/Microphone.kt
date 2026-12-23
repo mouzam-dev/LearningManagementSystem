@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
@@ -15,6 +16,7 @@ import android.media.AudioRecord
 import android.media.AudioRecordingConfiguration
 import android.media.AudioTimestamp
 import android.media.MediaRecorder
+import android.media.MicrophoneInfo
 import android.os.Process
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
@@ -38,6 +40,9 @@ enum class MicrophoneTrouble {
     /** The system gives only silence, as another app is recording or the microphone is switched off. */
     Silenced,
 }
+
+/** Where a phone lying on a table hears best. */
+enum class PhoneEnd { Top, Bottom }
 
 /**
  * The microphone, for everything in the app that listens: 16 kHz, 16-bit mono, as little changed by the phone as possible.
@@ -64,14 +69,16 @@ class Microphone @Inject constructor(@ApplicationContext private val context: Co
      * [takeSound]: other apps are silent meanwhile, and a call gives [trouble]. Say false when the app's own player plays while
      * the microphone is on: the player would lose the sound to it. Then stopping for a call is up to the player.
      *
+     * [end]: the end of the phone to listen at, where it has a microphone at both and lets an app choose. Otherwise it changes nothing.
+     *
      * [onSound] is called on the microphone's own thread about 25 times a second, with the sound and when its first sample was
      * heard, on the clock of [System.nanoTime]. The array is a new one each time.
      */
-    suspend fun start(takeSound: Boolean = true, onSound: (sound: ShortArray, nanos: Long) -> Unit) {
+    suspend fun start(takeSound: Boolean = true, end: PhoneEnd? = null, onSound: (sound: ShortArray, nanos: Long) -> Unit) {
         stop()
         val turn = synchronized(lock) { ++asked }
         withContext(Dispatchers.IO) {
-            val run = Run(takeSound, onSound)
+            val run = Run(takeSound, end, onSound)
             val wanted = synchronized(lock) { (asked == turn).also { if (it) running = run } }
             if (wanted) run.begin() else run.drop()
         }
@@ -86,8 +93,8 @@ class Microphone @Inject constructor(@ApplicationContext private val context: Co
     }
 
     /** One time that the microphone is on. */
-    private inner class Run(takeSound: Boolean, private val onSound: (ShortArray, Long) -> Unit) {
-        private val record = open()
+    private inner class Run(takeSound: Boolean, end: PhoneEnd?, private val onSound: (ShortArray, Long) -> Unit) {
+        private val record = open().also { if (end != null) choose(it, end) }
         @Volatile private var over = false
 
         private val focus = if (!takeSound) null else AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
@@ -197,6 +204,16 @@ class Microphone @Inject constructor(@ApplicationContext private val context: Co
             record.release()
         }
         throw MicrophoneUnavailable()
+    }
+
+    /** The highest or the lowest microphone, going by where the phone says they are. */
+    private fun choose(record: AudioRecord, end: PhoneEnd) {
+        val places = try { audio.microphones } catch (_: IOException) { return }
+            .filter { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC && it.position != MicrophoneInfo.POSITION_UNKNOWN }
+        val devices = audio.getDevices(AudioManager.GET_DEVICES_INPUTS).filter { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }
+        val found = devices.mapNotNull { device -> places.firstOrNull { it.address == device.address }?.let { device to it.position.y } }
+        if (found.size < 2) return
+        record.preferredDevice = (if (end == PhoneEnd.Top) found.maxBy { it.second } else found.minBy { it.second }).first
     }
 
     companion object {

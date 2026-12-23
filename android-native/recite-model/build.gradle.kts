@@ -16,5 +16,5 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     maxHeapSize = "2g"
-    for (name in listOf("RECITE_MODEL", "RECITE_CLIPS")) inputs.property(name, providers.environmentVariable(name).orElse(""))
+    for (name in listOf("RECITE_MODEL", "RECITE_CLIPS", "TALK_CLIPS")) inputs.property(name, providers.environmentVariable(name).orElse(""))
 }

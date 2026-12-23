@@ -107,11 +107,30 @@ fun ArabicText(
     font: ArabicFont = LocalArabicFont.current,
 ) {
     val assets = LocalContext.current.assets
-    val styled = remember(text, size, font) { font.styled(text, size, assets) }
+    ArabicBlock(remember(text, size, font) { font.styled(text, size, assets) }, modifier, size, color, align, font)
+}
+
+/** The same for words that each have a colour of their own; [color] where that is null. */
+@Composable
+fun ArabicText(words: List<Pair<String, Color?>>, modifier: Modifier = Modifier, size: TextUnit = 26.sp, color: Color = Daura.colors.ink) {
+    val assets = LocalContext.current.assets
+    val font = LocalArabicFont.current
+    val styled = remember(words, size, font) {
+        buildAnnotatedString {
+            words.forEachIndexed { index, (word, its) ->
+                if (index > 0) append(font.styled(" ", size, assets))
+                withStyle(SpanStyle(color = its ?: Color.Unspecified)) { append(font.styled(word, size, assets)) }
+            }
+        }
+    }
+    ArabicBlock(styled, modifier, size, color, TextAlign.Start, font)
+}
+
+@Composable
+private fun ArabicBlock(styled: AnnotatedString, modifier: Modifier, size: TextUnit, color: Color, align: TextAlign, font: ArabicFont) =
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Text(styled, modifier.fillMaxWidth(), color = color, style = arabicStyle(size, font, align))
     }
-}
 
 /** A short piece of Arabic beside other text: a name, a title, a single letter. As wide as it needs. */
 @Composable

@@ -79,7 +79,7 @@ fun LearnScreen(onOpen: (Any) -> Unit, model: LearnViewModel = hiltViewModel()) 
                     subtitle = "Recite from memory and check each word", onClick = { onOpen(Routes.Hifz()) }) { Chevron() }
             }
             if (who.hasArabicCourse) SettingsGroup("Arabic language") {
-                FeatureRow("Learn Arabic", Icons.Rounded.Translate, Tints.indigo, subtitle = "Four books of dialogues, words and quizzes", onClick = { onOpen(Routes.LearnArabic) }) { Chevron() }
+                FeatureRow("Learn Arabic", Icons.Rounded.Translate, Tints.indigo, urdu = "عربی سیکھیں", subtitle = "Four books of dialogues, words and quizzes", onClick = { onOpen(Routes.LearnArabic) }) { Chevron() }
             }
             if (!who.isChildView) SettingsGroup("Prayer") {
                 FeatureRow("Duas", Icons.Rounded.VolunteerActivism, Tints.teal, subtitle = "Daily supplications with meaning", onClick = { onOpen(Routes.Duas) }) { Chevron() }

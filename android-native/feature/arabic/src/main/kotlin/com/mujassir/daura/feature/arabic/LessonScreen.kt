@@ -2,6 +2,7 @@ package com.mujassir.daura.feature.arabic
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,11 +23,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -59,7 +65,6 @@ import com.mujassir.daura.core.content.arabic.ArabicCourse
 import com.mujassir.daura.core.content.arabic.ArabicLesson
 import com.mujassir.daura.core.content.arabic.ArabicLine
 import com.mujassir.daura.core.content.arabic.ArabicPlace
-import com.mujassir.daura.core.content.arabic.ArabicWords
 import com.mujassir.daura.core.design.ArabicLabel
 import com.mujassir.daura.core.design.ArabicText
 import com.mujassir.daura.core.design.Badge
@@ -83,16 +88,16 @@ internal fun LessonScreen(place: ArabicPlace, asked: LessonPart?, onBack: () -> 
     val lesson by produceState<ArabicLesson?>(null, place) { value = model.lesson(place) }
     var part by rememberSaveable { mutableStateOf(asked ?: LessonPart.Learn) }
     var showOptions by rememberSaveable { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val practise = { model.player.stop(); choosing = true }
     SoundOfScreen(model.player)
     LaunchedEffect(place, course) { course?.let { model.opened(place, it) } }
 
-    DauraScreen("Lesson ${place.lesson}", onBack, { OptionsButton { showOptions = true } }, bottomBar = {
-        if (lesson?.quiz?.isNotEmpty() == true) Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-            WideButton(if (progress.score(place) == null) "Take the Quiz" else "Take the Quiz Again", Icons.Rounded.Checklist, Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                model.player.stop()
-                onOpen(QuizRoute(place.unit, place.lesson))
-            }
-        }
+    DauraScreen("Lesson ${place.lesson}", onBack, {
+        More(quiz = if (lesson?.quiz.isNullOrEmpty()) null else if (progress.score(place) == null) "Take the Quiz" else "Take the Quiz Again", onQuiz = {
+            model.player.stop()
+            onOpen(QuizRoute(place.unit, place.lesson))
+        }, onOptions = { showOptions = true })
     }) { padding ->
         val lesson = lesson
         val course = course
@@ -115,17 +120,29 @@ internal fun LessonScreen(place: ArabicPlace, asked: LessonPart?, onBack: () -> 
                 when {
                     shown == LessonPart.Learn -> Learn(place, lesson, course, progress.score(place), options)
                     beside -> Row {
-                        Dialogue(place, lesson.dialogue, options, model.player, Modifier.weight(0.58f))
+                        Dialogue(place, lesson.dialogue, options, model.player, practise, Modifier.weight(0.58f))
                         VerticalDivider(color = Daura.colors.line)
                         LessonWords(place, lesson.words, wordColumns(wide * 0.42f - 32.dp), options, model.player, Modifier.weight(0.42f))
                     }
-                    shown == LessonPart.Dialogue -> Dialogue(place, lesson.dialogue, options, model.player)
+                    shown == LessonPart.Dialogue -> Dialogue(place, lesson.dialogue, options, model.player, practise)
                     else -> LessonWords(place, lesson.words, wordColumns(wide - 32.dp), options, model.player)
                 }
             }
         }
     }
     if (showOptions) OptionsSheet(model) { showOptions = false }
+    if (choosing) PracticeSheet(lesson?.dialogue.orEmpty(), model, { choosing = false }) { onOpen(PracticeRoute(place.unit, place.lesson, it.name)) }
+}
+
+/** [quiz]: what its line says, or null without a quiz. */
+@Composable
+private fun More(quiz: String?, onQuiz: () -> Unit, onOptions: () -> Unit) = Box {
+    var open by remember { mutableStateOf(false) }
+    IconButton({ open = true }) { Icon(Icons.Rounded.MoreVert, "More") }
+    DropdownMenu(open, { open = false }) {
+        if (quiz != null) DropdownMenuItem({ Text(quiz) }, { open = false; onQuiz() }, leadingIcon = { Icon(Icons.Rounded.Checklist, null) })
+        DropdownMenuItem({ Text("Options") }, { open = false; onOptions() }, leadingIcon = { Icon(Icons.Rounded.Tune, null) })
+    }
 }
 
 @Composable
@@ -143,9 +160,9 @@ private fun Learn(place: ArabicPlace, lesson: ArabicLesson, course: ArabicCourse
                 Text("What we learn", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = Daura.colors.goldDeep)
             }
             val style = MaterialTheme.typography.bodyLarge
-            if (options.meaning != Meaning.Urdu) MixedText(lesson.intro.en, style = style)
-            if (options.meaning == Meaning.Both) HorizontalDivider(Modifier.padding(vertical = 14.dp), color = Daura.colors.line)
-            if (options.meaning != Meaning.English) MixedText(lesson.intro.ur, style = style)
+            if (options.meaning.hasEnglish) MixedText(lesson.intro.en, style = style)
+            if (options.meaning.hasEnglish && options.meaning.hasUrdu) HorizontalDivider(Modifier.padding(vertical = 14.dp), color = Daura.colors.line)
+            if (options.meaning.hasUrdu) UrduMeaning(lesson.intro, options.meaning, style = style)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (lesson.dialogue.isNotEmpty()) Badge("${lesson.dialogue.size} lines")
@@ -154,10 +171,10 @@ private fun Learn(place: ArabicPlace, lesson: ArabicLesson, course: ArabicCourse
         }
     }
 
-private fun items(place: ArabicPlace, lines: List<ArabicLine>, kind: String) = lines.mapIndexed { index, line -> ArabicPlayer.Item("${place.key}-$kind$index", line) }
+internal fun items(place: ArabicPlace, lines: List<ArabicLine>, kind: String) = lines.mapIndexed { index, line -> ArabicPlayer.Item("${place.key}-$kind$index", line) }
 
 @Composable
-private fun Dialogue(place: ArabicPlace, lines: List<ArabicLine>, options: ArabicOptions, player: ArabicPlayer, modifier: Modifier = Modifier) {
+private fun Dialogue(place: ArabicPlace, lines: List<ArabicLine>, options: ArabicOptions, player: ArabicPlayer, onPractise: () -> Unit, modifier: Modifier = Modifier) {
     val state by player.state.collectAsStateWithLifecycle()
     val items = remember(place, lines) { items(place, lines, "d") }
     val names = remember(lines) { lines.mapNotNull { it.who }.distinct() }
@@ -169,9 +186,15 @@ private fun Dialogue(place: ArabicPlace, lines: List<ArabicLine>, options: Arabi
     }
     LazyColumn(modifier.fillMaxHeight(), list, PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item("all") {
-            FilledTonalButton({ if (state.isPlayingAll) player.stop() else player.playAll(items) }) {
-                Icon(if (state.isPlayingAll) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, Modifier.size(20.dp))
-                Text(if (state.isPlayingAll) "Stop" else "Play All", Modifier.padding(start = 6.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilledTonalButton({ if (state.isPlayingAll) player.stop() else player.playAll(items) }) {
+                    Icon(if (state.isPlayingAll) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, Modifier.size(20.dp))
+                    Text(if (state.isPlayingAll) "Stop" else "Play All", Modifier.padding(start = 6.dp))
+                }
+                FilledTonalButton(onPractise) {
+                    Icon(Icons.Rounded.RecordVoiceOver, null, Modifier.size(20.dp))
+                    Text("Practice", Modifier.padding(start = 6.dp))
+                }
             }
         }
         // A text read by one voice keeps to one side.
@@ -197,7 +220,7 @@ private fun Bubble(item: ArabicPlayer.Item, isSecond: Boolean, state: ArabicPlay
             }
             ArabicText(line.ar, size = 24.sp)
             line.tr?.takeIf { options.pronunciation }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic, color = Daura.colors.goldDeep) }
-            MeaningText(ArabicWords(line.en, line.ur), options.meaning, style = MaterialTheme.typography.bodyMedium)
+            MeaningText(line.meaning, options.meaning, style = MaterialTheme.typography.bodyMedium)
             line.quran?.let { quotes ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.AutoMirrored.Rounded.MenuBook, null, Modifier.size(16.dp), tint = Daura.colors.green)
