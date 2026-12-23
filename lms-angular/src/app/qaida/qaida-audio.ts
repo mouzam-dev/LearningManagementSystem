@@ -1,5 +1,7 @@
 /** One thing the reciter reads: where it is on the page image (1200 x 1738) and when it is read in the recording. */
 export interface Mark {
+  /** The lesson (takhti) whose recording reads it. */
+  lesson: number;
   video: string;
   page: number;
   start: number;
@@ -1464,5 +1466,5 @@ export const LESSON_AUDIO: Readonly<Record<number, { video: string; rows: Row[] 
 
 /** Every mark in the book, in reading order. */
 export const MARKS: readonly Mark[] = Object.entries(LESSON_AUDIO).flatMap(([lesson, { video, rows }]) =>
-  rows.map(([page, start, end, label, ...boxes], i) => ({ video, page, start, end, label: label || `lesson ${lesson}, part ${i + 1}`, boxes })),
+  rows.map(([page, start, end, label, ...boxes], i) => ({ lesson: +lesson, video, page, start, end, label: label || `lesson ${lesson}, part ${i + 1}`, boxes })),
 );

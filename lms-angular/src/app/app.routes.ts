@@ -73,6 +73,11 @@ export const routes: Routes = [
     loadComponent: () => import('./library/library-page').then((m) => m.LibraryPage),
   },
   {
+    path: 'qaida/practice',
+    canActivate: [authGuard],
+    loadComponent: () => import('./qaida/practice').then((m) => m.QaidaPracticePage),
+  },
+  {
     path: 'qaida',
     loadComponent: () => import('./qaida/qaida').then((m) => m.QaidaPage),
   },

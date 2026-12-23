@@ -1,5 +1,7 @@
 import { Component, DestroyRef, ElementRef, NgZone, computed, inject, signal, viewChild } from '@angular/core';
 
+import { RouterLink } from '@angular/router';
+
 import { saveFile } from '../core/native';
 import { MARKS, Mark, markAt } from './qaida-audio';
 import { YtPlayer, createPlayer } from './youtube';
@@ -8,7 +10,7 @@ const LAST_PAGE = 39;
 const PAGE_KEY = 'qaida-page';
 
 /** Lesson (takhti) number, name and the page it starts on. Page 0 is the cover. */
-const LESSONS: readonly [number, string, number][] = [
+export const LESSONS: readonly [number, string, number][] = [
   [1, 'Single letters', 1], [2, 'Joined letters', 3], [3, 'Harakat (zabar, zer, pesh)', 7], [4, 'Letters of madd', 10],
   [5, 'Letters of leen', 16], [6, 'Practice: harakat, madd and leen', 18], [7, 'Tanween', 19], [8, 'Tanween and noon sakin', 20],
   [9, 'Izhar', 21], [10, 'Ikhfa', 22], [11, 'Jazm (sukoon)', 23], [12, 'Practice: sukoon', 24], [13, 'Tashdeed', 25],
@@ -24,6 +26,7 @@ const clampPage = (n: number) => (Number.isInteger(n) ? Math.min(LAST_PAGE, Math
 @Component({
   selector: 'app-qaida',
   standalone: true,
+  imports: [RouterLink],
   templateUrl: './qaida.html',
   host: { '(document:keydown)': 'onKey($event)' },
 })

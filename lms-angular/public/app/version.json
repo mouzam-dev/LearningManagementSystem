@@ -1,6 +1,6 @@
 {
-  "versionCode": 8,
-  "versionName": "1.5.2",
+  "versionCode": 9,
+  "versionName": "1.5.3",
   "apk": "/app/Daura-e-Ilmiyah.apk",
-  "notes": "Live translate shows the real translation of Qur'an ayat recited in a khutbah. Learn Arabic opens again, and the Salah book no longer freezes."
+  "notes": "Qaida practice: read each letter after the teacher and it is checked. Daily Hifz and Nazra lessons with revision. Recite & Check can be less strict and plays the right reading of a word."
 }

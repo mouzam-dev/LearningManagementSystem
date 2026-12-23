@@ -40,6 +40,7 @@ export class LearnHub {
   private readonly auth = inject(AuthService);
   readonly items = computed<HubItem[]>(() => [
     { id: 'qaida', title: 'Noorani Qaida', text: '27 lessons · tap any letter to hear it', link: '/qaida', tone: 'gold' },
+    { id: 'qaida', title: 'Qaida practice', text: 'Read after the teacher, each letter is checked', link: '/qaida/practice', tone: 'gold' },
     { id: 'memorize', title: 'Memorize the Qur\'an', text: 'Recite from memory, the words appear as you go', link: '/memorize', tone: 'green' },
     { id: 'memorize', title: 'Qur\'an lessons', text: 'A Hifz or Nazra lesson each day, with revision', link: '/memorize/lessons', tone: 'green' },
     { id: 'arabic', title: 'Learn Arabic', text: 'Units with dialogues and audio', link: '/arabic', tone: 'gold' },

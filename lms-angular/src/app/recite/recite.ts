@@ -22,6 +22,7 @@ import { Heard, HeardWord, ReciteService, WordLevel } from './recite.service';
 import { TajweedPart, tajweedWords } from './tajweed';
 
 const LAST_SURAH = 'recite.lastSurah';
+const STRICT = 'recite.strict';
 const EVERY = 300; // ms between pieces of sound
 
 type State = 'ready' | 'starting' | 'listening' | 'stopped' | 'mistake' | 'lost' | 'finished' | 'failed';
@@ -70,6 +71,8 @@ export class RecitePage implements OnInit, OnDestroy {
   readonly current = signal(0);
   readonly level = signal(0);
   readonly playing = signal(false);
+  /** Stop at doubtful words too, not only clear mistakes. On unless turned off, as before. */
+  readonly strict = signal(localStorage.getItem(STRICT) !== '0');
   /** Words that stopped the recitation, kept after trying again so the mistakes stay marked. */
   readonly missed = signal<Readonly<Record<number, HeardWord>>>({});
   /** Memorize: words shown by a hint or a mistake. */
@@ -201,6 +204,23 @@ export class RecitePage implements OnInit, OnDestroy {
     this.player.play().catch(() => this.playing.set(false));
   }
 
+  setStrict(on: boolean): void {
+    this.strict.set(on);
+    localStorage.setItem(STRICT, on ? '1' : '0');
+  }
+
+  /** The reciter's reading of one word, to hear how it should sound. */
+  hearWord(index: number): void {
+    const word = this.words()[index];
+    const ayah = this.ayat().find((a) => a.number === word?.ayah);
+    if (!word || !ayah) return;
+    const place = ayah.words.findIndex((w) => w.index === index) + 1;
+    const file = [this.surah(), ayah.number, place].map((n) => String(n).padStart(3, '0')).join('_');
+    this.player.src = `https://audio.qurancdn.com/wbw/${file}.mp3`;
+    this.playing.set(true);
+    this.player.play().catch(() => this.playing.set(false));
+  }
+
   levelOf(index: number): WordLevel | undefined {
     return this.heard()[index]?.level;
   }
@@ -271,7 +291,7 @@ export class RecitePage implements OnInit, OnDestroy {
     this.goTo(word);
     const mic = (this.mic = new Microphone());
     // Both at once: the checker may still be waking up while the person answers the microphone question.
-    const [opened, started] = await Promise.allSettled([mic.open(), this.api.start(this.surah(), word, true)]);
+    const [opened, started] = await Promise.allSettled([mic.open(), this.api.start(this.surah(), word, this.strict())]);
     if (this.mic !== mic) {
       mic.close(); // stopped, or left the page, meanwhile
       return;

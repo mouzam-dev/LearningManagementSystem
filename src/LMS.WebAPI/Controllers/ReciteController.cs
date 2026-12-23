@@ -46,6 +46,15 @@ public class ReciteController(IHttpClientFactory http, ILogger<ReciteController>
             ? Forward(HttpMethod.Post, $"feed?user={user}&id={id}", ct)
             : Task.FromResult(NoDevice());
 
+    /// <summary>One try at a Qaida letter or line (16 kHz, 16-bit, mono): same, close, different or nothing, by
+    /// the teacher's reading of the mark of `lesson` that starts at `start` seconds.</summary>
+    [HttpPost("qaida")]
+    [RequestSizeLimit(30 * 16000 * 2)]
+    public Task<IActionResult> Qaida([FromQuery] int lesson, [FromQuery] double start, CancellationToken ct) =>
+        UserId is { } user
+            ? Forward(HttpMethod.Post, $"qaida?user={user}&lesson={lesson}&start={start.ToString(System.Globalization.CultureInfo.InvariantCulture)}", ct)
+            : Task.FromResult(NoDevice());
+
     private IActionResult NoDevice() =>
         BadRequest(new { message = "Sign in, or send this device's id in X-Device-Id." });
 

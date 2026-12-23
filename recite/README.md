@@ -10,7 +10,8 @@ Sound is checked in memory and never saved.
 2. From https://huggingface.co/HisnLabs/tajweed-v2 (commit `b3b0503`) put `imam.py` and `config.json` in `recite\model\`,
    and `onnx/model-fp32.onnx` in `recite\model\onnx\`. Licence: Apache-2.0.
 3. `recite\.venv\Scripts\python.exe recite\server.py`, next to the API and the Angular site. Self-check:
-   `test_follower.py` the same way.
+   `test_follower.py` the same way; `test_qaida.py` for the Qaida check (its teacher sounds, `qaida-teacher.json`,
+   are made by `make_qaida_teacher.py` from `ios/QaidaAudio`).
 
 ## On Fly.io
 
