@@ -49,10 +49,7 @@ interface Refusal { error?: { status?: string; details?: { errorCode?: string }[
 export async function sendFcm(env: Env, db: Database, tokens: PushTokenRow[], notice: Notice): Promise<void> {
   if (tokens.length === 0) return;
   const account = serviceAccount(env);
-  if (!account) {
-    console.log("android push not set up; skipped", tokens.length);
-    return;
-  }
+  if (!account) return; // not set up
   const authorization = `Bearer ${await accessToken(env, account)}`;
   const url = `${env.TEST_FCM_ORIGIN ?? "https://fcm.googleapis.com"}/v1/projects/${account.project_id}/messages:send`;
   const data = { ...notice.data, ...(notice.alert ? { title: notice.alert.title, body: notice.alert.body } : {}) };

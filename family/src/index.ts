@@ -75,7 +75,10 @@ export default {
   },
 
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(maintenance.scheduled(controller, env));
+    ctx.waitUntil(maintenance.scheduled(controller, env).catch((error) => {
+      console.error("scheduled work failed", controller.cron, error);
+      throw error; // so Cloudflare counts the run as failed
+    }));
   },
 
   async queue(batch: MessageBatch<Job>, env: Env): Promise<void> {

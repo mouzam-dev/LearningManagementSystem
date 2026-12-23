@@ -93,7 +93,14 @@ async function ask(request: Request, env: Env): Promise<Response> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
-    if (pathname === "/v1/ask") return request.method === "POST" ? ask(request, env) : problem(405, "bad_request");
+    if (pathname === "/v1/ask") {
+      if (request.method !== "POST") return problem(405, "bad_request");
+      // Requests are not logged, so a failure nobody expected is logged here.
+      return ask(request, env).catch((error) => {
+        console.error("unhandled", error instanceof Error ? error.name : "");
+        return problem(502, "unavailable");
+      });
+    }
     if (pathname === "/" || pathname === "/health") return json({ service: "daura-search", on: env.ENABLED === "true" });
     return problem(404, "not_found");
   },
