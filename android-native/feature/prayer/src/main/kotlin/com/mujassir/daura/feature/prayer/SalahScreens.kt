@@ -66,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -123,12 +124,12 @@ private fun SalahMenu(model: SalahModel, first: @Composable (close: () -> Unit) 
 }
 
 @Composable
-private fun Toggle(title: String, on: Boolean, onChange: (Boolean) -> Unit) = DropdownMenuItem({ Text(title) }, { onChange(!on) }, leadingIcon = { Checkbox(on, null) })
+internal fun Toggle(title: String, on: Boolean, onChange: (Boolean) -> Unit) = DropdownMenuItem({ Text(title) }, { onChange(!on) }, leadingIcon = { Checkbox(on, null) })
 
-private fun count(number: Int, name: String) = "$number $name${if (number == 1) "" else "s"}"
+internal fun count(number: Int, name: String) = "$number $name${if (number == 1) "" else "s"}"
 
 /** Cards beside each other where there is room. */
-private fun <T> LazyListScope.cards(all: List<T>, columns: Int, card: @Composable (T, Modifier) -> Unit) {
+internal fun <T> LazyListScope.cards(all: List<T>, columns: Int, card: @Composable (T, Modifier) -> Unit) {
     val rows = all.chunked(columns)
     items(rows.size, { "row-$it" }) { index ->
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
@@ -163,7 +164,7 @@ fun SalahScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: SalahModel = h
                 Modifier.widthIn(max = 1180.dp), contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item("cover") { Cover(book, options, read) }
-                book.next(last, read)?.let { topic -> item("next") { GoOn(topic, options.language, last.isEmpty()) { onOpen(Routes.SalahLesson(topic.id)) } } }
+                book.next(last, read)?.let { topic -> item("next") { GoOn(topic.name, "Chapter ${topic.chapter} · Lesson ${topic.number}", options.language, last.isEmpty()) { onOpen(Routes.SalahLesson(topic.id)) } } }
                 item("title") {
                     Column(Modifier.padding(top = 4.dp)) {
                         Text("The prayer, step by step", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -190,19 +191,24 @@ private fun Cover(book: SalahBook, options: SalahOptions, read: SalahRead) = Her
     ArabicText(book.cover.arabic.orEmpty(), size = 26.sp, color = Color.White)
     if (options.pronunciation) book.cover.pronunciation?.let { Text(it, Modifier.padding(vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic, color = Color.White.copy(alpha = 0.88f)) }
     SalahRichText(remember(book) { SalahText("Pray as you have seen me pray. (Bukhari)", book.cover.text.ur, book.cover.text.ro) }, options.language, color = Color.White, ruling = null)
-    val done = read.topics.size
-    LinearProgressIndicator({ done.toFloat() / book.topics.size }, Modifier.fillMaxWidth().padding(top = 14.dp).clearAndSetSemantics { contentDescription = "$done of ${book.topics.size} lessons read" },
-        color = Color(0xFFE3B95B), trackColor = Color.White.copy(alpha = 0.22f), drawStopIndicator = {})
+    ReadBar(read.topics.size, book.topics.size, "lessons")
 }
 
+/** How much was read, on the green card. */
 @Composable
-private fun GoOn(topic: SalahTopic, language: SalahLanguage, isStart: Boolean, onOpen: () -> Unit) = DauraCard(onClick = onOpen) {
+internal fun ReadBar(done: Int, all: Int, what: String) = LinearProgressIndicator(
+    { done.toFloat() / all }, Modifier.fillMaxWidth().padding(top = 14.dp).clearAndSetSemantics { contentDescription = "$done of $all $what read" }, Color(0xFFE3B95B), Color.White.copy(alpha = 0.22f), drawStopIndicator = {},
+)
+
+/** The lesson or dua to go on with. */
+@Composable
+internal fun GoOn(name: SalahText, place: String, language: SalahLanguage, isStart: Boolean, onOpen: () -> Unit) = DauraCard(onClick = onOpen) {
     Row(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Box(Modifier.size(48.dp).background(Color(0xFFA2761C), CircleShape), Alignment.Center) { Icon(Icons.AutoMirrored.Rounded.MenuBook, null, tint = Color.White) }
         Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
             Text(if (isStart) "Start here" else "Continue", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Daura.colors.goldDeep)
-            SalahRichText(topic.name, language, size = SalahSize.Title)
-            Text("Chapter ${topic.chapter} · Lesson ${topic.number}", style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted)
+            SalahRichText(name, language, size = SalahSize.Title)
+            Text(place, style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted)
         }
         Chevron()
     }
@@ -210,17 +216,17 @@ private fun GoOn(topic: SalahTopic, language: SalahLanguage, isStart: Boolean, o
 
 /** A number in the book's gold, wide enough for "10.12". */
 @Composable
-private fun Number(text: String, isCurrent: Boolean = false, modifier: Modifier = Modifier) = Box(
+internal fun Number(text: String, isCurrent: Boolean = false, modifier: Modifier = Modifier) = Box(
     modifier.background(if (isCurrent) Color(0xFF835D18) else Daura.colors.gold.copy(alpha = 0.14f), MaterialTheme.shapes.medium).sizeIn(minWidth = 40.dp, minHeight = 40.dp).padding(horizontal = 8.dp, vertical = 4.dp), Alignment.Center,
 ) { Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = if (isCurrent) Color.White else Daura.colors.goldDeep) }
 
 /** A chapter or a lesson in a list. [share]: how much of a chapter is read, once it is begun. */
 @Composable
-private fun ListCard(number: String, name: SalahText, language: SalahLanguage, facts: String, isRead: Boolean, isCurrent: Boolean, modifier: Modifier, share: Float? = null, onOpen: () -> Unit) = Surface(
+internal fun ListCard(number: String, name: SalahText, language: SalahLanguage, facts: String, isRead: Boolean, isCurrent: Boolean, modifier: Modifier, share: Float? = null, /** In place of a number. */ icon: ImageVector? = null, onOpen: () -> Unit) = Surface(
     onOpen, modifier.semantics(mergeDescendants = true) {}, shape = MaterialTheme.shapes.large, color = Daura.colors.card, contentColor = Daura.colors.ink, border = if (isCurrent) BorderStroke(1.5.dp, Daura.colors.gold) else null,
 ) {
     Row(Modifier.padding(14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-        Number(number, isCurrent)
+        if (icon == null) Number(number, isCurrent) else Box(Modifier.size(40.dp).background(Daura.colors.gold.copy(alpha = 0.14f), MaterialTheme.shapes.medium), Alignment.Center) { Icon(icon, null, Modifier.size(20.dp), tint = Daura.colors.goldDeep) }
         Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
             SalahRichText(name, language, weight = FontWeight.Medium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
@@ -353,7 +359,7 @@ private fun LessonPage(topic: SalahTopic, options: SalahOptions, isRead: Boolean
 
 /** A number stands where its line starts: on the right in Urdu. */
 @Composable
-private fun InDirection(language: SalahLanguage, content: @Composable () -> Unit) =
+internal fun InDirection(language: SalahLanguage, content: @Composable () -> Unit) =
     CompositionLocalProvider(LocalLayoutDirection provides if (language == SalahLanguage.Urdu) LayoutDirection.Rtl else LayoutDirection.Ltr, content)
 
 @Composable

@@ -43,6 +43,10 @@ object Routes {
     @Serializable data object Qibla
     /** [query]: a search already made, to show one dua. */
     @Serializable data class Duas(val query: String = "")
+    @Serializable data object LearnDuas
+    /** A set of duas; "quran": all that are from the Qur'an. */
+    @Serializable data class LearnDuaSet(val set: String)
+    @Serializable data class LearnDua(val id: String, val quranOnly: Boolean = false)
     @Serializable data object LearnSalah
     @Serializable data class SalahChapter(val id: Int)
     /** [id]: the place of its first passage, as in `SalahTopic`. */

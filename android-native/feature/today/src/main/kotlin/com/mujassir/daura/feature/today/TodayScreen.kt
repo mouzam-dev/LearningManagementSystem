@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,7 +59,8 @@ fun TodayScreen(onOpen: (Any) -> Unit, model: TodayViewModel = hiltViewModel()) 
         onStopOrDispose {}
     }
 
-    DauraScreen("Today") { padding ->
+    // Customizing is also at the end of the screen; here it is seen without scrolling there.
+    DauraScreen("Today", actions = { IconButton({ customizing = true }) { Icon(Icons.Rounded.Tune, "Customize Today") } }) { padding ->
         LazyColumn(
             state = list, contentPadding = PaddingValues(16.dp, padding.calculateTopPadding(), 16.dp, padding.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -84,7 +86,7 @@ fun TodayScreen(onOpen: (Any) -> Unit, model: TodayViewModel = hiltViewModel()) 
                                 open(if (card == TodayCard.Qaida) Routes.Qaida() else if (card == TodayCard.Nazra) Routes.Nazra() else Routes.Hifz())
                             }
                             TodayCard.Arabic -> ArabicRow(state.arabic) { open(Routes.LearnArabic) }
-                            TodayCard.Shortcuts -> Titled("Shortcuts") { ShortcutsCard(state.who.places, open) }
+                            TodayCard.Shortcuts -> Titled("Shortcuts") { ShortcutsCard(state.who.places, state.who.isChildView, open) }
                             TodayCard.Verse -> Titled("Verse of the day") { VerseCard(state.verse) }
                         }
                     }

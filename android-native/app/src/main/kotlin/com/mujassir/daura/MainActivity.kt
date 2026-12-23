@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mujassir.daura.core.design.ArabicFont
 import com.mujassir.daura.core.design.DauraTheme
 import com.mujassir.daura.core.design.LocalArabicFont
+import com.mujassir.daura.core.design.LocalSupportLanguage
 import com.mujassir.daura.shell.DauraShell
 import com.mujassir.daura.shell.ShellViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -31,8 +32,9 @@ class MainActivity : FragmentActivity() {
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) open(intent)
         setContent {
             val fontKey by model.font.collectAsStateWithLifecycle(model.fontNow)
+            val support by model.support.language.collectAsStateWithLifecycle(model.support.now)
             DauraTheme {
-                CompositionLocalProvider(LocalArabicFont provides remember(fontKey) { ArabicFont.of(fontKey) }) { DauraShell(model) }
+                CompositionLocalProvider(LocalArabicFont provides remember(fontKey) { ArabicFont.of(fontKey) }, LocalSupportLanguage provides support) { DauraShell(model) }
             }
         }
     }

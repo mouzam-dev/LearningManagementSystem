@@ -18,12 +18,14 @@ import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,6 +62,8 @@ fun WhatsNewScreen(onBack: () -> Unit) = Page("What’s New", onBack) {
         "Version 1.1.0",
         News("Ask AI", "Ask in your own words, typed or spoken, and Daura opens the ayah, dua or lesson. It finds places in the app and does not write answers. It has its own tab; prayer times now open from Today.", Icons.Rounded.TravelExplore, green),
         News("Learn Salah", "The prayer in 64 short lessons, in English, Urdu or Roman Urdu. Daura remembers which ones you have read.", Icons.Rounded.Mosque, Tints.orange),
+        News("Duas", "80 duas in short sets, each with its sound, meaning and source. Search them, and go on where you stopped.", Icons.Rounded.VolunteerActivism, Tints.teal),
+        News("Supporting Language", "Choose Urdu in Settings to see Urdu names in Learn, and Urdu in Learn Salah and Duas.", Icons.Rounded.Language, Tints.blue),
         News("Arabic practice, word by word", "Follow each word as you say a dialogue, then get a report to share as sound, video or paper. Tap a word to hear it said correctly, then as you said it.", Icons.Rounded.RecordVoiceOver, Tints.indigo),
     )
     News(

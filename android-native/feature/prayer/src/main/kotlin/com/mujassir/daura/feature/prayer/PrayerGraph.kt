@@ -14,6 +14,9 @@ fun NavGraphBuilder.prayerGraph(nav: NavController) {
     composable<Routes.Learn> { LearnScreen({ nav.navigate(it) }) }
     composable<Routes.Duas> { DuasScreen(back, it.toRoute<Routes.Duas>().query) }
     val open: (Any) -> Unit = { nav.navigate(it) { launchSingleTop = true } }
+    composable<Routes.LearnDuas> { LearnDuasScreen(back, open) }
+    composable<Routes.LearnDuaSet> { LearnDuaSetScreen(it.toRoute<Routes.LearnDuaSet>().set, back, open) }
+    composable<Routes.LearnDua> { it.toRoute<Routes.LearnDua>().let { dua -> LearnDuaScreen(dua.id, dua.quranOnly, back) } }
     composable<Routes.LearnSalah> { SalahScreen(back, open) }
     composable<Routes.SalahChapter> { SalahChapterScreen(it.toRoute<Routes.SalahChapter>().id, back, open) }
     composable<Routes.SalahLesson> { SalahLessonScreen(it.toRoute<Routes.SalahLesson>().id, back) }

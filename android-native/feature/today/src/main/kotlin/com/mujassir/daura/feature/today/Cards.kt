@@ -73,9 +73,10 @@ import com.mujassir.daura.core.design.Badge
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraCard
 import com.mujassir.daura.core.design.IconTile
+import com.mujassir.daura.core.design.LearnSection
 import com.mujassir.daura.core.design.Routes
+import com.mujassir.daura.core.design.SupportTitle
 import com.mujassir.daura.core.design.Tints
-import com.mujassir.daura.core.design.UrduText
 import com.mujassir.daura.core.design.rememberHaptics
 import com.mujassir.daura.feature.prayer.TimeFormat
 import com.mujassir.daura.feature.prayer.shareText
@@ -187,7 +188,7 @@ internal fun LearningRow(which: TodayCard, card: LearningCard?, onOpen: () -> Un
             Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     Text(which.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    if (which == TodayCard.Qaida) UrduText("نورانی قاعدہ", style = MaterialTheme.typography.bodyMedium, color = Daura.colors.green)
+                    if (which == TodayCard.Qaida) SupportTitle(LearnSection.Qaida)
                 }
                 if (card == null || card.title.isEmpty()) Line(
                     when (which) {
@@ -215,7 +216,7 @@ internal fun ArabicRow(now: ArabicPlaceNow?, onOpen: () -> Unit) = DauraCard(Mod
         Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(TodayCard.Arabic.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                UrduText("عربی سیکھیں", style = MaterialTheme.typography.bodyMedium, color = Daura.colors.green)
+                SupportTitle(LearnSection.Arabic)
             }
             Line(now?.text.orEmpty())
             Bar(now?.share ?: 0f, tint)
@@ -287,12 +288,12 @@ private fun Small(text: String, color: Color) = Text(text, style = MaterialTheme
 private class Shortcut(val title: String, val icon: ImageVector, val tint: Color, val route: Any)
 
 @Composable
-internal fun ShortcutsCard(places: List<Stage>, onOpen: (Any) -> Unit) {
+internal fun ShortcutsCard(places: List<Stage>, isChild: Boolean, onOpen: (Any) -> Unit) {
     val green = Color(0xFF1F6438)
-    val shortcuts = remember(places) {
+    val shortcuts = remember(places, isChild) {
         listOfNotNull(
             Shortcut("Qibla", Icons.Rounded.Explore, green, Routes.Qibla),
-            Shortcut("Duas", Icons.Rounded.VolunteerActivism, Tints.teal, Routes.Duas()),
+            Shortcut("Duas", Icons.Rounded.VolunteerActivism, Tints.teal, if (isChild) Routes.Duas() else Routes.LearnDuas),
             Shortcut("Salah", Icons.Rounded.Mosque, Tints.orange, Routes.LearnSalah),
             if (Stage.Nazra in places) Shortcut("Nazra", Icons.Rounded.Mic, Tints.red, Routes.Nazra()) else null,
             if (Stage.Hifz in places) Shortcut("Hifz", Icons.Rounded.Psychology, Tints.purple, Routes.Hifz()) else null,

@@ -17,7 +17,7 @@ Start here, then open the document for the part you are building. The order of w
 The [agreed Android rules](#7-agreed-android-rules) come before both.
 Every feature has acceptance checks, and every document ends with open points.
 
-**Which iOS version.** Version 1.1.2 (build 7), commit `b272099` of 22 December 2026. When iOS changes after that, update these
+**Which iOS version.** Version 1.1.3 (build 9), commit `982cd41` of 23 December 2026. When iOS changes after that, update these
 documents with it.
 
 ## 1. The app in one page
@@ -129,6 +129,7 @@ A feature is done when its acceptance checks pass on the target phones.
 - [ ] Data kept per person, ready for profiles ([rule A1](#quran-prayer-and-today))
 - [ ] Reminders, tracker and streak ([01.8](01-shell-today-prayer-settings.md#8-prayer-reminders), [01.9](01-shell-today-prayer-settings.md#9-prayer-tracker-and-streak))
 - [ ] Qibla, duas and Learn Salah ([01.10](01-shell-today-prayer-settings.md#10-qibla), [01.12](01-shell-today-prayer-settings.md#12-duas), [01.13](01-shell-today-prayer-settings.md#13-learn-salah-text-book))
+- [ ] Supporting Language ([01.12](01-shell-today-prayer-settings.md#12-duas))
 - [ ] Ask AI ([01.18](01-shell-today-prayer-settings.md#18-ask-ai))
 
 ### Phase 3: Noorani Qaida

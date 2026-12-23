@@ -6,10 +6,11 @@ import kotlinx.serialization.Serializable
 
 enum class SalahLanguage(val key: String, val title: String) {
     English("en", "English"), Roman("ro", "Roman Urdu"), Urdu("ur", "Urdu (اردو)");
-    companion object { fun of(key: String) = entries.firstOrNull { it.key == key } ?: Roman }
+    companion object { fun of(key: String) = entries.firstOrNull { it.key == key } ?: English }
 }
 
 /** [en], [ur] and [ro]: English, Urdu, and Urdu in Latin letters. */
+@Serializable
 data class SalahText(val en: String, val ur: String, val ro: String) {
     operator fun get(language: SalahLanguage) = when (language) { SalahLanguage.English -> en; SalahLanguage.Urdu -> ur; SalahLanguage.Roman -> ro }
     private inline fun each(change: (String) -> String) = SalahText(change(en), change(ur), change(ro))

@@ -22,6 +22,7 @@ import com.mujassir.daura.core.content.ContentFiles
 import com.mujassir.daura.core.content.prayer.PrayerBooks
 import com.mujassir.daura.core.data.settings.AppSettings
 import com.mujassir.daura.core.data.settings.Settings
+import com.mujassir.daura.core.data.settings.SupportLanguages
 import com.mujassir.daura.core.design.DauraTheme
 import java.io.File
 import java.time.Duration
@@ -47,7 +48,7 @@ class SalahScreensTest {
     private val settings = AppSettings(PreferenceDataStoreFactory.create { File(context.cacheDir, "settings-${System.nanoTime()}.preferences_pb") }, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     private val texts = PrayerBooks(ContentFiles(context))
     private val book = runBlocking { texts.salah() }
-    private val model = SalahModel(Books(context, texts), settings)
+    private val model = SalahModel(Books(context, texts), settings, SupportLanguages(settings))
     private val opened = mutableListOf<Any>()
 
     private fun show(dark: Boolean = false, fontScale: Float = 1f, screen: @Composable () -> Unit) = compose.setContent {

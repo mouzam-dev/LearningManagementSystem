@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,22 +17,27 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.FactCheck
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DownloadForOffline
-import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.ManageAccounts
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -39,6 +45,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -60,6 +69,8 @@ import com.mujassir.daura.core.data.people.People
 import com.mujassir.daura.core.data.people.Who
 import com.mujassir.daura.core.data.settings.AppSettings
 import com.mujassir.daura.core.data.settings.Settings
+import com.mujassir.daura.core.data.settings.SupportLanguage
+import com.mujassir.daura.core.data.settings.SupportLanguages
 import com.mujassir.daura.core.design.ArabicFont
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraScreen
@@ -89,7 +100,7 @@ enum class Appearance(val key: String, val title: String, val mode: Int) {
 }
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(@ApplicationContext private val context: Context, private val settings: AppSettings, people: People) : ViewModel() {
+class SettingsViewModel @Inject constructor(@ApplicationContext private val context: Context, private val settings: AppSettings, people: People, private val support: SupportLanguages) : ViewModel() {
     val who = people.who
     val appearance = settings.flow(Settings.appearance).map(Appearance::of)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Appearance.of(settings[Settings.appearance]))
@@ -102,6 +113,8 @@ class SettingsViewModel @Inject constructor(@ApplicationContext private val cont
         context.getSystemService(UiModeManager::class.java).setApplicationNightMode(appearance.mode)
     }
 
+    val language = support.language.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), support.now)
+    fun use(language: SupportLanguage) = support.choose(language)
     fun use(font: ArabicFont) { settings[Settings.arabicFont] = font.key }
 }
 
@@ -132,6 +145,7 @@ fun SettingsScreen(onOpen: (Any) -> Unit, model: SettingsViewModel = hiltViewMod
                 ParentRow("Recitation Checking", Icons.AutoMirrored.Rounded.FactCheck, Tints.purple, rows.locked) { onOpen(Routes.ParentSetting("checking")) }
             }
             AppearanceSection(model)
+            LanguageSection(model)
             SettingsGroup("Qur'an") {
                 if (rows.checking) {
                     FeatureRow("Recitation Checking", Icons.AutoMirrored.Rounded.FactCheck, Tints.purple, onClick = { onOpen(Routes.RecitationChecking) }) { Arrow() }
@@ -172,6 +186,19 @@ private fun AppearanceSection(model: SettingsViewModel) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         Appearance.entries.forEachIndexed { index, one ->
             SegmentedButton(one == appearance, { haptics.tick(); model.show(one) }, SegmentedButtonDefaults.itemShape(index, Appearance.entries.size), Modifier.heightIn(min = 48.dp)) { Text(one.title) }
+        }
+    }
+}
+
+@Composable
+private fun LanguageSection(model: SettingsViewModel) = SettingsGroup(footer = "Shown beside the English names in Learn. It also sets the translations in Learn Salah and Duas, which you can change there.") {
+    val language by model.language.collectAsStateWithLifecycle()
+    var isOpen by remember { mutableStateOf(false) }
+    Box {
+        FeatureRow("Supporting Language", Icons.Rounded.Language, Tints.blue, subtitle = language.title, onClick = { isOpen = true }) { Icon(Icons.Rounded.UnfoldMore, null, tint = Daura.colors.muted) }
+        // The language that is chosen can be tapped again: that sets Learn Salah and Duas back to it.
+        DropdownMenu(isOpen, { isOpen = false }) {
+            for (one in SupportLanguage.entries) DropdownMenuItem({ Text(one.title) }, { model.use(one); isOpen = false }, leadingIcon = { RadioButton(one == language, null) })
         }
     }
 }

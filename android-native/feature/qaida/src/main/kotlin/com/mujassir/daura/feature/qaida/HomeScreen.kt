@@ -30,8 +30,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,17 +74,20 @@ import com.mujassir.daura.core.data.lessons.percent
 import com.mujassir.daura.core.data.people.Child
 import com.mujassir.daura.core.data.people.Relation
 import com.mujassir.daura.core.data.people.Stage
+import com.mujassir.daura.core.data.settings.SupportLanguage
 import com.mujassir.daura.core.design.ArabicLabel
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraCard
 import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.HeroCard
+import com.mujassir.daura.core.design.LearnSection
 import com.mujassir.daura.core.design.LoadingState
+import com.mujassir.daura.core.design.LocalSupportLanguage
 import com.mujassir.daura.core.design.ProgressRing
 import com.mujassir.daura.core.design.Routes
 import com.mujassir.daura.core.design.SectionTitle
+import com.mujassir.daura.core.design.SupportTitle
 import com.mujassir.daura.core.design.Tints
-import com.mujassir.daura.core.design.UrduText
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -106,10 +109,11 @@ internal fun HomeScreen(quick: Boolean, onBack: () -> Unit, model: HomeModel = h
     DauraScreen("Noorani Qaida", onBack, actions = { if (now != null && now.canPlan) HomeMenu(now, go) }) { padding ->
         if (now == null) { LoadingState("Opening the Qaida…", Modifier.padding(padding)); return@DauraScreen }
         var tab by rememberSaveable(now.child?.id) { mutableStateOf(HistoryTab.ToDo) }
+        val support = LocalSupportLanguage.current
         var passedToo by rememberSaveable(now.child?.id) { mutableStateOf(false) }
         val shown = if (now.child != null) now.lessons.filter { HistoryTab.of(it.passed, it.due, now.now.today) == tab } else now.lessons.filter { passedToo || !it.passed }
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item("urdu") { UrduText("نورانی قاعدہ", Modifier.fillMaxWidth(), MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center), Daura.colors.green) }
+            if (support != SupportLanguage.English) item("support") { SupportTitle(LearnSection.Qaida, Modifier.fillMaxWidth(), MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center)) }
             if (now.children.isNotEmpty() && !now.now.who.isChildView) item("chips") { Chips(now.children, now.child, model::show) }
 
             val nothingForMe = now.isParent && now.today == QaidaToday.Nothing

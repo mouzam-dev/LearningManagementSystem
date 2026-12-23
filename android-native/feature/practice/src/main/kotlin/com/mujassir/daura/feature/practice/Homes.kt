@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,8 +41,9 @@ import com.mujassir.daura.core.data.settings.Setting
 import com.mujassir.daura.core.data.settings.Settings
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraScreen
+import com.mujassir.daura.core.design.LearnSection
 import com.mujassir.daura.core.design.Routes
-import com.mujassir.daura.core.design.UrduText
+import com.mujassir.daura.core.design.SupportTitle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject
@@ -127,7 +129,7 @@ class HifzViewModel @Inject constructor(tools: PracticeTools, photos: ReciterPho
 
 /** The frame of both homes. [practising]: the tabs and the people are out of the way. [page] of a tab, and its [bar]. */
 @Composable
-private fun Home(model: HomeModel, urdu: String, tabs: List<Pair<String, String>>, practising: Boolean, nav: NavController, lessons: LessonsViewModel, bar: @Composable (String) -> Unit, page: @Composable (String, Modifier) -> Unit) {
+private fun Home(model: HomeModel, section: LearnSection, tabs: List<Pair<String, String>>, practising: Boolean, nav: NavController, lessons: LessonsViewModel, bar: @Composable (String) -> Unit, page: @Composable (String, Modifier) -> Unit) {
     val who by model.people.who.collectAsStateWithLifecycle()
     val chosen by model.tab.collectAsStateWithLifecycle()
     val child = who.childIn(model.practice.stage)
@@ -137,7 +139,7 @@ private fun Home(model: HomeModel, urdu: String, tabs: List<Pair<String, String>
     LaunchedEffect(free) { if (!free) model.leave() }
     DauraScreen(model.practice.stage.title, { nav.popBackStack() }, actions = {
         if (tab == "lessons") { if (who.canPlan) LessonsMenu(model.practice, child, nav) }
-        else UrduText(urdu, Modifier.padding(end = 16.dp).clearAndSetSemantics {}, color = Daura.colors.green)
+        else SupportTitle(section, Modifier.padding(end = 16.dp).clearAndSetSemantics {}, LocalTextStyle.current)
     }, bottomBar = { if (tab != "lessons") bar(tab) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (!practising || tab == "lessons") {
@@ -154,7 +156,7 @@ internal fun NazraScreen(nav: NavController, model: NazraViewModel = hiltViewMod
     val ayah by model.ayah.state.collectAsStateWithLifecycle()
     val full by model.full.state.collectAsStateWithLifecycle()
     val busy = ayah.running || ayah.phase == AyahPhase.Paused || full.phase == SurahPhase.Opening || full.phase == SurahPhase.Reciting || full.phase == SurahPhase.Paused
-    Home(model, "ناظرہ قرآن", listOf("ayah" to "Ayah by Ayah", "full" to "Full Surah", "lessons" to "Lessons"), busy, nav, lessons, bar = { tab ->
+    Home(model, LearnSection.Nazra, listOf("ayah" to "Ayah by Ayah", "full" to "Full Surah", "lessons" to "Lessons"), busy, nav, lessons, bar = { tab ->
         if (tab == "full") SurahBar(model.full, model.fullDesk) else AyahBar(model.ayah, model.desk)
     }) { tab, modifier ->
         if (tab == "full") SurahPage(model.full, model.fullDesk, modifier) { model.open(it) } else AyahPage(model.ayah, model.desk, modifier) { model.open(it) }
@@ -164,7 +166,7 @@ internal fun NazraScreen(nav: NavController, model: NazraViewModel = hiltViewMod
 @Composable
 internal fun HifzScreen(nav: NavController, model: HifzViewModel = hiltViewModel(), lessons: LessonsViewModel = hiltViewModel()) {
     val state by model.hifz.state.collectAsStateWithLifecycle()
-    Home(model, "حفظ قرآن", listOf("practice" to "Practice", "lessons" to "Lessons"), state.phase == HifzPhase.Reciting || state.phase == HifzPhase.Paused, nav, lessons, bar = { HifzBar(model.hifz, model.desk) }) { _, modifier ->
+    Home(model, LearnSection.Hifz, listOf("practice" to "Practice", "lessons" to "Lessons"), state.phase == HifzPhase.Reciting || state.phase == HifzPhase.Paused, nav, lessons, bar = { HifzBar(model.hifz, model.desk) }) { _, modifier ->
         HifzPage(model.hifz, model.desk, modifier) { model.open(it) }
     }
 }

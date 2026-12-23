@@ -84,7 +84,9 @@ object Settings {
     val arabicFont = setting("arabic.font", "indopak")
     val tab = setting("tab", "today")
     /** Of the explanations in Learn Salah: `en`, `ro` or `ur`. */
-    val salahLanguage = setting("salah.language", "ro")
+    val salahLanguage = setting("salah.language", "en")
+    /** Of the meanings in Duas, in the same way. */
+    val duaLanguage = setting("dua.meaning", "en")
 
     val placeLat = setting("place.lat", 0.0)
     val placeLng = setting("place.lng", 0.0)

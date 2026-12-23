@@ -24,7 +24,7 @@ What the iPhone app does today, written so that it can be built again in Kotlin,
 9. [Prayer tracker and streak](#9-prayer-tracker-and-streak)
 10. [Qibla](#10-qibla)
 11. [Learn hub](#11-learn-hub)
-12. [Duas](#12-duas)
+12. [Duas](#12-duas), and [the list for a child](#the-earlier-list)
 13. [Learn Salah: text book](#13-learn-salah-text-book)
 14. [Learn Salah: 2D animation (hidden)](#14-learn-salah-2d-animation-hidden)
 15. [Settings](#15-settings)
@@ -755,7 +755,7 @@ the name of the person ("Myself" or the child's first name) that returns to the 
 | "Start here" | "Noorani Qaida" نورانی قاعدہ, larger, with "أ ب ت" | Footer: "Learn to read Arabic letter by letter, with a recitation for every line." | Qaida home (other document) |
 | "Qur'an" | "Nazra Quran" ناظرہ قرآن | "Practice Tilawat: listen, repeat and improve" | Nazra (other document) |
 | | "Practice Hifz" حفظ قرآن | "Recite from memory and check each word" | Hifz (other document) |
-| "Prayer" | "Duas" | "Daily supplications with meaning" | [Duas](#12-duas) |
+| "Prayer" | "Duas" | "Daily duas with sound, meaning and source" | [Duas](#12-duas) |
 | | "Learn Salah" | "The prayer step by step" | [Learn Salah](#13-learn-salah-text-book) |
 
 No loading, no network, no stored data.
@@ -776,6 +776,25 @@ Material 3 list items in cards. The profile button is an `AssistChip` or avatar 
 ---
 
 ## 12. Duas
+
+80 duas in 19 sets (54 from the Qur'an), in the look of Learn Salah: the sets, a set, and each dua on a page with its sound, pronunciation,
+meaning (English, Roman Urdu or Urdu) and a Reference: ayah or hadith, and who graded it. Going on to the next marks a dua as read. Search
+looks in every language, whatever the vowel marks. Everyone but a child, from Learn and the "Duas" shortcut.
+
+- **Text:** `learn-duas.json`, made by `ios/tools/duas.py`; never edit it by hand. **A teacher has not checked the Arabic, meanings and grades yet.
+  They must before a release.**
+- **Sound:** the Qur'an from the chosen reciter (the one of Learn Arabic), the rest from clips in the app (`arabic/duas/`), Hamdan or Fatima.
+  These are computer voices; permission to use them in a released app is still open.
+- **Settings:** `dua.*`. On Android: `LearnDuas.kt` in `core/content`, `LearnDua*.kt` in `feature/prayer`.
+- [ ] A hadith dua plays in flight mode; a dua from the Qur'an plays just its words. Turning the page stops the sound.
+
+**Supporting Language** (Settings; `SupportLanguage.kt`): English, or Urdu, which shows the Urdu names beside the English ones in Learn, on Today
+and in the lessons, and turns the translations of Learn Salah and Duas to it. Choosing Urdu in either of those asks once whether to change the
+setting.
+
+### The earlier list
+
+Where Ask AI opens a dua, and all that a child's view can reach.
 
 ### What it does and who sees it
 

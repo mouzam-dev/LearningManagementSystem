@@ -39,6 +39,10 @@ class PrayerBooks @Inject constructor(private val files: ContentFiles) {
     @Volatile var salahNow: SalahBook? = null
         private set
 
+    @Volatile var learnDuasNow: LearnDuas? = null
+        private set
+
+    suspend fun learnDuas(): LearnDuas = learnDuasNow ?: lock.withLock { learnDuasNow ?: files.json("learn-duas.json", LearnDuas.serializer()).also { learnDuasNow = it } }
     suspend fun duas(): List<Dua> = lock.withLock { duas ?: files.json("duas.json", ListSerializer(Dua.serializer())).also { duas = it } }
     suspend fun salah(): SalahBook = salahNow ?: lock.withLock {
         salahNow ?: run {

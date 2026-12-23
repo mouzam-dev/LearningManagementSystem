@@ -100,6 +100,12 @@ fun DauraShell(model: ShellViewModel) {
                 Tabs(model, start)
             }
         }
+        val offer by model.support.offer.collectAsStateWithLifecycle()
+        offer?.let { language ->
+            AlertDialog(model.support::answered, title = { Text("Use ${language.title} across the app?") },
+                text = { Text("You changed the translation here only. Supporting Language in Settings also shows the names in Learn in this language.") },
+                confirmButton = { TextButton(model::openSettings) { Text("Change in Settings") } }, dismissButton = { TextButton(model.support::answered) { Text("Not Now") } })
+        }
         message?.let {
             AlertDialog({ model.messages.seen() }, title = { Text(it.title) }, text = { Text(it.text) },
                 confirmButton = { TextButton({ model.messages.seen() }) { Text("OK") } })

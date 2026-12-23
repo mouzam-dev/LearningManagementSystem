@@ -7,6 +7,7 @@ import com.mujassir.daura.core.content.prayer.SalahLanguage
 import com.mujassir.daura.core.content.prayer.SalahRead
 import com.mujassir.daura.core.data.settings.AppSettings
 import com.mujassir.daura.core.data.settings.Settings
+import com.mujassir.daura.core.data.settings.SupportLanguages
 import com.mujassir.daura.core.data.settings.setting
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -19,11 +20,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** What is shown of the prayer book. */
-internal data class SalahOptions(val language: SalahLanguage = SalahLanguage.Roman, val pronunciation: Boolean = true, val pictures: Boolean = true, val notes: Boolean = true)
+internal data class SalahOptions(val language: SalahLanguage = SalahLanguage.English, val pronunciation: Boolean = true, val pictures: Boolean = true, val notes: Boolean = true)
 
 /** What every screen of Learn Salah needs. The settings' names are the iPhone app's. */
 @HiltViewModel
-class SalahModel @Inject constructor(internal val books: Books, private val settings: AppSettings) : ViewModel() {
+class SalahModel @Inject constructor(internal val books: Books, private val settings: AppSettings, private val support: SupportLanguages) : ViewModel() {
     private val _book = MutableStateFlow(books.texts.salahNow)
     val book: StateFlow<SalahBook?> = _book
 
@@ -38,6 +39,7 @@ class SalahModel @Inject constructor(internal val books: Books, private val sett
     init { viewModelScope.launch { _book.value = books.texts.salah() } }
 
     internal fun choose(options: SalahOptions) {
+        if (options.language.key != settings[Settings.salahLanguage]) support.chose(options.language.key)
         settings[Settings.salahLanguage] = options.language.key
         settings[PRONUNCIATION] = options.pronunciation
         settings[PICTURES] = options.pictures
