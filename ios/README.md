@@ -6,6 +6,7 @@ Native SwiftUI app for Daura-e-Ilmiyah Shariyah. It is separate from the Capacit
 - API: `https://duare-shariye.fly.dev`
 - Qur'an text: `https://api.quran.com/api/v4`
 - Prayer times: Umm al-Qura, calculated on the phone
+- Ask AI: ask by text or voice, and the app opens the ayah, dua or lesson. The AI only names the place; every word shown is the app's own. The service is in [`../search`](../search/README.md). A child's profile searches by words on the device instead
 - Noorani Qaida voices: bundled with the app, so letters play without a network connection
 
 Open `ios/Daura.xcodeproj` in Xcode, or regenerate it:

@@ -302,9 +302,12 @@ final class Compass: NSObject, ObservableObject, CLLocationManagerDelegate {
 
 struct DuasView: View {
     @State private var category: String?
-    @State private var query = ""
+    @State private var query: String
     private let duas: [Dua] = Bundle.main.decode("duas.json")
     private let categories = ["Morning & evening", "After salah", "Mosque", "Home", "Food", "Travel", "Sleep", "Knowledge", "From the Qur'an"]
+
+    /// Opens with a search already made, to show one dua.
+    init(query: String = "") { _query = State(initialValue: query) }
 
     private var shown: [Dua] {
         duas.filter { dua in
@@ -446,20 +449,37 @@ struct SalahView: View {
 struct SalahChapterView: View {
     let chapter: SalahChapter
     let pages: [String: SalahPage]
+    /// The block to open at: its page and its place on the page, "24-5". nil for the start.
+    var start: String?
+
+    private struct Placed: Identifiable {
+        var id: String
+        var block: SalahBlock
+    }
+
+    private var blocks: [Placed] {
+        (chapter.pages.start...chapter.pages.end).flatMap { number in
+            (pages[String(number)]?.roman ?? []).enumerated().map { Placed(id: "\(number)-\($0.offset)", block: $0.element) }
+        }
+    }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
-                ForEach(chapter.pages.start...chapter.pages.end, id: \.self) { number in
-                    if let page = pages[String(number)] {
-                        ForEach(Array(page.roman.enumerated()), id: \.offset) { _, block in
-                            SalahBlockView(block: block)
-                        }
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    ForEach(blocks) { SalahBlockView(block: $0.block) }
                         .textSelection(.enabled)
-                    }
+                }
+                .padding()
+            }
+            .task {
+                guard let start else { return }
+                // Twice: the pictures above are measured only once they are near the screen.
+                for _ in 0..<2 {
+                    try? await Task.sleep(for: .milliseconds(120))
+                    proxy.scrollTo(start, anchor: .top)
                 }
             }
-            .padding()
         }
         .dauraScreen()
         .navigationTitle(chapter.roman)

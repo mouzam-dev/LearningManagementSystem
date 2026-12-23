@@ -1,0 +1,31 @@
+// Ask AI in Daura: finds the place in the app a question is about. See README.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "daura-search",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Errors and request lines only. A question is in the body of a request, which is never logged.
+  "observability": { "enabled": true },
+
+  "routes": [{ "pattern": "daura-search.mujassir.com", "custom_domain": true }],
+
+  "vars": {
+    // "false" turns Ask AI off for everyone; the app then searches by words on the device.
+    "ENABLED": "true",
+    "MODEL": "claude-haiku-5-5",
+    // Questions a day: from one device, from one internet address (a family or a class can share one), and from everyone.
+    "DEVICE_LIMIT": "50",
+    "ADDRESS_LIMIT": "200",
+    "TOTAL_LIMIT": "3000"
+  },
+
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }],
+
+  // The key for the Claude API, kept in the account's Secrets Store. store_id is an address, not a secret:
+  // `npx wrangler secrets-store store list --remote` shows it.
+  "secrets_store_secrets": [
+    { "binding": "ANTHROPIC_API_KEY", "store_id": "3a053a497c3c4431a9af8beaf712b7fa", "secret_name": "DAURA_SEARCH_ANTHROPIC_API_KEY" }
+  ]
+}

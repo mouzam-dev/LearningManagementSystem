@@ -14,7 +14,7 @@ private enum VerseOpening {
 
 /// One shortcut on the Today screen.
 private struct Shortcut: Identifiable {
-    enum Target { case qibla, duas, salah, recite, memorize, search }
+    enum Target { case qibla, duas, salah, recite, memorize, prayer }
     var target: Target
     var title: String
     var symbol: String
@@ -25,6 +25,8 @@ private struct Shortcut: Identifiable {
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Binding var tab: AppTab
+    /// Prayer times, opened from the card here or by a widget. On iPad they have a place in the sidebar.
+    @Binding var showPrayer: Bool
     private var audio: MushafAudio { .shared }
     @AppStorage("today.layout") private var layout = TodayLayout()
     @AppStorage(PrayerCardSize.key) private var prayerSize = PrayerCardSize.big
@@ -73,7 +75,7 @@ struct HomeView: View {
         Shortcut(target: .salah, title: "Salah", symbol: "figure.stand", tint: .orange),
         Shortcut(target: .recite, title: "Nazra", symbol: "mic.fill", tint: .red),
         Shortcut(target: .memorize, title: "Hifz", symbol: "brain.head.profile.fill", tint: .purple),
-        Shortcut(target: .search, title: "Search", symbol: "magnifyingglass", tint: .gray),
+        Shortcut(target: .prayer, title: "Prayer", symbol: "clock.fill", tint: .indigo),
     ]
 
     var body: some View {
@@ -127,6 +129,7 @@ struct HomeView: View {
         .navigationDestination(isPresented: $showQaida) { QaidaHomeView() }
         .navigationDestination(isPresented: $showNazra) { NazraView() }
         .navigationDestination(isPresented: $showHifz) { HifzView() }
+        .navigationDestination(isPresented: $showPrayer) { PrayerTimesView() }
         .sheet(isPresented: $showCustomize) {
             TodayCustomizeSheet(layout: $layout, prayerSize: $prayerSize)
         }
@@ -137,7 +140,7 @@ struct HomeView: View {
     private func widgetView(_ widget: TodayWidget) -> some View {
         switch widget {
         case .prayer:
-            NextPrayerCard(onOpen: { tab = .prayer }, size: prayerSize)
+            NextPrayerCard(onOpen: { showPrayer = true }, size: prayerSize)
                 .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 26, style: .continuous))
                 .contextMenu {
                     Picker("Size", selection: $prayerSize.animation(.snappy)) {
@@ -348,7 +351,7 @@ struct HomeView: View {
         case .salah: SalahView()
         case .recite: NazraView()
         case .memorize: HifzView()
-        case .search: LibrarySearchView()
+        case .prayer: PrayerTimesView()
         }
     }
 }

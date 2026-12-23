@@ -14,7 +14,7 @@ enum PadSection: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
+    @MainActor var title: String {
         switch self {
         case .today: "Today"
         case .quran: "Surahs"
@@ -22,7 +22,7 @@ enum PadSection: String, CaseIterable, Identifiable {
         case .mushaf15: MushafKind.fifteen.title
         case .mushaf16: MushafKind.sixteen.title
         case .mushafMadinah: MushafKind.madinah.title
-        case .search: "Search"
+        case .search: AskTab.title
         case .qaida: "Noorani Qaida"
         case .nazra: "Nazra Quran"
         case .hifz: "Practice Hifz"
@@ -36,7 +36,7 @@ enum PadSection: String, CaseIterable, Identifiable {
         }
     }
 
-    var symbol: String {
+    @MainActor var symbol: String {
         switch self {
         case .today: "sun.horizon.fill"
         case .quran: "book.fill"
@@ -44,7 +44,7 @@ enum PadSection: String, CaseIterable, Identifiable {
         case .mushaf15: "book.closed.fill"
         case .mushaf16: "books.vertical.fill"
         case .mushafMadinah: MushafKind.madinah.symbol
-        case .search: "text.magnifyingglass"
+        case .search: AskTab.symbol
         case .qaida: "character.book.closed.fill"
         case .nazra: "mic.fill"
         case .hifz: "brain.head.profile.fill"
@@ -65,7 +65,7 @@ enum PadSection: String, CaseIterable, Identifiable {
         case .flowing: Palette.gold
         case .mushaf16: Palette.goldDeep
         case .mushafMadinah: MushafKind.madinah.tint
-        case .search: .gray
+        case .search: Palette.green
         case .qaida: Palette.goldDeep
         case .nazra: .red
         case .hifz: .purple
@@ -96,7 +96,7 @@ enum PadSection: String, CaseIterable, Identifiable {
         case .today: self = .today
         case .quran: self = .quran
         case .learn: self = .qaida
-        case .prayer: self = .prayer
+        case .ask: self = .search
         case .settings: self = .settings
         }
     }
@@ -120,13 +120,14 @@ struct PadRootView: View {
     @ViewBuilder
     private var detail: some View {
         switch section.allowed {
-        case .today: HomeView(tab: Binding(get: { .today }, set: { section = PadSection($0) }))
+        case .today: HomeView(tab: Binding(get: { .today }, set: { section = PadSection($0) }),
+                              showPrayer: Binding(get: { false }, set: { if $0 { section = .prayer } }))
         case .quran: PadQuranLibraryView()
         case .flowing: FlowingReaderView()
         case .mushaf15: MushafReaderView(kind: .fifteen)
         case .mushaf16: MushafReaderView(kind: .sixteen)
         case .mushafMadinah: MushafReaderView(kind: .madinah)
-        case .search: LibrarySearchView()
+        case .search: AskView()
         case .qaida: QaidaHomeView()
         case .nazra: NazraView()
         case .hifz: HifzView()
@@ -153,6 +154,7 @@ private struct PadSidebar: View {
         List(selection: $selection) {
             Section {
                 row(.today)
+                row(.search)
             }
             Section("Qur'an") {
                 // Flowing Text opens from the Surahs screen, so it has no row of its own.
