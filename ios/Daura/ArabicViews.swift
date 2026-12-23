@@ -602,7 +602,8 @@ struct ArabicLessonView: View {
             ArabicPracticeChoice(lines: lesson?.dialogue ?? []) { chosen = $0 }
         }
         .fullScreenCover(item: $practice) { way in
-            ArabicPracticeView(way: way, items: items(lesson?.dialogue ?? []), title: "Lesson \(place.lesson)")
+            ArabicPracticeView(way: way, items: items(lesson?.dialogue ?? []), title: "Lesson \(place.lesson)",
+                               position: ArabicPlaceText.position(place), topic: lesson?.title)
         }
         .arabicSound()
         .onChange(of: place, initial: true) {

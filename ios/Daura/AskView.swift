@@ -90,7 +90,7 @@ final class AskModel {
             do {
                 let answer = try await AskService.ask(asked, earlier: earlier, shown: places)
                 guard !Task.isCancelled else { return }
-                let new = answer.places.filter { library.has($0) && !places.contains($0) }
+                let new = library.known(answer.places, besides: places)
                 places += new
                 hasMore = answer.more && !new.isEmpty && places.count < AskService.most
                 if new.isEmpty { trouble = "No more places were found." }
@@ -118,7 +118,7 @@ final class AskModel {
         guard ai else { return (nil, false, .byWords) }
         do {
             let answer = try await AskService.ask(question, earlier: earlier)
-            let places = answer.places.filter(library.has)
+            let places = library.known(answer.places)
             return (places, answer.more, answer.count ? .count : !places.isEmpty ? nil : answer.broad ? .broad : .notFound)
         } catch AskService.Failure.limit {
             return (nil, false, .limit)
@@ -453,6 +453,7 @@ private struct AskPermissionSheet: View {
 private struct AskResultRow: View {
     let place: AskPlace
     let library: AskLibrary
+    @AppStorage(SalahLanguage.storageKey) private var salahLanguage = SalahLanguage.roman
     @AppStorage("quran.translation") private var translation = 20
     @State private var meaning: String?
 
@@ -518,9 +519,12 @@ private struct AskResultRow: View {
                 Text(dua.meaning).font(.subheadline).lineLimit(4)
                 Text(dua.source).font(.caption).foregroundStyle(Palette.muted)
             }
-        case .salah(let chapter, let block):
-            Text(block.flatMap(library.heading) ?? library.chapter(chapter)?.roman ?? "").font(.headline).foregroundStyle(Palette.ink)
-            if block != nil, let name = library.chapter(chapter)?.roman { Text(name).font(.subheadline).foregroundStyle(Palette.muted) }
+        case .salah(let chapter, _):
+            let topic = AskLibrary.topic(place)
+            if let name = topic?.name ?? SalahBook.chapters.first(where: { $0.id == chapter })?.name {
+                Text(name[salahLanguage]).font(.headline).urdu(salahLanguage == .urdu).foregroundStyle(Palette.ink)
+            }
+            Text(topic.map { "Chapter \($0.chapter), Lesson \($0.number)" } ?? "Chapter \(chapter)").font(.subheadline).foregroundStyle(Palette.muted)
         case .arabic(let id, let number):
             if let unit = ArabicCourse.unit(id) {
                 let title = unit.lessons.first { $0.n == number }?.title ?? unit.title
@@ -565,8 +569,12 @@ private struct AskPlaceView: View {
         switch place {
         case .ayah(let surah, let ayah): FlowingReaderView(startSurah: surah, startAyah: ayah)
         case .dua(let slug): DuasView(query: library.duas[slug]?.title ?? "")
-        case .salah(let chapter, let block):
-            if let chapter = library.chapter(chapter) { SalahChapterView(chapter: chapter, pages: library.salah.pages, start: block) }
+        case .salah(let id, _):
+            if let topic = AskLibrary.topic(place) {
+                SalahTopicView(id: topic.id)
+            } else if let chapter = SalahBook.chapters.first(where: { $0.id == id }) {
+                SalahChapterView(chapter: chapter)
+            }
         case .arabic(let unit, let lesson?): ArabicLessonView(place: ArabicPlace(unit: unit, lesson: lesson))
         case .arabic(let id, nil): if let unit = ArabicCourse.unit(id) { ArabicUnitView(unit: unit) }
         case .qaida(let number): QaidaView(startPage: QaidaBook.lessons.first { $0.number == number }?.page)

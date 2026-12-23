@@ -60,7 +60,6 @@ final class AskLibrary: @unchecked Sendable {
 
     let text: MushafText
     let duas: [String: Dua]
-    let salah: SalahBook
 
     private struct Entry {
         var place: AskPlace
@@ -82,7 +81,6 @@ final class AskLibrary: @unchecked Sendable {
         self.text = text
         let duas: [Dua] = Bundle.main.decode("duas.json")
         self.duas = Dictionary(duas.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
-        salah = Bundle.main.decode("salah.json")
 
         var entries: [Entry] = []
         func add(_ place: AskPlace, _ part: Part, _ title: [String?], _ body: [String?] = []) {
@@ -91,12 +89,10 @@ final class AskLibrary: @unchecked Sendable {
         }
         for chapter in text.chapters { add(.ayah(surah: chapter.id, ayah: 1), .quran, [chapter.name, chapter.arabic, "surah"], [chapter.meaning]) }
         for dua in duas { add(.dua(dua.slug), .duas, [dua.title, dua.category, "dua"], [dua.meaning, dua.translit, dua.arabic]) }
-        for chapter in salah.chapters { add(.salah(chapter: chapter.id, block: nil), .salah, [chapter.roman, chapter.ur]) }
-        for (number, page) in salah.pages {
-            guard let number = Int(number), let chapter = salah.chapters.last(where: { $0.pages.start <= number && number <= $0.pages.end }) else { continue }
-            for (index, block) in page.roman.enumerated() where block.t == "heading" {
-                add(.salah(chapter: chapter.id, block: "\(number)-\(index)"), .salah, [block.ur, "namaz"])
-            }
+        for topic in SalahBook.topics {
+            let headings = topic.passages.filter { $0.kind == .heading }.map(\.text)
+            add(.salah(chapter: topic.chapter, block: topic.id.replacingOccurrences(of: ".", with: "-")), .salah,
+                [topic.name.en, topic.name.ro, topic.name.ur, "namaz"], headings.flatMap { [$0.en, $0.ro, $0.ur] })
         }
         for unit in ArabicCourse.units {
             add(.arabic(unit: unit.id, lesson: nil), .arabic, [unit.title.ar, unit.title.en, unit.title.ur, unit.title.urdu, "arabic"])
@@ -122,19 +118,35 @@ final class AskLibrary: @unchecked Sendable {
         switch place {
         case .ayah(let surah, let ayah): text.verseIndex(surah: surah, ayah: ayah) != nil
         case .dua(let slug): duas[slug] != nil
-        case .salah(let chapter, let block): self.chapter(chapter) != nil && (block == nil || heading(block!) != nil)
+        case .salah(let chapter, let block): block == nil ? SalahBook.chapters.contains { $0.id == chapter } : Self.topic(place) != nil
         case .arabic(let unit, let lesson): ArabicCourse.unit(unit).map { unit in lesson == nil || unit.lessons.contains { $0.n == lesson } } ?? false
         case .qaida(let number): QaidaBook.lessons.contains { $0.number == number }
         }
     }
 
-    func chapter(_ id: Int) -> SalahChapter? { salah.chapters.first { $0.id == id } }
-
-    func heading(_ block: String) -> String? {
-        let parts = block.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 2, let blocks = salah.pages[String(parts[0])]?.roman, blocks.indices.contains(parts[1]) else { return nil }
-        return blocks[parts[1]].ur
+    /// The lesson of the salah book a place is in. nil for a chapter of several lessons, and for what the book does not have.
+    static func topic(_ place: AskPlace) -> SalahTopic? {
+        guard case .salah(let chapter, let block) = place else { return nil }
+        guard let block else {
+            let lessons = SalahBook.chapters.first { $0.id == chapter }?.topics ?? []
+            return lessons.count == 1 ? lessons[0] : nil
+        }
+        func spot(_ text: String, _ separator: Character) -> (Int, Int)? {
+            let parts = text.split(separator: separator).compactMap { Int($0) }
+            return parts.count == 2 ? (parts[0], parts[1]) : nil
+        }
+        // The pages after the last lesson are the printed index.
+        guard let wanted = spot(block, "-"), wanted.0 <= 48 else { return nil }
+        return SalahBook.topics.last { topic in spot(topic.id, ".").map { $0 <= wanted } ?? false }
     }
+
+    /// The places the app has, once each: two headings of the salah book can be in the same lesson.
+    func known(_ places: [AskPlace], besides shown: [AskPlace] = []) -> [AskPlace] {
+        var screens = Set(shown.map(Self.screen))
+        return places.filter { has($0) && screens.insert(Self.screen($0)).inserted }
+    }
+
+    private static func screen(_ place: AskPlace) -> String { topic(place).map { "salah \($0.id)" } ?? place.id }
 
     // MARK: Finding by words
 
