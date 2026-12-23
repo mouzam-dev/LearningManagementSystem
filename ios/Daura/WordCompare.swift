@@ -42,12 +42,17 @@ final class WordPlayer {
 
     /// The word's clear reading, if one is asked for, and then the student's recording, if there is one.
     func play(_ word: Word?, own: Data?, speed: Double = 1) {
+        play(clear: word.map { word in { await Self.sound(word) } }, own: own, speed: speed)
+    }
+
+    /// The same with a clear reading from elsewhere.
+    func play(clear: (() async -> Data?)?, own: Data?, speed: Double = 1) {
         stop()
         problem = nil
         task = Task {
-            if let word {
+            if let clear {
                 loading = true
-                let sound = await Self.sound(word)
+                let sound = await clear()
                 guard !Task.isCancelled else { return }
                 loading = false
                 if let sound {
@@ -121,6 +126,7 @@ struct WordPanel: View {
     let hasOwn: (Int) -> Bool
     /// The marked words, to say what each remark is about.
     var help: [Int: Follower.Word] = [:]
+    var clearTitle = "Clear Reading"
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
 
     private var hasHelp: Bool { help.values.contains { !$0.rules.isEmpty } }
@@ -145,7 +151,7 @@ struct WordPanel: View {
                 step("chevron.right", "Previous word", to: word - 1)
             }
             HStack(spacing: 12) {
-                voice("Clear Reading", "person.wave.2.fill", .clear) { play(word, true, false) }
+                voice(clearTitle, "person.wave.2.fill", .clear) { play(word, true, false) }
                 voice("Your Voice", "mic.fill", .own) { play(word, false, true) }
                     .disabled(!own)
                     .opacity(own ? 1 : 0.4)

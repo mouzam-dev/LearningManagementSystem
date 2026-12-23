@@ -4,7 +4,8 @@ import SwiftUI
 
 // Learn Arabic (issue #62): practising a dialogue out loud, alone or with a partner. The microphone notices when someone has
 // said their line. If the speech checker is on the device, the words are then coloured by how they were said, and practice
-// goes on whatever they were. A line's sound is only held until it is checked: nothing is kept or sent.
+// goes on whatever they were. The learner's voice is held in memory for the report at the end, until the practice is closed:
+// nothing is sent, and a file is only made when they share it.
 
 /// How a dialogue is practised.
 enum ArabicPracticeWay: Hashable, Identifiable {
@@ -70,27 +71,48 @@ extension ArabicLine {
     var spokenWords: [String] { ar.split(separator: " ").map(String.init) }
 }
 
+private struct WordToSay: TextAttribute {}
+
+/// Draws one box behind the word to say. A background colour would give each piece of the word a box of its own height.
+private struct WordToSayRenderer: TextRenderer {
+    var color: Color
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        for line in layout {
+            let boxes = line.filter { $0[WordToSay.self] != nil }.map(\.typographicBounds.rect)
+            if let first = boxes.first {
+                let box = boxes.dropFirst().reduce(first) { $0.union($1) }.insetBy(dx: -4, dy: 0)
+                context.fill(Path(roundedRect: box, cornerRadius: 9, style: .continuous), with: .color(color))
+            }
+            context.draw(line)
+        }
+    }
+}
+
 /// A line with its words in the colour of how they were said.
 private struct ArabicSaidText: View {
     var words: [String]
     var marks: [SaidWord?]?
+    /// The word to say now.
+    var word: Int?
     @ScaledMetric private var size: CGFloat
     @AppStorage(ArabicFont.storageKey) private var choice = ArabicFont.standard.rawValue
 
-    init(_ line: ArabicLine, marks: [SaidWord?]?, size: CGFloat) {
-        (words, self.marks) = (line.spokenWords, marks)
+    init(_ line: ArabicLine, marks: [SaidWord?]?, word: Int? = nil, size: CGFloat) {
+        (words, self.marks, self.word) = (line.spokenWords, marks, word)
         _size = ScaledMetric(wrappedValue: size, relativeTo: .title)
     }
 
     var body: some View {
         let face = ArabicFont.resolve(choice)
-        var text = AttributedString()
+        var text = Text(verbatim: "")
         for (index, word) in words.enumerated() {
-            var piece = face.styled(index == 0 ? word : " " + word, size: size)
+            if index > 0 { text = text + Text(face.styled(" ", size: size)) }
+            var piece = face.styled(word, size: size)
             if let marks, marks.indices.contains(index), let mark = marks[index] { piece.foregroundColor = mark.color }
-            text += piece
+            text = text + (index == self.word ? Text(piece).customAttribute(WordToSay()) : Text(piece))
         }
-        return Text(text)
+        return text
+            .textRenderer(WordToSayRenderer(color: Palette.goldDeep.opacity(0.2)))
             .lineSpacing(size * face.lineSpacing)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
@@ -101,7 +123,7 @@ private struct ArabicSaidText: View {
 
     private var summary: String {
         let missed = zip(words, marks ?? []).filter { $0.1 != nil && $0.1 != .right }.map(\.0)
-        return marks == nil ? "" : missed.isEmpty ? "All words right" : "Try again: \(missed.joined(separator: ", "))"
+        return marks == nil || word != nil ? "" : missed.isEmpty ? "All words right" : "Try again: \(missed.joined(separator: ", "))"
     }
 }
 
@@ -227,6 +249,16 @@ final class ArabicPractice {
     private(set) var isHearing = false
     /// How the words of a line were said, by its place in the dialogue.
     private(set) var said: [Int: [SaidWord?]] = [:]
+    /// The learner's own voice in each line, for the report. Only until this screen is closed, unless they share it.
+    private(set) var voices: [Int: ArabicPracticeReport.Voice] = [:]
+    private(set) var seconds = 0.0
+    @ObservationIgnored private var began = Date()
+    /// How far the learner is with this line.
+    private var progress = LineProgress()
+    /// The word they are saying, or say next. Nothing without a model to follow them.
+    var word: Int? { state == .listening && hasModel ? progress.said : nil }
+    /// The words of this line that were said: as they come, and checked once more when it is over.
+    var marks: [SaidWord?]? { said[index] ?? (ArabicLineChecker.isOn && progress.said > 0 ? progress.marks : nil) }
 
     @ObservationIgnored private let microphone = Microphone()
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -266,6 +298,7 @@ final class ArabicPractice {
         MushafAudio.shared.pause()
         hasMicrophone = await AVAudioApplication.requestRecordPermission()
         guard isOpen else { return } // closed while the question was on the screen
+        began = Date()
         hasModel = ReciteModel.saved != nil
         if hasModel { Task { await ArabicLineChecker.shared.prepare() } }
         go(to: 0)
@@ -294,7 +327,7 @@ final class ArabicPractice {
 
     func resume() { if state == .paused { go(to: index) } }
     func again() {
-        said = [:]
+        (said, voices, began) = ([:], [:], Date())
         go(to: 0)
     }
     func back() { if index > 0 { go(to: index - 1) } }
@@ -327,10 +360,12 @@ final class ArabicPractice {
         guard isOpen else { return }
         guard items.indices.contains(index) else {
             state = .finished
+            seconds = Date().timeIntervalSince(began)
             closeMicrophone()
             return
         }
         self.index = index
+        progress = LineProgress()
         prepareSound()
         if speaker != nil {
             if UserDefaults.standard.bool(forKey: Self.playFirstKey) { hearLine() } else { listen(afterApp: afterApp) }
@@ -407,7 +442,8 @@ final class ArabicPractice {
         // The app's voice is still in the air for a moment.
         from = Self.now + (afterApp ? AVAudioSession.sharedInstance().outputLatency + 0.05 : 0)
         (levels, hasStarted, state) = ([], false, .listening)
-        said[index] = nil
+        (said[index], voices[index]) = (nil, nil)
+        progress = LineProgress()
         guard hasMicrophone else { return }
         #if targetEnvironment(simulator)
         pretend(turnNumber)
@@ -475,12 +511,15 @@ final class ArabicPractice {
                 hasModel = false
                 return
             }
-            if turn.check(heard, count: sound.count) { done() }
+            let isOver = turn.check(heard, count: sound.count)
+            if turn.progress != progress { progress = turn.progress }
+            if isOver { done() }
         }
     }
 
     /// Colours the line's words once they are checked, while practice goes on.
     private func check() {
+        voices[index] = .init(sound: turn.sound, ends: turn.ends, said: turn.voice)
         guard ArabicLineChecker.isOn else { return }
         let sound = turn.sound, index = index, words = line.spokenWords
         Task {
@@ -526,8 +565,10 @@ final class ArabicPractice {
     /// that of another line, for the other colours.
     private func pretend(_ number: Int) {
         let line = index % 3 == 2 ? items[(index + 2) % items.count].line : line
-        let voice = line.audio.flatMap { ArabicClips.shared.local($0) }.flatMap { QaidaSound.read($0, from: 0, to: 25) } ?? []
         Task {
+            var file: URL?
+            if let name = line.audio { file = try? await ArabicClips.shared.fetch(name) }
+            let voice = file.flatMap { QaidaSound.read($0, from: 0, to: 25) } ?? []
             var place = -16000, hum: Float = 0
             while number == turnNumber {
                 try? await Task.sleep(for: .milliseconds(100))
@@ -548,13 +589,22 @@ final class ArabicPractice {
 struct ArabicPracticeView: View {
     let way: ArabicPracticeWay
     let title: String
+    /// Such as "Book 1 · Unit 1 · Lesson 1", and what the lesson is about.
+    let position: String
+    let topic: ArabicWords?
     @State private var practice: ArabicPractice
+    @State private var player = ReviewPlayer()
+    @State private var playing: Int?
+    /// The word to work on that is opened, and each word of the learner's lines by itself.
+    @State private var chosen: Int?
+    @State private var wordPlayer = WordPlayer()
+    @State private var ownWords: [Int: [Data?]] = [:]
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
-    init(way: ArabicPracticeWay, items: [ArabicPlayer.Item], title: String) {
-        (self.way, self.title) = (way, title)
+    init(way: ArabicPracticeWay, items: [ArabicPlayer.Item], title: String, position: String, topic: ArabicWords?) {
+        (self.way, self.title, self.position, self.topic) = (way, title, position, topic)
         let practice = ArabicPractice(way: way, items: items)
         // Whoever speaks first holds the near end of the phone.
         if let first = items.first(where: { $0.line.part == .male || $0.line.part == .female })?.line.part { practice.far = first.other }
@@ -571,6 +621,8 @@ struct ArabicPracticeView: View {
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true } // nobody touches the screen while speaking
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
+            player.stop()
+            wordPlayer.stop()
             practice.close()
         }
         .onChange(of: scenePhase) { if scenePhase == .background { practice.pause() } }
@@ -623,7 +675,7 @@ struct ArabicPracticeView: View {
             if let last = practice.said.keys.filter({ $0 < practice.index }).max() {
                 ArabicSaidText(practice.items[last].line, marks: practice.said[last], size: 21).padding(.horizontal, 16)
             }
-            ArabicPracticeLine(line: practice.line, tint: practice.speaker?.tint ?? .indigo, marks: practice.said[practice.index])
+            ArabicPracticeLine(line: practice.line, tint: practice.speaker?.tint ?? .indigo, marks: practice.marks, word: practice.word)
                 .id(practice.index)
                 .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
             if let next = practice.next {
@@ -734,7 +786,7 @@ struct ArabicPracticeView: View {
     /// What one partner sees: the line, bright when it is theirs.
     private func half(_ part: ArabicLine.Part) -> some View {
         let isMine = practice.speaker == part || practice.speaker == .everyone
-        let line = ArabicPracticeLine(line: practice.line, tint: practice.speaker?.tint ?? .indigo, marks: practice.said[practice.index], isCompact: true)
+        let line = ArabicPracticeLine(line: practice.line, tint: practice.speaker?.tint ?? .indigo, marks: practice.marks, word: practice.word, isCompact: true)
         return VStack(spacing: 8) {
             ViewThatFits(in: .vertical) {
                 line
@@ -761,18 +813,31 @@ struct ArabicPracticeView: View {
 
     // MARK: The end
 
+    private var report: ArabicPracticeReport {
+        ArabicPracticeReport(title: title, position: position, topic: topic, seconds: practice.seconds, isTogether: way.roles == .partners,
+                             lines: practice.items.enumerated().map { index, item in
+            .init(id: index, line: item.line, speaker: way.roles.speaker(item.line), marks: practice.said[index], voice: practice.voices[index])
+        })
+    }
+
     private var finished: some View {
-        ScrollView {
-            VStack(spacing: 18) {
-                Image(systemName: "checkmark.seal.fill").font(.system(size: 64)).foregroundStyle(Palette.gold)
-                    .symbolEffect(.bounce, value: practice.state)
-                Text("Well done!").font(.title.weight(.bold)).foregroundStyle(Palette.ink)
-                Text(way.roles == .partners ? "You went through the whole dialogue together." : "You went through the whole dialogue.")
-                    .foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+        let report = report, focus = Array(report.focus.prefix(16))
+        return ScrollView {
+            VStack(spacing: 16) {
+                ArabicReportCard(report: report, focus: focus, chosen: $chosen)
+                if report.said > 0 {
+                    SharePanel(audioDetail: "The whole dialogue, with your voice", hasRecording: true,
+                               pdf: { try ArabicReportExporter.pdf(report) },
+                               audio: { try await ArabicReportExporter.audio(report) },
+                               video: { try await ArabicReportExporter.video(report, progress: $0) })
+                        .simultaneousGesture(TapGesture().onEnded { stopVoice() })
+                }
                 VStack(spacing: 12) {
-                    Button { practice.again() } label: { Label("Practise Again", systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity) }.primaryActionStyle()
+                    Button { stopVoice(); chosen = nil; practice.again() } label: { Label("Practise Again", systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity) }.primaryActionStyle()
                     if way.roles == .partners {
                         Button {
+                            stopVoice()
+                            chosen = nil
                             practice.far = practice.far.other
                             practice.again()
                         } label: { Label("Swap Places", systemImage: "arrow.left.arrow.right").frame(maxWidth: .infinity) }.secondaryActionStyle()
@@ -780,32 +845,82 @@ struct ArabicPracticeView: View {
                     Button("Done") { dismiss() }.padding(.top, 4)
                 }
                 .frame(maxWidth: 340)
-                if !practice.said.isEmpty { spokenLines }
+                .padding(.vertical, 6)
+                if !practice.voices.isEmpty { spokenLines(report) }
             }
-            .padding(24)
-            .frame(maxWidth: 620)
+            .padding(16)
+            .frame(maxWidth: 680)
             .frame(maxWidth: .infinity)
         }
-        .defaultScrollAnchor(practice.said.isEmpty ? .center : .top, for: .alignment)
+        .task { await cutWords() }
+        .sheet(isPresented: Binding(get: { chosen != nil }, set: { if !$0 { chosen = nil; wordPlayer.stop() } })) { wordPanel(focus) }
     }
 
-    /// Every line that was checked, with its colours.
-    private var spokenLines: some View {
+    /// The app's word and the learner's, as in Nazra.
+    private func wordPanel(_ focus: [ArabicPracticeReport.Word]) -> some View {
+        WordPanel(words: focus.map(\.text), colors: focus.enumerated().reduce(into: [:]) { $0[$1.offset] = ($1.element.mark.label, $1.element.mark.color) },
+                  chosen: $chosen, player: wordPlayer,
+                  play: { index, clear, own in
+                      guard focus.indices.contains(index) else { return }
+                      stopVoice()
+                      let word = focus[index], line = practice.items[word.line].line, said = own ? ownWord(word) : nil
+                      guard clear else { return wordPlayer.play(nil, own: said) }
+                      if let recited = ArabicWordSound.recited(word.place, of: line, text: MushafModel.shared.text) {
+                          wordPlayer.play(recited, own: said)
+                      } else if line.quran == nil, line.audio != nil {
+                          wordPlayer.play(clear: { await ArabicWordSound.clear(word.place, of: line) }, own: said)
+                      } else {
+                          wordPlayer.noRecording()
+                      }
+                  },
+                  hasOwn: { focus.indices.contains($0) && ownWord(focus[$0]) != nil },
+                  clearTitle: "Correct")
+    }
+
+    private func ownWord(_ word: ArabicPracticeReport.Word) -> Data? {
+        ownWords[word.line].flatMap { $0.indices.contains(word.place) ? $0[word.place] : nil }
+    }
+
+    private func cutWords() async {
+        ownWords = [:]
+        if practice.items.contains(where: { $0.line.quran != nil }) { await MushafModel.shared.loadText() }
+        for (index, voice) in practice.voices.sorted(by: { $0.key < $1.key }) where !Task.isCancelled {
+            let words = await ArabicWordSound.words(voice.sound, of: practice.items[index].line)
+            guard !Task.isCancelled else { return }
+            ownWords[index] = words
+        }
+    }
+
+    private func stopVoice() {
+        wordPlayer.stop()
+        player.stop()
+        playing = nil
+    }
+
+    /// Every line that was said, with its colours, to hear again.
+    private func spokenLines(_ report: ArabicPracticeReport) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 14) {
-                Text("Your words").font(.headline).foregroundStyle(Palette.ink)
-                Spacer(minLength: 0)
-                ForEach([SaidWord.right, .doubtful, .wrong], id: \.self) { mark in
-                    HStack(spacing: 5) {
-                        Circle().fill(mark.color).frame(width: 9, height: 9)
-                        Text(mark.label).font(.caption).foregroundStyle(Palette.muted)
+            Text("Your lines").font(.headline).foregroundStyle(Palette.ink)
+            ForEach(report.lines.filter { $0.voice != nil }) { line in
+                Divider()
+                HStack(spacing: 12) {
+                    let isOn = playing == line.id && player.playing
+                    Button {
+                        if isOn { return stopVoice() }
+                        wordPlayer.stop()
+                        player.load(line.voice?.cut.sound ?? [])
+                        player.play()
+                        playing = line.id
+                    } label: {
+                        Image(systemName: isOn ? "stop.circle.fill" : "play.circle.fill").font(.title).foregroundStyle(Palette.green)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(isOn ? "Stop" : "Hear yourself")
+                    ArabicSaidText(line.line, marks: line.marks, size: 23)
                 }
             }
-            ForEach(practice.said.keys.sorted(), id: \.self) { index in
-                Divider()
-                ArabicSaidText(practice.items[index].line, marks: practice.said[index], size: 23)
-            }
+            Text("Your voice is kept only until you close this practice, unless you share it.").font(.caption).foregroundStyle(Palette.muted)
         }
         .card()
     }
@@ -816,6 +931,7 @@ private struct ArabicPracticeLine: View {
     var line: ArabicLine
     var tint: Color
     var marks: [SaidWord?]?
+    var word: Int?
     /// Without the speaker's name, for half of the screen.
     var isCompact = false
     @AppStorage(pronunciationKey) private var pronunciation = true
@@ -823,7 +939,7 @@ private struct ArabicPracticeLine: View {
     var body: some View {
         VStack(alignment: .leading, spacing: isCompact ? 4 : 10) {
             if !isCompact, let who = line.who { ArabicLabel(who, size: 19).foregroundStyle(tint).frame(maxWidth: .infinity, alignment: .trailing) }
-            ArabicSaidText(line, marks: marks, size: isCompact ? 26 : 31).foregroundStyle(Palette.ink)
+            ArabicSaidText(line, marks: marks, word: word, size: isCompact ? 26 : 31).foregroundStyle(Palette.ink)
             if pronunciation, let tr = line.tr { Text(tr).font(isCompact ? .subheadline.italic() : .body.italic()).foregroundStyle(Palette.goldDeep) }
             MeaningText(line.meaning).font(isCompact ? .subheadline : .body).foregroundStyle(Palette.ink)
         }
