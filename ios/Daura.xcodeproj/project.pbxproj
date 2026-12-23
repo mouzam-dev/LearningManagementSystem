@@ -108,6 +108,7 @@
 		8B897E611316B142E3044032 /* PracticeSplit.swift in Sources */ = {isa = PBXBuildFile; fileRef = D878BED83327A7A80CD06203 /* PracticeSplit.swift */; };
 		8C72012D9C8D917739A7A895 /* 16.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2AC220474316D00EED56DA68 /* 16.webp */; };
 		8E9128DCD970FB51218A64E0 /* islam-basics-license.txt in Resources */ = {isa = PBXBuildFile; fileRef = E59E75C083296A3D1BCDC9F8 /* islam-basics-license.txt */; };
+		8E97D73CA0B23BF49AD59064 /* SalahViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B601A21568987534FCD1E4D /* SalahViews.swift */; };
 		9118802A72E87CFBE290BEA4 /* ProfileViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D77D21DACFA603AC9EB5D22C /* ProfileViews.swift */; };
 		9224819983DF93B218171012 /* duas.json in Resources */ = {isa = PBXBuildFile; fileRef = 26DC99170AB94E8B9B0D4CE8 /* duas.json */; };
 		93B74DFAB7432B371BF7D216 /* 33.webp in Resources */ = {isa = PBXBuildFile; fileRef = E5D6804411995829ACB7AF7F /* 33.webp */; };
@@ -130,6 +131,7 @@
 		AE41C6A6999BBD8E2C602241 /* PracticeReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2089EF6D95E4B9E27D0FD906 /* PracticeReport.swift */; };
 		AFC5EF3EEDA6DC0146D37157 /* 17.webp in Resources */ = {isa = PBXBuildFile; fileRef = 8BD7460288BF68BEF85C513F /* 17.webp */; };
 		AFD580F42611D7F301AC1B68 /* 08.webp in Resources */ = {isa = PBXBuildFile; fileRef = EFA81DDE2DC715BB9F7CF0E9 /* 08.webp */; };
+		B0C12FE342A0498FEF57A33A /* salah-en.json in Resources */ = {isa = PBXBuildFile; fileRef = 6F6678BA79E507658FECFC9F /* salah-en.json */; };
 		B309D8C5E23457198E2FE1BA /* Likeness.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A40439EE2ADFF59480DBC9C /* Likeness.swift */; };
 		B38097F1082807E2E891F8DA /* mushaf-15.json in Resources */ = {isa = PBXBuildFile; fileRef = 3DA24445870C7128A318DC65 /* mushaf-15.json */; };
 		B48D0EBC5ABACBB3B637E167 /* translator-84.jpg in Resources */ = {isa = PBXBuildFile; fileRef = DF423FEC258C912261D0B211 /* translator-84.jpg */; };
@@ -294,6 +296,7 @@
 		587387B3318A332863B79B28 /* QaidaLessonReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaLessonReport.swift; sourceTree = "<group>"; };
 		591D23D486AE131AA27FD1B9 /* p31_x2017.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p31_x2017.jpg; sourceTree = "<group>"; };
 		5B57C68A828F83C98FA0FF62 /* LessonReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonReview.swift; sourceTree = "<group>"; };
+		5B601A21568987534FCD1E4D /* SalahViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalahViews.swift; sourceTree = "<group>"; };
 		5C8AF4AE47679C3C324E9B84 /* translator-32.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "translator-32.jpg"; sourceTree = "<group>"; };
 		5CC01FBD65DA86473AB069E3 /* p45_x2480.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = p45_x2480.jpg; sourceTree = "<group>"; };
 		5E0603FDFEDFAB450E5EE831 /* QuranQuiz.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranQuiz.swift; sourceTree = "<group>"; };
@@ -311,6 +314,7 @@
 		68BE7330848D363C6A190886 /* QuranLessonViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranLessonViews.swift; sourceTree = "<group>"; };
 		6B2710A019CC7B5FC56FE043 /* QaidaTrackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaidaTrackView.swift; sourceTree = "<group>"; };
 		6CAABB55D4B9B634C20C51AC /* 11.webp */ = {isa = PBXFileReference; path = 11.webp; sourceTree = "<group>"; };
+		6F6678BA79E507658FECFC9F /* salah-en.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "salah-en.json"; sourceTree = "<group>"; };
 		74CE3CFBF32C12CD91D10B99 /* mushaf-16.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "mushaf-16.json"; sourceTree = "<group>"; };
 		755BE24E4E6477D3150393E8 /* SalahAnimationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalahAnimationView.swift; sourceTree = "<group>"; };
 		78F1E6E7803190179C50491A /* Follower.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Follower.swift; sourceTree = "<group>"; };
@@ -569,6 +573,7 @@
 				8D3C14F153E346E8EBAD711E /* ReciteView.swift */,
 				755BE24E4E6477D3150393E8 /* SalahAnimationView.swift */,
 				A8ECF737E8347CA68A963A00 /* SalahFigure.swift */,
+				5B601A21568987534FCD1E4D /* SalahViews.swift */,
 				D4C73AD19290FE30775F9B02 /* SalahVoice.swift */,
 				DF2D0FA4A0F771027BCA05F3 /* SettingsViews.swift */,
 				A3894AF0127E1E6220EE7C34 /* SpeechListener.swift */,
@@ -626,6 +631,7 @@
 				3632EED4C59B38F0206FD0FF /* recite-license.txt */,
 				C6478A2BC56D5CC83E42EEC2 /* recite-model */,
 				5650BE5297F4699EFDB462C4 /* recite-sounds */,
+				6F6678BA79E507658FECFC9F /* salah-en.json */,
 				579363E72275A86749A38951 /* salah-steps.json */,
 				BFA0E64F625CABFDAB27F7B7 /* salah.json */,
 				AA2A7F33D4265C0A352FE30F /* timezones.txt */,
@@ -886,6 +892,7 @@
 				2DC27ED0D62830F8BF45ADE2 /* recite-license.txt in Resources */,
 				A323C8FB0189EFBDDF3DF8B7 /* recite-model in Resources */,
 				97CDB3F3882B0D2E21320464 /* recite-sounds in Resources */,
+				B0C12FE342A0498FEF57A33A /* salah-en.json in Resources */,
 				D2C31991AB51BD6C3DAEA298 /* salah-steps.json in Resources */,
 				530A369FC6F4A0F72223DCA5 /* salah.json in Resources */,
 				9C89FC6FBCE1CE606EE1E7E0 /* timezones.txt in Resources */,
@@ -993,6 +1000,7 @@
 				EB78874936D5160828002C61 /* ReciteView.swift in Sources */,
 				3072AA5C02AE7F1FF91ECE6D /* SalahAnimationView.swift in Sources */,
 				811BCC03164C6FEF7D30EDDF /* SalahFigure.swift in Sources */,
+				8E97D73CA0B23BF49AD59064 /* SalahViews.swift in Sources */,
 				824C0398B0F7C5C4D920B0E1 /* SalahVoice.swift in Sources */,
 				7AFE970E9E97DBA68421B728 /* SettingsViews.swift in Sources */,
 				471486376C1185CA0B949323 /* SharedStore.swift in Sources */,
