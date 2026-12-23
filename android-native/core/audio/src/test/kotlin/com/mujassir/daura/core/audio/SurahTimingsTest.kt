@@ -68,6 +68,18 @@ class SurahTimingsTest {
         assertEquals(2900.0, split.endOfLesson(0, Reciter.MUALLIM, text), 0.0)
     }
 
+    @Test fun `the time of quoted words`() {
+        // Words 2 to 3 of 1:2: he goes back to word 2 only later.
+        assertEquals(7025.5..9000.0, fatihah.span(1, 2, 1, 3))
+        // The last word of an ayah rings on, but not into the next.
+        assertEquals(7885.0..11_680.0, fatihah.span(1, 3, 1, 4))
+        assertEquals(0.0..7025.0, fatihah.span(0, 1, 1, 1))
+        // Words without a time, and ayat without any.
+        assertNull(fatihah.span(1, 1, 1, 7))
+        assertNull(fatihah.span(1, 1, 2, 1))
+        assertNull(fatihah.span(9, 1, 9, 2))
+    }
+
     @Test fun speakers() {
         assertEquals(12, Reciter.all.size)
         assertEquals(7, Reciter.find(999).id)

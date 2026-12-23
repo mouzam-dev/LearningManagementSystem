@@ -99,7 +99,7 @@ fun ArabicHomeScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: ArabicMod
                 item("books") {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         course.books.forEachIndexed { index, one ->
-                            SegmentedButton(one == book, { model.choose(one) }, SegmentedButtonDefaults.itemShape(index, course.books.size), icon = {}) { Text("Book $one", maxLines = 1) }
+                            SegmentedButton(one == book, { model.choose(one) }, SegmentedButtonDefaults.itemShape(index, course.books.size), icon = {}) { SegmentLabel("Book $one") }
                         }
                     }
                 }

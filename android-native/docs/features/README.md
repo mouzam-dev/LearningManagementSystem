@@ -11,6 +11,7 @@ Start here, then open the document for the part you are building. The order of w
 | [04 Nazra and Hifz](04-nazra-hifz.md) | Practice, lessons, plans, quizzes, reviews, reports, tajweed settings |
 | [05 Recitation engine](05-recitation-engine.md) | Sound input, model, following, judging, limits, tests to port |
 | [06 Children, profiles, family](06-children-profiles-family.md) | Children, shared device, lock, sign-in, pairing, sync, service contract |
+| [07 Learn Arabic](07-learn-arabic.md) | The four-book course: lessons, sound, quizzes, word cards, progress |
 
 **How to read them.** iOS facts come from the code. Anything marked as an Android suggestion is advice and can change.
 The [agreed Android rules](#7-agreed-android-rules) come before both.
@@ -159,6 +160,12 @@ A feature is done when its acceptance checks pass on the target phones.
 - [ ] Sync, results and comments ([06.12](06-children-profiles-family.md#12-sync) to [06.14](06-children-profiles-family.md#14-comments))
 - [ ] Alerts and voice recordings ([06.15](06-children-profiles-family.md#15-alerts), [06.16](06-children-profiles-family.md#16-voice-recordings-and-camera-clips))
 - [ ] Sign out and delete ([06.17](06-children-profiles-family.md#17-sign-out-and-delete))
+
+### Learn Arabic
+- [ ] Course, units, lessons and search ([07.2](07-learn-arabic.md#2-screens), [07.5](07-learn-arabic.md#5-text-in-two-directions))
+- [ ] Sound, Qur'an lines and downloads ([07.3](07-learn-arabic.md#3-sound))
+- [ ] Quizzes and progress ([07.4](07-learn-arabic.md#4-scores-and-progress))
+- [ ] Learn hub and Today card ([07.6](07-learn-arabic.md#6-learn-and-today))
 
 ### Phase 6: Camera, video and widgets
 - [ ] Filming a lesson ([03.16](03-noorani-qaida.md#16-filming-with-the-camera)), and camera clip sync ([06.16](06-children-profiles-family.md#16-voice-recordings-and-camera-clips))

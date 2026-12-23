@@ -109,7 +109,7 @@ internal fun LessonScreen(place: ArabicPlace, asked: LessonPart?, onBack: () -> 
                         SegmentedButton(one == shown, {
                             if (one != shown && (one == LessonPart.Learn || !beside)) model.player.stop()
                             part = one
-                        }, SegmentedButtonDefaults.itemShape(index, parts.size), icon = {}) { Text(one.name, maxLines = 1) }
+                        }, SegmentedButtonDefaults.itemShape(index, parts.size), icon = {}) { SegmentLabel(one.name) }
                     }
                 }
                 when {

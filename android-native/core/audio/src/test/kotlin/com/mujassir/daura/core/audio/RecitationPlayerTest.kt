@@ -52,7 +52,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], application = Application::class)
 class RecitationPlayerTest {
     /** Takes the sound and drops it, at the speed it would be heard. */
-    private class Silence : BaseRenderer(C.TRACK_TYPE_AUDIO) {
+    internal class Silence : BaseRenderer(C.TRACK_TYPE_AUDIO) {
         private val buffer = DecoderInputBuffer(DecoderInputBuffer.BUFFER_REPLACEMENT_MODE_NORMAL)
         override fun getName() = "Silence"
         override fun supportsFormat(format: Format) = RendererCapabilities.create(C.FORMAT_HANDLED)
@@ -173,6 +173,22 @@ class RecitationPlayerTest {
         until("the answer") { stopped.isCompleted }
         assertEquals(LessonEnd.Stopped, runBlocking { stopped.await() })
         until("113:1") { place == "113:1" && state.status == Recitation.Status.Playing }
+    }
+
+    @Test fun `only the quoted words are recited`() {
+        val end = scope.async(Dispatchers.Main) { player.recite(112, 1, 3, 1, 4, 12) }
+        until("the words") { state.status == Recitation.Status.Playing }
+        assertTrue(state.lesson)
+        val heard = HashSet<Int?>()
+        var time = 0
+        while (!end.isCompleted && time < 6000) { if (state.isOn) heard += state.position; run(20); time += 20 }
+        assertEquals(LessonEnd.Heard, runBlocking { end.await() })
+        assertTrue("$heard", 1 !in heard && 4 in heard)
+        // The two words and the ring of the last, not the ayah's two seconds.
+        assertTrue("$time", time < 1600)
+        val none = scope.async(Dispatchers.Main) { player.recite(112, 1, 1, 1, 40, 12) }
+        until("an answer") { none.isCompleted }
+        assertTrue((runBlocking { none.await() } as LessonEnd.Failed).reason.contains("Choose another reciter"))
     }
 
     @Test fun `what is neither saved nor reachable is said`() {

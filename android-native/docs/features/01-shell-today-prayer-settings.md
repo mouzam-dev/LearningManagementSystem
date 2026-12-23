@@ -235,6 +235,7 @@ Big, the Hijri date comes first: "13 Rajab 1448 AH · Tuesday, 22 December".
 | `qaida` | "Noorani Qaida" | The Qaida has been opened once | Page and progress. Opens the Qaida home |
 | `nazra` | "Nazra Quran" | Always | Surah practised last. Opens Nazra ready to practise |
 | `hifz` | "Practice Hifz" | Always | Surah practised last and ayat memorised. Opens Hifz |
+| `arabic` | "Learn Arabic" | Once Learn Arabic was opened, and only for Myself | Where the course goes on, see [07](07-learn-arabic.md#6-learn-and-today) |
 | `shortcuts` | "Shortcuts" | Always | Six buttons, four in a row |
 | `verse` | "Verse of the Day" | Always | Arabic, English, reference, share |
 
@@ -287,7 +288,7 @@ so it changes at local midnight. Order: 0 Al-Baqarah 2:152, 1 Ash-Sharh 94:6, 2 
 ### Workflow: Customize Today
 
 1. "Customize Today" opens a sheet with every card, including those not showing now, each with a symbol, name, description, switch and drag handle.
-2. Descriptions: `prayer` "Hijri date, now and next prayer, and a timeline"; `tracker` "Tick off the five prayers and keep a streak"; `quran` "Now playing, and continue reading or listening"; `children` "Each child's lesson, progress and practice today. Shows once you've added a child in Settings."; `qaida` "Pick up your lesson. Shows once you've opened the Qaida."; `nazra` "Recite after a reciter, from the surah you practised last"; `hifz` "Recite from memory, with the ayat you've memorised"; `shortcuts` "Qibla, duas, Nazra, Hifz and more"; `verse` "A new ayah each day. Comes first when you open Today for the first time that day."
+2. Descriptions: `prayer` "Hijri date, now and next prayer, and a timeline"; `tracker` "Tick off the five prayers and keep a streak"; `quran` "Now playing, and continue reading or listening"; `children` "Each child's lesson, progress and practice today. Shows once you've added a child in Settings."; `qaida` "Pick up your lesson. Shows once you've opened the Qaida."; `nazra` "Recite after a reciter, from the surah you practised last"; `hifz` "Recite from memory, with the ayat you've memorised"; `arabic` "Go on with your lesson. Shows once you've opened Learn Arabic."; `shortcuts` "Qibla, duas, Nazra, Hifz and more"; `verse` "A new ayah each day. Comes first when you open Today for the first time that day."
 3. Under "Next Prayer", while it is on: Small, Medium, Big.
 4. Footer: "Drag to reorder. Turn a widget off to hide it from Today."
 5. "Reset to Default" restores the order, shows everything and sets Big. It is off when nothing was changed.
@@ -297,7 +298,7 @@ so it changes at local midnight. Order: 0 Al-Baqarah 2:152, 1 Ash-Sharh 94:6, 2 
 
 | Key | Value |
 |---|---|
-| `today.layout` | Text: keys in order, separated by commas; a leading `-` means hidden. Default `prayer,tracker,quran,children,qaida,nazra,hifz,shortcuts,verse` |
+| `today.layout` | Text: keys in order, separated by commas; a leading `-` means hidden. Default `prayer,tracker,quran,children,qaida,nazra,hifz,arabic,shortcuts,verse` |
 | `today.prayerSize` | `small`, `medium` or `big` (default) |
 | `today.lastOpened` | Date and time Today was last opened |
 
@@ -320,7 +321,7 @@ Every card has text for first use, as above. Today needs no network and shows no
 - [ ] First opening of the day on Today: verse first. Background and return: verse in its own place.
 - [ ] First opening of the day on the Prayer tab, then Today: verse first.
 - [ ] New install: no Children and no Qaida card. Opening the Qaida once shows its card.
-- [ ] `verse,-prayer,quran` is read as: verse, prayer (hidden), tracker, quran, children, qaida, nazra, hifz, shortcuts.
+- [ ] `verse,-prayer,quran` is read as: verse, prayer (hidden), tracker, quran, children, qaida, nazra, hifz, arabic, shortcuts.
 - [ ] On 22 December 2026 (local) the verse is index 5, Al-Baqarah 2:286; on 23 December it is index 6, Az-Zumar 39:53.
 
 ### Source
@@ -734,6 +735,8 @@ A compass that shows which way to turn. Everyone, from the Prayer tab or the Tod
 ---
 
 ## 11. Learn hub
+
+> **Learn Arabic** has a row of its own above the prayer group, for Myself only. See [07](07-learn-arabic.md).
 
 ### What it does and who sees it
 

@@ -78,6 +78,13 @@ internal fun WideButton(title: String, icon: ImageVector? = null, modifier: Modi
     if (first) Button(onClick, whole) { label() } else OutlinedButton(onClick, whole) { label() }
 }
 
+/** The segments share one row, so their text grows only so far: a book must not lose its number. */
+@Composable
+internal fun SegmentLabel(text: String) {
+    val style = MaterialTheme.typography.labelLarge
+    Text(text, fontSize = style.fontSize * (minOf(LocalDensity.current.fontScale, 1.3f) / LocalDensity.current.fontScale), maxLines = 1, softWrap = false)
+}
+
 /** One to three stars, and the best score for TalkBack. */
 @Composable
 internal fun Stars(percent: Int?, size: Dp = 16.dp, modifier: Modifier = Modifier) {

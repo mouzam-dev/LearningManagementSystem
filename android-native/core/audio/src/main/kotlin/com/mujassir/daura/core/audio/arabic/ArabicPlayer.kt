@@ -90,7 +90,8 @@ class ArabicPlayer @Inject constructor(
                 _state.update { it.copy(current = item.id, isLoading = false) }
                 // The next clip loads while this one plays.
                 items.getOrNull(index + 1)?.line?.takeIf { it.quran == null }?.audio?.let { if (clips.local(it) == null) clips.prefetch(it) }
-                if (say(item.line) == Heard.Interrupted) break
+                // What cannot play ends a dialogue too: it must not go on under the message that says why.
+                if (say(item.line) != Heard.Whole) break
                 ensureActive()
                 if (all && index < items.lastIndex) delay(350)
             }
