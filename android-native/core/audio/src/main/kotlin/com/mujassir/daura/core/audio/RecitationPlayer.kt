@@ -118,7 +118,9 @@ class RecitationPlayer @Inject constructor(
         val audio: SurahAudio, /** The only ayah in it, or -1. */ val index: Int, /** Where it begins in the surah's recording. */ val start: Double = 0.0,
         val translation: Boolean = false,
     )
-    private class Lesson(val verse: Int, val end: CompletableDeferred<LessonEnd> = CompletableDeferred())
+    /** Some words, from a word of one ayah to a word of the same or a later one. */
+    private class Quote(val from: Int, val fromWord: Int, val to: Int, val toWord: Int)
+    private class Lesson(val verse: Int, val quote: Quote? = null, val end: CompletableDeferred<LessonEnd> = CompletableDeferred())
 
     /** Set by tests, which have no sound. */
     internal var renderers: RenderersFactory? = null
@@ -156,12 +158,22 @@ class RecitationPlayer @Inject constructor(
      * stopped or could not play; cancelling the caller stops it. [Recitation.position] tells the word. Pausing (a call,
      * unplugged headphones) shows in [state]; [resume] goes on.
      */
-    suspend fun recite(verse: Int, reciter: Int, speed: Float = 1f): LessonEnd = withContext(Dispatchers.Main.immediate) {
+    suspend fun recite(verse: Int, reciter: Int, speed: Float = 1f): LessonEnd = recite(Lesson(verse), reciter, speed)
+
+    /** The same for words quoted from a surah: from a word of one ayah to a word of the same or a later one, both from 1. */
+    suspend fun recite(surah: Int, fromAyah: Int, fromWord: Int, toAyah: Int, toWord: Int, reciter: Int): LessonEnd {
+        val text = quran.text()
+        val from = text.verse(surah, fromAyah)
+        val to = text.verse(surah, toAyah)
+        if (from == null || to == null) return LessonEnd.Failed("The recitation could not load. Check your connection.")
+        return recite(Lesson(from, Quote(from, fromWord, to, toWord)), reciter, 1f)
+    }
+
+    private suspend fun recite(mine: Lesson, reciter: Int, speed: Float): LessonEnd = withContext(Dispatchers.Main.immediate) {
         stop()
-        val mine = Lesson(verse)
         lesson = mine
         lessonSpeed = speed
-        begin(verse, verse, translated = false, reciter, playing = true)
+        begin(mine.verse, mine.verse, translated = false, reciter, playing = true)
         try {
             mine.end.await()
         } finally {
@@ -268,6 +280,9 @@ class RecitationPlayer @Inject constructor(
     private suspend fun start(audio: SurahAudio, verse: Int, at: Double?) {
         val index = audio.timings.verses.indexOfFirst { it.verse == verse }
         if (index < 0) return fail("The recitation could not load. Check your connection.")
+        val quote = lesson?.quote
+        if (quote != null && audio.timings.span(quote.from, quote.fromWord, quote.to, quote.toWord) == null)
+            return fail("${Reciter.find(audio.reciter).name}’s recitation cannot be played word by word here. Choose another reciter in Options.")
         val pieces = if (isCut) pieces(audio, index) else listOf(whole(audio))
         val player = open()
         wanted = null
@@ -303,6 +318,9 @@ class RecitationPlayer @Inject constructor(
     /** One ayah and, with a voice, its translation. */
     private suspend fun pieces(audio: SurahAudio, index: Int): List<MediaItem> {
         val verse = audio.timings.verses[index]
+        lesson?.quote?.let { quote ->
+            audio.timings.span(quote.from, quote.fromWord, quote.to, quote.toWord)?.let { return listOf(item(audio.uri, Piece(audio, index, it.start), it.endInclusive)) }
+        }
         val end = if (lesson != null) audio.timings.endOfLesson(index, audio.reciter, text!!) else verse.to
         // The first ayah begins with the recording, for the Basmala that opens it.
         val from = if (index == 0 && lesson == null && _repeat.value != Repeat.Ayah) 0.0 else verse.from

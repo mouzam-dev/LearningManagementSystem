@@ -47,6 +47,19 @@ class SurahTimings(val url: String, val verses: List<Verse>) {
         return if (reciter == Reciter.MUALLIM && verse.to - last.to > 1500 && whole) last.to + 900 else verse.to
     }
 
+    /**
+     * When some words are said, from a word of one ayah to a word of the same or a later one. null: the reciter's times
+     * do not tell. He may say words twice: the first end after the start is the one.
+     */
+    fun span(fromVerse: Int, fromWord: Int, toVerse: Int, toWord: Int): ClosedFloatingPointRange<Double>? {
+        val start = verses.firstOrNull { it.verse == fromVerse }?.segments?.firstOrNull { it.position == fromWord } ?: return null
+        val last = verses.firstOrNull { it.verse == toVerse } ?: return null
+        val end = last.segments.firstOrNull { it.position == toWord && it.to > start.from } ?: return null
+        // The last word of an ayah rings on after its time is said to be over.
+        val rings = toWord == last.segments.maxOf { it.position }
+        return start.from..if (rings) maxOf(end.to, minOf(last.to, end.to + 700)) else end.to
+    }
+
     companion object {
         /** A word may begin a little before its ayah. */
         private const val EARLY = 50.0
