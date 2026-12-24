@@ -12,6 +12,7 @@ import com.mujassir.daura.core.data.people.People
 import com.mujassir.daura.core.data.people.Profile
 import com.mujassir.daura.core.data.settings.AppSettings
 import com.mujassir.daura.core.data.settings.Settings
+import com.mujassir.daura.core.data.settings.SupportLanguages
 import com.mujassir.daura.core.design.Links
 import com.mujassir.daura.core.design.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,7 +27,7 @@ data class Place(val tab: Tab, val route: Any? = null)
 
 @HiltViewModel
 class ShellViewModel @Inject constructor(
-    private val saved: SavedStateHandle, val people: People, val messages: AppMessages, private val settings: AppSettings, private val check: ParentCheck,
+    private val saved: SavedStateHandle, val people: People, val messages: AppMessages, private val settings: AppSettings, private val check: ParentCheck, val support: SupportLanguages,
 ) : ViewModel() {
     val ready = people.ready
     val who = people.who
@@ -37,6 +38,7 @@ class ShellViewModel @Inject constructor(
     private val _asked = MutableStateFlow<Place?>(null)
     val asked: StateFlow<Place?> = _asked
     fun opened() { _asked.value = null }
+    fun openSettings() { support.answered(); _asked.value = Place(Tab.Settings) }
 
     var tab: Tab
         get() = Tab.entries.firstOrNull { it.key == saved.get<String>("tab") } ?: Tab.Today
@@ -70,9 +72,11 @@ class ShellViewModel @Inject constructor(
         "qaida" -> Place(Tab.Learn, Routes.Qaida())
         "nazra" -> Place(Tab.Learn, Routes.Nazra())
         "hifz" -> Place(Tab.Learn, Routes.Hifz())
-        "prayer" -> Place(Tab.Prayer)
-        "tracker" -> Place(Tab.Prayer, Routes.Tracker)
-        "qibla" -> Place(Tab.Prayer, Routes.Qibla)
+        "ask" -> Place(Tab.Ask)
+        // Prayer times open from Today.
+        "prayer" -> Place(Tab.Today, Routes.Prayer)
+        "tracker" -> Place(Tab.Today, Routes.Tracker)
+        "qibla" -> Place(Tab.Today, Routes.Qibla)
         else -> null
     }
 

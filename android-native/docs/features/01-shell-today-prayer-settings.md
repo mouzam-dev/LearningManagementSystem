@@ -19,12 +19,12 @@ What the iPhone app does today, written so that it can be built again in Kotlin,
 4. [Next prayer card](#4-next-prayer-card)
 5. [Prayer time calculation](#5-prayer-time-calculation)
 6. [Location](#6-location)
-7. [Prayer tab](#7-prayer-tab)
+7. [Prayer times](#7-prayer-times)
 8. [Prayer reminders](#8-prayer-reminders)
 9. [Prayer tracker and streak](#9-prayer-tracker-and-streak)
 10. [Qibla](#10-qibla)
 11. [Learn hub](#11-learn-hub)
-12. [Duas](#12-duas)
+12. [Duas](#12-duas), and [the list for a child](#the-earlier-list)
 13. [Learn Salah: text book](#13-learn-salah-text-book)
 14. [Learn Salah: 2D animation (hidden)](#14-learn-salah-2d-animation-hidden)
 15. [Settings](#15-settings)
@@ -57,7 +57,7 @@ Five tabs, the same for everyone. There is no onboarding, no sign-in and no welc
 | 1 | "Today" | `sun.horizon` | Today |
 | 2 | "Qur'an" | `book` | Surah list (other document) |
 | 3 | "Learn" | `graduationcap` | Learn hub |
-| 4 | "Prayer" | `moon.stars` | Prayer times |
+| 4 | "Ask AI" ("Search" for a child) | `magnifyingglass` | [Ask AI](#18-ask-ai) |
 | 5 | "Settings" | `gearshape` | Settings, without a Done button |
 
 Each tab has its own navigation stack, so changing tab keeps the place in each. On iOS 26 the bar shrinks when scrolling down.
@@ -98,7 +98,8 @@ Each tab has its own navigation stack, so changing tab keeps the place in each. 
 | `daura://today` | Today tab |
 | `daura://quran` | Qur'an tab |
 | `daura://learn`, `daura://qaida`, `daura://nazra`, `daura://hifz` | Learn tab (the tab only, not the lesson screen) |
-| `daura://prayer`, `daura://tracker`, `daura://qibla` | Prayer tab (the tab only) |
+| `daura://prayer`, `daura://tracker`, `daura://qibla` | Today, with that screen open |
+| `daura://ask` | Ask AI tab |
 | `daura://pair?code=ABCD2345` | Connect a device, only when the build has a family service and this device has no family role. Otherwise nothing |
 
 Unknown links are ignored. A pairing link and a tapped "finished a lesson" alert are **for the parent**:
@@ -228,13 +229,14 @@ Big, the Hijri date comes first: "13 Rajab 1448 AH · Tuesday, 22 December".
 
 | Key | Name in Customize | Shows when | What it does |
 |---|---|---|---|
-| `prayer` | "Next Prayer" | Always | [Next prayer card](#4-next-prayer-card). Tap opens the Prayer tab. Long-press: menu for Small, Medium, Big |
+| `prayer` | "Next Prayer" | Always | [Next prayer card](#4-next-prayer-card). Tap opens the prayer times. Long-press: menu for Small, Medium, Big |
 | `tracker` | "Prayer Tracker" | Always | Heading "Prayer tracker", then [the tracker](#9-prayer-tracker-and-streak) |
 | `quran` | "Qur'an" | Always | Continue reading, or the player while a recitation is on |
 | `children` | "Children" | At least one child is shown | A row for each child and each place the child learns in |
 | `qaida` | "Noorani Qaida" | The Qaida has been opened once | Page and progress. Opens the Qaida home |
 | `nazra` | "Nazra Quran" | Always | Surah practised last. Opens Nazra ready to practise |
 | `hifz` | "Practice Hifz" | Always | Surah practised last and ayat memorised. Opens Hifz |
+| `arabic` | "Learn Arabic" | Once Learn Arabic was opened, and only for Myself | Where the course goes on, see [07](07-learn-arabic.md#6-learn-and-today) |
 | `shortcuts` | "Shortcuts" | Always | Six buttons, four in a row |
 | `verse` | "Verse of the Day" | Always | Arabic, English, reference, share |
 
@@ -265,7 +267,7 @@ Tapping a row selects that child and opens the Qaida, Nazra or Hifz.
 
 **Nazra and Hifz.** Nazra: "Continue `<surah>`", or "Listen to a reciter, then recite". Hifz: "`<surah>` · N of M ayat" with a purple bar, or "Recite a surah from memory".
 
-**Shortcuts, in order:** Qibla, Duas, Salah (Learn Salah), Nazra, Hifz, Search (Qur'an search).
+**Shortcuts, in order:** Qibla, Duas, Salah (Learn Salah), Nazra, Hifz, Prayer (prayer times).
 
 **Verse of the day.** The seven verses are fixed in the app. Which one:
 
@@ -287,7 +289,7 @@ so it changes at local midnight. Order: 0 Al-Baqarah 2:152, 1 Ash-Sharh 94:6, 2 
 ### Workflow: Customize Today
 
 1. "Customize Today" opens a sheet with every card, including those not showing now, each with a symbol, name, description, switch and drag handle.
-2. Descriptions: `prayer` "Hijri date, now and next prayer, and a timeline"; `tracker` "Tick off the five prayers and keep a streak"; `quran` "Now playing, and continue reading or listening"; `children` "Each child's lesson, progress and practice today. Shows once you've added a child in Settings."; `qaida` "Pick up your lesson. Shows once you've opened the Qaida."; `nazra` "Recite after a reciter, from the surah you practised last"; `hifz` "Recite from memory, with the ayat you've memorised"; `shortcuts` "Qibla, duas, Nazra, Hifz and more"; `verse` "A new ayah each day. Comes first when you open Today for the first time that day."
+2. Descriptions: `prayer` "Hijri date, now and next prayer, and a timeline"; `tracker` "Tick off the five prayers and keep a streak"; `quran` "Now playing, and continue reading or listening"; `children` "Each child's lesson, progress and practice today. Shows once you've added a child in Settings."; `qaida` "Pick up your lesson. Shows once you've opened the Qaida."; `nazra` "Recite after a reciter, from the surah you practised last"; `hifz` "Recite from memory, with the ayat you've memorised"; `arabic` "Go on with your lesson. Shows once you've opened Learn Arabic."; `shortcuts` "Qibla, duas, Nazra, Hifz and more"; `verse` "A new ayah each day. Comes first when you open Today for the first time that day."
 3. Under "Next Prayer", while it is on: Small, Medium, Big.
 4. Footer: "Drag to reorder. Turn a widget off to hide it from Today."
 5. "Reset to Default" restores the order, shows everything and sets Big. It is off when nothing was changed.
@@ -297,7 +299,7 @@ so it changes at local midnight. Order: 0 Al-Baqarah 2:152, 1 Ash-Sharh 94:6, 2 
 
 | Key | Value |
 |---|---|
-| `today.layout` | Text: keys in order, separated by commas; a leading `-` means hidden. Default `prayer,tracker,quran,children,qaida,nazra,hifz,shortcuts,verse` |
+| `today.layout` | Text: keys in order, separated by commas; a leading `-` means hidden. Default `prayer,tracker,quran,children,qaida,nazra,hifz,arabic,shortcuts,verse` |
 | `today.prayerSize` | `small`, `medium` or `big` (default) |
 | `today.lastOpened` | Date and time Today was last opened |
 
@@ -320,7 +322,7 @@ Every card has text for first use, as above. Today needs no network and shows no
 - [ ] First opening of the day on Today: verse first. Background and return: verse in its own place.
 - [ ] First opening of the day on the Prayer tab, then Today: verse first.
 - [ ] New install: no Children and no Qaida card. Opening the Qaida once shows its card.
-- [ ] `verse,-prayer,quran` is read as: verse, prayer (hidden), tracker, quran, children, qaida, nazra, hifz, shortcuts.
+- [ ] `verse,-prayer,quran` is read as: verse, prayer (hidden), tracker, quran, children, qaida, nazra, hifz, arabic, shortcuts.
 - [ ] On 22 December 2026 (local) the verse is index 5, Al-Baqarah 2:286; on 23 December it is index 6, Az-Zumar 39:53.
 
 ### Source
@@ -498,7 +500,9 @@ This estimate feeds the card, the tracker and the widgets. The Prayer list, the 
 
 ---
 
-## 7. Prayer tab
+## 7. Prayer times
+
+Not a tab any more: opened from the next prayer card, the "Prayer" shortcut and `daura://prayer`. Where this document says "Prayer tab", it is this screen.
 
 ### What it does and who sees it
 
@@ -735,6 +739,8 @@ A compass that shows which way to turn. Everyone, from the Prayer tab or the Tod
 
 ## 11. Learn hub
 
+> **Learn Arabic** has a row of its own above the prayer group, for Myself only. See [07](07-learn-arabic.md).
+
 ### What it does and who sees it
 
 A plain list that leads to everything for learning. A child, in a profile or on a connected device, sees only the places a parent
@@ -749,7 +755,7 @@ the name of the person ("Myself" or the child's first name) that returns to the 
 | "Start here" | "Noorani Qaida" نورانی قاعدہ, larger, with "أ ب ت" | Footer: "Learn to read Arabic letter by letter, with a recitation for every line." | Qaida home (other document) |
 | "Qur'an" | "Nazra Quran" ناظرہ قرآن | "Practice Tilawat: listen, repeat and improve" | Nazra (other document) |
 | | "Practice Hifz" حفظ قرآن | "Recite from memory and check each word" | Hifz (other document) |
-| "Prayer" | "Duas" | "Daily supplications with meaning" | [Duas](#12-duas) |
+| "Prayer" | "Duas" | "Daily duas with sound, meaning and source" | [Duas](#12-duas) |
 | | "Learn Salah" | "The prayer step by step" | [Learn Salah](#13-learn-salah-text-book) |
 
 No loading, no network, no stored data.
@@ -770,6 +776,25 @@ Material 3 list items in cards. The profile button is an `AssistChip` or avatar 
 ---
 
 ## 12. Duas
+
+80 duas in 19 sets (54 from the Qur'an), in the look of Learn Salah: the sets, a set, and each dua on a page with its sound, pronunciation,
+meaning (English, Roman Urdu or Urdu) and a Reference: ayah or hadith, and who graded it. Going on to the next marks a dua as read. Search
+looks in every language, whatever the vowel marks. Everyone but a child, from Learn and the "Duas" shortcut.
+
+- **Text:** `learn-duas.json`, made by `ios/tools/duas.py`; never edit it by hand. **A teacher has not checked the Arabic, meanings and grades yet.
+  They must before a release.**
+- **Sound:** the Qur'an from the chosen reciter (the one of Learn Arabic), the rest from clips in the app (`arabic/duas/`), Hamdan or Fatima.
+  These are computer voices; permission to use them in a released app is still open.
+- **Settings:** `dua.*`. On Android: `LearnDuas.kt` in `core/content`, `LearnDua*.kt` in `feature/prayer`.
+- [ ] A hadith dua plays in flight mode; a dua from the Qur'an plays just its words. Turning the page stops the sound.
+
+**Supporting Language** (Settings; `SupportLanguage.kt`): English, or Urdu, which shows the Urdu names beside the English ones in Learn, on Today
+and in the lessons, and turns the translations of Learn Salah and Duas to it. Choosing Urdu in either of those asks once whether to change the
+setting.
+
+### The earlier list
+
+Where Ask AI opens a dua, and all that a child's view can reach.
 
 ### What it does and who sees it
 
@@ -812,58 +837,40 @@ Material search bar, `FilterChip` row, `LazyColumn`. Offer Copy and Share as vis
 
 ### What it does and who sees it
 
-A book about the prayer in Roman Urdu, in 11 chapters with pictures. Everyone, from Learn or the "Salah" shortcut. Works offline.
+A book about the prayer with pictures, in **11 chapters and 64 short lessons**, in English, Roman Urdu or Urdu. Everyone, from Learn or
+the "Salah" shortcut. Works offline.
 
 ### Screens
 
-1. "Learn Salah": section "Text Book", 11 numbered rows with the chapter's name in Roman Urdu and Urdu. Footer "Learn the prayer step by step, with pictures for each position."
-2. A chapter: one scrolling page with the chapter's name as title.
-
-| No. | Chapter | Pages | No. | Chapter | Pages |
-|---|---|---|---|---|---|
-| 1 | Muqaddima | 3–13 | 7 | Sajdah | 34–38 |
-| 2 | Qibla rukh hona | 14–15 | 8 | Tashahhud | 39–40 |
-| 3 | Qiyam aur Sutrah | 15–22 | 9 | Teesri, chauthi rak'at aur Qunoot | 41–43 |
-| 4 | Niyyat aur Takbeer | 22–25 | 10 | Aakhri tashahhud, Durood aur Salam | 43–46 |
-| 5 | Qira'at | 26–30 | 11 | Tasaweer ki fehrist | 47–48 |
-| 6 | Ruku' | 31–33 | | | |
+1. **"Learn Salah"**: the cover with the hadith and how much was read; "Start here" or "Continue", the lesson to go on with; the chapters.
+2. **A chapter**: its lessons, with how many points, duas and pictures each has, and a tick on the ones read. A chapter of one lesson opens it.
+3. **A lesson**: numbered points, duas in Arabic with pronunciation and meaning, pictures and footnotes. Swipe, or "Previous" and "Next Lesson".
+   The last two lessons are the pictures of the whole prayer, side by side.
+4. **The menu**, on each: language, pronunciation, pictures and notes on or off, mark as read, "Start the Book Again".
 
 ### Rules
 
-- A chapter shows every block of its pages, first to last page included. Pages 15, 22 and 43 belong to two chapters, so they show in both. Pages 1, 2 and 49–52 are in the file but in no chapter.
-- Blocks by type `t`:
-
-| `t` | Shown as |
-|---|---|
-| `title`, `heading` | Bold heading |
-| `arabic` | Card with Arabic (`ar`), Roman (`roman`, italics) and meaning (`ur`) |
-| `image` | Full-width picture with rounded corners, hidden from screen readers |
-| `para`, `note`, `footnote` and anything else | Plain text; all tags removed |
-
-- Tags in the text are `<red>`, `<b>` and `<i>`. iOS removes them, so the emphasis is lost. Paragraph numbers (`num`) and footnote numbers (`n`) are not shown.
-- Nothing is remembered: no reading place, no progress. The `quiz` value of each chapter is not used.
+- Going on to the next lesson marks the one before as read. What was read, the lesson opened last and the choices are kept on the phone
+  (`salah.*` in the settings).
+- The lessons are the book's own headings, given shorter names and put together where they are only a line long: `SalahBook.kt`, the same as
+  `SalahBook` on the iPhone. A lesson's id is its page and place in the printed book, such as `24.2`.
+- `<red>` is shown in gold and bold, `<b>` and `<i>` as they are, `<ar>` in the Arabic font. `(3)` after a word is a footnote below the lesson.
+- Urdu is laid out from the right in Noto Nastaliq Urdu, which comes with the app (`core/design/src/main/assets`).
 
 ### Data
 
-`salah.json`: `chapters` (`id`, `ur`, `roman`, `pages` as [first, last], `quiz`) and `pages`, by page number as text, each with `num`, `ur` (blocks in Urdu script) and `roman` (blocks in Roman Urdu).
-
-- **iOS reads only `roman`.** In those blocks the field named `ur` holds Roman Urdu text.
-- Pictures are named `.png` in the file but are `.jpg` in the folder `salah/`: 21 pictures, 2.1 MB, used 30 times.
-
-### Android (suggestion)
-
-- Load once in the background, then a `LazyColumn` per chapter. Replace the ending of picture names with `.jpg`.
-- Easy improvements, once agreed: show the emphasis, footnotes in small type, and a switch to the Urdu script that is already in the file.
-- Give pictures a description instead of hiding them.
+`salah.json`: `chapters` and `pages`, by page number, each with `ur` (Urdu) and `roman` (Roman Urdu), and `salah-en.json` with the English by
+the Roman text. Pictures are named `.png` in the file but are `.jpg` in the folder `salah/`.
 
 ### Acceptance checks
 
-- [ ] All 11 chapters open, no tag such as `<red>` is visible, and all 30 pictures show.
-- [ ] Chapter 2 ends with page 15, and chapter 3 starts with it.
+- [ ] All 64 lessons open in all three languages, no tag such as `<red>` is visible, and the pictures show.
+- [ ] After the last lesson, the book offers what was passed over.
+- [ ] With the largest text, and in Urdu, nothing is cut off.
 
 ### Source
 
-[PrayerViews.swift](../../../ios/Daura/PrayerViews.swift) (`SalahView`, `SalahChapterView`, `SalahBlockView`, `SalahBook`) · [salah.json](../../../ios/Daura/Resources/salah.json)
+[SalahViews.swift](../../../ios/Daura/SalahViews.swift) · [salah.json](../../../ios/Daura/Resources/salah.json) · Android: `core/content/prayer/SalahBook.kt`, `feature/prayer/Salah*.kt`
 
 ---
 
@@ -1188,3 +1195,37 @@ Things that look like mistakes, gaps or choices. None were changed on iOS.
 | 17 | **Decided: [A4](README.md#7-agreed-android-rules).** Does the hidden 2D animation come back? If not, its files can be left out of the Android build |
 | 18 | Should the text book show the Urdu script, footnotes and red emphasis that are in the file but not shown on iOS? |
 | 19 | Lock-screen widgets: which forms does One UI 9 allow on the target phones? To be tested |
+
+---
+
+## 18. Ask AI
+
+### What it does and who sees it
+
+A question in one's own words, typed or spoken, in English, Roman Urdu, Urdu or Arabic. The app shows the ayat, duas and lessons that cover
+it, and a tap opens the exact place. **The AI only names places; every word shown is the app's own.** The service is in
+[`search/`](../../../search/README.md). On Android it is the module `feature:ask`; the address is `daura.askApiUrl` in `gradle.properties`,
+and without one the app searches by words.
+
+### Rules
+
+- **Asked first.** Before the first question a sheet says what is sent and to whom. "Search Without AI" searches by words. The menu turns it on and off.
+- **Sent:** the question (300 characters at most), a random number for the phone, the last two questions with the places found for them, and, for
+  "Show More", the places already shown. Nothing else.
+- **Known without asking:** an ayah by its number (2:255), and three or more words of the Qur'an, whatever their spelling and vowels.
+- **By words** (`AskLibrary`): titles count three times as much as texts, and rare words more than common ones. Also when the service cannot be
+  reached or the day's limit is used up; a line says so. An adult's words also go to Daura's own server, which finds them in translations.
+- **A child's view** is named "Search", never uses a server, and finds only what is in the places a parent chose.
+- **Voice** is the phone's own speech recognition (`SpeechRecognizer`), in English, Urdu or Arabic. Not every phone has all three; it then says so.
+
+### Acceptance checks
+
+- [ ] Nothing is sent before "Allow".
+- [ ] "Where does the Qur'an speak about patience?", then "and in hardship?" as a follow-up, then Show More.
+- [ ] In flight mode the results are by words, with the line that says so.
+- [ ] A child finds a Qaida lesson, but no dua, and no request leaves the phone.
+- [ ] Asking by voice in each language, and with the microphone refused.
+
+### Source
+
+[AskView.swift](../../../ios/Daura/AskView.swift) · [AskPlaces.swift](../../../ios/Daura/AskPlaces.swift) · [AskService.swift](../../../ios/Daura/AskService.swift)

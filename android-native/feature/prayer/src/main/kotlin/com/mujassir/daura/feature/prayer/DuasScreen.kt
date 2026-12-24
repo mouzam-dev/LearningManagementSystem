@@ -51,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import com.mujassir.daura.core.content.prayer.Dua
+import com.mujassir.daura.core.content.prayer.search
 import com.mujassir.daura.core.design.ArabicText
 import com.mujassir.daura.core.design.Badge
 import com.mujassir.daura.core.design.Daura
@@ -66,10 +68,11 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class BooksViewModel @Inject constructor(val books: Books) : ViewModel()
 
+/** [asked]: opens with a search already made, to show one dua. */
 @Composable
-fun DuasScreen(onBack: () -> Unit, model: BooksViewModel = hiltViewModel()) {
-    val duas by produceState<List<Dua>?>(null) { value = model.books.duas() }
-    var query by rememberSaveable { mutableStateOf("") }
+fun DuasScreen(onBack: () -> Unit, asked: String = "", model: BooksViewModel = hiltViewModel()) {
+    val duas by produceState<List<Dua>?>(null) { value = model.books.texts.duas() }
+    var query by rememberSaveable { mutableStateOf(asked) }
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = LocalFocusManager.current
     val haptics = rememberHaptics()

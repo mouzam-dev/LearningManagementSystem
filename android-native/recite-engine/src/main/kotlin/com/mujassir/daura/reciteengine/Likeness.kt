@@ -13,7 +13,7 @@ enum class Likeness {
 }
 
 /** One recording as the model heard it: a teacher's, or a student's try. Never changes; keep a teacher's to use again. */
-class Listening internal constructor(private val heard: Heard) {
+class Listening internal constructor(internal val heard: Heard) {
     private val sounds = brief(heard.sounds)
     val isEmpty: Boolean get() = sounds.isEmpty()
 

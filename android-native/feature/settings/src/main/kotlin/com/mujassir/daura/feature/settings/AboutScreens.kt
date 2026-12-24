@@ -18,9 +18,14 @@ import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Mosque
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,10 +58,20 @@ private class News(val title: String, val text: String, val icon: ImageVector, v
 fun WhatsNewScreen(onBack: () -> Unit) = Page("What’s New", onBack) {
     val green = Daura.colors.green
     val gold = Daura.colors.goldDeep
-    val news = listOfNotNull(
+    News(
+        "Version 1.1.0",
+        News("Ask AI", "Ask in your own words, typed or spoken, and Daura opens the ayah, dua or lesson. It finds places in the app and does not write answers. It has its own tab; prayer times now open from Today.", Icons.Rounded.TravelExplore, green),
+        News("Learn Salah", "The prayer in 64 short lessons, in English, Urdu or Roman Urdu. Daura remembers which ones you have read.", Icons.Rounded.Mosque, Tints.orange),
+        News("Duas", "80 duas in short sets, each with its sound, meaning and source. Search them, and go on where you stopped.", Icons.Rounded.VolunteerActivism, Tints.teal),
+        News("Supporting Language", "Choose Urdu in Settings to see Urdu names in Learn, and Urdu in Learn Salah and Duas.", Icons.Rounded.Language, Tints.blue),
+        News("Arabic practice, word by word", "Follow each word as you say a dialogue, then get a report to share as sound, video or paper. Tap a word to hear it said correctly, then as you said it.", Icons.Rounded.RecordVoiceOver, Tints.indigo),
+    )
+    News(
+        "Version 1.0.0",
         News("Daura for Android", "The Qur’an, the prayer, and lessons for you and your children, in one app without ads.", Icons.AutoMirrored.Rounded.MenuBook, green),
         News("Nazra Quran and Practice Hifz", "Recite and have each word checked, right on your phone.", Icons.Rounded.Mic, Tints.red),
         News("Noorani Qaida", "Tap a letter to hear it, or let the page play from the top.", Icons.Rounded.Translate, gold),
+        News("Learn Arabic", "Four books of dialogues, words and quizzes, with meanings in English and Urdu. Practise a dialogue out loud, alone or with a partner. In Learn.", Icons.Rounded.RecordVoiceOver, Tints.indigo),
         News("Lessons day by day", "Plan lessons for each child, choose the days off, and follow their scores and progress.", Icons.Rounded.EventNote, green),
         News("Quizzes", "Choose what a quiz covers, how much it asks and the passing marks. The app picks at random, and your child answers without the reciter’s help.", Icons.Rounded.Checklist, Tints.orange),
         News("Profiles on one device", "Share one phone with your children. Each opens their own lessons with a tap; you plan in Myself, which you can lock. In Settings, under Account Setup.", Icons.Rounded.Group, Tints.blue),
@@ -66,11 +81,13 @@ fun WhatsNewScreen(onBack: () -> Unit) = Page("What’s New", onBack) {
         News("Widgets", "Prayer times, the prayer tracker, the Qur’an and lessons on your Home Screen.", Icons.Rounded.GridView, Tints.indigo),
         News("Appearance", "Choose System, Light or Dark in Settings.", Icons.Rounded.Contrast, Tints.gray),
     )
-    SettingsGroup("Version 1.0.0") {
-        news.forEachIndexed { index, one ->
-            if (index > 0) HorizontalDivider(Modifier.padding(start = 64.dp), color = Daura.colors.line)
-            FeatureRow(one.title, one.icon, one.tint, Modifier.padding(vertical = 4.dp), subtitle = one.text)
-        }
+}
+
+@Composable
+private fun News(version: String, vararg all: News?) = SettingsGroup(version) {
+    all.filterNotNull().forEachIndexed { index, one ->
+        if (index > 0) HorizontalDivider(Modifier.padding(start = 64.dp), color = Daura.colors.line)
+        FeatureRow(one.title, one.icon, one.tint, Modifier.padding(vertical = 4.dp), subtitle = one.text)
     }
 }
 
@@ -78,9 +95,11 @@ fun WhatsNewScreen(onBack: () -> Unit) = Page("What’s New", onBack) {
 internal fun privacyTexts(): List<String> = listOf(
     "Daura has no ads and no analytics, and does not sell your information. It works fully without an account; nothing below about families applies unless a parent signs in.",
     "Your approximate location is used on this phone to work out prayer times and the Qibla, only after you ask for it, and is not sent to Daura. Finding it, and the name of the place, is done by the phone’s own location services, which Google runs on most phones. Without it, prayer times come from your time zone.",
-    "In the Noorani Qaida, Nazra Quran and Practice Hifz, your recitation is checked on this phone and is not sent anywhere for that. In practice on your own, a recording is held in memory for your report, and saved as a temporary file only when you share it. Recordings of lessons are kept on this phone so you can review them, until you delete them, and leave it only when you share, or if a parent turns on syncing them under Account Setup.",
+    "In the Noorani Qaida, Nazra Quran and Practice Hifz, your recitation is checked on this phone and is not sent anywhere for that. In practice on your own, and in Learn Arabic, a recording is held in memory for your report, and saved as a temporary file only when you share it. Recordings of lessons are kept on this phone so you can review them, until you delete them, and leave it only when you share, or if a parent turns on syncing them under Account Setup.",
     "The camera is used only if you turn on Record video for a Noorani Qaida lesson, or Require camera for a quiz, or to scan the code that connects a child’s device. The clips of your child are kept on this phone with the lesson’s recordings, are left out of backups, and leave it only inside a lesson video that you choose to share, or if a parent turns on Sync Video Recording under Account Setup. Deleting an attempt or its recordings deletes them. The code is read on this phone by Google’s scanner, which may send Google technical figures about how it runs, but not the picture.",
-    "Finding ayat by their meaning sends the words you type to Daura’s server. They are not kept with anything that identifies you.",
+    "Ask AI works only after you allow it. Your question is then sent through Daura’s service on Cloudflare to Claude, an AI made by Anthropic, which names the matching places in the app. Your last two questions and the places found for them go with it, so you can ask a follow-up; the app forgets them when you tap Start Over or close it. A random number for this phone goes with it to Daura’s service, to limit how much is asked in a day; your name, account, voice and children’s details do not. Daura does not keep the questions. Anthropic normally deletes them within 30 days. A child’s profile never uses the AI. You can turn it off in the menu of Ask AI.",
+    "When you ask by voice, the phone’s own speech recognition turns it into text. On most phones that is Google’s, which may send the sound to Google under its own privacy policy.",
+    "Without the AI, search looks for your words in the app, and sends them to Daura’s server to find matching ayat. A child’s search stays on the phone.",
     "Qur’an text, translations, recitations, lesson audio and the speech checker are downloaded from Quran.com, QuranEnc.com, EveryAyah.com and Daura’s own servers. Like any website, those servers see your internet address when you download.",
     "Your settings, reading place, prayer log, lessons and results are kept on this phone. If you have turned on Android’s backup, they are part of it, encrypted, in your own Google account. Recordings, clips and downloads are not. You can turn off location, microphone, camera and notifications for Daura in the phone’s settings.",
     "If you share this phone with your children, you can lock your part with your fingerprint, face or screen lock. Android checks it; Daura only learns whether it was you.",
@@ -132,9 +151,9 @@ private val credits = listOf(
     "Prayer times: Umm al-Qura method, calculated on this phone.",
 )
 
-/** The licences of the speech model and the Qur'an font, which ask to be shown with them. */
+/** The licences of the speech model, the Qur'an font and the Urdu font, which ask to be shown with them. */
 private suspend fun licences(context: Context): List<String> = withContext(Dispatchers.IO) {
-    listOf("recite-license.txt", "uthmanic-hafs-license.txt").flatMap { name ->
+    listOf("recite-license.txt", "uthmanic-hafs-license.txt", "noto-nastaliq-urdu-license.txt").flatMap { name ->
         context.assets.open(name).bufferedReader().use { it.readText() }.trim().split(Regex("\\n\\s*\\n"))
     }
 }

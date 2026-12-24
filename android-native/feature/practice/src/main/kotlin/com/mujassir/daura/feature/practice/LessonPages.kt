@@ -67,6 +67,8 @@ import com.mujassir.daura.core.design.LocalArabicFont
 import com.mujassir.daura.core.design.MessageState
 import com.mujassir.daura.core.design.SettingsGroup
 import com.mujassir.daura.core.design.rememberSlots
+import com.mujassir.daura.core.media.ShareAction
+import com.mujassir.daura.core.media.ShareButtons
 import com.mujassir.daura.core.media.SoundFiles
 import com.mujassir.daura.reciteengine.Rule
 import dagger.hilt.android.lifecycle.HiltViewModel

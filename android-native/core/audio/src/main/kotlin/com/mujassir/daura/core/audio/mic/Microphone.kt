@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
@@ -15,6 +16,7 @@ import android.media.AudioRecord
 import android.media.AudioRecordingConfiguration
 import android.media.AudioTimestamp
 import android.media.MediaRecorder
+import android.media.MicrophoneInfo
 import android.os.Process
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
@@ -39,6 +41,9 @@ enum class MicrophoneTrouble {
     Silenced,
 }
 
+/** Where a phone lying on a table hears best. */
+enum class PhoneEnd { Top, Bottom }
+
 /**
  * The microphone, for everything in the app that listens: 16 kHz, 16-bit mono, as little changed by the phone as possible.
  * Each screen has its own; only one can be on at a time. The screen asks for the permission (`RECORD_AUDIO`) first.
@@ -50,6 +55,7 @@ class Microphone @Inject constructor(@ApplicationContext private val context: Co
     private val lock = Any()
     private var running: Run? = null
     private var asked = 0
+    private var end: PhoneEnd? = null
 
     private val _trouble = MutableSharedFlow<MicrophoneTrouble>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     /** Only while it is on. It does not stop by itself: call [stop]. */
@@ -77,6 +83,16 @@ class Microphone @Inject constructor(@ApplicationContext private val context: Co
         }
     }
 
+    /** Where to listen from now on, where the phone has a microphone at both ends and lets an app choose. Otherwise it changes nothing. */
+    fun turnTo(end: PhoneEnd) {
+        val run = synchronized(lock) {
+            if (this.end == end) return
+            this.end = end
+            running
+        }
+        run?.turnTo(end)
+    }
+
     fun stop() {
         val run = synchronized(lock) {
             asked++
@@ -87,7 +103,7 @@ class Microphone @Inject constructor(@ApplicationContext private val context: Co
 
     /** One time that the microphone is on. */
     private inner class Run(takeSound: Boolean, private val onSound: (ShortArray, Long) -> Unit) {
-        private val record = open()
+        private val record = open().also { record -> end?.let { choose(record, it) } }
         @Volatile private var over = false
 
         private val focus = if (!takeSound) null else AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
@@ -127,6 +143,10 @@ class Microphone @Inject constructor(@ApplicationContext private val context: Co
 
         fun begin() { thread(name = "Microphone") { listen() } }
 
+        // Not while it is let go.
+        fun turnTo(end: PhoneEnd) = synchronized(record) { if (!released) choose(record, end) }
+        private var released = false
+
         /** It was turned off before it began. */
         fun drop() {
             end()
@@ -135,7 +155,7 @@ class Microphone @Inject constructor(@ApplicationContext private val context: Co
 
         private fun letGo() {
             runCatching { record.stop() }
-            record.release()
+            synchronized(record) { released = true; record.release() }
         }
 
         private fun listen() {
@@ -197,6 +217,16 @@ class Microphone @Inject constructor(@ApplicationContext private val context: Co
             record.release()
         }
         throw MicrophoneUnavailable()
+    }
+
+    /** The highest or the lowest microphone, going by where the phone says they are. */
+    private fun choose(record: AudioRecord, end: PhoneEnd) {
+        val places = try { audio.microphones } catch (_: IOException) { return }
+            .filter { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC && it.position != MicrophoneInfo.POSITION_UNKNOWN }
+        val devices = audio.getDevices(AudioManager.GET_DEVICES_INPUTS).filter { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }
+        val found = devices.mapNotNull { device -> places.firstOrNull { it.address == device.address }?.let { device to it.position.y } }
+        if (found.size < 2) return
+        record.preferredDevice = (if (end == PhoneEnd.Top) found.maxBy { it.second } else found.minBy { it.second }).first
     }
 
     companion object {

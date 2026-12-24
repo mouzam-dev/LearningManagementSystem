@@ -12,7 +12,8 @@ object Routes {
     @Serializable data object Today
     @Serializable data object Quran
     @Serializable data object Learn
-    @Serializable data object Prayer
+    /** Ask AI; Search for a child. */
+    @Serializable data object Ask
     @Serializable data object Settings
 
     // Qur'an
@@ -21,11 +22,11 @@ object Routes {
     /** [kind]: `15`, `16` or `madinah`. [page] 0: the last page read. [verse]: a verse index from 0, or -1. */
     @Serializable data class Mushaf(val kind: String, val page: Int = 0, val verse: Int = -1)
     @Serializable data object OfflineRecitations
-    /** Finds ayat by their meaning. */
-    @Serializable data object QuranSearch
 
     // Practice. [quick]: go straight on with today's lesson, if there is one.
     @Serializable data class Qaida(val quick: Boolean = false)
+    /** A page of the Qaida to read. [page] -1: the one last read. */
+    @Serializable data class QaidaPage(val page: Int = -1, val play: Boolean = false)
     @Serializable data class Nazra(val surah: Int = 0, val ayah: Int = 0, val lessons: Boolean = false)
     @Serializable data class Hifz(val surah: Int = 0, val ayah: Int = 0, val lessons: Boolean = false)
     /** Lesson Setup: the defaults of Qaida lessons. */
@@ -36,10 +37,25 @@ object Routes {
     @Serializable data class Lesson(val kind: String, val id: String, val attempt: String? = null)
 
     // Prayer and Learn
+    /** Prayer times. They open from Today. */
+    @Serializable data object Prayer
     @Serializable data object Tracker
     @Serializable data object Qibla
-    @Serializable data object Duas
+    /** [query]: a search already made, to show one dua. */
+    @Serializable data class Duas(val query: String = "")
+    @Serializable data object LearnDuas
+    /** A set of duas; "quran": all that are from the Qur'an. */
+    @Serializable data class LearnDuaSet(val set: String)
+    @Serializable data class LearnDua(val id: String, val quranOnly: Boolean = false)
     @Serializable data object LearnSalah
+    @Serializable data class SalahChapter(val id: Int)
+    /** [id]: the place of its first passage, as in `SalahTopic`. */
+    @Serializable data class SalahLesson(val id: String)
+    /** The course of four books. Only where `Who.hasArabicCourse`. */
+    @Serializable data object LearnArabic
+    @Serializable data class ArabicUnit(val unit: String)
+    /** [part]: words, dialogue and so on, or empty for the first. */
+    @Serializable data class ArabicLesson(val unit: String, val lesson: Int, val part: String = "")
 
     // People
     @Serializable data object AccountSetup

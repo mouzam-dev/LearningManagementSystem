@@ -83,7 +83,7 @@ android-native/
 │   └── content/         Mushaf, Qaida, duas, Salah files and their readers
 ├── recite-engine/       Pure Kotlin: following, rules, scoring. No Android imports
 ├── recite-model/        ONNX Runtime, model download
-├── feature/             today, quran, qaida, practice (Nazra + Hifz), prayer, family, settings
+├── feature/             today, quran, qaida, practice (Nazra + Hifz), prayer, arabic, family, settings
 ├── widgets/             Glance
 └── benchmark/           Startup, scrolling, recitation speed
 ```

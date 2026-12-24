@@ -10,6 +10,7 @@ import androidx.navigation.toRoute
 import com.mujassir.daura.core.audio.mic.MicrophoneUnavailable
 import com.mujassir.daura.core.content.qaida.QaidaBook
 import com.mujassir.daura.core.content.qaida.QaidaMark
+import com.mujassir.daura.core.design.Routes
 import com.mujassir.daura.core.data.settings.AppSettings
 import com.mujassir.daura.core.data.settings.setting
 import com.mujassir.daura.recitemodel.ReciteModel
@@ -118,7 +119,7 @@ internal class PageModel @Inject constructor(
         player.onLost = ::stop
         viewModelScope.launch { ear.trouble.collect { stop() } }
         viewModelScope.launch {
-            val route = saved.toRoute<ReadPage>()
+            val route = saved.toRoute<Routes.QaidaPage>()
             val book = desk.content.book()
             desk.store.awaitLoaded()
             // After Android stopped the app it opens where the reader had come to.

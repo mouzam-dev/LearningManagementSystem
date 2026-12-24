@@ -51,6 +51,8 @@ import com.mujassir.daura.core.audio.Reciter
 import com.mujassir.daura.core.audio.ReciterPhotos
 import com.mujassir.daura.core.data.lessons.QuranPractice
 import com.mujassir.daura.core.data.settings.AppSettings
+import com.mujassir.daura.core.media.ShareAction
+import com.mujassir.daura.core.media.ShareButtons
 import com.mujassir.daura.core.design.ArabicLabel
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraScreen

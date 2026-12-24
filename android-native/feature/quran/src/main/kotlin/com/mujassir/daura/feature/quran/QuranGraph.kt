@@ -9,7 +9,6 @@ fun NavGraphBuilder.quranGraph(nav: NavController) {
     composable<Routes.Quran> { QuranScreen(nav) }
     composable<Routes.FlowingReader> { FlowingReader(nav) }
     composable<Routes.Mushaf> { MushafReader(nav) }
-    composable<Routes.QuranSearch> { MeaningSearchScreen(nav) }
     composable<Routes.OfflineRecitations> { OfflineRecitationsScreen(nav) }
     composable<Downloads> { DownloadsScreen(nav) }
 }

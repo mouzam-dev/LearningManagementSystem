@@ -6,6 +6,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Schedule
@@ -24,6 +25,7 @@ enum class TodayCard(val key: String, val title: String, val detail: String, val
     Qaida("qaida", "Noorani Qaida", "Pick up your lesson. Shows once you've opened the Qaida.", Icons.Rounded.Translate, Color(0xFF835D18), Stage.Qaida),
     Nazra("nazra", "Nazra Quran", "Recite after a reciter, from the surah you practised last", Icons.Rounded.Mic, Tints.red, Stage.Nazra),
     Hifz("hifz", "Practice Hifz", "Recite from memory, with the ayat you've memorised", Icons.Rounded.Psychology, Tints.purple, Stage.Hifz),
+    Arabic("arabic", "Learn Arabic", "Go on with your lesson. Shows once you've opened Learn Arabic.", Icons.Rounded.Language, Tints.indigo),
     Shortcuts("shortcuts", "Shortcuts", "Qibla, duas, Nazra, Hifz and more", Icons.Rounded.GridView, Tints.indigo),
     Verse("verse", "Verse of the Day", "A new ayah each day. Comes first when you open Today for the first time that day.", Icons.Rounded.FormatQuote, Color(0xFFA2761C));
 
@@ -34,8 +36,9 @@ enum class TodayCard(val key: String, val title: String, val detail: String, val
 data class TodayLayout(val order: List<TodayCard> = TodayCard.entries, val hidden: Set<TodayCard> = emptySet()) {
     override fun toString() = order.joinToString(",") { if (it in hidden) "-${it.key}" else it.key }
 
-    fun visible(qaidaStarted: Boolean, hasChildren: Boolean, places: List<Stage>): List<TodayCard> = order.filter {
-        it !in hidden && (it != TodayCard.Qaida || qaidaStarted) && (it != TodayCard.Children || hasChildren) && (it.stage == null || it.stage in places)
+    fun visible(qaidaStarted: Boolean, hasChildren: Boolean, places: List<Stage>, arabicStarted: Boolean): List<TodayCard> = order.filter {
+        it !in hidden && (it != TodayCard.Qaida || qaidaStarted) && (it != TodayCard.Children || hasChildren) && (it.stage == null || it.stage in places) &&
+            (it != TodayCard.Arabic || arabicStarted)
     }
 
     fun show(card: TodayCard, shown: Boolean) = copy(hidden = if (shown) hidden - card else hidden + card)

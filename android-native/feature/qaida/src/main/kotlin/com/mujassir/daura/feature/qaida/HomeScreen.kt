@@ -30,8 +30,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,17 +74,20 @@ import com.mujassir.daura.core.data.lessons.percent
 import com.mujassir.daura.core.data.people.Child
 import com.mujassir.daura.core.data.people.Relation
 import com.mujassir.daura.core.data.people.Stage
+import com.mujassir.daura.core.data.settings.SupportLanguage
 import com.mujassir.daura.core.design.ArabicLabel
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraCard
 import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.HeroCard
+import com.mujassir.daura.core.design.LearnSection
 import com.mujassir.daura.core.design.LoadingState
+import com.mujassir.daura.core.design.LocalSupportLanguage
 import com.mujassir.daura.core.design.ProgressRing
 import com.mujassir.daura.core.design.Routes
 import com.mujassir.daura.core.design.SectionTitle
+import com.mujassir.daura.core.design.SupportTitle
 import com.mujassir.daura.core.design.Tints
-import com.mujassir.daura.core.design.UrduText
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -106,10 +109,11 @@ internal fun HomeScreen(quick: Boolean, onBack: () -> Unit, model: HomeModel = h
     DauraScreen("Noorani Qaida", onBack, actions = { if (now != null && now.canPlan) HomeMenu(now, go) }) { padding ->
         if (now == null) { LoadingState("Opening the Qaida…", Modifier.padding(padding)); return@DauraScreen }
         var tab by rememberSaveable(now.child?.id) { mutableStateOf(HistoryTab.ToDo) }
+        val support = LocalSupportLanguage.current
         var passedToo by rememberSaveable(now.child?.id) { mutableStateOf(false) }
         val shown = if (now.child != null) now.lessons.filter { HistoryTab.of(it.passed, it.due, now.now.today) == tab } else now.lessons.filter { passedToo || !it.passed }
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item("urdu") { UrduText("نورانی قاعدہ", Modifier.fillMaxWidth(), MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center), Daura.colors.green) }
+            if (support != SupportLanguage.English) item("support") { SupportTitle(LearnSection.Qaida, Modifier.fillMaxWidth(), MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center)) }
             if (now.children.isNotEmpty() && !now.now.who.isChildView) item("chips") { Chips(now.children, now.child, model::show) }
 
             val nothingForMe = now.isParent && now.today == QaidaToday.Nothing
@@ -357,7 +361,7 @@ private fun ContinueCard(state: HomeModel.State, go: (Any) -> Unit, practise: (S
     val page = state.page
     val lesson = state.book.lessonOn(page)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open the page") { go(ReadPage(page)) }, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open the page") { go(Routes.QaidaPage(page)) }, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             Thumbnail(page, width = 58.dp)
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
                 Caption("Quick play")
@@ -378,7 +382,7 @@ private fun ContinueCard(state: HomeModel.State, go: (Any) -> Unit, practise: (S
 private fun QuickPlay(state: HomeModel.State, go: (Any) -> Unit, practise: (String, List<QaidaMark>) -> Unit) = DauraCard {
     val page = state.page
     val lesson = state.book.lessonOn(page)
-    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open the page") { go(ReadPage(page)) }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open the page") { go(Routes.QaidaPage(page)) }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Thumbnail(page)
         Column(Modifier.weight(1f)) {
             Text(lesson?.english ?: "Noorani Qaida", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = Daura.colors.ink)
@@ -396,7 +400,7 @@ private fun QuickButtons(state: HomeModel.State, go: (Any) -> Unit, practise: (S
     val next = remember(state) { state.progress.next(state.page) }
     val weak = state.progress.weak.take(10)
     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
-        QuickButton("Listen", Icons.AutoMirrored.Rounded.VolumeUp, onGreen, filled = true) { go(ReadPage(state.page, play = true)) }
+        QuickButton("Listen", Icons.AutoMirrored.Rounded.VolumeUp, onGreen, filled = true) { go(Routes.QaidaPage(state.page, play = true)) }
         QuickButton("Practise", Icons.Rounded.Mic, onGreen, enabled = next.isNotEmpty(), label = "Practise ${next.size} items, checked") { practise("Quick practice", next) }
         if (weak.isNotEmpty()) QuickButton("Improve ${weak.size}", Icons.Rounded.TrackChanges, onGreen, label = "Practise ${weak.size} letters to improve") { practise("Letters to improve", weak) }
     }

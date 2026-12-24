@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,9 +42,9 @@ import com.mujassir.daura.feature.prayer.PrayerTrackerCard
 import com.mujassir.daura.feature.prayer.rememberTimeFormat
 import kotlinx.coroutines.launch
 
-/** Cards that each person shows, hides and puts in order. [canSearch]: the Qur'an feature has its search screen. */
+/** Cards that each person shows, hides and puts in order. */
 @Composable
-fun TodayScreen(onOpen: (Any) -> Unit, onPrayer: () -> Unit, canSearch: Boolean, model: TodayViewModel = hiltViewModel()) {
+fun TodayScreen(onOpen: (Any) -> Unit, model: TodayViewModel = hiltViewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -58,7 +59,8 @@ fun TodayScreen(onOpen: (Any) -> Unit, onPrayer: () -> Unit, canSearch: Boolean,
         onStopOrDispose {}
     }
 
-    DauraScreen("Today") { padding ->
+    // Customizing is also at the end of the screen; here it is seen without scrolling there.
+    DauraScreen("Today", actions = { IconButton({ customizing = true }) { Icon(Icons.Rounded.Tune, "Customize Today") } }) { padding ->
         LazyColumn(
             state = list, contentPadding = PaddingValues(16.dp, padding.calculateTopPadding(), 16.dp, padding.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -75,7 +77,7 @@ fun TodayScreen(onOpen: (Any) -> Unit, onPrayer: () -> Unit, canSearch: Boolean,
                         when (card) {
                             TodayCard.Prayer -> {
                                 val place by model.place.collectAsStateWithLifecycle()
-                                NextPrayerCard(place, size = state.size, onOpen = { if (reorder.held == null) onPrayer() })
+                                NextPrayerCard(place, size = state.size, onOpen = { open(Routes.Prayer) })
                             }
                             TodayCard.Tracker -> Titled("Prayer tracker") { PrayerTrackerCard({ open(Routes.Tracker) }) }
                             TodayCard.Quran -> Titled("Qur'an") { QuranCard(model, open) }
@@ -83,7 +85,8 @@ fun TodayScreen(onOpen: (Any) -> Unit, onPrayer: () -> Unit, canSearch: Boolean,
                             TodayCard.Qaida, TodayCard.Nazra, TodayCard.Hifz -> LearningRow(card, state.learning[card.stage]) {
                                 open(if (card == TodayCard.Qaida) Routes.Qaida() else if (card == TodayCard.Nazra) Routes.Nazra() else Routes.Hifz())
                             }
-                            TodayCard.Shortcuts -> Titled("Shortcuts") { ShortcutsCard(state.who.places, canSearch, open) }
+                            TodayCard.Arabic -> ArabicRow(state.arabic) { open(Routes.LearnArabic) }
+                            TodayCard.Shortcuts -> Titled("Shortcuts") { ShortcutsCard(state.who.places, state.who.isChildView, open) }
                             TodayCard.Verse -> Titled("Verse of the day") { VerseCard(state.verse) }
                         }
                     }

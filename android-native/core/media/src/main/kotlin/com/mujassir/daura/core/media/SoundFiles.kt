@@ -1,10 +1,12 @@
 package com.mujassir.daura.core.media
 
+import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import android.net.Uri
 import java.io.File
 import java.io.IOException
 import java.nio.ByteOrder
@@ -28,11 +30,19 @@ object SoundFiles {
      * Part of any sound file, in seconds. null when it cannot be read. Only that part is decoded, so a letter near the end of
      * a long recording comes as quickly as the first.
      */
-    suspend fun read(file: File, from: Double = 0.0, to: Double = Double.MAX_VALUE): FloatArray? = withContext(Dispatchers.IO) {
+    suspend fun read(file: File, from: Double = 0.0, to: Double = Double.MAX_VALUE): FloatArray? = read({ it.setDataSource(file.path) }, from, to)
+
+    /** The same for a file, or an asset of the app (`asset:///`). */
+    suspend fun read(context: Context, uri: Uri, from: Double = 0.0, to: Double = Double.MAX_VALUE): FloatArray? {
+        val asset = uri.toString().removePrefix("asset:///").takeIf { it != uri.toString() } ?: return read({ it.setDataSource(context, uri, null) }, from, to)
+        return read({ source -> context.assets.openFd(asset).use { source.setDataSource(it.fileDescriptor, it.startOffset, it.length) } }, from, to)
+    }
+
+    private suspend fun read(open: (MediaExtractor) -> Unit, from: Double, to: Double): FloatArray? = withContext(Dispatchers.IO) {
         val source = MediaExtractor()
         var codec: MediaCodec? = null
         try {
-            source.setDataSource(file.path)
+            open(source)
             val track = (0 until source.trackCount).firstOrNull { source.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
                 ?: return@withContext null
             source.selectTrack(track)

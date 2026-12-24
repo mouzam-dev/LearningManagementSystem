@@ -141,7 +141,7 @@ fun IconTile(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, size
 /** An icon tile, a title and an optional subtitle, for lists and menus. */
 @Composable
 fun FeatureRow(
-    title: String, icon: ImageVector, tint: Color, modifier: Modifier = Modifier, urdu: String? = null, subtitle: String? = null,
+    title: String, icon: ImageVector, tint: Color, modifier: Modifier = Modifier, section: LearnSection? = null, subtitle: String? = null,
     onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {},
 ) {
     Row(
@@ -152,7 +152,7 @@ fun FeatureRow(
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = Daura.colors.ink)
-                if (urdu != null) UrduText(urdu, style = MaterialTheme.typography.bodyMedium, color = Daura.colors.green)
+                if (section != null) SupportTitle(section)
             }
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted)
         }

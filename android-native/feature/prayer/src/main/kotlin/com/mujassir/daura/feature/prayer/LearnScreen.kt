@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -32,16 +33,18 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mujassir.daura.core.content.arabic.hasArabicCourse
 import com.mujassir.daura.core.data.people.People
 import com.mujassir.daura.core.data.people.Stage
 import com.mujassir.daura.core.design.ArabicLabel
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.FeatureRow
+import com.mujassir.daura.core.design.LearnSection
 import com.mujassir.daura.core.design.Routes
 import com.mujassir.daura.core.design.SettingsGroup
+import com.mujassir.daura.core.design.SupportTitle
 import com.mujassir.daura.core.design.Tints
-import com.mujassir.daura.core.design.UrduText
 import com.mujassir.daura.core.design.rememberSlots
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -64,22 +67,25 @@ fun LearnScreen(onOpen: (Any) -> Unit, model: LearnViewModel = hiltViewModel()) 
                     }
                     FlowRow(Modifier.weight(1f), Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                         Text(Stage.Qaida.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        UrduText("نورانی قاعدہ", style = MaterialTheme.typography.bodyLarge, color = Daura.colors.green)
+                        SupportTitle(LearnSection.Qaida, style = MaterialTheme.typography.bodyLarge)
                     }
                     Chevron()
                 }
             }
             if (Stage.Nazra in places || Stage.Hifz in places) SettingsGroup("Qur'an") {
-                if (Stage.Nazra in places) FeatureRow(Stage.Nazra.title, Icons.Rounded.Mic, Tints.red, urdu = "ناظرہ قرآن",
+                if (Stage.Nazra in places) FeatureRow(Stage.Nazra.title, Icons.Rounded.Mic, Tints.red, section = LearnSection.Nazra,
                     subtitle = "Practice Tilawat: listen, repeat and improve", onClick = { onOpen(Routes.Nazra()) }) { Chevron() }
                 if (Stage.Nazra in places && Stage.Hifz in places) HorizontalDivider(Modifier.padding(start = 64.dp), color = Daura.colors.line)
-                if (Stage.Hifz in places) FeatureRow(Stage.Hifz.title, Icons.Rounded.Psychology, Tints.purple, urdu = "حفظ قرآن",
+                if (Stage.Hifz in places) FeatureRow(Stage.Hifz.title, Icons.Rounded.Psychology, Tints.purple, section = LearnSection.Hifz,
                     subtitle = "Recite from memory and check each word", onClick = { onOpen(Routes.Hifz()) }) { Chevron() }
             }
+            if (who.hasArabicCourse) SettingsGroup("Arabic language") {
+                FeatureRow("Learn Arabic", Icons.Rounded.Translate, Tints.indigo, section = LearnSection.Arabic, subtitle = "Four books of dialogues, words and quizzes", onClick = { onOpen(Routes.LearnArabic) }) { Chevron() }
+            }
             if (!who.isChildView) SettingsGroup("Prayer") {
-                FeatureRow("Duas", Icons.Rounded.VolunteerActivism, Tints.teal, subtitle = "Daily supplications with meaning", onClick = { onOpen(Routes.Duas) }) { Chevron() }
+                FeatureRow("Duas", Icons.Rounded.VolunteerActivism, Tints.teal, section = LearnSection.Duas, subtitle = "Daily duas with sound, meaning and source", onClick = { onOpen(Routes.LearnDuas) }) { Chevron() }
                 HorizontalDivider(Modifier.padding(start = 64.dp), color = Daura.colors.line)
-                FeatureRow("Learn Salah", Icons.Rounded.Mosque, Tints.orange, subtitle = "The prayer step by step", onClick = { onOpen(Routes.LearnSalah) }) { Chevron() }
+                FeatureRow("Learn Salah", Icons.Rounded.Mosque, Tints.orange, section = LearnSection.Salah, subtitle = "The prayer step by step", onClick = { onOpen(Routes.LearnSalah) }) { Chevron() }
             }
         }
     }

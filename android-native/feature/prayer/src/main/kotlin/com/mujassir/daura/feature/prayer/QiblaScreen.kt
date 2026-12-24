@@ -291,7 +291,8 @@ private fun Dial(bearing: Double, heading: () -> Float, aligned: Boolean) {
         val side = 28.dp.toPx()
         val corner = Offset(kaaba.x - side / 2, kaaba.y - side / 2)
         val edge = 2.dp.toPx()
-        drawRoundRect(if (aligned) colors.green else colors.card, corner - Offset(edge, edge), Size(side + 2 * edge, side + 2 * edge), CornerRadius(6.dp.toPx()))
+        drawRoundRect(// On the dark card it needs a light edge, or it could not be seen.
+            if (aligned) colors.green else if (colors.isDark) Color(0xFFEBEBEB) else colors.card, corner - Offset(edge, edge), Size(side + 2 * edge, side + 2 * edge), CornerRadius(6.dp.toPx()))
         drawRoundRect(Color(0xFF1A1A1A), corner, Size(side, side), CornerRadius(4.dp.toPx()))
         drawRect(Color(0xFFD9AE55), corner + Offset(0f, side * 0.25f), Size(side, side * 0.15f))
 
