@@ -13,6 +13,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -255,6 +256,16 @@ class AskTest {
         compose.onNodeWithText("Nothing found").assertExists()
         save("child")
         compose.onAllNodesWithText("Use AI").assertCountEquals(0)
+        // The phone's speech recognition may send the sound away, so a child only types.
+        compose.onAllNodesWithContentDescription("Ask by voice").assertCountEquals(0)
+        model.speak()
+        assertFalse(model.voice.state.value.isListening)
+        assertEquals("", ear.language)
+        people.openMyself()
+        wait { !model.isChild.value }
+        compose.onNodeWithContentDescription("Ask by voice").assertExists()
+        model.speak(AskVoice.Language.Urdu)
+        assertEquals("ur-PK", ear.language)
     }
 
     @Test fun `asking by voice`() {
