@@ -1,10 +1,14 @@
 package com.mujassir.daura.feature.settings
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -28,6 +32,7 @@ import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -115,8 +120,13 @@ internal fun familyPrivacyTexts(): List<String> = listOf(
     "A parent can delete the family’s data, or their account, in Settings under Account Setup, Account and Data. It is removed from the server at once and from backups within 30 days.",
 )
 
+/** The policy on the web, the same address as in the Play Console. Google Play asks for a link to it in the app. */
+private const val PRIVACY_POLICY = "https://mujassir.com/daura-ilmiyah/privacy/"
+private const val TERMS = "https://mujassir.com/daura-ilmiyah/terms/"
+
 @Composable
 fun PrivacyScreen(onBack: () -> Unit) = Page("Privacy", onBack) {
+    WebLink("Read the Full Privacy Policy", PRIVACY_POLICY)
     privacyTexts().forEach { Paragraph(it) }
     if (hasFamily) {
         Heading("Family")
@@ -124,8 +134,18 @@ fun PrivacyScreen(onBack: () -> Unit) = Page("Privacy", onBack) {
     }
 }
 
+/** Opens in the browser. A phone without one keeps the text on the screen. */
+@Composable
+private fun WebLink(title: String, address: String) {
+    val context = LocalContext.current
+    OutlinedButton({
+        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) } catch (_: ActivityNotFoundException) { }
+    }, Modifier.heightIn(min = 48.dp)) { Text(title) }
+}
+
 @Composable
 fun TermsScreen(onBack: () -> Unit) = Page("Terms of Service", onBack) {
+    WebLink("Read the Full Terms", TERMS)
     Paragraph("Daura is for learning to read the Qur’an and for the prayer. Use it for your own study.")
     Paragraph("Recitations, translations and lesson material belong to their owners. Use them for your own study.")
     Paragraph("Prayer times, the Qibla, and translations are aids. Check them against a reliable local source when the result matters.")
