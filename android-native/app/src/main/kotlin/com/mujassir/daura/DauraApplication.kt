@@ -2,6 +2,7 @@ package com.mujassir.daura
 
 import android.app.Application
 import android.app.UiModeManager
+import android.os.Build
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -40,8 +41,9 @@ class DauraApplication : Application(), Configuration.Provider {
         })
     }
 
-    /** Told to the system, so that the start screen follows it too. */
+    /** Told to the system, so that the start screen follows it too. Before Android 12 the app is always light, see [MainActivity]. */
     private fun showAppearance() {
+        if (Build.VERSION.SDK_INT < 31) return
         val mode = when (settings[Settings.appearance]) {
             "light" -> UiModeManager.MODE_NIGHT_NO
             "dark" -> UiModeManager.MODE_NIGHT_YES

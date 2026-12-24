@@ -39,7 +39,7 @@ class Downloader @Inject constructor(private val http: OkHttpClient) {
             into.parentFile?.mkdirs()
             val part = File(into.path + ".part")
             fetch(url, part, resume = true, progress)
-            val head = part.inputStream().use { it.readNBytes(64) }
+            val head = part.inputStream().use { input -> ByteArray(64).let { it.copyOf(input.read(it).coerceAtLeast(0)) } }
             if (looksLikeWebPage(head) || !accept(head) || sha256 != null && !hash(part).equals(sha256, ignoreCase = true)) {
                 part.delete()
                 throw BadDownload("The file from ${url.substringBefore('?')} is not the one expected")

@@ -19,7 +19,7 @@ android {
     compileSdk { version = release(37) }
     defaultConfig {
         applicationId = "com.mujassir.daura"
-        minSdk { version = release(36) }
+        minSdk { version = release(29) }
         targetSdk { version = release(37) }
         versionName = providers.gradleProperty("daura.versionName").get()
         versionCode = providers.gradleProperty("daura.versionCode").get().toInt()

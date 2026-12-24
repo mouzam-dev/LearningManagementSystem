@@ -18,6 +18,7 @@ import android.media.AudioTimestamp
 import android.media.MediaRecorder
 import android.media.MicrophoneInfo
 import android.os.Process
+import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import javax.inject.Inject
@@ -135,7 +136,7 @@ class Microphone @Inject constructor(@ApplicationContext private val context: Co
                 record.release()
                 throw reason as? MicrophoneUnavailable ?: MicrophoneUnavailable()
             }
-            context.registerReceiver(unplugged, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), Context.RECEIVER_NOT_EXPORTED)
+            ContextCompat.registerReceiver(context, unplugged, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED)
             record.registerAudioRecordingCallback(context.mainExecutor, silenced)
         }
 

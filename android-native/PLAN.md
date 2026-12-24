@@ -39,7 +39,7 @@ These are starting targets. Phase 0 measures the same actions on the iPhone app,
 
 | Topic | Choice | Why |
 |---|---|---|
-| Minimum Android | 16 (API 36) | Covers the target phones and avoids code for old versions. Lowered in phase 8 |
+| Minimum Android | 10 (API 29) | Tried on an Android 10 emulator. Android 8 and 9 need more changes. Before Android 12 the app is always light |
 | Target Android | 17 (API 37) | What the target phones run. Google Play requires at least 36 |
 | Design | Standard Material 3 components with Daura's colours, type and shapes | Feels like Android, looks like Daura |
 | State | `ViewModel` + `StateFlow`, one-way data flow | Closest to the iOS `@Observable` stores |

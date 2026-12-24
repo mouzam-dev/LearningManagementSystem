@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.util.Log
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -146,7 +147,7 @@ class WidgetSync @Inject constructor(
         }
         alarms.setWindow(AlarmManager.RTC, at, WINDOW_LENGTH, alarm(WINDOW))
         try {
-            if (alarms.canScheduleExactAlarms()) alarms.setExact(AlarmManager.RTC, at, alarm(EXACT))
+            if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) alarms.setExact(AlarmManager.RTC, at, alarm(EXACT))
         } catch (_: SecurityException) {}
     }
 
@@ -154,8 +155,9 @@ class WidgetSync @Inject constructor(
         context, which, Intent(context, WidgetTurnReceiver::class.java).setAction(WidgetTurnReceiver.TURN), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    /** What the widget picker shows, drawn by the widgets themselves. Once for each version and language, as Android limits how often. */
+    /** What the widget picker shows, drawn by the widgets themselves. Once for each version and language, as Android limits how often. Before Android 15 the picker shows the pictures named in the widgets' own files. */
     private suspend fun showPreviews() {
+        if (Build.VERSION.SDK_INT < 35) return
         val version = context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
         val wanted = "$version ${context.resources.configuration.locales.toLanguageTags()}"
         if (settings[PREVIEWS] == wanted) return

@@ -174,7 +174,7 @@ object Samples {
     val prayer = PrayerView("Lahore", PrayerKind.Asr, "3:20 PM", null, PrayerKind.daily.mapIndexed { i, kind ->
         PrayerView.Line(kind, times[i], if (i < 2) PrayerView.When.Past else if (i == 2) PrayerView.When.Next else PrayerView.When.Later)
     }, isTomorrow = false)
-    val tracker = TrackerView("", LocalDate.EPOCH, false, PrayerKind.daily.mapIndexed { i, kind -> TrackerView.Tick(kind, times[i], i < 2, i < 2) }, 6, false)
+    val tracker = TrackerView("", LocalDate.ofEpochDay(0), false, PrayerKind.daily.mapIndexed { i, kind -> TrackerView.Tick(kind, times[i], i < 2, i < 2) }, 6, false)
     val quran = QuranView("15-Line Mushaf", "Page 293 · Al-Kahf 18:10", "Mishary Rashid Alafasy", isOn = false, canPause = false)
     val learning = LearningView(listOf(
         LearningTile(Stage.Qaida, "Joined letters", "Page 12 · 10 words", 12 / 39f), LearningTile(Stage.Nazra, "Al-Mulk", "Ayat 1–5"),

@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 val Context.isCameraAllowed: Boolean get() = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -71,7 +72,7 @@ fun CameraPreview(camera: LessonCamera, modifier: Modifier = Modifier) {
     val request by camera.surface.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val turned = LocalConfiguration.current
-    LaunchedEffect(turned, request != null) { camera.turned(context.display.rotation) }
+    LaunchedEffect(turned, request != null) { camera.turned(ContextCompat.getDisplayOrDefault(context).rotation) }
     // Drawn with the rest of the screen, so that its corners can be round.
     request?.let { CameraXViewfinder(it, modifier, implementationMode = ImplementationMode.EMBEDDED) }
 }

@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Looper
 import android.util.LruCache
 import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -102,7 +103,7 @@ internal class SoundHold(private val context: Context, private val onLost: () ->
             .setOnAudioFocusChangeListener { change -> if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) onLost() }.build()
         if (audio.requestAudioFocus(made) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return false
         request = made
-        context.registerReceiver(unplugged, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), Context.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(context, unplugged, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED)
         return true
     }
 

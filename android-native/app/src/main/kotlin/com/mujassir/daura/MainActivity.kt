@@ -1,6 +1,9 @@
 package com.mujassir.daura
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -22,6 +25,12 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
     private val model: ShellViewModel by viewModels()
+
+    /** Always light before Android 12, where an app cannot tell the system its own appearance. */
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        if (Build.VERSION.SDK_INT < 31) applyOverrideConfiguration(Configuration().apply { uiMode = Configuration.UI_MODE_NIGHT_NO })
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The start screen stays until the children are read, which takes a moment: they decide what may show.
