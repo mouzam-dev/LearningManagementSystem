@@ -93,7 +93,12 @@ class AskModel @Inject constructor(
         // What is on screen came from the AI.
         if (!on) clear()
     }
-    fun speak(language: AskVoice.Language) { settings[LANGUAGE] = language.key; voice.start(language) }
+    /** Never in a child's view: the phone's speech recognition may send the sound to Google. */
+    fun speak(language: AskVoice.Language = this.language.value) {
+        if (people.who.value.isChildView) return
+        settings[LANGUAGE] = language.key
+        voice.start(language)
+    }
 
     fun clear() {
         job?.cancel()

@@ -193,7 +193,7 @@ private fun LazyListScope.welcome(isChild: Boolean, onAsk: (String) -> Unit) {
         Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
             Icon(Icons.Rounded.Search, null, Modifier.size(48.dp), tint = Daura.colors.green)
             Text(if (isChild) "What are you looking for?" else "Ask in your own words", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Text(if (isChild) "Type or say the name of a lesson or a surah." else "Daura takes you to the ayah, dua or lesson. It finds places in the app and does not write answers.",
+            Text(if (isChild) "Type the name of a lesson or a surah." else "Daura takes you to the ayah, dua or lesson. It finds places in the app and does not write answers.",
                 style = MaterialTheme.typography.bodyMedium, color = Daura.colors.muted, textAlign = TextAlign.Center)
         }
     }
@@ -380,7 +380,7 @@ private const val LONG = 40
 private fun QuestionBar(question: String, onChange: (String) -> Unit, onSubmit: () -> Unit, isChild: Boolean, canFollowUp: Boolean, model: AskModel, voice: AskVoice.State) {
     val language by model.language.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
-    val microphone = rememberMicrophoneAccess { allowed -> if (allowed) { focus.clearFocus(); onChange(""); model.voice.start(model.language.value) } else model.voice.refused() }
+    val microphone = rememberMicrophoneAccess { allowed -> if (allowed) { focus.clearFocus(); onChange(""); model.speak() } else model.voice.refused() }
     Column(Modifier.fillMaxWidth().background(Daura.colors.canvas).padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
         if (voice.isListening) Row(Modifier.widthIn(max = 728.dp).fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Icon(Icons.Rounded.GraphicEq, null, tint = Daura.colors.red)
@@ -395,7 +395,7 @@ private fun QuestionBar(question: String, onChange: (String) -> Unit, onSubmit: 
                     trailingIcon = if (question.isNotEmpty() && !voice.isListening) { { IconButton({ onChange("") }) { Icon(Icons.Rounded.Close, "Clear", tint = Daura.colors.muted) } } } else null,
                     colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
                 )
-                IconButton({ if (voice.isListening) model.voice.stop() else microphone.ask() }) {
+                if (!isChild) IconButton({ if (voice.isListening) model.voice.stop() else microphone.ask() }) {
                     if (voice.isListening) Icon(Icons.Rounded.Stop, "Stop listening", tint = Daura.colors.red) else Icon(Icons.Rounded.Mic, "Ask by voice", tint = Daura.colors.green)
                 }
                 IconButton(onSubmit, enabled = question.isNotBlank(), shape = CircleShape, colors = IconButtonDefaults.filledIconButtonColors()) { Icon(Icons.Rounded.ArrowUpward, "Search") }
