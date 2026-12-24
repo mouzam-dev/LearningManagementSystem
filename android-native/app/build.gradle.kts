@@ -39,6 +39,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Names for native crashes in the Play Console. Needs the NDK; libraries that come stripped have none to give.
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             // Without the upload key a release build is signed for testing only.
             signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
