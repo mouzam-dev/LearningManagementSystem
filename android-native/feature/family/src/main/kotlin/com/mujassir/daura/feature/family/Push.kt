@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.messaging.FirebaseMessaging
@@ -96,7 +97,7 @@ class FamilyAlerts @Inject constructor(@ApplicationContext private val context: 
     /** Set by the app as it comes and goes: nothing pops up over the app itself. */
     @Volatile var inFront = false
 
-    val allowed: Boolean get() = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    val allowed: Boolean get() = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     private enum class Channel(val id: String, val title: String) {
         Lesson("family-lesson", "Lesson finished"), Weekly("family-weekly", "Weekly summary"), Note("family-note", "Notes from a parent")

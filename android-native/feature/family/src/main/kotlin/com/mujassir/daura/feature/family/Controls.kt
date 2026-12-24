@@ -1,7 +1,6 @@
 package com.mujassir.daura.feature.family
 
 import android.Manifest
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -147,7 +146,7 @@ internal fun AlertPermission(model: FamilyViewModel) {
         onDismissRequest = model::alertsAnswered,
         title = { Text(if (state.isParent) "Know when a lesson is finished?" else "Hear from your parent?") },
         text = { Text(if (state.isParent) "Daura can tell you when a child finishes a lesson, and how the week went. Android asks you next." else "Daura can tell you when a parent writes a note on your lesson. Android asks next.") },
-        confirmButton = { TextButton({ if (Build.VERSION.SDK_INT >= 33) launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Continue") } },
+        confirmButton = { TextButton({ launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Continue") } },
         dismissButton = { TextButton(model::alertsAnswered) { Text("Not Now") } },
     )
 }

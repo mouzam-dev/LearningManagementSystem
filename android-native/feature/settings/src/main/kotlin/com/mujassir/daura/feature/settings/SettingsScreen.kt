@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -110,7 +111,7 @@ class SettingsViewModel @Inject constructor(@ApplicationContext private val cont
     /** Told to Android too, which keeps it for the start screen. */
     fun show(appearance: Appearance) {
         settings[Settings.appearance] = appearance.key
-        context.getSystemService(UiModeManager::class.java).setApplicationNightMode(appearance.mode)
+        if (Build.VERSION.SDK_INT >= 31) context.getSystemService(UiModeManager::class.java).setApplicationNightMode(appearance.mode)
     }
 
     val language = support.language.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), support.now)
@@ -144,7 +145,8 @@ fun SettingsScreen(onOpen: (Any) -> Unit, model: SettingsViewModel = hiltViewMod
                 Line()
                 ParentRow("Recitation Checking", Icons.AutoMirrored.Rounded.FactCheck, Tints.purple, rows.locked) { onOpen(Routes.ParentSetting("checking")) }
             }
-            AppearanceSection(model)
+            // Before Android 12 the app is always light.
+            if (Build.VERSION.SDK_INT >= 31) AppearanceSection(model)
             LanguageSection(model)
             SettingsGroup("Qur'an") {
                 if (rows.checking) {

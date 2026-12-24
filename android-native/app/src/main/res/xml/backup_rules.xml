@@ -1,0 +1,7 @@
+<!-- The same as data_extraction_rules, for Android 11 and older: only where the backup is encrypted, and without the family key. -->
+<full-backup-content>
+    <include domain="file" path="." requireFlags="clientSideEncryption" />
+    <include domain="database" path="." requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="." requireFlags="clientSideEncryption" />
+    <exclude domain="sharedpref" path="family-key.xml" />
+</full-backup-content>

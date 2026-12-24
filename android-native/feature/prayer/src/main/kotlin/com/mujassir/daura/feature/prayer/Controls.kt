@@ -1,6 +1,7 @@
 package com.mujassir.daura.feature.prayer
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -121,6 +122,8 @@ fun ReminderSwitch(title: String, reminders: Reminders, modifier: Modifier = Mod
 
 private fun notificationSettings(context: Context) =
     Intent(SystemSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(SystemSettings.EXTRA_APP_PACKAGE, context.packageName)
+/** Never needed before Android 12: exact times are always allowed there. */
+@SuppressLint("InlinedApi")
 private fun alarmSettings(context: Context) = Intent(SystemSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, context.app())
 
 @Composable

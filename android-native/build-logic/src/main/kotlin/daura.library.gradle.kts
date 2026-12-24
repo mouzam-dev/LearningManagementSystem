@@ -13,7 +13,7 @@ android {
     namespace = "com.mujassir.daura" + path.replace(':', '.').replace("-", "")
     compileSdk { version = release(37) }
     defaultConfig {
-        minSdk { version = release(36) }
+        minSdk { version = release(29) }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {

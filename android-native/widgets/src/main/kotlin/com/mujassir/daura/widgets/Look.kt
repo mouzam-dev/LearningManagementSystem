@@ -3,6 +3,7 @@ package com.mujassir.daura.widgets
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import android.widget.RemoteViews
 import androidx.annotation.DrawableRes
@@ -96,7 +97,7 @@ abstract class DauraWidget<T : Any>(
         val room = roomOf(LocalSize.current, LocalContext.current.resources.configuration.fontScale)
         val said = (shown as? Shown.Of)?.let { spoken(it.content) }
         Box(
-            GlanceModifier.fillMaxSize().appWidgetBackground().background(GlanceTheme.colors.surface).cornerRadius(android.R.dimen.system_app_widget_background_radius)
+            GlanceModifier.fillMaxSize().appWidgetBackground().card()
                 .clickable(open(link)).padding(if (room.width < 140.dp) 10.dp else PADDING, if (room.height < LOW) 5.dp else PADDING).let { if (said != null) it.semantics { contentDescription = said } else it },
             Alignment.Center,
         ) {
@@ -110,11 +111,21 @@ abstract class DauraWidget<T : Any>(
     }
 }
 
+/** Before Android 12 a widget rounds its own corners, with a picture. */
+@Composable
+private fun GlanceModifier.card() = if (Build.VERSION.SDK_INT < 31) background(ImageProvider(R.drawable.widget_card))
+    else background(GlanceTheme.colors.surface).cornerRadius(android.R.dimen.system_app_widget_background_radius)
+
 internal val PADDING = 14.dp
 /** Below this there is one row of content, and below [TINY] one line of text. */
 private val LOW = 96.dp
 internal val TINY = 58.dp
-private val Colors by lazy { ColorProviders(light = DauraSchemes.light.copy(surface = DauraSchemes.light.surfaceContainerLow), dark = DauraSchemes.dark.copy(surface = DauraSchemes.dark.surfaceContainerLow)) }
+/** Before Android 12 the app and its widgets are always light. */
+private val hasDark = Build.VERSION.SDK_INT >= 31
+private val Colors by lazy {
+    val light = DauraSchemes.light.copy(surface = DauraSchemes.light.surfaceContainerLow)
+    ColorProviders(light, if (hasDark) DauraSchemes.dark.copy(surface = DauraSchemes.dark.surfaceContainerLow) else light)
+}
 
 /** Goes up when the time was read again, so that a countdown is set anew. */
 internal val LocalTurn = androidx.compose.runtime.compositionLocalOf { 0 }
@@ -163,10 +174,10 @@ internal val softGreen by lazy { pale(DauraSchemes.light.primary, DauraSchemes.d
 private fun pale(day: Color, night: Color) = mixed(day, 0.13f, night, 0.2f)
 internal fun faded(day: Color, night: Color) = mixed(day, 0.4f, night, 0.45f)
 /** On the card, and solid: a see-through tint would let the white of an icon show. */
-private fun mixed(day: Color, dayPart: Float, night: Color, nightPart: Float) = ColorProvider(
+private fun mixed(day: Color, dayPart: Float, night: Color, nightPart: Float) = plain(
     day.copy(alpha = dayPart).compositeOver(DauraSchemes.light.surfaceContainerLow), night.copy(alpha = nightPart).compositeOver(DauraSchemes.dark.surfaceContainerLow),
 )
-internal fun plain(day: Color, night: Color = day) = ColorProvider(day, night)
+internal fun plain(day: Color, night: Color = day) = ColorProvider(day, if (hasDark) night else day)
 
 /**
  * The time left, counted down by the home screen itself. Where the phone lets the change to the next prayer wait, it goes

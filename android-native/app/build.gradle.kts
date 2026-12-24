@@ -19,7 +19,7 @@ android {
     compileSdk { version = release(37) }
     defaultConfig {
         applicationId = "com.mujassir.daura"
-        minSdk { version = release(36) }
+        minSdk { version = release(29) }
         targetSdk { version = release(37) }
         versionName = providers.gradleProperty("daura.versionName").get()
         versionCode = providers.gradleProperty("daura.versionCode").get().toInt()
@@ -39,6 +39,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Names for native crashes in the Play Console. Needs the NDK; libraries that come stripped have none to give.
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             // Without the upload key a release build is signed for testing only.
             signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }

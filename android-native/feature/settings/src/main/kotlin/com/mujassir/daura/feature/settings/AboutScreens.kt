@@ -1,10 +1,14 @@
 package com.mujassir.daura.feature.settings
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -28,6 +32,7 @@ import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -91,16 +96,21 @@ private fun News(version: String, vararg all: News?) = SettingsGroup(version) {
     }
 }
 
-/** What really happens to a person's data. It must agree with the Data safety form on Google Play. */
-internal fun privacyTexts(): List<String> = listOf(
-    "Daura has no ads and no analytics, and does not sell your information. It works fully without an account; nothing below about families applies unless a parent signs in.",
+/**
+ * What really happens to a person's data. It must agree with the Data safety form on Google Play.
+ * [family]: the build has a family service. Without one, nothing is said about signing in, syncing or connecting a device.
+ */
+internal fun privacyTexts(family: Boolean = hasFamily): List<String> = listOf(
+    "Daura has no ads and no analytics, and does not sell your information. " +
+        if (family) "It works fully without an account; nothing below about families applies unless a parent signs in." else "There are no accounts.",
     "Your approximate location is used on this phone to work out prayer times and the Qibla, only after you ask for it, and is not sent to Daura. Finding it, and the name of the place, is done by the phone’s own location services, which Google runs on most phones. Without it, prayer times come from your time zone.",
-    "In the Noorani Qaida, Nazra Quran and Practice Hifz, your recitation is checked on this phone and is not sent anywhere for that. In practice on your own, and in Learn Arabic, a recording is held in memory for your report, and saved as a temporary file only when you share it. Recordings of lessons are kept on this phone so you can review them, until you delete them, and leave it only when you share, or if a parent turns on syncing them under Account Setup.",
-    "The camera is used only if you turn on Record video for a Noorani Qaida lesson, or Require camera for a quiz, or to scan the code that connects a child’s device. The clips of your child are kept on this phone with the lesson’s recordings, are left out of backups, and leave it only inside a lesson video that you choose to share, or if a parent turns on Sync Video Recording under Account Setup. Deleting an attempt or its recordings deletes them. The code is read on this phone by Google’s scanner, which may send Google technical figures about how it runs, but not the picture.",
-    "Ask AI works only after you allow it. Your question is then sent through Daura’s service on Cloudflare to Claude, an AI made by Anthropic, which names the matching places in the app. Your last two questions and the places found for them go with it, so you can ask a follow-up; the app forgets them when you tap Start Over or close it. A random number for this phone goes with it to Daura’s service, to limit how much is asked in a day; your name, account, voice and children’s details do not. Daura does not keep the questions. Anthropic normally deletes them within 30 days. A child’s profile never uses the AI. You can turn it off in the menu of Ask AI.",
-    "When you ask by voice, the phone’s own speech recognition turns it into text. On most phones that is Google’s, which may send the sound to Google under its own privacy policy.",
+    "In the Noorani Qaida, Nazra Quran and Practice Hifz, your recitation is checked on this phone and is not sent anywhere for that. In practice on your own, and in Learn Arabic, a recording is held in memory for your report, and saved as a temporary file only when you share it. Recordings of lessons are kept on this phone so you can review them, until you delete them, and leave it only when you share" + (if (family) ", or if a parent turns on syncing them under Account Setup." else "."),
+    "The camera is used only if you turn on Record video for a Noorani Qaida lesson, or Require camera for a quiz" + (if (family) ", or to scan the code that connects a child’s device" else "") + ". The clips of your child are kept on this phone with the lesson’s recordings, are left out of backups, and leave it only inside a lesson video that you choose to share" + (if (family) ", or if a parent turns on Sync Video Recording under Account Setup" else "") + ". Deleting an attempt or its recordings deletes them." +
+        if (family) " The code is read on this phone by Google’s scanner, which may send Google technical figures about how it runs, but not the picture." else "",
+    "Ask AI works only after you allow it. Your question is then sent through Daura’s service on Cloudflare to Claude, an AI made by Anthropic, which names the matching places in the app. Your last two questions and the places found for them go with it, so you can ask a follow-up; the app forgets them when you tap Start Over or close it. A random number for this phone goes with it to Daura’s service, to limit how much is asked in a day; your name, voice and children’s details do not. Daura does not keep the questions. Anthropic normally deletes them within 30 days. A child’s profile never uses the AI. You can turn it off in the menu of Ask AI.",
+    "When you ask by voice, the phone’s own speech recognition turns it into text. On most phones that is Google’s, which may send the sound to Google under its own privacy policy. A child’s profile has no asking by voice.",
     "Without the AI, search looks for your words in the app, and sends them to Daura’s server to find matching ayat. A child’s search stays on the phone.",
-    "Qur’an text, translations, recitations, lesson audio and the speech checker are downloaded from Quran.com, QuranEnc.com, EveryAyah.com and Daura’s own servers. Like any website, those servers see your internet address when you download.",
+    "Qur’an text, translations, recitations, lesson audio and the speech checker are downloaded from Quran.com, EveryAyah.com and Daura’s own servers. Like any website, those servers see your internet address when you download.",
     "Your settings, reading place, prayer log, lessons and results are kept on this phone. If you have turned on Android’s backup, they are part of it, encrypted, in your own Google account. Recordings, clips and downloads are not. You can turn off location, microphone, camera and notifications for Daura in the phone’s settings.",
     "If you share this phone with your children, you can lock your part with your fingerprint, face or screen lock. Android checks it; Daura only learns whether it was you.",
 )
@@ -115,8 +125,13 @@ internal fun familyPrivacyTexts(): List<String> = listOf(
     "A parent can delete the family’s data, or their account, in Settings under Account Setup, Account and Data. It is removed from the server at once and from backups within 30 days.",
 )
 
+/** The policy on the web, the same address as in the Play Console. Google Play asks for a link to it in the app. */
+private const val PRIVACY_POLICY = "https://mujassir.com/daura-ilmiyah/privacy/"
+private const val TERMS = "https://mujassir.com/daura-ilmiyah/terms/"
+
 @Composable
 fun PrivacyScreen(onBack: () -> Unit) = Page("Privacy", onBack) {
+    WebLink("Read the Full Privacy Policy", PRIVACY_POLICY)
     privacyTexts().forEach { Paragraph(it) }
     if (hasFamily) {
         Heading("Family")
@@ -124,8 +139,18 @@ fun PrivacyScreen(onBack: () -> Unit) = Page("Privacy", onBack) {
     }
 }
 
+/** Opens in the browser. A phone without one keeps the text on the screen. */
+@Composable
+private fun WebLink(title: String, address: String) {
+    val context = LocalContext.current
+    OutlinedButton({
+        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) } catch (_: ActivityNotFoundException) { }
+    }, Modifier.heightIn(min = 48.dp)) { Text(title) }
+}
+
 @Composable
 fun TermsScreen(onBack: () -> Unit) = Page("Terms of Service", onBack) {
+    WebLink("Read the Full Terms", TERMS)
     Paragraph("Daura is for learning to read the Qur’an and for the prayer. Use it for your own study.")
     Paragraph("Recitations, translations and lesson material belong to their owners. Use them for your own study.")
     Paragraph("Prayer times, the Qibla, and translations are aids. Check them against a reliable local source when the result matters.")

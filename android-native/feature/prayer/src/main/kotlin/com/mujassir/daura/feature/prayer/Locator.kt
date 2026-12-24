@@ -8,7 +8,9 @@ import android.location.Address
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
+import android.os.Build
 import android.os.CancellationSignal
+import androidx.core.location.LocationManagerCompat
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
@@ -21,10 +23,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
@@ -82,12 +86,12 @@ class Locator @Inject constructor(@ApplicationContext private val context: Conte
     /** For a phone without Google Play services, or when they find nothing. */
     @SuppressLint("MissingPermission")
     private suspend fun platform(): Location? {
-        val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
-            .firstOrNull { manager.hasProvider(it) && manager.isProviderEnabled(it) } ?: return null
+        val provider = listOfNotNull(if (Build.VERSION.SDK_INT >= 31) LocationManager.FUSED_PROVIDER else null, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+            .firstOrNull { LocationManagerCompat.hasProvider(manager, it) && manager.isProviderEnabled(it) } ?: return null
         return suspendCancellableCoroutine { next ->
             val stop = CancellationSignal()
             next.invokeOnCancellation { stop.cancel() }
-            manager.getCurrentLocation(provider, stop, Executor { it.run() }) { if (next.isActive) next.resume(it) }
+            LocationManagerCompat.getCurrentLocation(manager, provider, stop, Executor { it.run() }) { if (next.isActive) next.resume(it) }
         } ?: manager.getLastKnownLocation(provider)
     }
 
@@ -95,7 +99,10 @@ class Locator @Inject constructor(@ApplicationContext private val context: Conte
     private suspend fun name(place: Location): String? {
         if (!Geocoder.isPresent()) return null
         val address = withTimeoutOrNull(NAME_LIMIT) {
-            suspendCancellableCoroutine<Address?> { next ->
+            // Before Android 13 it answers on the thread that asks.
+            if (Build.VERSION.SDK_INT < 33) runInterruptible(Dispatchers.IO) {
+                @Suppress("DEPRECATION") runCatching { Geocoder(context).getFromLocation(place.latitude, place.longitude, 1)?.firstOrNull() }.getOrNull()
+            } else suspendCancellableCoroutine<Address?> { next ->
                 Geocoder(context).getFromLocation(place.latitude, place.longitude, 1, object : Geocoder.GeocodeListener {
                     override fun onGeocode(addresses: MutableList<Address>) { if (next.isActive) next.resume(addresses.firstOrNull()) }
                     override fun onError(message: String?) { if (next.isActive) next.resume(null) }

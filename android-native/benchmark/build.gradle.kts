@@ -7,7 +7,7 @@ android {
     namespace = "com.mujassir.daura.benchmark"
     compileSdk { version = release(37) }
     defaultConfig {
-        minSdk { version = release(36) }
+        minSdk { version = release(29) }
         targetSdk { version = release(37) }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
