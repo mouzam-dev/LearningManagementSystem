@@ -25,7 +25,13 @@ class SettingsRulesTest {
     }
 
     @Test fun `the privacy text is about this phone`() {
-        val texts = privacyTexts() + familyPrivacyTexts()
+        val texts = privacyTexts(true) + familyPrivacyTexts()
         for (word in listOf("iPhone", "iOS", "Apple", "Face ID", "Touch ID", "iPad")) assertFalse(word, texts.any { word in it })
+    }
+
+    @Test fun `without a family service the privacy text does not speak of one`() {
+        val texts = privacyTexts(false)
+        for (word in listOf("sign", "Sync", "sync", "connect", "Account Setup", "scan", "families")) assertFalse(word, texts.any { word in it })
+        assertEquals(privacyTexts(true).size, texts.size)
     }
 }
