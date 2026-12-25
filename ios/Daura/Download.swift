@@ -2,10 +2,12 @@ import Foundation
 
 enum Download {
     /// Downloads a file to a temporary place. `progress` runs from 0 to 1.
-    static func file(_ url: URL, progress: @escaping @MainActor (Double) -> Void) async throws -> URL {
-        try await withCheckedThrowingContinuation { continuation in
+    static func file(_ url: URL, inLowDataMode: Bool = true, progress: @escaping @MainActor (Double) -> Void) async throws -> URL {
+        var request = URLRequest(url: url)
+        request.allowsConstrainedNetworkAccess = inLowDataMode
+        return try await withCheckedThrowingContinuation { continuation in
             var observation: NSKeyValueObservation?
-            let task = URLSession.shared.downloadTask(with: url) { location, response, error in
+            let task = URLSession.shared.downloadTask(with: request) { location, response, error in
                 observation?.invalidate()
                 if let error { return continuation.resume(throwing: error) }
                 guard let location, (response as? HTTPURLResponse)?.statusCode == 200 else {

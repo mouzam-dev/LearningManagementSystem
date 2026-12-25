@@ -31,13 +31,17 @@ class AskService(private val http: OkHttpClient, private val settings: AppSettin
 
     /** An earlier question and the places found for it, sent along so that a follow-up can be understood. */
     @Serializable data class Turn(val question: String, val places: List<String>)
-    @Serializable private class Question(val question: String, val device: String, val earlier: List<Turn>, val shown: List<String>)
-    @Serializable private class Reply(val places: List<String>, val more: Boolean, val broad: Boolean, val count: Boolean)
+    @Serializable private class Question(val question: String, val device: String, val earlier: List<Turn>, val shown: List<String>, /** This app can search the hadith books. */ val hadith: Boolean)
+    @Serializable private class Reply(val places: List<String>, val more: Boolean, val broad: Boolean, val count: Boolean, val words: List<String> = emptyList())
     /**
      * [more]: there are more places than these. [broad]: the question names nothing to look for. [count]: it asks for a number,
-     * which the AI is not trusted with.
+     * which the AI is not trusted with. [words]: what to search the hadith books on the phone for.
      */
-    class Answer(val places: List<AskPlace>, val more: Boolean = false, val broad: Boolean = false, val count: Boolean = false)
+    class Answer(val places: List<AskPlace>, val more: Boolean = false, val broad: Boolean = false, val count: Boolean = false, val words: List<String> = emptyList())
+    /** A hadith the phone found, with a piece of its text, for the AI to choose from. */
+    @Serializable data class Piece(val id: String, val text: String)
+    @Serializable private class Choice(val question: String, val device: String, val earlier: List<Turn>, val found: List<Piece>)
+    @Serializable private class Chosen(val places: List<String>)
 
     /** A number made for this alone, so the service can limit how much one phone asks. It says nothing about the person. */
     private val device: String get() = settings[DEVICE].ifEmpty { UUID.randomUUID().toString().also { settings[DEVICE] = it } }
@@ -45,11 +49,19 @@ class AskService(private val http: OkHttpClient, private val settings: AppSettin
 
     /** [shown]: the places already found for the same question, to get others. */
     @Throws(IOException::class)
-    suspend fun ask(question: String, earlier: List<Turn>, shown: List<AskPlace> = emptyList()): Answer {
+    suspend fun ask(question: String, earlier: List<Turn>, shown: List<AskPlace> = emptyList(), hadith: Boolean = false): Answer {
+        val reply = post<Reply>("/v1/ask", json.encodeToString(Question(question, device, earlier, shown.map { it.id }, hadith)))
+        return Answer(reply.places.mapNotNull(AskPlace::of), reply.more, reply.broad, reply.count, reply.words)
+    }
+
+    /** The ids of those that are about the question, the best first. */
+    @Throws(IOException::class)
+    suspend fun choose(found: List<Piece>, question: String, earlier: List<Turn>): List<String> =
+        post<Chosen>("/v1/hadith", json.encodeToString(Choice(question, device, earlier, found))).places
+
+    private suspend inline fun <reified T> post(path: String, body: String): T {
         if (!exists) throw IOException("This build has no search service")
-        val body = json.encodeToString(Question(question, device, earlier, shown.map { it.id })).toRequestBody("application/json".toMediaType())
-        val reply = read<Reply>(patient, Request.Builder().url(address.trimEnd('/') + "/v1/ask").post(body).build())
-        return Answer(reply.places.mapNotNull(AskPlace::of), reply.more, reply.broad, reply.count)
+        return read(patient, Request.Builder().url(address.trimEnd('/') + path).post(body.toRequestBody("application/json".toMediaType())).build())
     }
 
     @Serializable private class Found(val quran: List<Ayah> = emptyList()) { @Serializable class Ayah(val surah: Int, val ayah: Int) }

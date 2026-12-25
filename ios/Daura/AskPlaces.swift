@@ -12,6 +12,8 @@ enum AskPlace: Hashable, Identifiable {
     /// A unit of the Arabic course, or one of its lessons.
     case arabic(unit: String, lesson: Int?)
     case qaida(Int)
+    /// A hadith of the six books: "bukhari", "52". The service does not know which there are; the phone finds them itself.
+    case hadith(book: String, number: String)
 
     var id: String {
         switch self {
@@ -20,6 +22,7 @@ enum AskPlace: Hashable, Identifiable {
         case .salah(let chapter, let block): "salah:\(chapter)" + (block.map { ":\($0)" } ?? "")
         case .arabic(let unit, let lesson): "arabic:\(unit)" + (lesson.map { ":\($0)" } ?? "")
         case .qaida(let number): "qaida:\(number)"
+        case .hadith(let book, let number): "hadith:\(book):\(number)"
         }
     }
 
@@ -41,6 +44,7 @@ enum AskPlace: Hashable, Identifiable {
         case ("qaida", 2):
             guard let number = Int(parts[1]) else { return nil }
             self = .qaida(number)
+        case ("hadith", 3): self = .hadith(book: parts[1], number: parts[2])
         default: return nil
         }
     }
@@ -121,6 +125,8 @@ final class AskLibrary: @unchecked Sendable {
         case .salah(let chapter, let block): block == nil ? SalahBook.chapters.contains { $0.id == chapter } : Self.topic(place) != nil
         case .arabic(let unit, let lesson): ArabicCourse.unit(unit).map { unit in lesson == nil || unit.lessons.contains { $0.n == lesson } } ?? false
         case .qaida(let number): QaidaBook.lessons.contains { $0.number == number }
+        // Only the hadith library knows, and only what it found itself is shown.
+        case .hadith: false
         }
     }
 

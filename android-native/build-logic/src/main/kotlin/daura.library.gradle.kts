@@ -26,6 +26,13 @@ android {
 // Tests can use the resources, and that alone counts as a test source: a module without tests is no fault.
 tasks.withType<Test>().configureEach { failOnNoDiscoveredTests = false }
 
+// Unit tests run on the computer, which needs the SQLite made for it.
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("androidx.sqlite:sqlite-bundled-android")).using(module("androidx.sqlite:sqlite-bundled-jvm:${libs.findVersion("sqlite").get().requiredVersion}"))
+    }
+}
+
 dependencies {
     "implementation"(lib("core-ktx"))
     "implementation"(lib("coroutines-android"))

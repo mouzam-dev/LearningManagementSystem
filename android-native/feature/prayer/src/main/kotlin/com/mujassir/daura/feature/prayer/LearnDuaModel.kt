@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mujassir.daura.core.audio.Reciter
 import com.mujassir.daura.core.audio.arabic.ArabicPlayer
+import com.mujassir.daura.core.content.hadith.HadithLibrary
 import com.mujassir.daura.core.content.prayer.DuaVoice
 import com.mujassir.daura.core.content.prayer.LearnBook
 import com.mujassir.daura.core.content.prayer.LearnDuas
@@ -16,6 +17,7 @@ import com.mujassir.daura.core.data.settings.SupportLanguages
 import com.mujassir.daura.core.data.settings.setting
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,15 +32,17 @@ internal data class DuaOptions(val language: SalahLanguage, val pronunciation: B
 class LearnDuaModel @Inject constructor(books: PrayerBooks, player: ArabicPlayer, settings: AppSettings, support: SupportLanguages) : LearnBookModel(LearnBook.Duas, books, player, settings, support)
 
 @HiltViewModel
-class LearnHadithModel @Inject constructor(books: PrayerBooks, player: ArabicPlayer, settings: AppSettings, support: SupportLanguages) : LearnBookModel(LearnBook.Hadith, books, player, settings, support)
+class LearnHadithModel @Inject constructor(books: PrayerBooks, player: ArabicPlayer, settings: AppSettings, support: SupportLanguages, library: HadithLibrary) : LearnBookModel(LearnBook.Hadith, books, player, settings, support, library)
 
 /** What every screen of Duas and of Hadith needs. */
-abstract class LearnBookModel(val book: LearnBook, books: PrayerBooks, val player: ArabicPlayer, private val settings: AppSettings, private val support: SupportLanguages) : ViewModel() {
+abstract class LearnBookModel(val book: LearnBook, books: PrayerBooks, val player: ArabicPlayer, private val settings: AppSettings, private val support: SupportLanguages, /** The six books, for Hadith. */ val library: HadithLibrary? = null) : ViewModel() {
     private val meaning = if (book == LearnBook.Duas) Settings.duaLanguage else Settings.hadithLanguage
-    private val spoken = setting("${book.key}.pronunciation", true)
+    private val spoken = setting("${book.key}.pronunciation", false)
     private val speaker = setting("${book.key}.voice", "hamdan")
     private val opened = setting("${book.key}.last", "")
     private val seen = setting("${book.key}.read", "")
+    /** When the green card was closed, in milliseconds. 0 when it never was. */
+    private val closed = setting("${book.key}.coverClosed", 0L)
     private fun language(key: String) = SalahLanguage.of(key.ifEmpty { support.now.key })
 
     private val _duas = MutableStateFlow(books.learnNow(book))
@@ -52,6 +56,10 @@ abstract class LearnBookModel(val book: LearnBook, books: PrayerBooks, val playe
     /** The dua opened last. */
     val last: StateFlow<String> = settings.flow(opened).stateIn(viewModelScope, SharingStarted.Eagerly, settings[opened])
 
+    /** A closed card comes back after five days. Either way from now, so that a changed clock cannot hide it for longer. */
+    private fun isShown(closed: Long) = abs(System.currentTimeMillis() - closed) >= 5 * 24 * 60 * 60 * 1000L
+    val showsCover: StateFlow<Boolean> = settings.flow(closed).map(::isShown).stateIn(viewModelScope, SharingStarted.Eagerly, isShown(settings[closed]))
+
     init { viewModelScope.launch { _duas.value = books.learn(book) } }
 
     fun choose(language: SalahLanguage) { settings[meaning] = language.key; support.chose(language.key) }
@@ -61,5 +69,6 @@ abstract class LearnBookModel(val book: LearnBook, books: PrayerBooks, val playe
 
     fun mark(duas: Collection<String>, isRead: Boolean) { settings[seen] = SalahRead.of(settings[seen]).with(duas, isRead).toString() }
     fun open(dua: String) { settings[opened] = dua }
+    fun closeCover() { settings[closed] = System.currentTimeMillis() }
     fun startAgain() { settings[seen] = ""; settings[opened] = "" }
 }

@@ -28,6 +28,8 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Mic
@@ -94,6 +96,8 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.mujassir.daura.core.content.arabic.ArabicPlace
+import com.mujassir.daura.core.content.hadith.HadithEntry
+import com.mujassir.daura.core.content.hadith.HadithLibrary
 import com.mujassir.daura.core.content.prayer.SalahLanguage
 import com.mujassir.daura.core.content.qaida.QaidaBook
 import com.mujassir.daura.core.content.quran.Translation
@@ -104,6 +108,7 @@ import com.mujassir.daura.core.design.Badge
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraCard
 import com.mujassir.daura.core.design.DauraScreen
+import com.mujassir.daura.core.design.HadithGrade
 import com.mujassir.daura.core.design.Routes
 import com.mujassir.daura.core.design.Tints
 import com.mujassir.daura.core.design.nastaliq
@@ -134,6 +139,7 @@ fun AskScreen(onOpen: (Any) -> Unit, model: AskModel = hiltViewModel()) {
     val isChild by model.isChild.collectAsStateWithLifecycle()
     val permission by model.permission.collectAsStateWithLifecycle()
     val voice by model.voice.state.collectAsStateWithLifecycle()
+    val books by model.hadith.state.collectAsStateWithLifecycle()
     var question by rememberSaveable { mutableStateOf("") }
     var asksPermission by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
@@ -165,7 +171,7 @@ fun AskScreen(onOpen: (Any) -> Unit, model: AskModel = hiltViewModel()) {
     }, widest = Dp.Infinity) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             LazyColumn(Modifier.weight(1f).widthIn(max = 760.dp).fillMaxWidth(), list, PaddingValues(16.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (state.asked.isEmpty()) welcome(isChild, ::ask) else results(state, isChild, model, { onOpen(route(it, state.library ?: return@results)) }, ::ask, ::startOver)
+                if (state.asked.isEmpty()) welcome(isChild, ::ask) else results(state, books, isChild, model, onOpen, { onOpen(route(it, state.library ?: return@results)) }, ::ask, ::startOver)
             }
             QuestionBar(question, { question = it }, ::submit, isChild, state.canFollowUp, model, voice)
         }
@@ -194,7 +200,7 @@ private fun LazyListScope.welcome(isChild: Boolean, onAsk: (String) -> Unit) {
         Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
             Icon(Icons.Rounded.Search, null, Modifier.size(48.dp), tint = Daura.colors.green)
             Text(if (isChild) "What are you looking for?" else "Ask in your own words", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Text(if (isChild) "Type the name of a lesson or a surah." else "Daura takes you to the ayah, dua or lesson. It finds places in the app and does not write answers.",
+            Text(if (isChild) "Type the name of a lesson or a surah." else "Daura takes you to the ayah, hadith, dua or lesson. It finds places in the app and does not write answers.",
                 style = MaterialTheme.typography.bodyMedium, color = Daura.colors.muted, textAlign = TextAlign.Center)
         }
     }
@@ -212,7 +218,7 @@ private fun LazyListScope.questions(all: List<String>, onAsk: (String) -> Unit) 
 
 // Results
 
-private fun LazyListScope.results(state: AskModel.State, isChild: Boolean, model: AskModel, onOpen: (AskPlace) -> Unit, onAsk: (String) -> Unit, onStartOver: () -> Unit) {
+private fun LazyListScope.results(state: AskModel.State, books: HadithLibrary.State, isChild: Boolean, model: AskModel, onRoute: (Any) -> Unit, onOpen: (AskPlace) -> Unit, onAsk: (String) -> Unit, onStartOver: () -> Unit) {
     item("asked") {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(state.asked, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -222,10 +228,13 @@ private fun LazyListScope.results(state: AskModel.State, isChild: Boolean, model
     if (state.isSearching) return item("searching-${state.asked}") { Searching(isChild) }
     message(state, isChild)?.let { item("message") { Remark(it) } }
     val library = state.library ?: return
+    if (state.wantsHadith) hadith(state, books, model, onRoute)
     items(state.places, { it.id }) { place -> ResultCard(place, library, model) { onOpen(place) } }
-    if (state.places.isEmpty()) return guidance(state.note, isChild, onAsk)
+    if (!state.wantsHadith) hadith(state, books, model, onRoute)
+    if (!isChild) hadithBooks(books, model.hadith::prepare)
+    if (state.isEmpty) return if (state.isFindingHadith) Unit else guidance(state.note, isChild, onAsk)
     if (isChild || state.note != null && state.note != Note.Count) return
-    if (state.hasMore) item("more") {
+    if (state.hasMore && !state.isFindingHadith) item("more") {
         DauraCard(onClick = model::addMore, padding = 14.dp) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                 if (state.isAdding) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -242,8 +251,54 @@ private fun LazyListScope.results(state: AskModel.State, isChild: Boolean, model
     }
 }
 
+private fun LazyListScope.hadith(state: AskModel.State, books: HadithLibrary.State, model: AskModel, onOpen: (Any) -> Unit) {
+    items(state.hadith, { it.place }) { entry -> HadithResult(entry, model) { books.text?.chapterOf(entry.id)?.let { onOpen(Routes.HadithChapter(it.id, entry.id)) } } }
+    if (state.isFindingHadith) item("finding-hadith") { Waiting("Looking in the hadith books…") }
+}
+
+/** While the six books cannot be searched yet: a way to get them, or how far they are. */
+private fun LazyListScope.hadithBooks(books: HadithLibrary.State, onGet: () -> Unit) {
+    fun percent(share: Float?) = "${((share ?: 0f) * 100).toInt()}%"
+    if (books.canSearch) return
+    if (books.indexing != null) return item("hadith-books") { Waiting("Getting the hadith books ready to search, ${percent(books.indexing)}") }
+    if (books.progress != null) return item("hadith-books") { Waiting("Downloading the hadith books, ${percent(books.progress)}") }
+    item("hadith-books") {
+        DauraCard(onClick = onGet, padding = 14.dp) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Download, null, tint = Daura.colors.green)
+                Text(books.error ?: "Search hadith too: download the six books (${HadithLibrary.MEGABYTES} MB)", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Daura.colors.green)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Waiting(text: String) = Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = Daura.colors.muted)
+}
+
+/** A hadith among the results, with its number and grade. */
+@Composable
+private fun HadithResult(entry: HadithEntry, model: AskModel, onOpen: () -> Unit) = DauraCard(Modifier.semantics(mergeDescendants = true) {}, onOpen) {
+    val language by model.hadithLanguage.collectAsStateWithLifecycle()
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.FormatQuote, null, Modifier.size(18.dp), tint = Daura.colors.goldDeep)
+        Text("Hadith", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = Daura.colors.goldDeep)
+        entry.hadith.strength?.let { HadithGrade(it.title, it.ordinal) }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Daura.colors.muted)
+    }
+    Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(6.dp)) {
+        Title(entry.name)
+        if (entry.hadith.ar.isNotEmpty()) ArabicText(remember(entry) { entry.hadith.ar.split(' ').let { if (it.size > LONG) it.take(LONG).joinToString(" ") + " …" else entry.hadith.ar } }, size = 20.sp)
+        val urdu = entry.hadith.ur
+        if (language == SalahLanguage.Urdu && urdu != null) Urdu(urdu, MaterialTheme.typography.bodyMedium, Daura.colors.ink, 4)
+        else Text(entry.hadith.en, style = MaterialTheme.typography.bodyMedium, maxLines = 5, overflow = TextOverflow.Ellipsis)
+    }
+}
+
 internal fun message(state: AskModel.State, isChild: Boolean): String? {
-    val found = state.places.isNotEmpty()
+    val found = !state.isEmpty
     return when (state.note) {
         Note.Limit -> "You have reached today's limit for Ask AI. " + if (found) "These match your words." else "Please try again tomorrow."
         Note.Unreachable -> "Ask AI could not be reached. " + if (found) "These match your words." else "Please try again in a little while."
@@ -269,7 +324,7 @@ private fun Searching(isChild: Boolean) {
     LaunchedEffect(Unit) { delay(2000); isSlow = true }
     Row(Modifier.fillMaxWidth().padding(vertical = 40.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.5.dp)
-        Text(if (isChild) "Finding your lesson…" else if (isSlow) "Finding the right place…" else "Searching the Qur'an, duas and lessons…", color = Daura.colors.muted)
+        Text(if (isChild) "Finding your lesson…" else if (isSlow) "Finding the right place…" else "Searching the Qur'an, hadith, duas and lessons…", color = Daura.colors.muted)
     }
 }
 
@@ -280,7 +335,7 @@ private fun LazyListScope.guidance(note: Note?, isChild: Boolean, onAsk: (String
         note == Note.Broad -> "That's a big topic" to "Ask AI finds places about one subject at a time. Try one of these, or name your own."
         note == Note.Count -> "Sorry, I can't count or give statistics" to "Ask AI can only find places in Daura. Name a subject, and it will show you places about it."
         note == Note.NotFound -> "Sorry, I can't help with that yet" to
-            "For now, Ask AI can only find places in Daura: ayat of the Qur'an, duas, and lessons in Learn Salah, Learn Arabic and the Noorani Qaida. For a religious ruling, please ask a scholar."
+            "For now, Ask AI can only find places in Daura: ayat of the Qur'an, hadith, duas, and lessons in Learn Salah, Learn Arabic and the Noorani Qaida. For a religious ruling, please ask a scholar."
         else -> return
     }
     item("guidance") {
@@ -391,7 +446,7 @@ private fun QuestionBar(question: String, onChange: (String) -> Unit, onSubmit: 
         Surface(Modifier.widthIn(max = 728.dp), RoundedCornerShape(28.dp), Daura.colors.card, border = BorderStroke(1.dp, Daura.colors.line)) {
             Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextField(
-                    question, { onChange(it.take(AskService.LONGEST)) }, Modifier.weight(1f), placeholder = { Text(if (isChild) "Lesson or surah" else if (canFollowUp) "Ask a follow-up, or something new" else "Find an ayah, dua or lesson", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    question, { onChange(it.take(AskService.LONGEST)) }, Modifier.weight(1f), placeholder = { Text(if (isChild) "Lesson or surah" else if (canFollowUp) "Ask a follow-up, or something new" else "Find an ayah, hadith, dua or lesson", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions { onSubmit() },
                     trailingIcon = if (question.isNotEmpty() && !voice.isListening) { { IconButton({ onChange("") }) { Icon(Icons.Rounded.Close, "Clear", tint = Daura.colors.muted) } } } else null,
                     colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
@@ -419,7 +474,7 @@ private fun PermissionSheet(onDecide: (Boolean?) -> Unit) = ModalBottomSheet({ o
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp), Arrangement.spacedBy(14.dp)) {
         Text("Use AI to search?", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         for (text in listOf(
-            "Your question is sent through Daura's service on Cloudflare to Claude, an AI made by Anthropic, which finds the matching places in Daura. Your last two questions and the places found for them go with it, so you can ask a follow-up.",
+            "Your question is sent through Daura's service on Cloudflare to Claude, an AI made by Anthropic, which finds the matching places in Daura. Your last two questions and the places found for them go with it, so you can ask a follow-up. So do short pieces of the hadith Daura found on this phone, for Claude to choose from.",
             "Sent with it: a random number for this phone, used only to limit how much is asked in a day. Not sent: your name, your account, your voice, or anything about your children.",
             "Daura does not keep your questions. Anthropic normally deletes them within 30 days. Please leave out personal details.",
         )) Text(text, style = MaterialTheme.typography.bodyLarge)

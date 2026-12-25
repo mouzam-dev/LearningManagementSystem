@@ -52,6 +52,10 @@ object Routes {
     @Serializable data object LearnHadith
     @Serializable data class HadithSet(val set: String)
     @Serializable data class OneHadith(val id: String)
+    /** One of the six hadith books: its chapters. */
+    @Serializable data class HadithBook(val book: Int)
+    /** [hadith]: the one to begin at. 0: the first. */
+    @Serializable data class HadithChapter(val chapter: Int, val hadith: Int = 0)
     @Serializable data object LearnSalah
     @Serializable data class SalahChapter(val id: Int)
     /** [id]: the place of its first passage, as in `SalahTopic`. */

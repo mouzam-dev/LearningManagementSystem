@@ -6,7 +6,7 @@ Native SwiftUI app for Daura-e-Ilmiyah Shariyah. It is separate from the Capacit
 - API: `https://duare-shariye.fly.dev`
 - Qur'an text: `https://api.quran.com/api/v4`
 - Prayer times: Umm al-Qura, calculated on the phone
-- Ask AI: ask by text or voice, and the app opens the ayah, dua or lesson. The AI only names the place; every word shown is the app's own. The service is in [`../search`](../search/README.md). A child's profile searches by words on the device instead
+- Ask AI: ask by text or voice, and the app opens the ayah, hadith, dua or lesson. The AI only names the place; every word shown is the app's own. For hadith it gives words, the device searches its six books with them, and the AI chooses among what was found; only sahih and hasan are suggested. The service is in [`../search`](../search/README.md). A child's profile searches by words on the device instead
 - Noorani Qaida voices: bundled with the app, so letters play without a network connection
 
 Open `ios/Daura.xcodeproj` in Xcode, or regenerate it:
@@ -182,11 +182,26 @@ device keep the earlier list (`DuasView`, `duas.json`) for now.
 Learn → Hadith: the screens of Duas (`LearnDua.swift`) with another book, `LearnBook.hadith`. 100 short hadith in 16 sets, 81 of them from Bukhari and Muslim,
 each with its sound, meaning, who told it, its book and number, and its grade. Only sahih and hasan ones; in a set the strongest come first.
 Not for a child yet. It has its own options and its own places read (`hadith.*`).
+The Qur'an card on top can be closed, and comes back after five days.
 
 - **The text** is `tools/hadith/hadith.txt`. Edit it there and run `python3 ios/tools/hadith.py`, which checks it and writes `Resources/learn-hadith.json`.
   The Arabic is never typed: the script takes it, with its grade, from `tools/hadith/source.json`, the hadith as our server has them (from Sunnah.com). To add
   one, first `python3 ios/tools/hadith.py --add bukhari/2/39` (collection, book, number).
 - A page may show a part of a longer hadith. Our server does not keep who graded one of Tirmidhi or Abu Dawud, so the page names Sunnah.com.
+
+**Sihah Sitta**, the second tab: Bukhari, Muslim, Nasa'i, Abu Dawud, Tirmidhi and Ibn Majah complete, in Arabic, English and Urdu (`HadithBooks.swift`, `HadithBookViews.swift`).
+Hadith opens at Day to Day every time.
+
+- **The file** with all six is not in the app. It is downloaded once from `audio.mujassir.com/hadith/`, in the background when Hadith is opened (not in Low Data Mode:
+  then when the tab is opened), and checked by its SHA-256.
+- **The search** has an index of the words, made on the device after the download. It can be interrupted and goes on where it stopped. The books can be read meanwhile.
+- **To make the file again:** `python3 ios/tools/hadith_books.py FOLDER --fetch`. Then `python3 ios/tools/hadith_urdu.py FOLDER --fetch`
+  for the Urdu that is missing, and `hadith_books.py FOLDER` once more. It prints the size and the checksum. Count `VERSION` up, upload the file under its
+  new name, and change `version`, `checksum` and `megabytes` in `HadithLibrary`, here and on Android.
+- **Urdu** is missing for 210 of the 34,178. 2,637 are from islamicurdubooks.com, each matched by its Arabic; what did not fit was left out, and so was Urdu beside the
+  wrong hadith. The page then says so and shows the English.
+- **Grades:** for Bukhari and Muslim that of the book; for the others Al-Albani's first, with the rest behind a tap.
+- To try another file in a debug build, set the default `hadith.source` to its address.
 - **The meanings, titles and pronunciation are our own. A scholar has not checked them, nor the clips.** They must before a release.
 
 ## Noorani Qaida lessons

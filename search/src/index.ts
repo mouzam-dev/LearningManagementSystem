@@ -2,7 +2,7 @@
 // It holds the key for Claude, keeps the cost within limits, and never writes a question to storage or a log.
 import Anthropic from "@anthropic-ai/sdk";
 import type { Counter } from "./counter";
-import { exists, find, MOST_IN_ALL, type Talk } from "./find";
+import { choose, exists, find, type Found, isHadith, MOST_IN_ALL, type Talk } from "./find";
 
 export { Counter } from "./counter";
 
@@ -22,6 +22,8 @@ interface Env {
 const LONGEST = 300;
 /** Earlier questions that may come with a new one. */
 const EARLIER = 2;
+/** Hadith to choose from, and the longest piece of one. */
+const FOUND = 20, PIECE = 700;
 
 const json = (value: unknown, status = 200) =>
   new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -41,7 +43,7 @@ async function apiKey(env: Env): Promise<string> {
 function known(value: unknown): string[] | null {
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > MOST_IN_ALL || !value.every((id) => typeof id === "string")) return null;
-  return value.filter(exists);
+  return value.filter((id) => exists(id) || isHadith(id));
 }
 
 /** What came before the question, checked; null when it is not as the app sends it. */
@@ -57,11 +59,20 @@ function talk(body: { earlier?: unknown; shown?: unknown }): Talk | null {
   return { earlier, shown };
 }
 
-async function ask(request: Request, env: Env): Promise<Response> {
-  if (env.ENABLED !== "true") return problem(503, "off");
-  if (Number(request.headers.get("content-length") ?? 0) > 8000) return problem(413, "too_long");
+/** What the phone found, checked; null when it is not as the app sends it. */
+function candidates(value: unknown): Found[] | null {
+  if (!Array.isArray(value) || !value.length || value.length > FOUND) return null;
+  if (!value.every((one) => typeof one?.id === "string" && isHadith(one.id) && typeof one.text === "string" && one.text.length <= PIECE)) return null;
+  return value.map(({ id, text }) => ({ id, text }));
+}
 
-  let body: { question?: unknown; device?: unknown; earlier?: unknown; shown?: unknown };
+/** `step` is "ask" for a question, and "hadith" to choose among the hadith the phone found for one. */
+async function ask(request: Request, env: Env, step: "ask" | "hadith"): Promise<Response> {
+  if (env.ENABLED !== "true") return problem(503, "off");
+  // An Arabic letter is two bytes, or six when it is escaped.
+  if (Number(request.headers.get("content-length") ?? 0) > (step === "ask" ? 8000 : 60_000)) return problem(413, "too_long");
+
+  let body: { question?: unknown; device?: unknown; earlier?: unknown; shown?: unknown; hadith?: unknown; found?: unknown };
   try { body = (await request.json()) ?? {}; } catch { return problem(400, "bad_request"); }
   const question = typeof body.question === "string" ? body.question.trim() : "";
   const device = typeof body.device === "string" ? body.device : "";
@@ -69,20 +80,24 @@ async function ask(request: Request, env: Env): Promise<Response> {
   if (question.length > LONGEST) return problem(413, "too_long");
 
   const before = talk(body);
-  if (!before) return problem(400, "bad_request");
+  const found = step === "hadith" ? candidates(body.found) : [];
+  if (!before || !found) return problem(400, "bad_request");
+  before.hadith = body.hadith === true;
 
   const key = await apiKey(env);
   if (!key) return problem(503, "off");
 
-  const verdict = await env.COUNTER.get(env.COUNTER.idFromName("all")).take(device.toUpperCase(), request.headers.get("cf-connecting-ip") ?? "",
+  // The second step of a question is not counted as another question. It has a count of its own, with the same limits.
+  const verdict = await env.COUNTER.get(env.COUNTER.idFromName(step === "ask" ? "all" : "hadith")).take(device.toUpperCase(), request.headers.get("cf-connecting-ip") ?? "",
     { device: Number(env.DEVICE_LIMIT), address: Number(env.ADDRESS_LIMIT), total: Number(env.TOTAL_LIMIT) }, new Date().toISOString().slice(0, 10));
   if (verdict === "total") return problem(503, "busy");
   if (verdict !== "ok") return problem(429, "limit");
 
   const client = new Anthropic({ apiKey: key, baseURL: env.ANTHROPIC_BASE_URL, timeout: 12_000, maxRetries: 1 });
   try {
-    const { places, more, broad, count } = await find(client, env.MODEL, question, before);
-    return json({ places, more, broad, count });
+    if (step === "hadith") return json({ places: (await choose(client, env.MODEL, question, found, before.earlier)).places });
+    const { places, more, broad, count, words } = await find(client, env.MODEL, question, before);
+    return json({ places, more, broad, count, ...(before.hadith && { words }) });
   } catch (error) {
     // The kind of failure only: a message could repeat the question.
     console.error("Claude did not reply:", error instanceof Anthropic.APIError ? `${error.name} ${error.status ?? ""}` : (error as Error).name);
@@ -93,10 +108,11 @@ async function ask(request: Request, env: Env): Promise<Response> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
-    if (pathname === "/v1/ask") {
+    const step = ({ "/v1/ask": "ask", "/v1/hadith": "hadith" } as const)[pathname];
+    if (step) {
       if (request.method !== "POST") return problem(405, "bad_request");
       // Requests are not logged, so a failure nobody expected is logged here.
-      return ask(request, env).catch((error) => {
+      return ask(request, env, step).catch((error) => {
         console.error("unhandled", error instanceof Error ? error.name : "");
         return problem(502, "unavailable");
       });

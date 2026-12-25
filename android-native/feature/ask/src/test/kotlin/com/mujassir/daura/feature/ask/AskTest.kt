@@ -26,20 +26,24 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.mujassir.daura.core.content.ContentFiles
 import com.mujassir.daura.core.content.arabic.ArabicContent
+import com.mujassir.daura.core.content.hadith.HadithLibrary
 import com.mujassir.daura.core.content.prayer.PrayerBooks
 import com.mujassir.daura.core.content.quran.QuranContent
 import com.mujassir.daura.core.content.quran.TranslationTexts
 import com.mujassir.daura.core.data.db.DauraDatabase
 import com.mujassir.daura.core.data.db.DocWriter
+import com.mujassir.daura.core.data.net.Downloader
 import com.mujassir.daura.core.data.people.Child
 import com.mujassir.daura.core.data.people.FamilyRole
 import com.mujassir.daura.core.data.people.People
 import com.mujassir.daura.core.data.people.Stage
 import com.mujassir.daura.core.data.settings.AppSettings
+import com.mujassir.daura.core.data.settings.SupportLanguages
 import com.mujassir.daura.core.design.DauraTheme
 import com.mujassir.daura.core.design.Routes
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -79,6 +83,12 @@ class AskTest {
     private val server = MockWebServer()
     private val asked = mutableListOf<String>()
     private val searched = mutableListOf<String>()
+    /** The hadith sent for the AI to choose from, and what it chooses. */
+    private val offered = mutableListOf<String>()
+    private var choice: (String) -> MockResponse = { MockResponse(500) }
+    private val sample = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "core/content/src/test/hadith-sample.db") }.first { it.exists() }
+    private val hadith by lazy { HadithLibrary(context, Downloader(http), scope, server.url("/books.db").toString(), MessageDigest.getInstance("SHA-256").digest(sample.readBytes()).joinToString("") { "%02x".format(it) }) }
+    private fun getBooks() { hadith.prepare(); wait { hadith.state.value.canSearch } }
     /** What the search service answers; the words search finds Ash-Sharh. */
     private var answer: (String) -> MockResponse = { MockResponse(500) }
 
@@ -101,7 +111,7 @@ class AskTest {
 
     @Before fun start() {
         server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse = if (request.url.encodedPath == "/v1/ask") request.body!!.utf8().let { asked += it; answer(it) } else {
+            override fun dispatch(request: RecordedRequest): MockResponse = if (request.url.encodedPath == "/v1/ask") request.body!!.utf8().let { asked += it; answer(it) } else if (request.url.encodedPath == "/v1/hadith") request.body!!.utf8().let { offered += it; choice(it) } else if (request.url.encodedPath == "/books.db") MockResponse.Builder().body(okio.Buffer().write(sample.readBytes())).build() else {
                 searched += request.url.queryParameter("q")!!
                 MockResponse(body = """{"quran":[{"surah":94,"ayah":5,"text":"x"}],"hadith":[]}""")
             }
@@ -115,7 +125,7 @@ class AskTest {
     private fun reply(vararg places: String, more: Boolean = false, broad: Boolean = false, count: Boolean = false) =
         MockResponse(body = """{"places":[${places.joinToString { "\"$it\"" }}],"more":$more,"broad":$broad,"count":$count}""")
     private fun service() = AskService(http, settings, server.url("/").toString(), server.url("/api/library/search").toString())
-    private val model by lazy { AskModel(service(), AskVoice(ear), quran, books, arabic, TranslationTexts(context, http, quran), people, settings) }
+    private val model by lazy { AskModel(service(), AskVoice(ear), quran, books, arabic, TranslationTexts(context, http, quran), people, settings, hadith, SupportLanguages(settings)) }
     private val library by lazy { runBlocking { val course = arabic.course(); val lessons = course.units.associate { it.id to arabic.lessons(it.id) }; AskLibrary(quran.text(), books.duas(), books.salah(), course) { lessons.getValue(it) } } }
     private fun wait(until: () -> Boolean) = compose.waitUntil(20_000) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); until() }
     private fun search(question: String): AskModel.State { model.search(question); wait { !model.state.value.isSearching }; return model.state.value }
@@ -184,7 +194,7 @@ class AskTest {
         val sent = Json.parseToJsonElement(asked.last()).jsonObject
         assertEquals("patience", sent.getValue("question").jsonPrimitive.content)
         assertTrue(Regex("[0-9A-Fa-f-]{36}").matches(sent.getValue("device").jsonPrimitive.content))
-        assertEquals(setOf("question", "device", "earlier", "shown"), sent.keys)
+        assertEquals(setOf("question", "device", "earlier", "shown", "hadith"), sent.keys)
         assertEquals(0, sent.getValue("earlier").jsonArray.size)
 
         answer = { reply("quran:2:153", "quran:3:200", more = false) }
@@ -231,6 +241,64 @@ class AskTest {
         answer = { MockResponse(body = "<html>") }
         search("safar ki dua")
         assertTrue(message(model.state.value, false)!!.endsWith("These match your words."))
+    }
+
+    @Test fun `hadith from the books on the phone, chosen by the AI`() {
+        model.allow(true)
+        wait { model.permission.value == AskPermission.Allowed }
+        fun words(vararg words: String) = MockResponse(body = """{"places":[],"more":false,"broad":false,"count":false,"words":[${words.joinToString { "\"$it\"" }}]}""")
+        // Without the books the service is not asked for words, and none it sends are used.
+        answer = { reply() }
+        assertEquals(AskModel.Note.NotFound, search("hadith on intention").note)
+        assertTrue(""""hadith":false""" in asked.last())
+        getBooks()
+
+        answer = { words("intention", "deeds intentions") }
+        // It can only choose from what it was sent.
+        choice = { MockResponse(body = """{"places":["hadith:bukhari:1","hadith:bukhari:9999"]}""") }
+        model.search("hadith on intention")
+        wait { model.state.value.hadith.isNotEmpty() }
+        val state = model.state.value
+        assertEquals(listOf("Bukhari 1"), state.hadith.map { it.name })
+        assertNull(state.note)
+        assertTrue(state.wantsHadith && state.canFollowUp && !state.isFindingHadith)
+        assertTrue(""""hadith":true""" in asked.last() && "hadith:bukhari:1" in offered.last())
+
+        show()
+        compose.onNodeWithText("Bukhari 1").assertExists()
+        save("hadith")
+        compose.onNodeWithText("Bukhari 1").performClick()
+        assertEquals(Routes.HadithChapter(1, state.hadith[0].id), opened.last())
+        search("and more")
+        assertTrue(asked.last(), """"places":["hadith:bukhari:1"]""" in asked.last())
+
+        // When the AI does not answer the second time, the best by words.
+        choice = { MockResponse(500) }
+        model.search("intention")
+        wait { model.state.value.hadith.isNotEmpty() }
+        assertTrue(model.state.value.hadith.size <= 3)
+        // A hadith by its number needs nobody.
+        val before = asked.size
+        search("Bukhari 2")
+        assertEquals(listOf("Bukhari 2"), model.state.value.hadith.map { it.name })
+        assertEquals(before, asked.size)
+        // Without the AI, by its words.
+        model.allow(false)
+        wait { model.permission.value == AskPermission.Declined }
+        search("hadith intentions")
+        assertTrue(model.state.value.hadith.isNotEmpty())
+        assertEquals(before, asked.size)
+    }
+
+    @Test fun `a child gets no hadith`() {
+        getBooks()
+        val child = Child(name = "Ali", age = 7).withPlaces(setOf(Stage.Nazra))
+        people.save(child); people.share(); people.open(child)
+        wait { model.isChild.value }
+        search("Bukhari 1")
+        assertTrue(model.state.value.hadith.isEmpty())
+        show()
+        compose.onAllNodesWithText("download the six books", substring = true).assertCountEquals(0)
     }
 
     @Test fun `without the AI only the words go to the library`() {

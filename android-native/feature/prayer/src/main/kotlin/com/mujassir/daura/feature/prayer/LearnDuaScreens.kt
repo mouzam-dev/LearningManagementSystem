@@ -1,6 +1,7 @@
 package com.mujassir.daura.feature.prayer
 
 import android.content.ClipData
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -21,13 +22,12 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -55,7 +55,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -74,14 +73,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -172,10 +169,24 @@ fun LearnDuasScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: LearnBookM
     val options by model.options.collectAsStateWithLifecycle()
     val read by model.read.collectAsStateWithLifecycle()
     val last by model.last.collectAsStateWithLifecycle()
+    val showsCover by model.showsCover.collectAsStateWithLifecycle()
+    val library = model.library
+    val sitta = library?.state?.collectAsStateWithLifecycle()?.value
     var query by rememberSaveable { mutableStateOf("") }
+    /** The search is behind a button, beside the tabs of Hadith and the heading of Duas. The field opens at the top. */
+    var searches by rememberSaveable { mutableStateOf(false) }
+    // Hadith opens at Day to Day every time.
+    var tab by rememberSaveable { mutableStateOf(HadithTab.Day) }
     var asksReset by rememberSaveable { mutableStateOf(false) }
-    val focus = LocalFocusManager.current
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     val book = model.book
+    val closeSearch = { query = ""; searches = false }
+    BackHandler(searches) { closeSearch() }
+    // The six books come in the background, so that they are there when the other tab is opened.
+    LaunchedEffect(library) { library?.prepare(inBackground = true) }
+    // Whoever comes to the tab wants the books: try again what did not work in the background.
+    LaunchedEffect(tab) { if (tab == HadithTab.Sitta) library?.prepare() }
     DauraScreen(book.title, onBack, {
         DuaMenu(model, last = { close ->
             if (read.topics.isNotEmpty()) {
@@ -186,24 +197,40 @@ fun LearnDuasScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: LearnBookM
     }, widest = Dp.Infinity) { padding ->
         val duas = duas ?: return@DauraScreen LoadingState("Opening the ${model.book.many}…")
         val current = remember(duas, last, read) { duas.current(last, read) }
-        val found = remember(duas, query) { if (query.isBlank()) null else duas.find(query) }
+        val isDaily = tab == HadithTab.Day || library == null || sitta == null
+        val found = remember(duas, query, isDaily) { if (query.isBlank() || !isDaily) null else duas.find(query) }
+        val foundInBooks = if (isDaily) null else foundHadith(library, sitta, query)
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-            OutlinedTextField(
-                query, { query = it }, Modifier.widthIn(max = 1180.dp).fillMaxWidth().padding(horizontal = 16.dp), placeholder = { Text("Search ${book.many}") }, singleLine = true, shape = CircleShape,
-                leadingIcon = { Icon(Icons.Rounded.Search, null) }, trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Close, "Clear") } },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions { focus.clearFocus() },
-            )
+            // Stays in place while the results scroll.
+            if (searches) LearnSearchField(query, if (isDaily) "Search ${book.many}" else "Search the six books", Modifier.widthIn(max = 1180.dp).padding(horizontal = 16.dp, vertical = 4.dp), { query = it }, closeSearch)
             if (found?.isEmpty() == true) return@Column MessageState("No results for “${query.trim()}”", "Check the spelling, or try another word.", icon = Icons.Rounded.Search)
             BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
                 val columns = (maxWidth / 320.dp).toInt().coerceIn(1, 3)
-                LazyColumn(Modifier.widthIn(max = 1180.dp), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, padding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyColumn(Modifier.widthIn(max = 1180.dp), list, PaddingValues(16.dp, 12.dp, 16.dp, padding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (found != null) return@LazyColumn cards(found, columns) { dua, modifier -> DuaCard(dua, duas, options.language, read, null, book, modifier) { onOpen(book.route(dua.id)) } }
-                    item("cover") { Cover(duas, options, read, book) }
-                    duas.next(last, read)?.let { dua -> item("next") { GoOn(dua.title, "${book.one} ${duas.number(dua)}", options.language, last.isEmpty()) { onOpen(book.route(dua.id)) } } }
+                    if (!searches) {
+                        if (showsCover) item("cover") { Cover(duas, options, read, book, model::closeCover) }
+                        if (library != null) item("tabs") {
+                            Row(Modifier.widthIn(max = 580.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                                HadithTabs(tab) { chosen ->
+                                    tab = chosen
+                                    // The books, or how far their download is, come into view below the card.
+                                    if (chosen == HadithTab.Sitta && showsCover) scope.launch { list.animateScrollToItem(1) }
+                                }
+                                SearchButton { searches = true }
+                            }
+                        }
+                        else duas.next(last, read)?.let { dua -> item("next") { GoOn(dua.title, "${book.one} ${duas.number(dua)}", options.language, last.isEmpty()) { onOpen(book.route(dua.id)) } } }
+                    }
+                    if (!isDaily) return@LazyColumn sihahSitta(sitta, query, foundInBooks, options.language, columns, library::prepare, onOpen)
                     item("title") {
-                        Column(Modifier.padding(top = 4.dp)) {
-                            Text(book.heading, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text("${duas.sets.size} sets · ${duas.duas.size} ${book.many} · ${duas.duas.count { it.id in read.topics }} read", style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted)
+                        Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                // The tab says it already for Hadith.
+                                if (library == null) Text(book.heading, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Text("${duas.sets.size} sets · ${duas.duas.size} ${book.many} · ${duas.duas.count { it.id in read.topics }} read", style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted)
+                            }
+                            if (library == null && !searches) SearchButton { searches = true }
                         }
                     }
                     cards(duas.sets.map { it.id } + if (book == LearnBook.Duas) listOf(LearnDuas.QURAN) else emptyList(), columns) { set, modifier ->
@@ -225,11 +252,17 @@ fun LearnDuasScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: LearnBookM
 }
 
 @Composable
-private fun Cover(duas: LearnDuas, options: DuaOptions, read: SalahRead, book: LearnBook) = HeroCard {
+private fun Cover(duas: LearnDuas, options: DuaOptions, read: SalahRead, book: LearnBook, onClose: () -> Unit) = HeroCard {
+    // Beside the source, where the cross covers none of the Arabic.
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Qur’an, ${duas.cover.source}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.88f))
+        IconButton(onClose, colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White)) {
+            Box(Modifier.size(32.dp).background(Color.White.copy(alpha = 0.16f), CircleShape), Alignment.Center) { Icon(Icons.Rounded.Close, "Close Qur’an card", Modifier.size(18.dp)) }
+        }
+    }
     ArabicText(duas.cover.ar, size = 26.sp, color = Color.White)
     if (options.pronunciation) Text(duas.cover.tr, Modifier.padding(vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic, color = Color.White.copy(alpha = 0.88f))
     SalahRichText(duas.cover.meaning, options.language, color = Color.White, ruling = null)
-    Text("Qur’an, ${duas.cover.source}", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.88f))
     ReadBar(duas.duas.count { it.id in read.topics }, duas.duas.size, book.many)
 }
 

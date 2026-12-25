@@ -132,7 +132,7 @@ internal fun privacyTexts(family: Boolean = hasFamily): List<String> = listOf(
     "In the Noorani Qaida, Nazra Quran and Practice Hifz, your recitation is checked on this phone and is not sent anywhere for that. In practice on your own, and in Learn Arabic, a recording is held in memory for your report, and saved as a temporary file only when you share it. Recordings of lessons are kept on this phone so you can review them, until you delete them, and leave it only when you share" + (if (family) ", or if a parent turns on syncing them under Account Setup." else "."),
     "The camera is used only if you turn on Record video for a Noorani Qaida lesson, or Require camera for a quiz" + (if (family) ", or to scan the code that connects a child’s device" else "") + ". The clips of your child are kept on this phone with the lesson’s recordings, are left out of backups, and leave it only inside a lesson video that you choose to share" + (if (family) ", or if a parent turns on Sync Video Recording under Account Setup" else "") + ". Deleting an attempt or its recordings deletes them." +
         if (family) " The code is read on this phone by Google’s scanner, which may send Google technical figures about how it runs, but not the picture." else "",
-    "Ask AI works only after you allow it. Your question is then sent through Daura’s service on Cloudflare to Claude, an AI made by Anthropic, which names the matching places in the app. Your last two questions and the places found for them go with it, so you can ask a follow-up; the app forgets them when you tap Start Over or close it. A random number for this phone goes with it to Daura’s service, to limit how much is asked in a day; your name, voice and children’s details do not. Daura does not keep the questions. Anthropic normally deletes them within 30 days. A child’s profile never uses the AI. You can turn it off in the menu of Ask AI.",
+    "Ask AI works only after you allow it. Your question is then sent through Daura’s service on Cloudflare to Claude, an AI made by Anthropic, which names the matching places in the app. Your last two questions and the places found for them go with it, so you can ask a follow-up, and so do short pieces of the hadith found on this phone; the app forgets them when you tap Start Over or close it. A random number for this phone goes with it to Daura’s service, to limit how much is asked in a day; your name, voice and children’s details do not. Daura does not keep the questions. Anthropic normally deletes them within 30 days. A child’s profile never uses the AI. You can turn it off in the menu of Ask AI.",
     "When you ask by voice, the phone’s own speech recognition turns it into text. On most phones that is Google’s, which may send the sound to Google under its own privacy policy. A child’s profile has no asking by voice.",
     "Without the AI, search looks for your words in the app, and sends them to Daura’s server to find matching ayat. A child’s search stays on the phone.",
     "Qur’an text, translations, recitations, lesson audio and the speech checker are downloaded from Quran.com, EveryAyah.com and Daura’s own servers. Like any website, those servers see your internet address when you download.",
@@ -197,6 +197,7 @@ private val credits = listOf(
     "Madinah Mushaf: King Fahd Glorious Quran Printing Complex, with its page layout and lettering from Quran.com.",
     "Recitations, word timings and reciters’ photos: Quran.com. Ayah recordings: EveryAyah.com.",
     "Translations: Quran.com and QuranEnc.com. Recorded translations: EveryAyah.com and QuranEnc.com.",
+    "The six hadith books: Arabic, English and numbers from Sunnah.com; grades by the scholars named with each hadith. Urdu translations: Maulana Dawud Raz (Bukhari), Sultan Mahmood Jalalpuri (Muslim) and Dr. Abdur Rahman Farywai (Nasa’i, Abu Dawud, Tirmidhi and Ibn Majah), by way of the Hadith API of fawazahmed0 and IslamicUrduBooks.com.",
     "Noorani Qaida pages: original by Qamar Apps (qamarapps.com), cover redesigned and some pages removed, licensed under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).",
     "Prayer times: Umm al-Qura method, calculated on this phone.",
 )
@@ -209,7 +210,8 @@ private suspend fun licences(context: Context): List<String> = withContext(Dispa
 }
 
 private const val LIBRARIES = "Daura is built with Kotlin, AndroidX, Jetpack Compose, Media3, Hilt, OkHttp and ZXing, under the Apache License 2.0 " +
-    "(apache.org/licenses/LICENSE-2.0), and with ONNX Runtime, copyright Microsoft Corporation, under the MIT License (opensource.org/license/mit)."
+    "(apache.org/licenses/LICENSE-2.0), and with ONNX Runtime, copyright Microsoft Corporation, under the MIT License (opensource.org/license/mit). " +
+    "The hadith books are read with XZ for Java, under the 0BSD License, and SQLite, which is in the public domain."
 
 @Composable
 private fun Page(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) = DauraScreen(title, onBack) { padding ->

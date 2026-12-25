@@ -8,10 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -32,6 +34,7 @@ import com.mujassir.daura.core.audio.arabic.Heard
 import com.mujassir.daura.core.audio.offline.OfflineRecitations
 import com.mujassir.daura.core.content.ContentFiles
 import com.mujassir.daura.core.content.arabic.ArabicContent
+import com.mujassir.daura.core.content.hadith.HadithLibrary
 import com.mujassir.daura.core.content.prayer.LearnBook
 import com.mujassir.daura.core.content.prayer.PrayerBooks
 import com.mujassir.daura.core.content.prayer.SalahLanguage
@@ -52,12 +55,16 @@ import com.mujassir.daura.core.design.LocalSupportLanguage
 import com.mujassir.daura.core.design.Routes
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -91,7 +98,14 @@ class LearnDuaScreensTest {
     private val duas = runBlocking { texts.learnDuas() }
     private val support = SupportLanguages(settings)
     private val model = LearnDuaModel(texts, player, settings, support)
-    private val hadith = LearnHadithModel(texts, player, settings, support)
+    private val sample = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "core/content/src/test/hadith-sample.db") }.first { it.exists() }.readBytes()
+    private var isOnline = false
+    private val web = OkHttpClient.Builder().addInterceptor {
+        if (!isOnline) throw IOException("No internet")
+        Response.Builder().request(it.request()).protocol(Protocol.HTTP_1_1).code(200).message("").body(sample.toResponseBody()).build()
+    }.build()
+    private val library = HadithLibrary(context, Downloader(web), scope, "https://books.test/books.db", MessageDigest.getInstance("SHA-256").digest(sample).joinToString("") { "%02x".format(it) })
+    private val hadith = LearnHadithModel(texts, player, settings, support, library)
     private val opened = mutableListOf<Any>()
 
     private fun show(dark: Boolean = false, fontScale: Float = 1f, screen: @Composable () -> Unit) = compose.setContent {
@@ -111,10 +125,18 @@ class LearnDuaScreensTest {
         save("sets")
         compose.onNodeWithText("Start here").performClick()
         assertEquals(Routes.LearnDua("morning"), opened.last())
+        compose.onNodeWithContentDescription("Close Qur’an card").performClick()
+        wait { compose.onAllNodesWithContentDescription("Close Qur’an card").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithContentDescription("Search").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Muslim 1342")
         wait("Riding or setting off")
         compose.onNodeWithText("Riding or setting off", substring = true).performClick()
         assertEquals(Routes.LearnDua("riding"), opened.last())
+        save("search")
+        compose.onNodeWithContentDescription("Close search").performClick()
+        wait("Duas for every day")
+        // Closed for Duas only, and the pronunciation is off until it is chosen.
+        assertTrue(!model.showsCover.value && hadith.showsCover.value && !model.options.value.pronunciation)
     }
 
     @Test fun `a set in Urdu`() {
@@ -142,16 +164,67 @@ class LearnDuaScreensTest {
     @Test fun `hadith, with places read and options of their own`() {
         val book = runBlocking { texts.learn(LearnBook.Hadith) }
         show { LearnDuasScreen({}, { opened += it }, hadith) }
-        wait("Hadith for every day")
+        wait("sets · ${book.duas.size} hadith")
         save("hadith-sets")
-        compose.onNodeWithText("Start here").performClick()
-        assertEquals(Routes.OneHadith(book.duas[0].id), opened.last())
+        compose.onAllNodesWithText("Start here").assertCountEquals(0)
+        compose.onNodeWithContentDescription("Search").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Muslim 482")
         wait("Closest to Allah in sajdah")
         compose.onNodeWithText("Muslim 482 · Sahih").assertExists()
         hadith.mark(listOf("intentions"), true)
         wait { hadith.read.value.topics == setOf("intentions") }
         assertTrue(model.read.value.topics.isEmpty())
+    }
+
+    @Test fun `the six books, their download and their search`() {
+        show { LearnDuasScreen({}, { opened += it }, hadith) }
+        wait { library.state.value.error != null }
+        compose.onNodeWithText("Sihah Sitta").performClick()
+        wait("The download did not finish")
+        save("books-offline")
+        isOnline = true
+        compose.onNodeWithText("Try Again").performClick()
+        wait { library.state.value.canSearch }
+        wait("Sahih al-Bukhari")
+        save("books")
+        compose.onNodeWithText("Sahih al-Bukhari").performClick()
+        assertEquals(Routes.HadithBook(1), opened.last())
+        compose.onNodeWithContentDescription("Search").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("intentions")
+        wait("Bukhari 1")
+        save("books-search")
+        compose.onNodeWithText("Bukhari 1").performClick()
+        assertEquals(Routes.HadithChapter(1, 1), opened.last())
+        compose.onNodeWithContentDescription("Close search").performClick()
+        compose.onNodeWithText("Day to Day").performClick()
+        wait("sets ·")
+    }
+
+    private val books by lazy { isOnline = true; HadithBooksModel(library, settings, support) }
+
+    @Test fun `the chapters of a book`() {
+        show { HadithBookScreen(1, {}, { opened += it }, books) }
+        wait("Revelation")
+        save("book")
+        compose.onNodeWithText("Revelation", substring = true).performClick()
+        assertEquals(Routes.HadithChapter(1), opened.last())
+    }
+
+    @Test fun `a chapter, from the hadith that was asked for`() {
+        show { HadithChapterScreen(1, 3, {}, books) }
+        wait("Bukhari 3")
+        assertEquals(3, books.last.value)
+        save("chapter")
+        books.choose(SalahLanguage.Urdu)
+        wait { books.language.value == SalahLanguage.Urdu }
+        save("chapter-ur")
+    }
+
+    @Test fun `a chapter with weak hadith, dark, with large text`() {
+        support.choose(SupportLanguage.Urdu)
+        show(dark = true, fontScale = 1.4f) { HadithChapterScreen(9, 0, {}, books) }
+        wait("Tirmidhi")
+        save("chapter-dark-large")
     }
 
     @Test fun `a hadith graded one by one`() {

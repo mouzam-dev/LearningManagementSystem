@@ -14,7 +14,7 @@ enum LearnBook: String {
     var library: DuaLibrary { self == .duas ? .duas : .hadith }
     var title: String { self == .duas ? "Duas" : "Hadith" }
     var many: String { self == .duas ? "duas" : "hadith" }
-    var heading: String { self == .duas ? "Duas for every day" : "Hadith for every day" }
+    var heading: String { "Duas for every day" }
     var footer: String {
         self == .duas ? "Each dua shows the ayah or hadith it is from."
             : "Only hadith graded sahih or hasan. Each shows its book, its number and its grade."
@@ -26,6 +26,7 @@ enum LearnBook: String {
     var voice: String { "\(rawValue).voice" }
     var last: String { "\(rawValue).last" }
     var read: String { "\(rawValue).read" }
+    var coverClosed: String { "\(rawValue).coverClosed" }
 }
 
 /// The same words in English, in Roman Urdu and in Urdu.
@@ -182,7 +183,7 @@ private struct DuaOptions: View {
         self.book = book
         _pickReciter = pickReciter
         _meaning = AppStorage(wrappedValue: .standard, book.meaning)
-        _pronunciation = AppStorage(wrappedValue: true, book.pronunciation)
+        _pronunciation = AppStorage(wrappedValue: false, book.pronunciation)
         _voice = AppStorage(wrappedValue: .hamdan, book.voice)
     }
 
@@ -300,7 +301,13 @@ struct LearnDuaView: View {
     @AppStorage private var read: DuasRead
     @AppStorage private var meaning: DuaMeaning
     @AppStorage private var pronunciation: Bool
+    /// When the green card was closed, in seconds since 1970. 0 when it never was.
+    @AppStorage private var coverClosed: Double
     @State private var query = ""
+    /// The search is behind a button, beside the tabs of Hadith and the heading of Duas. The field opens at the top.
+    @State private var searchOpen = false
+    /// Hadith opens at Day to Day every time.
+    @State private var tab = HadithTab.day
     @State private var group: DuaGroup?
     @State private var place: DuaPlace?
     @State private var askReset = false
@@ -315,16 +322,23 @@ struct LearnDuaView: View {
         _last = AppStorage(wrappedValue: "", book.last)
         _read = AppStorage(wrappedValue: DuasRead(), book.read)
         _meaning = AppStorage(wrappedValue: .standard, book.meaning)
-        _pronunciation = AppStorage(wrappedValue: true, book.pronunciation)
+        _pronunciation = AppStorage(wrappedValue: false, book.pronunciation)
+        _coverClosed = AppStorage(wrappedValue: 0, book.coverClosed)
     }
+
+    /// A closed card comes back after five days. Either way from now, so that a changed clock cannot hide it for longer.
+    private var showsCover: Bool { abs(Date.now.timeIntervalSince1970 - coverClosed) >= 5 * 24 * 60 * 60 }
 
     private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
         let found = isSearching ? library.find(query) : []
+        ScrollViewReader { reader in
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                if isSearching {
+                if tab == .sitta, isSearching {
+                    SihahSittaView(query: query)
+                } else if isSearching {
                     LazyVGrid(columns: columns, spacing: 12) {
                         ForEach(found) { dua in
                             Button { place = DuaPlace(dua: dua.id) } label: { DuaRow(book: book, dua: dua, isRead: read.ids.contains(dua.id)) }.buttonStyle(.plain)
@@ -339,12 +353,27 @@ struct LearnDuaView: View {
             .frame(maxWidth: sizeClass == .regular ? 1180 : nil)
             .frame(maxWidth: .infinity)
         }
+        // The books, or how far their download is, come into view below the cards.
+        .onChange(of: tab) { if tab == .sitta { withAnimation(.snappy) { reader.scrollTo(HadithTab.sitta, anchor: .top) } } }
+        }
+        // Stays in place while the results scroll.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if searchOpen {
+                LearnSearchField(query: $query, prompt: tab == .sitta ? "Search the six books" : "Search \(book.many)") {
+                    withAnimation(.snappy) { (query, searchOpen) = ("", false) }
+                }
+                .padding(.horizontal, sizeClass == .regular ? 28 : 16)
+                .padding(.vertical, 10)
+                .background(Palette.canvas, ignoresSafeAreaEdges: [])
+                .transition(.opacity)
+            }
+        }
         // Taller cards in another language otherwise end up under the title.
         .id("\(meaning.rawValue) \(pronunciation)")
-        .overlay { if isSearching, found.isEmpty { ContentUnavailableView.search(text: query) } }
+        .overlay { if tab == .day, isSearching, found.isEmpty { ContentUnavailableView.search(text: query) } }
         .dauraScreen(readable: false)
         .navigationTitle(book.title)
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search \(book.many)")
+        .navigationBarTitleDisplayMode(searchOpen ? .inline : .automatic)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
@@ -358,6 +387,8 @@ struct LearnDuaView: View {
         .modifier(DuaReciterSheet(isPresented: $pickReciter))
         .navigationDestination(item: $group) { DuaSetView(book: book, group: $0) }
         .navigationDestination(item: $place) { DuaPagesView(book: book, place: $0) }
+        // The six books come in the background, so that they are there when the other tab is opened.
+        .onAppear { if book == .hadith { HadithLibrary.shared.prepare(inBackground: true) } }
         .confirmationDialog("Start the \(book.many) again?", isPresented: $askReset, titleVisibility: .visible) {
             Button("Start Again", role: .destructive) { (read, last) = (DuasRead(), "") }
         } message: { Text("All \(book.many) are marked as not read.") }
@@ -367,12 +398,37 @@ struct LearnDuaView: View {
         let layout = sizeClass == .regular ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(spacing: 16))
         let current = library.current(last: last, read: read)
         layout {
-            cover
-            if let next = library.next(last: last, read: read) { goOn(next) }
+            if showsCover, !searchOpen { cover.transition(.opacity) }
+            if book == .duas, !searchOpen, let next = library.next(last: last, read: read) { goOn(next) }
         }
-        VStack(alignment: .leading, spacing: 2) {
-            Text(book.heading).font(.title3.weight(.bold)).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-            Text("\(library.sets.count) sets · \(library.duas.count) \(book.many) · \(read.count(library.duas)) read").font(.footnote).foregroundStyle(Palette.muted)
+        if book == .hadith, !searchOpen {
+            HStack(spacing: 10) {
+                HadithTabs(tab: $tab)
+                searchButton
+            }
+            .id(HadithTab.sitta)
+        }
+        if tab == .sitta { SihahSittaView(query: "") } else { daily(current) }
+    }
+
+    private var searchButton: some View {
+        Button { withAnimation(.snappy) { searchOpen = true } } label: {
+            Image(systemName: "magnifyingglass").font(.body.weight(.semibold)).foregroundStyle(Palette.ink)
+                .frame(width: 52, height: 52).background(Palette.muted.opacity(0.14), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Search")
+    }
+
+    @ViewBuilder private func daily(_ current: LearnDua?) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                if book == .duas { Text(book.heading).font(.title3.weight(.bold)).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
+                Text("\(library.sets.count) sets · \(library.duas.count) \(book.many) · \(read.count(library.duas)) read").font(.footnote).foregroundStyle(Palette.muted)
+            }
+            Spacer(minLength: 8)
+            if book == .duas, !searchOpen { searchButton }
         }
         .padding(.top, 4)
         LazyVGrid(columns: columns, spacing: 12) {
@@ -397,15 +453,30 @@ struct LearnDuaView: View {
 
     private var cover: some View {
         HeroCard {
+            // Beside the source, where it covers none of the Arabic.
+            HStack {
+                coverSource
+                Spacer()
+                Button { withAnimation(.snappy) { coverClosed = Date.now.timeIntervalSince1970 } } label: {
+                    Image(systemName: "xmark").font(.footnote.weight(.bold))
+                        .frame(width: 30, height: 30).background(.white.opacity(0.16), in: Circle())
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close Qur’an card")
+                .padding(.trailing, -10)
+            }
+            .padding(.top, -10)
             ArabicVerseText(library.cover.ar, size: 28, relativeTo: .title)
             if pronunciation { Text(library.cover.tr).font(.subheadline.italic()).opacity(0.85) }
             if meaning == .urdu { DuaUrdu(library.cover.ur) } else { Text(meaning.of(library.cover.meaning)) }
-            Text("Qur’an, \(library.cover.source)").font(.footnote).opacity(0.8)
             ProgressView(value: Double(read.count(library.duas)), total: Double(library.duas.count))
                 .tint(Palette.gold).padding(.top, 8)
                 .accessibilityLabel("\(read.count(library.duas)) of \(library.duas.count) \(book.many) read")
         }
     }
+
+    private var coverSource: some View { Text("Qur’an, \(library.cover.source)").font(.footnote).opacity(0.8) }
 
     private func goOn(_ dua: LearnDua) -> some View {
         Button { place = DuaPlace(dua: dua.id) } label: {
@@ -415,7 +486,7 @@ struct LearnDuaView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(last.isEmpty ? "Start here" : "Continue").font(.caption.weight(.semibold)).foregroundStyle(Palette.goldDeep)
                     DuaName(dua.title, isTitle: true, in: book).foregroundStyle(Palette.ink)
-                    Text("\(book == .duas ? "Dua" : "Hadith") \(library.number(dua))").font(.footnote).foregroundStyle(Palette.muted)
+                    Text("Dua \(library.number(dua))").font(.footnote).foregroundStyle(Palette.muted)
                 }
                 Chevron()
             }
@@ -681,7 +752,7 @@ private struct DuaPage: View {
         (self.book, self.dua) = (book, dua)
         _read = AppStorage(wrappedValue: DuasRead(), book.read)
         _meaning = AppStorage(wrappedValue: .standard, book.meaning)
-        _pronunciation = AppStorage(wrappedValue: true, book.pronunciation)
+        _pronunciation = AppStorage(wrappedValue: false, book.pronunciation)
         _voice = AppStorage(wrappedValue: .hamdan, book.voice)
     }
 

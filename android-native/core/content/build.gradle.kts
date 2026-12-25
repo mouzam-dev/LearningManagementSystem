@@ -94,6 +94,9 @@ extensions.getByType<LibraryAndroidComponentsExtension>().onVariants { variant -
 
 dependencies {
     implementation(project(":core:data"))
+    // The six hadith books: the search needs FTS5, which the SQLite of Android itself does not have, and the texts are packed with xz.
+    implementation(libs.sqlite.bundled)
+    implementation(libs.xz)
     // The rules that are explained here.
     api(project(":recite-engine"))
 }

@@ -22,6 +22,17 @@ final class AskModel {
     private(set) var hasMore = false
     private(set) var addingMore = false
     private(set) var trouble: String?
+    /// The hadith for the question, from the six books on this device. They come after the other places.
+    private(set) var hadith: [HadithEntry] = []
+    private(set) var findingHadith = false
+    var isEmpty: Bool { places.isEmpty && hadith.isEmpty }
+    /// Someone who asks for a hadith sees those first.
+    var wantsHadith: Bool { Self.namesHadith(asked) }
+    private static func namesHadith(_ text: some StringProtocol) -> Bool {
+        ["hadith", "hadees", "hadis", "ahadith", "حديث", "حدیث", "احادیث", "أحاديث"].contains { text.localizedCaseInsensitiveContains($0) }
+    }
+    /// The subject to look for in the hadith books, where hardly any text has the word "hadith" itself.
+    private static func hadithSubject(_ question: String) -> String { AskLibrary.subject(question).split(separator: " ").filter { !namesHadith($0) }.joined(separator: " ") }
     /// The questions the AI may be told about, so a follow-up makes sense. Kept only while the app is open.
     @ObservationIgnored private var talk: [AskService.Turn] = []
     /// What came before the question on screen.
@@ -48,6 +59,7 @@ final class AskModel {
         task?.cancel()
         (asked, places, note, searching) = ("", [], nil, false)
         (hasMore, addingMore, trouble) = (false, false, nil)
+        (hadith, findingHadith) = ([], false)
         (talk, earlier) = ([], [])
     }
 
@@ -55,6 +67,8 @@ final class AskModel {
         task?.cancel()
         (asked, places, note, searching) = (question, [], nil, true)
         (hasMore, addingMore, trouble) = (false, false, nil)
+        (hadith, findingHadith) = ([], false)
+        let books = Family.isChildDevice ? nil : HadithLibrary.shared
         let ai = ai && !Family.isChildDevice
         // Nothing asked without the AI is told to it later.
         if !ai { talk = [] }
@@ -63,28 +77,59 @@ final class AskModel {
             await load()
             guard let library, !Task.isCancelled else { return }
             let parts = Self.parts
-            let result = await Self.answer(question, ai: ai, earlier: earlier, parts: parts, library: library)
+            // "Bukhari 52" is known for certain.
+            if let books, books.isNamed(question) {
+                hadith = await books.suggest([], question: question)
+                show([], nil)
+                return
+            }
+            let result = await Self.answer(question, ai: ai, earlier: earlier, parts: parts, hadith: books?.canSearch == true, library: library)
             guard !Task.isCancelled else { return }
             if let places = result.places {
+                findingHadith = !result.words.isEmpty
                 show(places, result.note)
                 hasMore = result.more
-                if ai, !places.isEmpty { talk = earlier + [.init(question: question, places: places.map(\.id))] }
+                if let books, findingHadith { await findHadith(question, result.words, in: books) }
+                guard !Task.isCancelled else { return }
+                if ai, !isEmpty { talk = earlier + [.init(question: question, places: self.places.map(\.id) + hadith.map(\.place.id))] }
                 return
             }
 
             // By words: what is on the device at once, then ayat whose translation has them, which Daura's server knows.
             let found = await Task.detached { library.find(question, in: parts) }.value
             guard !Task.isCancelled else { return }
-            if !found.isEmpty { show(found, result.note) }
+            if let books { hadith = await books.suggest([Self.hadithSubject(question)], question: question, limit: 5) }
+            guard !Task.isCancelled else { return }
+            if !found.isEmpty || !hadith.isEmpty { show(found, result.note) }
             let more = await Self.translated(question, library: library).filter { !found.contains($0) }
             guard !Task.isCancelled else { return }
-            show(found + more, found.isEmpty && more.isEmpty && result.note == .byWords ? .notFound : result.note)
+            show(found + more, found.isEmpty && more.isEmpty && hadith.isEmpty && result.note == .byWords ? .notFound : result.note)
         }
+    }
+
+    /// The device searches its books with the AI's words, and the AI chooses among what was found. It cannot name any other.
+    private func findHadith(_ question: String, _ words: [String], in books: HadithLibrary) async {
+        let found = await books.suggest(words, question: question)
+        let pieces = found.map { AskService.Found(id: $0.place.id, text: $0.piece(around: words)) }
+        var chosen: [HadithEntry] = []
+        if !found.isEmpty {
+            do {
+                let ids = try await AskService.choose(pieces, for: question, earlier: earlier)
+                chosen = ids.compactMap { id in found.first { $0.place.id == id } }
+            } catch {
+                // Not chosen by the AI: the best by words.
+                chosen = Array(found.prefix(3))
+            }
+        }
+        guard !Task.isCancelled else { return }
+        (hadith, findingHadith) = (chosen, false)
+        // With hadith to show, nothing else being found is no reason to be sorry.
+        if !chosen.isEmpty, note == .notFound || note == .broad { note = nil }
     }
 
     /// The next places for the question on screen.
     func addMore() {
-        guard hasMore, !addingMore, let library else { return }
+        guard hasMore, !addingMore, !findingHadith, let library else { return }
         (addingMore, trouble) = (true, nil)
         task = Task {
             do {
@@ -94,7 +139,7 @@ final class AskModel {
                 places += new
                 hasMore = answer.more && !new.isEmpty && places.count < AskService.most
                 if new.isEmpty { trouble = "No more places were found." }
-                if !talk.isEmpty { talk[talk.count - 1].places = places.map(\.id) }
+                if !talk.isEmpty { talk[talk.count - 1].places = Array((hadith.map(\.place.id) + places.map(\.id)).prefix(AskService.most)) }
             } catch {
                 guard !Task.isCancelled else { return }
                 if case AskService.Failure.limit = error {
@@ -110,20 +155,20 @@ final class AskModel {
     private func show(_ places: [AskPlace], _ note: Note?) { (self.places, self.note, searching) = (places, note, false) }
 
     /// The places known for certain or named by the AI; nil when neither could be used, and why.
-    private static func answer(_ question: String, ai: Bool, earlier: [AskService.Turn], parts: Set<AskLibrary.Part>, library: AskLibrary) async -> (places: [AskPlace]?, more: Bool, note: Note?) {
+    private static func answer(_ question: String, ai: Bool, earlier: [AskService.Turn], parts: Set<AskLibrary.Part>, hadith: Bool, library: AskLibrary) async -> (places: [AskPlace]?, more: Bool, note: Note?, words: [String]) {
         if parts.contains(.quran) {
             let exact = await Task.detached { library.exact(question) }.value
-            if !exact.isEmpty { return (exact, false, nil) }
+            if !exact.isEmpty { return (exact, false, nil, []) }
         }
-        guard ai else { return (nil, false, .byWords) }
+        guard ai else { return (nil, false, .byWords, []) }
         do {
-            let answer = try await AskService.ask(question, earlier: earlier)
+            let answer = try await AskService.ask(question, earlier: earlier, hadith: hadith)
             let places = library.known(answer.places)
-            return (places, answer.more, answer.count ? .count : !places.isEmpty ? nil : answer.broad ? .broad : .notFound)
+            return (places, answer.more, answer.count ? .count : !places.isEmpty ? nil : answer.broad ? .broad : .notFound, answer.words)
         } catch AskService.Failure.limit {
-            return (nil, false, .limit)
+            return (nil, false, .limit, [])
         } catch {
-            return (nil, false, .unreachable)
+            return (nil, false, .unreachable, [])
         }
     }
 
@@ -141,6 +186,8 @@ struct AskView: View {
     @State private var voice = AskVoice()
     @State private var question = ""
     @State private var open: AskPlace?
+    @State private var openHadith: HadithSpot?
+    @State private var books = HadithLibrary.shared
     @State private var asksPermission = false
     @AppStorage(AskPermission.key) private var permission = AskPermission.notAsked
     @AppStorage("ask.language") private var language = AskVoice.Language.english
@@ -176,6 +223,7 @@ struct AskView: View {
         .navigationDestination(item: $open) { place in
             if let library = model.library { AskPlaceView(place: place, library: library) }
         }
+        .navigationDestination(item: $openHadith) { HadithChapterView(spot: $0) }
         .sheet(isPresented: $asksPermission) {
             AskPermissionSheet { allowed in
                 permission = allowed ? .allowed : .declined
@@ -184,6 +232,8 @@ struct AskView: View {
             }
         }
         .task { await model.load() }
+        // Books that are here already are opened; they are only downloaded when someone asks for them.
+        .onAppear { if !isChild, HadithLibrary.isDownloaded { books.prepare() } }
         .task { await voice.findLanguages() }
         .onChange(of: voice.text) { _, text in if !text.isEmpty { question = text } }
         .onReceive(MicrophoneTrouble.publisher) { voice.stop() }
@@ -229,7 +279,7 @@ struct AskView: View {
                 .accessibilityHidden(true)
             Text(isChild ? "What are you looking for?" : "Ask in your own words")
                 .font(.title2.weight(.bold))
-            Text(isChild ? "Type or say the name of a lesson or a surah." : "Daura takes you to the ayah, dua or lesson. It finds places in the app and does not write answers.")
+            Text(isChild ? "Type or say the name of a lesson or a surah." : "Daura takes you to the ayah, hadith, dua or lesson. It finds places in the app and does not write answers.")
                 .font(.subheadline)
                 .foregroundStyle(Palette.muted)
                 .multilineTextAlignment(.center)
@@ -272,16 +322,19 @@ struct AskView: View {
             AskSearching(isChild: isChild).id(model.asked)
         } else {
             if let message { Label(message, systemImage: "info.circle").font(.subheadline).foregroundStyle(Palette.muted) }
+            if model.wantsHadith { hadith }
             if let library = model.library {
                 ForEach(model.places) { place in
                     Button { open = place } label: { AskResultRow(place: place, library: library) }
                         .buttonStyle(.plain)
                 }
             }
-            if model.places.isEmpty {
-                guidance
+            if !model.wantsHadith { hadith }
+            hadithBooks
+            if model.isEmpty {
+                if !model.findingHadith { guidance }
             } else if !isChild, model.note == nil || model.note == .count {
-                if model.hasMore {
+                if model.hasMore, !model.findingHadith {
                     Button { model.addMore() } label: {
                         HStack(spacing: 8) {
                             if model.addingMore { ProgressView() }
@@ -306,6 +359,38 @@ struct AskView: View {
         }
     }
 
+    @ViewBuilder private var hadith: some View {
+        if !model.hadith.isEmpty {
+            ForEach(model.hadith) { entry in
+                Button { openHadith = books.text?.chapter(of: entry.id).map { HadithSpot(chapter: $0, hadith: entry.id) } } label: { AskHadithRow(entry: entry) }
+                    .buttonStyle(.plain)
+            }
+        } else if model.findingHadith {
+            HStack(spacing: 10) { ProgressView(); Text("Looking in the hadith books…").font(.subheadline).foregroundStyle(Palette.muted) }
+                .frame(maxWidth: .infinity).padding(.vertical, 12)
+        }
+    }
+
+    /// While the six books cannot be searched yet: a way to get them, or how far they are.
+    @ViewBuilder private var hadithBooks: some View {
+        if isChild || books.canSearch {
+            EmptyView()
+        } else if books.text != nil || books.progress != nil {
+            HStack(spacing: 10) {
+                ProgressView()
+                Text(books.text != nil ? "Getting the hadith books ready to search, \(Int((books.indexing ?? 0) * 100))%" : "Downloading the hadith books, \(Int((books.progress ?? 0) * 100))%")
+                    .font(.footnote.monospacedDigit()).foregroundStyle(Palette.muted)
+            }
+        } else {
+            Button { books.prepare() } label: {
+                Label(books.error ?? "Search hadith too: download the six books (\(HadithLibrary.megabytes) MB)", systemImage: "arrow.down.circle")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.green).multilineTextAlignment(.leading)
+                    .card(padding: 14, radius: 16)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     /// Nothing was found: what Daura can help with, and questions to start from.
     @ViewBuilder private var guidance: some View {
         if isChild {
@@ -320,7 +405,7 @@ struct AskView: View {
             list(examples)
         } else if model.note == .notFound {
             ContentUnavailableView("Sorry, I can't help with that yet", systemImage: "book",
-                                   description: Text("For now, Ask AI can only find places in Daura: ayat of the Qur'an, duas, and lessons in Learn Salah, Learn Arabic and the Noorani Qaida. For a religious ruling, please ask a scholar."))
+                                   description: Text("For now, Ask AI can only find places in Daura: ayat of the Qur'an, hadith, duas, and lessons in Learn Salah, Learn Arabic and the Noorani Qaida. For a religious ruling, please ask a scholar."))
             Text("You could ask")
                 .font(.headline)
                 .foregroundStyle(Palette.ink)
@@ -330,7 +415,7 @@ struct AskView: View {
     }
 
     private var message: String? {
-        let found = !model.places.isEmpty
+        let found = !model.isEmpty
         return switch model.note {
         case .limit: "You have reached today's limit for Ask AI. " + (found ? "These match your words." : "Please try again tomorrow.")
         case .unreachable: "Ask AI could not be reached. " + (found ? "These match your words." : "Please try again in a little while.")
@@ -355,7 +440,7 @@ struct AskView: View {
                 .onChange(of: language) { Task { await voice.start(language) } }
             }
             HStack(spacing: 8) {
-                TextField(isChild ? "Lesson or surah" : model.canFollowUp ? "Ask a follow-up, or something new" : "Find an ayah, dua or lesson", text: $question)
+                TextField(isChild ? "Lesson or surah" : model.canFollowUp ? "Ask a follow-up, or something new" : "Find an ayah, hadith, dua or lesson", text: $question)
                     .focused($typing)
                     .submitLabel(.search)
                     .onSubmit(submit)
@@ -411,7 +496,7 @@ private struct AskSearching: View {
     var body: some View {
         HStack(spacing: 10) {
             ProgressView()
-            Text(isChild ? "Finding your lesson…" : isSlow ? "Finding the right place…" : "Searching the Qur'an, duas and lessons…")
+            Text(isChild ? "Finding your lesson…" : isSlow ? "Finding the right place…" : "Searching the Qur'an, hadith, duas and lessons…")
                 .foregroundStyle(Palette.muted)
                 .contentTransition(.opacity)
         }
@@ -430,15 +515,18 @@ private struct AskPermissionSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Group {
-                Label("Use AI to search?", systemImage: "sparkle.magnifyingglass").font(.title2.weight(.bold))
-                Text("Your question is sent through Daura's service on Cloudflare to Claude, an AI made by Anthropic, which finds the matching places in Daura. Your last two questions and the places found for them go with it, so you can ask a follow-up.")
-                Text("Sent with it: a random number for this \(Device.name), used only to limit how much is asked in a day. Not sent: your name, your account, your voice, or anything about your children.")
-                Text("Daura does not keep your questions. Anthropic normally deletes them within 30 days. Please leave out personal details.")
-                Text("You can change this at any time in the menu at the top.").foregroundStyle(Palette.muted)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Label("Use AI to search?", systemImage: "sparkle.magnifyingglass").font(.title2.weight(.bold))
+                    Text("Your question is sent through Daura's service on Cloudflare to Claude, an AI made by Anthropic, which finds the matching places in Daura. Your last two questions and the places found for them go with it, so you can ask a follow-up. So do short pieces of the hadith Daura found on this \(Device.name), for Claude to choose from.")
+                    Text("Sent with it: a random number for this \(Device.name), used only to limit how much is asked in a day. Not sent: your name, your account, your voice, or anything about your children.")
+                    Text("Daura does not keep your questions. Anthropic normally deletes them within 30 days. Please leave out personal details.")
+                    Text("You can change this at any time in the menu at the top.").foregroundStyle(Palette.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .scrollBounceBehavior(.basedOnSize)
             .foregroundStyle(Palette.ink)
-            Spacer(minLength: 0)
             Button { decide(true) } label: { Text("Allow").frame(maxWidth: .infinity) }.primaryActionStyle()
             Button { decide(false) } label: { Text("Search Without AI").frame(maxWidth: .infinity).padding(.vertical, 6) }
         }
@@ -449,6 +537,36 @@ private struct AskPermissionSheet: View {
 }
 
 // MARK: - A result
+
+/// A hadith among the results, with its number and grade.
+private struct AskHadithRow: View {
+    let entry: HadithEntry
+    @AppStorage(LearnBook.hadith.meaning) private var meaning: DuaMeaning = .standard
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Label("Hadith", systemImage: "text.quote").font(.caption.weight(.semibold)).foregroundStyle(Palette.goldDeep)
+                Spacer()
+                if let strength = entry.hadith.k { HadithGrade(strength: strength) }
+                Chevron()
+            }
+            Text(entry.name).font(.headline).foregroundStyle(Palette.ink)
+            if !entry.hadith.ar.isEmpty { ArabicVerseText(entry.hadith.ar, size: 20, relativeTo: .title3).lineLimit(3) }
+            if meaning == .urdu, let urdu = entry.hadith.ur {
+                UrduText(urdu, size: .text).lineLimit(4).multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading).environment(\.layoutDirection, .rightToLeft)
+            } else {
+                Text(entry.hadith.en).font(.subheadline).lineLimit(5)
+            }
+        }
+        .foregroundStyle(Palette.ink)
+        .card()
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+}
 
 private struct AskResultRow: View {
     let place: AskPlace
@@ -480,6 +598,7 @@ private struct AskResultRow: View {
         case .salah: ("Learn Salah", "figure.stand", .orange)
         case .arabic: ("Learn Arabic", "character.bubble.fill", .indigo)
         case .qaida: ("Noorani Qaida", "character.book.closed.fill", Palette.goldDeep)
+        case .hadith: ("Hadith", "text.quote", Palette.goldDeep)
         }
     }
 
@@ -539,6 +658,7 @@ private struct AskResultRow: View {
                     Text(lesson.arabic).arabicFont(size: 20).foregroundStyle(Palette.goldDeep)
                 }
             }
+        case .hadith: EmptyView() // shown by AskHadithRow
         }
     }
 }
@@ -578,6 +698,7 @@ private struct AskPlaceView: View {
         case .arabic(let unit, let lesson?): ArabicLessonView(place: ArabicPlace(unit: unit, lesson: lesson))
         case .arabic(let id, nil): if let unit = ArabicCourse.unit(id) { ArabicUnitView(unit: unit) }
         case .qaida(let number): QaidaView(startPage: QaidaBook.lessons.first { $0.number == number }?.page)
+        case .hadith: EmptyView() // opened from its own row
         }
     }
 }
