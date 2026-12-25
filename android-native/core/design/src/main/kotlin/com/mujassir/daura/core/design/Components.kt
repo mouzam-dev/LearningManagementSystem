@@ -198,6 +198,15 @@ fun Badge(text: String, tint: Color = Daura.colors.green, modifier: Modifier = M
         style = style, fontWeight = FontWeight.SemiBold, color = tint)
 }
 
+/** How strong a hadith is. [level]: 0 sahih, 1 hasan, 2 weak, 3 fabricated. */
+@Composable
+fun HadithGrade(name: String, level: Int) = Badge(name, when (level) {
+    0 -> Daura.colors.green
+    1 -> Daura.colors.goldDeep
+    2 -> if (Daura.colors.isDark) Tints.orange else Color(0xFFA85400)
+    else -> Daura.colors.red
+})
+
 @Composable
 fun AyahNumber(number: Int, modifier: Modifier = Modifier) {
     Box(

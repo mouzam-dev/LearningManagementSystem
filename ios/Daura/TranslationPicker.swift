@@ -95,7 +95,7 @@ struct QuranTranslation: Identifiable, Hashable {
     ]
 
     /// The translations to choose from. The others stay known, for surahs already downloaded with them.
-    static let offered: [Int] = [20, 203, 234, 54]
+    static let offered: [Int] = [20, 203, 234, 54, 9001, 133]
     static let languages: [Language] = everyLanguage.compactMap { language in
         let kept = language.translations.filter { offered.contains($0.id) }
         return kept.isEmpty ? nil : .init(language, kept)
@@ -434,7 +434,7 @@ struct TranslationPickerSheet: View {
                     }
                 }
                 Section {} footer: {
-                    Text("Translations from Quran.com. Recordings from EveryAyah.com.")
+                    Text("Translations from Quran.com and QuranEnc.com. Recordings from EveryAyah.com and QuranEnc.com.")
                 }
             }
             .listStyle(.insetGrouped)

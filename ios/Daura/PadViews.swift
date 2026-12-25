@@ -570,7 +570,7 @@ struct ReciterGrid: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 14)], spacing: 14) {
                     ForEach(shown) { card($0) }
                 }
-                Text("Recitations, timings and photos from Quran.com.")
+                Text(MushafReciter.sources)
                     .font(.footnote)
                     .foregroundStyle(Palette.muted)
             }
@@ -641,7 +641,7 @@ struct TranslationGrid: View {
                         }
                     }
                 }
-                Text("Translations from Quran.com. Recordings from EveryAyah.com.")
+                Text("Translations from Quran.com and QuranEnc.com. Recordings from EveryAyah.com and QuranEnc.com.")
                     .font(.footnote)
                     .foregroundStyle(Palette.muted)
             }

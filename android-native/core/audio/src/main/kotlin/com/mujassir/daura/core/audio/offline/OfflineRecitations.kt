@@ -9,10 +9,11 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
-import com.mujassir.daura.core.audio.RecitationSource
-import com.mujassir.daura.core.audio.SurahTimings
+import com.mujassir.daura.core.audio.Reciter
 import com.mujassir.daura.core.audio.Speaker
+import com.mujassir.daura.core.audio.SurahTimings
 import com.mujassir.daura.core.audio.Voice
+import com.mujassir.daura.core.audio.recitationTimes
 import com.mujassir.daura.core.audio.text
 import com.mujassir.daura.core.content.quran.QuranContent
 import com.mujassir.daura.core.content.quran.TranslationTexts
@@ -130,6 +131,11 @@ class OfflineRecitations @Inject constructor(
         if (id in _sizes.value) return
         val voice = Voice.find(id)
         if (voice != null) { _sizes.update { all -> all + (id to voice.sizes.withIndex().associate { (index, size) -> index + 1 to size * 1000L }) }; return }
+        if (Reciter.find(id).isBundled) {
+            val sizes = withContext(Dispatchers.IO) { context.assets.open("reciter-times/$id/sizes.json").use { json.decodeFromString<List<Long>>(it.reader().readText()) } }
+            _sizes.update { all -> all + (id to sizes.withIndex().associate { (index, size) -> index + 1 to size }) }
+            return
+        }
         val kept = File(context.noBackupFilesDir, "recitation-sizes-$id.json")
         withContext(Dispatchers.IO) { runCatching { json.decodeFromString<Map<Int, Long>>(kept.readText()) }.getOrNull() }?.let { known ->
             _sizes.update { it + (id to known) }
@@ -295,7 +301,7 @@ class OfflineRecitations @Inject constructor(
         val voice = Voice.find(id)
         val text: String
         if (voice == null) {
-            text = http.text(RecitationSource.address(id, surah))
+            text = context.recitationTimes(http, id, surah)
             val timings = SurahTimings.parse(text, quran.text()) ?: throw BadDownload("There is no recording of this surah")
             downloader.download(timings.url, audioFile(id, surah), accept = ::isMp3) { progress(id, surah, it) }
         } else {

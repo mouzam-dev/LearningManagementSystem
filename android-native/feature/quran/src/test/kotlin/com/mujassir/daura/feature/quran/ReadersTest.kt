@@ -39,6 +39,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
@@ -108,6 +109,11 @@ class ReadersTest {
     private val quran = QuranContent(files, scope)
     private val http = OkHttpClient.Builder().addInterceptor { chain ->
         val url = chain.request().url
+        if (online && url.host == "quranenc.com") {
+            val (key, surah) = url.pathSegments.takeLast(2)
+            val rows = (1..runBlocking { quran.text() }.chapter(surah.toInt())!!.ayat).joinToString(",") { """{"aya":"$it","translation":" அல்லாஹ்[1] $key $it. ","footnotes":"[1] A note."}""" }
+            return@addInterceptor Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK").body("""{"result":[$rows]}""".toResponseBody()).build()
+        }
         if (!online || "translations" !in url.encodedPath) throw IOException("No internet")
         val surah = url.queryParameter("chapter_number")!!.toInt()
         val rows = (1..runBlocking { quran.text() }.chapter(surah)!!.ayat).joinToString(",") { """{"text":"This is the translation of ayah $it, as long as a line or two on a phone usually is.<sup foot_note=1>1</sup>"}""" }
@@ -806,6 +812,24 @@ class ReadersTest {
         save("translations")
         compose.onAllNodesWithText("Fateh Muhammad Jalandhari")[0].performClick()
         assertEquals("Urdu", listen.player.listening()?.language)
+    }
+
+    @Test fun `the Tamil translations`() {
+        // From QuranEnc.com, without the numbers of its notes, and kept for reading offline.
+        val omar = runBlocking { texts.surah(112, 9001) }
+        assertEquals(listOf("அல்லாஹ் tamil_omar_brief 1.", "அல்லாஹ் tamil_omar_brief 4."), listOf(omar.first(), omar.last()))
+        assertEquals(4, omar.size)
+        // From Quran.com, like the others.
+        assertTrue(runBlocking { texts.surah(112, 133) }.first().startsWith("This is the translation of ayah 1"))
+        online = false
+        assertEquals(omar, runBlocking { TranslationTexts(context, http, quran).surah(112, 9001) })
+        show { TranslationSheet(listen) {} }
+        wait("Read Aloud After Each Ayah")
+        compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction()).performScrollToNode(androidx.compose.ui.test.hasText("Abdul Hameed Baqavi"))
+        save("translations-tamil")
+        compose.onNodeWithText("Recording from QuranEnc.com").assertExists()
+        compose.onNodeWithText("Omar Sharif, abridged").performClick()
+        assertEquals("Tamil", listen.player.listening()?.language)
     }
 
     @Test @Config(fontScale = 2f) fun `with the largest text`() {

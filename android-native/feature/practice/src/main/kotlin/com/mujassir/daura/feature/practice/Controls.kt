@@ -301,7 +301,7 @@ internal fun ReciterSheet(chosen: Int, photos: ReciterPhotos, onChoose: (Int) ->
                 if (reciter.id == chosen) Icon(Icons.Rounded.Check, null, tint = Daura.colors.green)
             }
         }
-        item { Note("Recitations, timings and photos from Quran.com.", Modifier.padding(20.dp)) }
+        item { Note(Reciter.SOURCES, Modifier.padding(20.dp)) }
     }
 }
 

@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mujassir.daura.core.audio.ListenSettings
 import com.mujassir.daura.core.content.arabic.ArabicContent
+import com.mujassir.daura.core.content.hadith.HadithEntry
+import com.mujassir.daura.core.content.hadith.HadithLibrary
 import com.mujassir.daura.core.content.prayer.PrayerBooks
+import com.mujassir.daura.core.content.prayer.SalahLanguage
 import com.mujassir.daura.core.content.quran.QuranContent
 import com.mujassir.daura.core.content.quran.Translation
 import com.mujassir.daura.core.content.quran.TranslationTexts
@@ -13,6 +16,7 @@ import com.mujassir.daura.core.data.people.Stage
 import com.mujassir.daura.core.data.people.Who
 import com.mujassir.daura.core.data.settings.AppSettings
 import com.mujassir.daura.core.data.settings.Settings
+import com.mujassir.daura.core.data.settings.SupportLanguages
 import com.mujassir.daura.core.data.settings.setting
 import dagger.Binds
 import dagger.Module
@@ -52,6 +56,7 @@ enum class AskPermission(val key: String) {
 class AskModel @Inject constructor(
     private val service: AskService, val voice: AskVoice, private val quran: QuranContent, private val books: PrayerBooks, private val arabic: ArabicContent,
     private val translations: TranslationTexts, private val people: People, private val settings: AppSettings,
+    val hadith: HadithLibrary, private val support: SupportLanguages,
 ) : ViewModel() {
     enum class Note { NotFound, Unreachable, Limit, ByWords, Broad, Count }
     data class State(
@@ -61,7 +66,13 @@ class AskModel @Inject constructor(
         val hasMore: Boolean = false, val isAdding: Boolean = false, val trouble: String? = null,
         /** The next question can follow up on this one. */
         val canFollowUp: Boolean = false, val library: AskLibrary? = null,
-    )
+        /** From the six books on this phone, apart from the other places. */
+        val hadith: List<HadithEntry> = emptyList(), val isFindingHadith: Boolean = false,
+    ) {
+        val isEmpty get() = places.isEmpty() && hadith.isEmpty()
+        /** Someone who asks for a hadith sees those first. */
+        val wantsHadith get() = HADITH.any { asked.contains(it, ignoreCase = true) }
+    }
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state
@@ -69,6 +80,9 @@ class AskModel @Inject constructor(
     val permission = settings.flow(PERMISSION).map(AskPermission::of).stateIn(viewModelScope, SharingStarted.Eagerly, AskPermission.of(settings[PERMISSION]))
     val language = settings.flow(LANGUAGE).map(AskVoice.Language::of).stateIn(viewModelScope, SharingStarted.Eagerly, AskVoice.Language.of(settings[LANGUAGE]))
     val salahLanguage = settings.flow(Settings.salahLanguage).stateIn(viewModelScope, SharingStarted.Eagerly, settings[Settings.salahLanguage])
+    /** Of the meanings of the hadith. */
+    val hadithLanguage = settings.flow(Settings.hadithLanguage).map(::hadithLanguage).stateIn(viewModelScope, SharingStarted.Eagerly, hadithLanguage(settings[Settings.hadithLanguage]))
+    private fun hadithLanguage(key: String) = SalahLanguage.of(key.ifEmpty { support.now.key })
     val translation = settings.flow(ListenSettings.translation).map(::translation).stateIn(viewModelScope, SharingStarted.Eagerly, translation(settings[ListenSettings.translation]))
     private fun translation(id: Int) = Translation.find(id) ?: Translation.offered.first()
     val hasService get() = service.exists
@@ -80,7 +94,11 @@ class AskModel @Inject constructor(
     /** What came before the question on screen. */
     private var earlier = emptyList<AskService.Turn>()
 
-    init { load() }
+    init {
+        load()
+        // Books that are here already are opened; they are only downloaded when someone asks for them.
+        if (!people.who.value.isChildView && hadith.isDownloaded) hadith.prepare()
+    }
 
     private fun load(): Deferred<AskLibrary> = loading ?: viewModelScope.async(Dispatchers.Default) {
         val course = arabic.course()
@@ -120,39 +138,65 @@ class AskModel @Inject constructor(
         job = viewModelScope.launch {
             val library = load().await()
             val parts = parts(who)
+            val books = hadith.takeIf { !who.isChildView }
+            // "Bukhari 52" is known for certain.
+            if (books != null && withContext(Dispatchers.IO) { books.isNamed(question) }) {
+                val named = books.suggest(emptyList(), question)
+                _state.update { it.copy(hadith = named) }
+                return@launch show(emptyList(), null)
+            }
             val exact = if (AskLibrary.Part.Quran in parts) withContext(Dispatchers.Default) { library.exact(question) } else emptyList()
             if (exact.isNotEmpty()) {
                 if (usesAi) remember(question, exact)
                 return@launch show(exact, null)
             }
             val why = if (!usesAi) Note.ByWords else try {
-                val answer = service.ask(question, earlier)
+                val answer = service.ask(question, earlier, hadith = books?.state?.value?.canSearch == true)
                 val places = library.known(answer.places)
                 if (places.isNotEmpty()) remember(question, places)
+                val words = answer.words.takeIf { books != null }.orEmpty()
+                _state.update { it.copy(isFindingHadith = words.isNotEmpty()) }
                 show(places, if (answer.count) Note.Count else if (places.isNotEmpty()) null else if (answer.broad) Note.Broad else Note.NotFound, answer.more)
+                if (books != null && words.isNotEmpty()) findHadith(question, words, books, places)
                 return@launch
             } catch (_: AskLimit) { Note.Limit } catch (_: IOException) { Note.Unreachable }
 
             // By words: what is on the phone at once, then ayat whose translation has them, which Daura's server knows.
             val found = withContext(Dispatchers.Default) { library.find(question, parts) }
-            if (found.isNotEmpty()) show(found, why)
+            val named = books?.suggest(listOf(hadithSubject(question)), question, 5).orEmpty()
+            _state.update { it.copy(hadith = named) }
+            if (found.isNotEmpty() || named.isNotEmpty()) show(found, why)
             val more = translated(question, who, library).filter { it !in found }
-            show(found + more, if (found.isEmpty() && more.isEmpty() && why == Note.ByWords) Note.NotFound else why)
+            show(found + more, if (found.isEmpty() && more.isEmpty() && named.isEmpty() && why == Note.ByWords) Note.NotFound else why)
         }
+    }
+
+    /** The phone searches its books with the AI's words, and the AI chooses among what was found. It cannot name any other. */
+    private suspend fun findHadith(question: String, words: List<String>, books: HadithLibrary, places: List<AskPlace>) {
+        val found = books.suggest(words, question)
+        val chosen = if (found.isEmpty()) found else try {
+            service.choose(found.map { AskService.Piece(it.place, it.piece(words)) }, question, earlier).mapNotNull { id -> found.firstOrNull { it.place == id } }
+        } catch (_: IOException) {
+            // Not chosen by the AI: the best by words.
+            found.take(3)
+        }
+        if (chosen.isNotEmpty()) talk = earlier + AskService.Turn(question, places.map { it.id } + chosen.map { it.place })
+        // With hadith to show, nothing else being found is no reason to be sorry.
+        _state.update { it.copy(hadith = chosen, isFindingHadith = false, canFollowUp = talk.isNotEmpty(), note = if (chosen.isNotEmpty() && (it.note == Note.NotFound || it.note == Note.Broad)) null else it.note) }
     }
 
     /** The next places for the question on screen. */
     fun addMore() {
         val now = _state.value
         val library = now.library
-        if (!now.hasMore || now.isAdding || library == null) return
+        if (!now.hasMore || now.isAdding || now.isFindingHadith || library == null) return
         _state.update { it.copy(isAdding = true, trouble = null) }
         job = viewModelScope.launch {
             try {
                 val answer = service.ask(now.asked, earlier, now.places)
                 val new = library.known(answer.places, now.places)
                 val all = now.places + new
-                if (talk.isNotEmpty()) talk = talk.dropLast(1) + AskService.Turn(now.asked, all.take(AskService.MOST).map { it.id })
+                if (talk.isNotEmpty()) talk = talk.dropLast(1) + AskService.Turn(now.asked, (_state.value.hadith.map { it.place } + all.map { it.id }).take(AskService.MOST))
                 _state.update { it.copy(places = all, hasMore = answer.more && new.isNotEmpty() && all.size < AskService.MOST, isAdding = false, trouble = if (new.isEmpty()) "No more places were found." else null) }
             } catch (_: AskLimit) {
                 _state.update { it.copy(hasMore = false, isAdding = false, trouble = "You have reached today's limit for Ask AI. Please try again tomorrow.") }
@@ -181,6 +225,10 @@ class AskModel @Inject constructor(
     companion object {
         private val PERMISSION = setting("ask.permission", "notAsked")
         private val LANGUAGE = setting("ask.language", "english")
+
+        private val HADITH = listOf("hadith", "hadees", "hadis", "ahadith", "حديث", "حدیث", "احادیث", "أحاديث")
+        /** The subject to look for in the hadith books, where hardly any text has the word "hadith" itself. */
+        internal fun hadithSubject(question: String) = AskLibrary.subject(question).split(' ').filter { word -> HADITH.none { word.contains(it, ignoreCase = true) } }.joinToString(" ")
 
         /** What may be searched: a child only finds what is in the places chosen for them. */
         fun parts(who: Who): Set<AskLibrary.Part> = if (!who.isChildView) AskLibrary.Part.entries.toSet() else buildSet {

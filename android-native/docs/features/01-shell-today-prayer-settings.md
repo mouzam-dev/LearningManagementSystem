@@ -821,7 +821,18 @@ meaning, and a Reference with the book, number and grade. Only sahih and hasan o
   and clips yet. They must before a release.**
 - **Sound:** clips in the app (`arabic/hadith/`), Hamdan or Fatima, computer voices like those of Duas.
 - **Settings:** `hadith.*`, apart from those of Duas.
+- **The search** is an icon, beside the tabs here and beside "Duas for every day" there. It opens a field with the keyboard; the cross closes it.
+- **The green card** can be closed, in Duas and Hadith apart, and comes back after five days. The pronunciation is off until it is chosen.
 - [ ] Reading a hadith changes nothing in Duas, and the other way round.
+
+**Sihah Sitta**, the second tab: the six books complete, 34,178 hadith in Arabic, English and, but for 210, Urdu. `core/content/.../hadith/`, `HadithBookScreens.kt`.
+
+- **The file** (16 MB) is the one of the iOS app, and how it is made is in [`ios/README.md`](../../../ios/README.md). It is downloaded once when Hadith is opened (with
+  Data Saver only when the tab is opened), and checked by its SHA-256. `VERSION` and `CHECKSUM` in `HadithLibrary.kt` change together with those of iOS.
+- **The search** has an index of the words, made on the phone. Android 10 has no FTS5, so the app brings its own SQLite (`androidx.sqlite:sqlite-bundled`).
+- **Memory:** a low-cost phone gives the app 48 MB, and a search finds hadith in very many chapters. Never keep more than one chapter unpacked.
+- [ ] Search "patience" in Sihah Sitta, open a result, and go back: on Android 10 too.
+- [ ] In flight mode the tab says that the download did not finish, and "Try Again" gets it later. What was downloaded is read and searched in flight mode.
 
 ### The earlier list
 
@@ -1233,7 +1244,7 @@ Things that look like mistakes, gaps or choices. None were changed on iOS.
 
 ### What it does and who sees it
 
-A question in one's own words, typed or spoken, in English, Roman Urdu, Urdu or Arabic. The app shows the ayat, duas and lessons that cover
+A question in one's own words, typed or spoken, in English, Roman Urdu, Urdu or Arabic. The app shows the ayat, hadith, duas and lessons that cover
 it, and a tap opens the exact place. **The AI only names places; every word shown is the app's own.** The service is in
 [`search/`](../../../search/README.md). On Android it is the module `feature:ask`; the address is `daura.askApiUrl` in `gradle.properties`,
 and without one the app searches by words.
@@ -1242,7 +1253,9 @@ and without one the app searches by words.
 
 - **Asked first.** Before the first question a sheet says what is sent and to whom. "Search Without AI" searches by words. The menu turns it on and off.
 - **Sent:** the question (300 characters at most), a random number for the phone, the last two questions with the places found for them, and, for
-  "Show More", the places already shown. Nothing else.
+  "Show More", the places already shown. For hadith also short pieces of those found on the phone. Nothing else.
+- **Hadith:** the service gives words to search with, the phone looks for them in its six books, and the AI chooses among what was found (`/v1/hadith`).
+  Only sahih and hasan. If it does not answer, the best by words. "Bukhari 52" needs nobody. Without the books a card offers the download.
 - **Known without asking:** an ayah by its number (2:255), and three or more words of the Qur'an, whatever their spelling and vowels.
 - **By words** (`AskLibrary`): titles count three times as much as texts, and rare words more than common ones. Also when the service cannot be
   reached or the day's limit is used up; a line says so. An adult's words also go to Daura's own server, which finds them in translations.
@@ -1254,7 +1267,7 @@ and without one the app searches by words.
 - [ ] Nothing is sent before "Allow".
 - [ ] "Where does the Qur'an speak about patience?", then "and in hardship?" as a follow-up, then Show More.
 - [ ] In flight mode the results are by words, with the line that says so.
-- [ ] A child finds a Qaida lesson, but no dua, and no request leaves the phone.
+- [ ] A child finds a Qaida lesson, but no dua or hadith, and no request leaves the phone.
 - [ ] Asking by voice in each language, and with the microphone refused.
 
 ### Source

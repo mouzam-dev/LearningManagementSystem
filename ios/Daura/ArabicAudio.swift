@@ -400,8 +400,7 @@ final class ArabicPlayer: NSObject {
         if local != nil, let saved = store.localTimings(reciter, surah) {
             data = saved
         } else {
-            let url = URL(string: "https://api.qurancdn.com/api/qdc/audio/reciters/\(reciter)/audio_files?chapter=\(surah)&segments=true")!
-            data = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 20)).0
+            data = try await RecitationTimes.load(reciter, surah)
         }
         guard let file = try JSONDecoder().decode(Response.self, from: data).audio_files.first,
               let url = local ?? URL(string: file.audio_url) else { throw URLError(.badServerResponse) }

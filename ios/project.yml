@@ -31,12 +31,16 @@ targets:
           - "**/*.md"
           - Resources/recite-sounds
           - Resources/recite-model
+          - Resources/reciter-times
           - Resources/arabic
       # Every surah's words and sounds (made by recite/export_ios.py), copied as one folder.
       - path: Daura/Resources/recite-sounds
         type: folder
       # The speech model without its weights, which the app downloads (ReciteModel.swift).
       - path: Daura/Resources/recite-model
+        type: folder
+      # When the reciters who are not from Quran.com say each word (made by tools/reciter_times.py).
+      - path: Daura/Resources/reciter-times
         type: folder
       # The Arabic course (made by tools/arabic_course.py).
       - path: Daura/Resources/arabic
