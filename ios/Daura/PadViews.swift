@@ -18,7 +18,7 @@ enum PadSection: String, CaseIterable, Identifiable {
         switch self {
         case .today: "Today"
         case .quran: "Surahs"
-        case .flowing: "Flowing Text"
+        case .flowing: "Ayah by Ayah"
         case .mushaf15: MushafKind.fifteen.title
         case .mushaf16: MushafKind.sixteen.title
         case .mushafMadinah: MushafKind.madinah.title
@@ -346,12 +346,12 @@ struct PadPrayerView: View {
             VStack(alignment: .leading, spacing: 20) {
                 layout {
                     VStack(alignment: .leading, spacing: 16) {
-                        NextPrayerCard(showsDay: false)
-                        if let error = model.locationError {
+                        PrayerRingCard()
+                        if let error = model.locationError, model.location == nil {
                             VStack(alignment: .leading, spacing: 10) {
                                 Label(error, systemImage: "location.slash")
                                 HStack(spacing: 12) {
-                                    Button("Try Again") { model.locate() }
+                                    Button("Try Again") { model.locate(asked: true) }
                                     if model.locationDenied { OpenSettingsButton() }
                                 }
                                 .buttonStyle(.bordered)
@@ -392,7 +392,7 @@ struct PadPrayerView: View {
                         .font(.footnote)
                         .foregroundStyle(Palette.muted)
                     Spacer()
-                    Button { model.locate() } label: { Label("Update Location", systemImage: "location") }
+                    UpdateLocationButton()
                         .font(.footnote.weight(.semibold))
                 }
             }
@@ -406,7 +406,8 @@ struct PadPrayerView: View {
         .navigationTitle("Prayer")
         .onAppear { if model.location == nil { model.locate() } }
         .remindersBlockedAlert()
-        .refreshable { model.locate() }
+        .locationFailedAlert()
+        .refreshable { model.locate(asked: true) }
         .task {
             while !Task.isCancelled {
                 now = Date()

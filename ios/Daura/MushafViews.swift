@@ -72,6 +72,20 @@ struct MushafChapter: Identifiable {
     let arabic: String
     let ayahs: Int
     let meaning: String
+
+    /// Its name as Urdu writes it, such as سورۃ البقرہ: the Arabic name in Urdu's own letters.
+    var urdu: String {
+        let name = switch id {
+        case 20: "طٰہٰ"
+        case 36: "یٰسٓ"
+        default: String(arabic.map { Self.urduLetters[$0] ?? $0 })
+        }
+        return "سورۃ \(name)"
+    }
+
+    private static let urduLetters: [Character: Character] = [
+        "ة": "ہ", "ه": "ہ", "ي": "ی", "ى": "یٰ", "ك": "ک", "أ": "ا", "إ": "ا",
+    ]
 }
 
 struct MushafLine {
@@ -158,9 +172,13 @@ final class MushafText {
     }
 
     /// The ayah's words, the last being its end sign.
+    /// The numbers of an ayah's words, with the ayah-end sign.
+    func wordRange(_ verse: Int) -> Range<Int> {
+        verseFirst[verse]..<(verse + 1 < verseFirst.count ? verseFirst[verse + 1] : words.count + 1)
+    }
+
     func verseWords(_ verse: Int) -> [String] {
-        let end = verse + 1 < verseFirst.count ? verseFirst[verse + 1] : words.count + 1
-        return (verseFirst[verse]..<end).map { word($0) }
+        wordRange(verse).map { word($0) }
     }
 
     func verseText(_ verse: Int) -> String {
@@ -293,11 +311,15 @@ final class MushafModel {
         if text == nil { text = await Task.detached { MushafText() }.value }
     }
 
+    func loadMadinahWords() async {
+        if madinah == nil { madinah = await Task.detached { MadinahWords() }.value }
+    }
+
     func load(_ kind: MushafKind) async {
         MushafFont.register()
         await loadText()
         // The words before the layout: the pages show as soon as the layout is there.
-        if kind == .madinah, madinah == nil { madinah = await Task.detached { MadinahWords() }.value }
+        if kind == .madinah { await loadMadinahWords() }
         if layouts[kind] == nil { layouts[kind] = await Task.detached { MushafLayout(kind) }.value }
         failed = text == nil || layouts[kind] == nil || (kind == .madinah && madinah == nil)
     }
@@ -431,7 +453,7 @@ struct MushafReaderView: View {
         .toolbar {
             ToolbarItem(placement: .principal) { titleView }
             ToolbarItemGroup(placement: .topBarTrailing) {
-                QuranMoreMenu(searchTitle: "Search the Mushaf", surah: currentSurah, search: { showSearch = true }, open: { practice = $0 })
+                QuranMoreMenu(title: "Search the Mushaf", symbol: "magnifyingglass", surah: currentSurah, action: { showSearch = true }, open: { practice = $0 })
                 Button { showIndex = true } label: { Image(systemName: "list.bullet") }
                     .accessibilityLabel("Surahs, juz and bookmarks")
                 Button { toggleBookmark() } label: {

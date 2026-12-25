@@ -73,10 +73,32 @@ account and no server.
 ## Supporting language
 
 Settings → Supporting Language (`SupportLanguage.swift`): English, which it starts with, or Urdu. With Urdu the sections of Learn have
-their Urdu names beside the English ones, also on Today and in the iPad sidebar. Choosing one also sets the translations of Learn Salah and Duas; each can
+their Urdu names beside the English ones, also on Today and in the iPad sidebar. The Qur'an card on Today then names the surah in Urdu, and the verse of the day, there and in its widget, has Muhammad Junagarhi's translation instead of the English one. Choosing one also sets the translations of Learn Salah and Duas; each can
 then be changed in its own menu. On the first start with this setting, both go to English, whatever was chosen in them before.
 The first time someone chooses Urdu in either while the app is in English, it asks whether to change the setting and opens Settings (`SupportOffer`). Learn Arabic and the Qur'an keep their own settings. A new language needs its names in that file and its
 text in Learn Salah and Duas.
+
+## Tajweed colours
+
+Ayah by Ayah (the reader a surah opens in, `FlowingViews.swift`) can colour the letters a rule of tajweed falls on. It is off
+until switched on in Settings › Qur'an › Tajweed Colours (`TajweedColours.swift`). The settings also
+have the colour profile, and an explanation of each colour. Touch
+and hold an ayah for the rules in it.
+
+The three colour profiles (`TajweedProfile`) colour the same twelve rules, listed in the same order: Tarteel (the default; Tarteel publishes its colours by name, so the shades are ours), Mushaf (Quran.com's published
+tajweed colours; heavy letters are our addition) and Qamar (red, pink, blue and green are read from the pages of Qamar Apps'
+16-line Qur'an; madd in purples, idgham without ghunnah and silent letters are our addition).
+
+The explanations of tajweed, here and in Recitation Checking, the help on a word and the practice reports, are in English or
+Urdu (`TajweedUrdu.swift`), as chosen in Settings › Supporting Language. The names of the rules are in Arabic in both.
+
+- `python3 tools/tajweed.py` makes `Resources/tajweed.json` and prints its checks. It reads the rules from the Madinah
+  spelling, carries them to the Indo-Pak one letter by letter, and compares every word with `recite-sounds`.
+- Only the Indo-Pak and Madinah fonts are coloured: in the others a word changes shape when one letter has its own colour.
+  Madinah then uses its ordinary font, as the page fonts draw a word in one piece.
+- An ayah is taken as read in one breath. About 25 Indo-Pak words, such as اُنْثٰی, are partly one sign in the font and stay plain there.
+- Heavy letters (tafkhim) may share a letter with another rule, whose colour is then drawn over theirs.
+- A tajweed teacher has not checked the colours yet.
 
 ## Learn Salah
 

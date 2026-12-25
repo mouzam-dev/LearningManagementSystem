@@ -32,6 +32,7 @@ struct SettingsView: View {
     @AppStorage("appearance") private var appearance = Appearance.system.rawValue
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
     @AppStorage(SupportLanguage.key) private var supportLanguage = SupportLanguage.english
+    @AppStorage(TajweedColour.onKey) private var tajweed = false
     @State private var updateMessage: String?
     @State private var checking = false
     @State private var showUpdate = false
@@ -116,13 +117,22 @@ struct SettingsView: View {
                 .padding(.horizontal, -20).padding(.vertical, -12)
                 .accessibilityLabel("Supporting Language").accessibilityValue(supportLanguage.name)
             } footer: {
-                Text("Shown beside the English names in Learn. It also sets the translations in Learn Salah and Duas, which you can change there.")
+                Text("Shown beside the English names in Learn, and used to explain tajweed. It also sets the translations in Learn Salah and Duas, which you can change there.")
             }
 
             Section("Qur'an") {
                 if Profiles.shared.childID == nil {
                     NavigationLink { TajweedRulesView() } label: {
                         Label("Recitation Checking", systemImage: "checkmark.bubble")
+                    }
+                }
+                NavigationLink {
+                    TajweedColoursView()
+                } label: {
+                    LabeledContent {
+                        Text(tajweed ? "On" : "Off")
+                    } label: {
+                        Label("Tajweed Colours", systemImage: "paintpalette")
                     }
                 }
                 NavigationLink {
@@ -149,11 +159,15 @@ struct SettingsView: View {
                     FeatureRow(title: "Prayer Reminders", subtitle: nil, symbol: "bell.badge.fill", tint: .red)
                 }
                 .tint(Palette.green)
-                Button { model.locate() } label: {
+                Button { model.locate(asked: true) } label: {
                     HStack {
                         FeatureRow(title: "Location", subtitle: nil, symbol: "location.fill", tint: .blue)
                         Spacer()
-                        Text(model.placeName).foregroundStyle(Palette.muted).lineLimit(1)
+                        if model.isLocating {
+                            ProgressView()
+                        } else {
+                            Text(model.placeName).foregroundStyle(Palette.muted).lineLimit(1)
+                        }
                     }
                 }
                 .accessibilityHint("Updates your location for prayer times")
@@ -165,6 +179,8 @@ struct SettingsView: View {
                         Text(problem).foregroundStyle(.red)
                         if model.locationDenied { OpenSettingsButton().font(.footnote) }
                     }
+                } else if let news = model.locationNews {
+                    Label(news, systemImage: "checkmark.circle.fill").foregroundStyle(Palette.green)
                 } else {
                     Text("Tap Location to update it for prayer times and the Qibla.")
                 }
@@ -174,6 +190,16 @@ struct SettingsView: View {
                 NavigationLink { WhatsNewView() } label: {
                     FeatureRow(title: "What’s New", subtitle: nil, symbol: "sparkles", tint: .orange)
                 }
+                // Questions, answers and a message form, in the browser.
+                Link(destination: WebLink.address("support")) {
+                    HStack {
+                        FeatureRow(title: "Support", subtitle: nil, symbol: "questionmark.circle.fill", tint: .teal)
+                        Spacer()
+                        Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(Palette.muted)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityHint("Opens in the browser")
                 NavigationLink { PrivacyView() } label: {
                     FeatureRow(title: "Privacy", subtitle: nil, symbol: "hand.raised.fill", tint: .blue)
                 }
@@ -218,6 +244,7 @@ struct SettingsView: View {
         }
         .fullScreenCover(item: $locked) { LockedSettingView(setting: $0) }
         .remindersBlockedAlert()
+        .locationFailedAlert()
         .alert("Check for Updates", isPresented: $showUpdate) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -277,6 +304,12 @@ private struct StoreListing: Decodable {
 struct WhatsNewView: View {
     var body: some View {
         List {
+            Section("Version 1.1.4") {
+                whatsNew("Tajweed colours", "See the rules in colour while you read a surah ayah by ayah. Choose the Tarteel, Mushaf or Qamar colours in Settings, under Tajweed Colours.", "paintpalette.fill", .orange)
+                whatsNew("Tajweed in Urdu", "With Urdu as your supporting language, tajweed is explained in Urdu.", "character.bubble.fill", .blue)
+                whatsNew("Verse of the day in Urdu", "On Today and in its widget, in your supporting language.", "quote.opening", Palette.green)
+                whatsNew("Clearer location updates", "Update Location now tells you what it found, or what to turn on.", "location.fill", .teal)
+            }
             // Only where Learn Arabic itself is shown.
             if ArabicStore.isShown {
                 Section("Version 1.1.3") {
@@ -332,10 +365,28 @@ struct WhatsNewView: View {
     }
 }
 
+/// A page of Daura's website, opened in the browser.
+private struct WebLink: View {
+    let title: String
+    let page: String
+
+    static func address(_ page: String) -> URL { URL(string: "https://mujassir.com/daura-ilmiyah/\(page)/")! }
+
+    var body: some View {
+        Link(destination: Self.address(page)) {
+            Label(title, systemImage: "arrow.up.right").frame(minHeight: 32)
+        }
+        .buttonStyle(.bordered)
+        .tint(Palette.green)
+        .accessibilityHint("Opens in the browser")
+    }
+}
+
 struct PrivacyView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                WebLink(title: "Read the Full Privacy Policy", page: "privacy")
                 Text("Daura has no ads and no analytics, and does not sell your information. It works fully without an account; nothing below about families applies unless a parent signs in.")
                 Text("Location is used on this \(Device.name) to work out prayer times and the Qibla. It is not sent to Daura.")
                 Text("In the Noorani Qaida, Nazra Quran and Practice Hifz, your recitation is checked on this \(Device.name) and never leaves it. In practice on your own, a recording is held in memory for your report, and saved as a temporary file only when you share it. Recordings of lessons are kept on this \(Device.name) so you can review them, until you delete them, and leave it only when you share.")
@@ -370,6 +421,7 @@ struct TermsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                WebLink(title: "Read the Full Terms", page: "terms")
                 Text("Daura is for learning to read the Qur’an and for the prayer. Use it for your own study.")
                 Text("Recitations, translations and lesson material belong to their owners. Use them for your own study.")
                 Text("Prayer times, the Qibla, and translations are aids. Check them against a reliable local source when the result matters.")

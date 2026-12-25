@@ -1,14 +1,24 @@
 import Foundation
 import CoreLocation
 import Observation
+import SwiftUI
 import UserNotifications
 
 @MainActor
 @Observable
 final class AppModel {
     var location: CLLocation?
-    var placeName = "Your location"
+    static let unnamedPlace = "Your location"
+    var placeName = AppModel.unnamedPlace
     var locationError: String?
+    /// True while a new location is being looked for.
+    private(set) var isLocating = false
+    /// What an update the person asked for found, shown under the button for a few seconds.
+    private(set) var locationNews: String?
+    /// Set when an update the person asked for failed, to say why and what to do.
+    var locationFailed = false
+    /// Whether the person asked for the update under way, rather than a screen that needs a location.
+    private var askedToLocate = false
     /// Set when prayer reminders were asked for but notifications are turned off for Daura.
     var remindersBlocked = false
     var azanEnabled = UserDefaults.standard.bool(forKey: "azan")
@@ -24,14 +34,14 @@ final class AppModel {
         Keychain.delete("access")
         UserDefaults.standard.removeObject(forKey: "user")
         locator.onUpdate = { [weak self] location, name in
-            self?.location = location
-            if let name { self?.placeName = name }
-            self?.locationError = nil
-            self?.savePlace()
-            Task { await self?.renewAzan() }
+            self?.found(location, name: name)
         }
         locator.onError = { [weak self] message in
-            self?.locationError = message
+            guard let self else { return }
+            locationError = message
+            isLocating = false
+            locationFailed = askedToLocate
+            askedToLocate = false
         }
         restorePlace()
         if ChildStore.closedOnChild {
@@ -44,8 +54,37 @@ final class AppModel {
     /// True when location is turned off for Daura, so only the Settings app can turn it on.
     var locationDenied: Bool { locator.denied }
 
-    func locate() {
+    /// Looks for the phone's location. With `asked`, the person is told how it went.
+    func locate(asked: Bool = false) {
+        // Someone who is only now choosing whether to allow location needs no message about their choice.
+        askedToLocate = (asked && !locator.undecided) || (isLocating && askedToLocate)
+        locationNews = nil
+        isLocating = true
         locator.request()
+    }
+
+    private func found(_ new: CLLocation, name: String?) {
+        // Without a name for the new place, the old one is right only if this is still the same town.
+        let isNear = location.map { $0.distance(from: new) < 10_000 } ?? false
+        let oldName = placeName
+        placeName = name ?? (isNear ? oldName : Self.unnamedPlace)
+        location = new
+        locationError = nil
+        isLocating = false
+        savePlace()
+        if askedToLocate {
+            askedToLocate = false
+            let news = placeName == Self.unnamedPlace ? "Location updated. Prayer times are for where you are now."
+                : placeName == oldName ? "You’re still in \(placeName). Prayer times are up to date."
+                : "Updated to \(placeName)."
+            locationNews = news
+            AccessibilityNotification.Announcement(news).post()
+            Task {
+                try? await Task.sleep(for: .seconds(10))
+                if locationNews == news { locationNews = nil }
+            }
+        }
+        Task { await renewAzan() }
     }
 
     func rememberQaida(_ page: Int) {
@@ -118,7 +157,7 @@ final class AppModel {
         let lng = UserDefaults.standard.double(forKey: "place.lng")
         guard lat != 0 || lng != 0 else { return }
         location = CLLocation(latitude: lat, longitude: lng)
-        placeName = UserDefaults.standard.string(forKey: "place.name") ?? "Your location"
+        placeName = UserDefaults.standard.string(forKey: "place.name") ?? Self.unnamedPlace
     }
 }
 
@@ -135,14 +174,29 @@ final class Locator: NSObject, CLLocationManagerDelegate {
 
     var denied: Bool { manager.authorizationStatus == .denied || manager.authorizationStatus == .restricted }
 
+    /// True until the person has chosen whether Daura may use location ("Allow Once" lasts for one visit only).
+    var undecided: Bool { manager.authorizationStatus == .notDetermined }
+
     func request() {
         switch manager.authorizationStatus {
         case .notDetermined:
             manager.requestWhenInUseAuthorization()
         case .denied, .restricted:
-            onError?("Location is turned off for Daura. Allow location in Settings, then try again.")
+            reportOff()
         default:
             manager.requestLocation()
+        }
+    }
+
+    /// Says which switch is off: the phone's own Location Services, or location for Daura.
+    private func reportOff() {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let isOn = CLLocationManager.locationServicesEnabled()
+            DispatchQueue.main.async {
+                self.onError?(isOn
+                    ? "Location is turned off for Daura. In Settings, tap Location and choose While Using the App."
+                    : "Location Services is turned off. In Settings, open Privacy & Security, then Location Services, and turn it on.")
+            }
         }
     }
 
@@ -152,9 +206,7 @@ final class Locator: NSObject, CLLocationManagerDelegate {
             manager.requestLocation()
         case .denied, .restricted:
             // Say so at once, rather than leaving the prayer card waiting for a location that will not come.
-            DispatchQueue.main.async {
-                self.onError?("Location is turned off for Daura. Allow location in Settings, then try again.")
-            }
+            reportOff()
         default:
             break
         }

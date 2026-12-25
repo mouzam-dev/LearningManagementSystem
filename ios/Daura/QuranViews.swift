@@ -213,12 +213,13 @@ enum QuranPractice: String, Codable, Hashable, Identifiable {
     }
 }
 
-/// The ⋯ menu at the top of a Qur'an reader: search, and the practice screens.
+/// The ⋯ menu at the top of a Qur'an reader: one action of its own, and the practice screens.
 struct QuranMoreMenu: View {
-    let searchTitle: String
+    let title: String
+    let symbol: String
     /// The surah being read, which the practice screen opens at.
     let surah: Int?
-    let search: () -> Void
+    let action: () -> Void
     let open: (QuranPractice) -> Void
 
     private func practise(_ screen: QuranPractice) {
@@ -229,7 +230,7 @@ struct QuranMoreMenu: View {
 
     var body: some View {
         Menu {
-            Button(action: search) { Label(searchTitle, systemImage: "magnifyingglass") }
+            Button(action: action) { Label(title, systemImage: symbol) }
             let places = ChildStore.shared.places
             if places.contains(where: { $0 != .qaida }) {
                 Section("Practice") {

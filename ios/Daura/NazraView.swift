@@ -497,6 +497,8 @@ private struct AyahLessonView: View {
             } else if sounds == nil {
                 ProgressView().padding(40)
             } else {
+                // Al-Fatihah has it as its first ayah.
+                if surah != 1 || ayah != 1 { BismillahLine(surah: surah) }
                 FlowWords(words: spelled(ayah), base: 0, number: ayah, heard: heard, marked: nil,
                           recited: chosen.map { $0.attempt == nil ? $0.word : nil } ?? recited, large: true)
                     .equatable()

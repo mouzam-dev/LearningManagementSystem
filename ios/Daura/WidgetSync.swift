@@ -38,7 +38,8 @@ enum WidgetSync {
         let snapshot = WidgetSnapshot(
             place: .init(latitude: place.latitude, longitude: place.longitude, name: place.name, isEstimate: place.isEstimate),
             quran: quran,
-            learning: learning(model)
+            learning: learning(model),
+            language: SupportLanguage.current.rawValue
         )
         if SharedStore.save(snapshot) {
             WidgetCenter.shared.reloadAllTimelines()

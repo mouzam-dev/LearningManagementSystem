@@ -204,15 +204,19 @@ extension Rule {
     ]
 }
 
-/// A rule's name in English and Arabic.
+/// A rule's name in Arabic, with the English before it unless rules are explained in Urdu.
 struct RuleName: View {
     let rule: Rule
     var size: CGFloat = 16
+    @ExplainsInUrdu private var inUrdu
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(rule.title).font(.system(size: size, weight: .semibold))
-            Text(rule.arabic).font(.system(size: size + 1, weight: .medium)).typesettingLanguage(.init(languageCode: .arabic)).foregroundStyle(Palette.green)
+            if !inUrdu { Text(rule.title).font(.system(size: size, weight: .semibold)) }
+            Text(rule.arabic)
+                .font(.system(size: inUrdu ? size + 3 : size + 1, weight: inUrdu ? .semibold : .medium))
+                .typesettingLanguage(.init(languageCode: .arabic))
+                .foregroundStyle(inUrdu ? Palette.ink : Palette.green)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)
@@ -245,7 +249,7 @@ struct CheckModeRow: View {
                 }
                 .pickerStyle(.segmented)
             }
-            Text(mode.about)
+            ExplanationText(mode.about, urdu: mode.aboutUrdu)
                 .font(.caption)
                 .foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -288,6 +292,7 @@ struct CheckModeRow: View {
 struct TajweedRulesView: View {
     /// With the mode of each practice, as in Settings.
     var modes = true
+    @ExplainsInUrdu private var inUrdu
     @AppStorage(Checking.Practice.nazra.key) private var nazra = CheckMode.basic
     @AppStorage(Checking.Practice.hifz.key) private var hifz = CheckMode.basic
     @AppStorage(Checking.offKey) private var saved = ""
@@ -303,15 +308,17 @@ struct TajweedRulesView: View {
                 } header: {
                     Text("Mode")
                 } footer: {
-                    Text("Choose what is checked when you recite. Tajweed includes everything in Basic.")
+                    ExplanationText("Choose what is checked when you recite. Tajweed includes everything in Basic.",
+                                    urdu: "منتخب کریں کہ تلاوت میں کیا جانچا جائے۔ تجوید میں بنیادی جانچ بھی شامل ہے۔")
                 }
                 Section {
                     ForEach(Rule.basic, id: \.self) { rule in
                         HStack {
                             VStack(alignment: .leading, spacing: 3) {
                                 RuleName(rule: rule)
-                                Text(rule.checked).font(.footnote).foregroundStyle(Palette.muted)
+                                ExplanationText(rule.checked, urdu: rule.checkedUrdu).font(.footnote).foregroundStyle(Palette.muted)
                             }
+                            .explained(inUrdu: inUrdu)
                             Spacer(minLength: 8)
                             Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Palette.green)
                         }
@@ -320,7 +327,8 @@ struct TajweedRulesView: View {
                 } header: {
                     Text("Basic Rules")
                 } footer: {
-                    Text("Always checked, in both modes. These make up the score.")
+                    ExplanationText("Always checked, in both modes. These make up the score.",
+                                    urdu: "یہ دونوں طریقوں میں ہمیشہ جانچے جاتے ہیں، اور نمبر انہی سے بنتے ہیں۔")
                 }
             }
             Section {
@@ -330,7 +338,8 @@ struct TajweedRulesView: View {
             } header: {
                 if modes { Text("Tajweed Rules") }
             } footer: {
-                Text("Checked in Tajweed mode only. They give tips and do not lower the score. Tips can be wrong, so ask your teacher when you are unsure.")
+                ExplanationText("Checked in Tajweed mode only. They give tips and do not lower the score. Tips can be wrong, so ask your teacher when you are unsure.",
+                                urdu: "یہ صرف تجوید کے طریقے میں جانچے جاتے ہیں۔ ان سے مشورے ملتے ہیں، نمبر کم نہیں ہوتے۔ مشورے غلط بھی ہو سکتے ہیں، اس لیے شک ہو تو اپنے استاد سے پوچھیں۔")
             }
             ForEach(Rule.groups, id: \.title) { group in
                 Section {
@@ -338,8 +347,9 @@ struct TajweedRulesView: View {
                         Toggle(isOn: on(rule)) {
                             VStack(alignment: .leading, spacing: 3) {
                                 RuleName(rule: rule)
-                                Text(rule.meaning).font(.footnote).foregroundStyle(Palette.muted)
+                                ExplanationText(rule.meaning, urdu: rule.urdu.meaning).font(.footnote).foregroundStyle(Palette.muted)
                             }
+                            .explained(inUrdu: inUrdu)
                         }
                         .tint(Palette.green)
                     }
@@ -410,34 +420,37 @@ struct MarkLegend: View {
 /// Why a word was marked, and what to do about it.
 struct WordHelp: View {
     let word: Follower.Word
+    @ExplainsInUrdu private var inUrdu
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(rules, id: \.rule) { item in
                 VStack(alignment: .leading, spacing: 4) {
                     RuleName(rule: item.rule)
-                    if let heard = item.heard { Text(heard).font(.footnote.weight(.medium)).foregroundStyle(word.level.color) }
-                    Text(item.rule.meaning).font(.footnote).foregroundStyle(Palette.muted)
-                    Label(item.rule.tip, systemImage: "lightbulb.fill").font(.footnote).foregroundStyle(Palette.ink)
+                    if let heard = item.heard { ExplanationText(heard.english, urdu: heard.urdu).font(.footnote.weight(.medium)).foregroundStyle(word.level.color) }
+                    ExplanationText(item.rule.meaning, urdu: item.rule.urdu.meaning).font(.footnote).foregroundStyle(Palette.muted)
+                    Label { ExplanationText(item.rule.tip, urdu: item.rule.urdu.tip) } icon: { Image(systemName: "lightbulb.fill") }.font(.footnote).foregroundStyle(Palette.ink)
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
             if word.level == .tip {
-                Text("Tips can be wrong. Ask your teacher when you are unsure.").font(.caption2).foregroundStyle(Palette.muted)
+                ExplanationText("Tips can be wrong. Ask your teacher when you are unsure.", urdu: "مشورے غلط بھی ہو سکتے ہیں۔ شک ہو تو اپنے استاد سے پوچھیں۔").font(.caption2).foregroundStyle(Palette.muted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .explained(inUrdu: inUrdu)
         .card(padding: 14)
     }
 
     /// Each rule once, with what was heard where the checker can say it in plain words.
-    private var rules: [(rule: Rule, heard: String?)] {
+    private var rules: [(rule: Rule, heard: (english: String, urdu: String)?)] {
         var seen: Set<Rule> = []
         return zip(word.rules, word.notes).filter { seen.insert($0.0).inserted }.map { rule, note in
-            if note.contains("dropped") { return (rule, "The vowel was not lengthened") }
+            if note.contains("dropped") { return (rule, ("The vowel was not lengthened", "مد کے حرف کو کھینچا نہیں گیا")) }
             guard rule.rawValue.hasPrefix("madd"), let counts = note.range(of: #"\d+ counts instead of \d+ counts"#, options: .regularExpression) else { return (rule, nil) }
             let numbers = note[counts].split(separator: " ")
-            return (rule, "Held for about \(numbers[0]) \(numbers[0] == "1" ? "count" : "counts") instead of \(numbers[4])")
+            return (rule, ("Held for about \(numbers[0]) \(numbers[0] == "1" ? "count" : "counts") instead of \(numbers[4])",
+                           "تقریباً \(numbers[0]) \(numbers[0] == "1" ? "حرکت" : "حرکات") کے برابر کھینچا گیا، \(numbers[4]) ہونی چاہییں"))
         }
     }
 }

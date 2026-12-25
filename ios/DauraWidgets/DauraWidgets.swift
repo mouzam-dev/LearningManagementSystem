@@ -145,7 +145,3 @@ extension View {
         containerBackground(for: .widget) { WidgetPalette.paper }
     }
 }
-
-extension Date {
-    var shortTime: String { formatted(date: .omitted, time: .shortened) }
-}

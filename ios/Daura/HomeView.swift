@@ -46,6 +46,7 @@ struct HomeView: View {
     @State private var isNewOpening = true
     @State private var scroll = ScrollPosition(edge: .top)
 
+    @AppStorage(SupportLanguage.key) private var language = SupportLanguage.english
     private var verse: Verse { dailyVerse(on: today) }
 
     private var widgets: [TodayWidget] {
@@ -333,13 +334,21 @@ struct HomeView: View {
     private var verseCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             ArabicVerseText(verse.arabic, size: 28)
-            Text("“\(verse.english)”")
-                .font(.body)
-                .foregroundStyle(Palette.ink)
+            // One translation only, in the supporting language.
+            if language == .urdu {
+                UrduText(verse.urdu, size: .text)
+                    .foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            } else {
+                Text("“\(verse.english)”")
+                    .font(.body)
+                    .foregroundStyle(Palette.ink)
+            }
             HStack {
-                Badge(text: verse.reference, tint: Palette.goldDeep)
+                Badge(text: language == .urdu ? verse.urduReference : verse.reference, tint: Palette.goldDeep).urdu(language == .urdu)
                 Spacer()
-                ShareLink(item: "\(verse.arabic)\n\n“\(verse.english)”\n— \(verse.reference)") {
+                ShareLink(item: language == .urdu ? "\(verse.arabic)\n\n\(verse.urdu)\n— \(verse.urduReference)" : "\(verse.arabic)\n\n“\(verse.english)”\n— \(verse.reference)") {
                     Image(systemName: "square.and.arrow.up")
                         .font(.body.weight(.medium))
                 }
@@ -375,8 +384,6 @@ struct Chevron: View {
 struct NextPrayerCard: View {
     @Environment(AppModel.self) private var model
     var onOpen: (() -> Void)? = nil
-    /// Whether to show today's five times under the timeline.
-    var showsDay = true
     /// Small is the next prayer, its countdown and the timeline. Medium adds the current prayer.
     /// Big adds the Hijri date, the place and today's times.
     var size = PrayerCardSize.big
@@ -417,11 +424,11 @@ struct NextPrayerCard: View {
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.white.opacity(0.85))
                 Spacer(minLength: 4)
-                Text("in \(countdown(from: now, to: span.to.date))")
+                Text("in \(span.countdown(now))")
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
                     .contentTransition(.numericText(countsDown: true))
-                    .accessibilityLabel("in \(spoken(from: now, to: span.to.date))")
+                    .accessibilityLabel("in \(span.spoken(now))")
             }
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -464,15 +471,15 @@ struct NextPrayerCard: View {
         HStack {
             Text("since \(span.from.date.formatted(date: .omitted, time: .shortened))")
             Spacer()
-            Text("in \(countdown(from: now, to: span.to.date))")
+            Text("in \(span.countdown(now))")
                 .monospacedDigit()
                 .contentTransition(.numericText(countsDown: true))
-                .accessibilityLabel("in \(spoken(from: now, to: span.to.date))")
+                .accessibilityLabel("in \(span.spoken(now))")
         }
         .font(.footnote.weight(.medium))
         .foregroundStyle(.white.opacity(0.8))
 
-        if showsDay, size == .big {
+        if size == .big {
             let today = PrayerCalculator.times(latitude: place.latitude, longitude: place.longitude, on: now)
                 .filter { $0.kind != .sunrise }
             HStack(spacing: 0) {
@@ -508,16 +515,6 @@ struct NextPrayerCard: View {
                 .foregroundStyle(.white.opacity(0.85))
         }
         .accessibilityElement(children: .combine)
-    }
-
-    private func countdown(from now: Date, to date: Date) -> String {
-        let seconds = max(0, Int(date.timeIntervalSince(now)))
-        return String(format: "%d:%02d:%02d", seconds / 3600, (seconds % 3600) / 60, seconds % 60)
-    }
-
-    private func spoken(from now: Date, to date: Date) -> String {
-        let minutes = max(0, Int(date.timeIntervalSince(now)) / 60)
-        return "\(minutes / 60) hours \(minutes % 60) minutes"
     }
 }
 
@@ -571,6 +568,18 @@ struct PrayerSpan {
         let total = to.date.timeIntervalSince(from.date)
         guard total > 0 else { return 0 }
         return min(1, max(0, now.timeIntervalSince(from.date) / total))
+    }
+
+    /// The time left until the next prayer.
+    func countdown(_ now: Date) -> String {
+        let seconds = max(0, Int(to.date.timeIntervalSince(now)))
+        return String(format: "%d:%02d:%02d", seconds / 3600, (seconds % 3600) / 60, seconds % 60)
+    }
+
+    /// The same, for VoiceOver.
+    func spoken(_ now: Date) -> String {
+        let minutes = max(0, Int(to.date.timeIntervalSince(now)) / 60)
+        return "\(minutes / 60) hours \(minutes % 60) minutes"
     }
 
     static func arabicHijri(_ date: Date) -> String {
@@ -679,6 +688,7 @@ enum QuranResume {
 /// The reader opened last, at the place you stopped, with a button to listen from there.
 private struct QuranResumeCard: View {
     @State private var starting = false
+    @AppStorage(SupportLanguage.key) private var language = SupportLanguage.english
     private var audio: MushafAudio { .shared }
     private var model: MushafModel { .shared }
 
@@ -689,7 +699,16 @@ private struct QuranResumeCard: View {
         let defaults = UserDefaults.standard
         if let kind { return "\(kind.title) · Page \(max(1, defaults.integer(forKey: kind.pageKey)))" }
         guard QuranResume.isFlowing else { return QuranResume.title }
+        if let urduTitle { return urduTitle }
         return "\(QuranResume.title) · Ayah \(max(1, defaults.integer(forKey: "flowing.ayah")))"
+    }
+
+    /// The same in Urdu, when that is the supporting language and the line names a surah.
+    private var urduTitle: String? {
+        guard language == .urdu, kind == nil, QuranResume.isFlowing else { return nil }
+        let defaults = UserDefaults.standard
+        return model.text?.chapter(max(1, defaults.integer(forKey: "flowing.surah")))
+            .map { "\($0.urdu) · آیت \(max(1, defaults.integer(forKey: "flowing.ayah")))" }
     }
 
     var body: some View {
@@ -698,14 +717,9 @@ private struct QuranResumeCard: View {
                 if let kind { MushafReaderView(kind: kind) } else { FlowingReaderView() }
             } label: {
                 HStack(spacing: 14) {
-                    Image(systemName: kind == nil ? "book.fill" : "book.closed.fill")
-                        .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(Palette.green)
-                        .frame(width: 56, height: 56)
-                        .background(Palette.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .accessibilityHidden(true)
+                    ReciterAvatar(reciter: audio.reciter, size: 56)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(title).font(.headline).foregroundStyle(Palette.ink).lineLimit(1)
+                        Text(title).font(.headline).urdu(urduTitle != nil).foregroundStyle(Palette.ink).lineLimit(1)
                         Label(audio.reciter.name, systemImage: "person.wave.2")
                             .font(.subheadline)
                             .foregroundStyle(Palette.muted)
@@ -747,12 +761,14 @@ private struct QuranResumeCard: View {
 
 /// Shown while a recitation is playing or paused: what is playing, with play/pause.
 private struct NowPlayingCard: View {
+    @AppStorage(SupportLanguage.key) private var language = SupportLanguage.english
     private var audio: MushafAudio { .shared }
     private var model: MushafModel { .shared }
 
     private var reference: String {
         guard let word = audio.word, let text = model.text else { return "Starting…" }
         let verse = text.verseIndex(forWord: word)
+        if language == .urdu { return "\(text.chapter(text.verseSurah[verse])?.urdu ?? "") · آیت \(text.verseAyah[verse])" }
         return "\(text.chapter(text.verseSurah[verse])?.name ?? "") · Ayah \(text.verseAyah[verse])"
     }
 
@@ -771,7 +787,7 @@ private struct NowPlayingCard: View {
                         }
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Palette.green)
-                        Text(reference).font(.headline).foregroundStyle(Palette.ink).lineLimit(1)
+                        Text(reference).font(.headline).urdu(language == .urdu).foregroundStyle(Palette.ink).lineLimit(1)
                         HStack(spacing: 4) {
                             Image(systemName: audio.playingOffline ? "iphone" : "wifi").font(.caption2)
                             Text(audio.reciter.name).font(.subheadline).lineLimit(1)
@@ -835,7 +851,10 @@ private struct PracticeCard: View {
             .background(tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
-                Text(kind == .nazra ? "Nazra Quran" : "Practice Hifz").font(.headline).foregroundStyle(Palette.ink)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(kind == .nazra ? "Nazra Quran" : "Practice Hifz").font(.headline).foregroundStyle(Palette.ink)
+                    SupportTitle(section: kind == .nazra ? .nazra : .hifz)
+                }
                 Text(subtitle).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
                 if kind == .hifz, let surah, let chapter {
                     ProgressView(value: Double(PracticeProgress.memorised(surah: surah)), total: Double(max(1, chapter.ayahs)))
