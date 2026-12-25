@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.Psychology
@@ -82,8 +83,10 @@ fun LearnScreen(onOpen: (Any) -> Unit, model: LearnViewModel = hiltViewModel()) 
             if (who.hasArabicCourse) SettingsGroup("Arabic language") {
                 FeatureRow("Learn Arabic", Icons.Rounded.Translate, Tints.indigo, section = LearnSection.Arabic, subtitle = "Four books of dialogues, words and quizzes", onClick = { onOpen(Routes.LearnArabic) }) { Chevron() }
             }
-            if (!who.isChildView) SettingsGroup("Prayer") {
+            if (!who.isChildView) SettingsGroup("Prayer and Sunnah") {
                 FeatureRow("Duas", Icons.Rounded.VolunteerActivism, Tints.teal, section = LearnSection.Duas, subtitle = "Daily duas with sound, meaning and source", onClick = { onOpen(Routes.LearnDuas) }) { Chevron() }
+                HorizontalDivider(Modifier.padding(start = 64.dp), color = Daura.colors.line)
+                FeatureRow("Hadith", Icons.Rounded.FormatQuote, Tints.sea, section = LearnSection.Hadith, subtitle = "Sahih and hasan, with sound and source", onClick = { onOpen(Routes.LearnHadith) }) { Chevron() }
                 HorizontalDivider(Modifier.padding(start = 64.dp), color = Daura.colors.line)
                 FeatureRow("Learn Salah", Icons.Rounded.Mosque, Tints.orange, section = LearnSection.Salah, subtitle = "The prayer step by step", onClick = { onOpen(Routes.LearnSalah) }) { Chevron() }
             }

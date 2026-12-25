@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.BookmarkRemove
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MoreVert
@@ -50,7 +51,10 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -97,15 +101,24 @@ fun SurahBar(chapter: Chapter, ayah: Int, onBack: () -> Unit, actions: @Composab
 @Composable
 fun IndexButton(onClick: () -> Unit) = IconButton(onClick) { Icon(Icons.AutoMirrored.Rounded.List, "Surahs, juz and bookmarks") }
 
-/** One action, and practice of the surah being read, for the places a parent chose for a child. */
+/** The switch of the tajweed colours. [turn]: null where the Arabic font cannot show them. */
+class Colours(val isOn: Boolean, val turn: ((Boolean) -> Unit)?)
+
+/** Reading Mode, one action, the tajweed colours where the reader has them, and practice of the surah being read, for the places a parent chose for a child. */
 @Composable
-fun MoreMenu(title: String, icon: ImageVector, surah: Int, listen: ListenViewModel, nav: NavController, onAction: () -> Unit) {
+fun MoreMenu(title: String, icon: ImageVector, surah: Int, listen: ListenViewModel, nav: NavController, colours: Colours? = null, onAction: () -> Unit) {
     val practice by listen.practice.collectAsStateWithLifecycle(emptyList())
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) { Icon(Icons.Rounded.MoreVert, "More") }
         DropdownMenu(open, { open = false }) {
+            // Reading Mode has no player, so what plays stops.
             DropdownMenuItem({ Text(title) }, { open = false; onAction() }, leadingIcon = { Icon(icon, null) })
+            if (colours != null) DropdownMenuItem(
+                { Column { Text("Tajweed Colours"); if (colours.turn == null) Text("Not in this Arabic font", style = MaterialTheme.typography.bodySmall) } },
+                { open = false; colours.turn?.invoke(!colours.isOn) }, Modifier.semantics { role = Role.Switch; toggleableState = ToggleableState(colours.isOn) },
+                leadingIcon = { Icon(Icons.Rounded.Palette, null) }, trailingIcon = { if (colours.isOn) Icon(Icons.Rounded.Check, null, tint = Daura.colors.green) }, enabled = colours.turn != null,
+            )
             if (practice.isNotEmpty()) {
                 HorizontalDivider()
                 Text("Practice", Modifier.padding(horizontal = 12.dp, vertical = 6.dp).semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = Daura.colors.muted)

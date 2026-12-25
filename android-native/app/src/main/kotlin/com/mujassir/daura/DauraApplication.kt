@@ -9,6 +9,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.Configuration
 import com.mujassir.daura.core.data.AppStart
+import com.mujassir.daura.core.data.BuildConfig
 import com.mujassir.daura.core.data.people.People
 import com.mujassir.daura.core.data.settings.AppSettings
 import com.mujassir.daura.core.data.settings.Settings
@@ -27,6 +28,9 @@ class DauraApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         showAppearance()
+        // Everything is new to somebody who just installed it: only an update has news.
+        val own = packageManager.getPackageInfo(packageName, 0)
+        if (own.firstInstallTime == own.lastUpdateTime && !settings.has(Settings.newsSeen)) settings[Settings.newsSeen] = BuildConfig.VERSION_NAME
         // The family first: it knows whether this is a connected device, which never has profiles.
         starts.sortedBy { it.order }.forEach { it.onAppStart() }
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {

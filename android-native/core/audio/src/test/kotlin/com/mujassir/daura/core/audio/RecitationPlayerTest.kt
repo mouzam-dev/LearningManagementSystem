@@ -121,6 +121,23 @@ class RecitationPlayerTest {
         assertEquals(QuranPlayback.Status.Idle, player.now.value.status)
     }
 
+    @Test fun `listening has a place of its own, which practice leaves`() {
+        places.saveFlowing(18, 60)
+        player.play(verse("113:4"))
+        until("113:5") { place == "113:5" }
+        player.stop()
+        assertEquals("113:5", runBlocking { text.key(places.listening()!!.verse) })
+        assertEquals("18:60", runBlocking { text.key(places.now()!!.verse) })
+        // A part asked for, as in practice.
+        player.play(verse("112:1"), verse("112:2"), translated = false)
+        until("112:2") { place == "112:2" }
+        player.stop()
+        assertEquals("113:5", runBlocking { text.key(places.listening()!!.verse) })
+        // The play button on Today goes on from there.
+        runBlocking { player.listenFromPlace() }
+        until("113:5 again") { place == "113:5" }
+    }
+
     @Test fun `next and previous are ayat`() {
         player.play(verse("112:2"))
         until("112:2") { state.status == Recitation.Status.Playing }

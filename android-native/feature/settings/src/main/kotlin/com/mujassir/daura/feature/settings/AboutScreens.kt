@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FormatLineSpacing
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Contrast
@@ -21,9 +22,12 @@ import androidx.compose.material.icons.rounded.EventNote
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.MyLocation
@@ -69,10 +73,17 @@ fun WhatsNewScreen(onBack: () -> Unit) = Page("What’s New", onBack) {
     val gold = Daura.colors.goldDeep
     News(
         "Version 1.1.4",
+        News("Reading Mode", "The Qur’an over the whole screen, moving up by itself at your speed. Its button is next to the play button.", Icons.Rounded.FormatLineSpacing, gold),
+        News("Highlight with mic", "In Reading Mode, read aloud: the words light up as you say them and the page keeps your pace. Nothing is judged or recorded.", Icons.Rounded.Mic, Tints.red),
+        News("Mark where you stopped", "In Reading Mode, with the mic off, press and hold a word. Its place is kept, and a green tick shows it. Hold it again to take the mark away.", Icons.Rounded.CheckCircle, green),
+        News("Back to your ayah", "Close Daura while in Reading Mode and it opens there again: at your mark, or with the mic on at the ayah you last read. The words blink twice.", Icons.Rounded.Restore, Tints.indigo),
+        News("Reading and listening", "Each keeps its own place in the Qur’an, with a card of its own on Today. Continue Reading opens straight in Reading Mode.", Icons.AutoMirrored.Rounded.MenuBook, green),
+        News("View Options", "Ayat running on or each on a new line, the text size, the line height, ayah numbers and translation. In the menu of a surah.", Icons.Rounded.FormatSize, Tints.teal),
+        News("Hadith", "Short sahih and hasan hadith in Learn, each with its sound, meaning, book and grade.", Icons.Rounded.FormatQuote, Tints.sea),
         News("Tajweed colours", "See the rules in colour while you read a surah ayah by ayah. Choose the Tarteel, Mushaf or Qamar colours in Settings, under Tajweed Colours.", Icons.Rounded.Palette, Tints.orange),
         News("Tajweed in Urdu", "With Urdu as your supporting language, tajweed is explained in Urdu.", Icons.Rounded.Translate, Tints.blue),
         News("Verse of the day in Urdu", "On Today and in its widget, in your supporting language.", Icons.Rounded.FormatQuote, green),
-        News("A simpler surah screen", "The surah’s name in your Arabic font, and one menu with Font Size and practice.", Icons.AutoMirrored.Rounded.MenuBook, gold),
+        News("A simpler surah screen", "The surah’s name in your Arabic font, and one menu with View Options and practice.", Icons.AutoMirrored.Rounded.MenuBook, gold),
         News("The next prayer at a glance", "Prayer Times opens with a ring that fills up to the next prayer.", Icons.Rounded.Schedule, Tints.indigo),
         News("Clearer location updates", "Update Location now tells you what it found, or what to turn on.", Icons.Rounded.MyLocation, Tints.teal),
         News("Made for tablets", "A list of sections at the side, two columns, and the mushaf as an open book when the tablet is on its side.", Icons.Rounded.TabletAndroid, Tints.gray),

@@ -169,7 +169,7 @@ class TajweedLetters(private val quran: QuranText, private val madinah: MadinahW
  * the others are drawn back then. It is only drawn again, so the list never moves.
  */
 @Composable
-internal fun InkText(words: List<ColouredWord>, letters: TajweedLetters, look: TajweedLook, size: TextUnit, modifier: Modifier = Modifier, isWide: Boolean = true, gap: String = " ", current: () -> Int? = { null }) {
+internal fun InkText(words: List<ColouredWord>, letters: TajweedLetters, look: TajweedLook, size: TextUnit, modifier: Modifier = Modifier, isWide: Boolean = true, gap: String = " ", factor: Float = 1f, read: ReadText? = null, current: () -> Int? = { null }) {
     if (words.isEmpty()) return
     val font = words.first().font
     val family = bundledFamily(font)
@@ -189,6 +189,9 @@ internal fun InkText(words: List<ColouredWord>, letters: TajweedLetters, look: T
     val pieces = remember(words, letters, look) { words.map { letters.pieces(it, look) } }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val brush = remember { Paint(Paint.ANTI_ALIAS_FLAG) }
+    val mark = LocalReadingMark.current
+    val isOwn = mark != null
+    val gloss = if (mark != null) rememberReadGloss { current()?.takeIf { it in words.indices }?.let { layout?.takeIf { set -> set.layoutInput.text == text }?.let { set -> (it + mark.words - 1).coerceAtMost(words.lastIndex).let { last -> set.wordAt(starts[it] until starts[last] + words[last].text.length) } } } } else null
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         BasicText(
             text,
@@ -196,6 +199,7 @@ internal fun InkText(words: List<ColouredWord>, letters: TajweedLetters, look: T
                 val now = layout?.takeIf { it.layoutInput.text == text } ?: return@drawWithContent
                 val at = current()
                 val scale = size.toPx() / TajweedLetters.UNIT
+                if (gloss != null) with(gloss) { draw(isDark, mark?.glow ?: 1f) }
                 drawIntoCanvas { canvas ->
                     val native = canvas.nativeCanvas
                     words.forEachIndexed { index, word ->
@@ -206,7 +210,7 @@ internal fun InkText(words: List<ColouredWord>, letters: TajweedLetters, look: T
                         native.scale(scale, scale)
                         for ((colour, path) in pieces[index]) {
                             val color = if (colour == null) ink else look.profile.color(colour, isDark)
-                            brush.color = (if (at != null && at != index) color.copy(alpha = 0.35f) else color).toArgb()
+                            brush.color = (if (at != null && at != index && !isOwn) color.copy(alpha = 0.35f) else color).toArgb()
                             native.drawPath(path, brush)
                         }
                         native.restoreToCount(saved)
@@ -214,10 +218,10 @@ internal fun InkText(words: List<ColouredWord>, letters: TajweedLetters, look: T
                 }
             },
             style = TextStyle(
-                fontSize = size, lineHeight = if (font == ArabicFont.IndoPak) 2.25.em else 1.95.em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+                fontSize = size, lineHeight = (font.lineHeight() * factor).em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
                 platformStyle = PlatformTextStyle(includeFontPadding = true), textDirection = TextDirection.Rtl, localeList = LocaleList("ar"),
             ),
-            onTextLayout = { layout = it },
+            onTextLayout = { layout = it; read?.layout = it; read?.words = words.indices.map { index -> starts[index] until starts[index] + words[index].text.length } },
         )
     }
 }

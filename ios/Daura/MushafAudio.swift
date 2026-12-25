@@ -141,6 +141,26 @@ struct ReciterPickerSheet: View {
     }
 }
 
+/// The ayah the recitation was last at. The place where somebody reads is another one.
+@MainActor enum ListeningPlace {
+    static let surahKey = "listen.surah", ayahKey = "listen.ayah"
+    private static var kept: Int?
+
+    /// Nil until something was played.
+    static var now: (surah: Int, ayah: Int)? {
+        let defaults = UserDefaults.standard
+        let surah = defaults.integer(forKey: surahKey)
+        return surah > 0 ? (surah, max(1, defaults.integer(forKey: ayahKey))) : nil
+    }
+
+    static func save(_ verse: Int, text: MushafText) {
+        guard verse != kept else { return }
+        kept = verse
+        UserDefaults.standard.set(text.verseSurah[verse], forKey: surahKey)
+        UserDefaults.standard.set(text.verseAyah[verse], forKey: ayahKey)
+    }
+}
+
 @Observable @MainActor
 final class MushafAudio {
     static let shared = MushafAudio()
@@ -152,7 +172,12 @@ final class MushafAudio {
     }
     /// The word being recited, as a mushaf word id.
     var word: Int? {
-        didSet { if word != oldValue { WidgetSync.wordChanged(word) } }
+        didSet {
+            guard word != oldValue else { return }
+            WidgetSync.wordChanged(word)
+            // A lesson, or a part asked for in practice, is not where somebody was listening.
+            if let word, let text, lesson == nil, last == nil { ListeningPlace.save(text.verseIndex(forWord: word), text: text) }
+        }
     }
     var error: String?
     /// True while playing a surah saved on the iPhone, false while streaming.
@@ -246,7 +271,7 @@ final class MushafAudio {
         let defaults = UserDefaults.standard
         translationID = id
         defaults.set(id, forKey: "mushaf.translation")
-        defaults.set(id != 0, forKey: "quran.showTranslation")
+        defaults.set(id != 0, forKey: FlowingLook.translationKey)
         if id != 0 { defaults.set(id, forKey: "quran.translation") }
         let aloud = defaults.object(forKey: "mushaf.readTranslation") as? Bool ?? true
         setVoice(aloud ? QuranTranslation.find(id)?.voice?.id ?? 0 : 0)

@@ -84,10 +84,19 @@ object ListenSettings {
     val speed = setting("mushaf.speed", 1.0)
     /** One translation for both readers. */
     val translation = setting("quran.translation", 20)
-    val showTranslation = setting("quran.showTranslation", true)
-    /** Somebody chose the translation, so that it also shows over the mushaf and is read aloud. Until then only the flowing reader has one. */
+    /** Under each ayah in the flowing reader. */
+    val showTranslation = setting("quran.showTranslation", false)
+    /** Somebody chose to listen with the translation: it shows over the mushaf and may be read aloud. */
     val listenTranslation = setting("mushaf.listenTranslation", false)
     val readAloud = setting("mushaf.readTranslation", true)
     /** Of the Arabic in the flowing reader, 20 to 52 sp. */
     val arabicSize = setting("quran.arabicSize", 28)
+    /** The flowing reader's look: a number beside each ayah, the step of its line height from 1 to 5, and the ayat in one running text. */
+    val ayahNumbers = setting("flowing.ayahNumbers", false)
+    val lineHeight = setting("flowing.lineHeight", 3)
+    val continuous = setting("flowing.continuous", false)
+    /** How fast the page moves in Reading Mode, 1 to 10. */
+    val readingSpeed = setting("quran.readingSpeed", 3)
+    /** Reading Mode listens to the user instead, marks the words as they read them and moves at their pace. */
+    val readingMic = com.mujassir.daura.core.data.settings.Settings.readingMic
 }

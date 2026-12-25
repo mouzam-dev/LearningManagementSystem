@@ -69,7 +69,11 @@ Each tab has its own navigation stack, so changing tab keeps the place in each. 
 3. Start widget sync, then the family part, then profiles. **The order matters:** profiles need to know whether this is a connected device.
 4. Apply the theme (System, Light, Dark).
 5. If profiles are on and nobody is chosen, show the profile screen **instead of** the tabs. Otherwise show the tabs.
-6. In the background: if there is no saved place, ask for location at once (this shows the system permission question on
+6. The first time after an update, *What's New* covers everything: the logo, five new things at most, and Continue. It never scrolls; a small
+   screen or large text shows fewer. It follows the theme, is for the parent only, not for a new install, and waits until Reading Mode is closed
+   when the app reopened there. **For each release** change the version and the items in `LatestNews` (iPhone: `News`), and the list in Settings. If the
+   version is not the app's, nothing is shown.
+7. In the background: if there is no saved place, ask for location at once (this shows the system permission question on
    first launch); then renew the prayer reminders.
 
 ### When the app goes away and comes back
@@ -233,7 +237,7 @@ Big, the Hijri date comes first: "13 Rajab 1448 AH · Tuesday, 22 December".
 |---|---|---|---|
 | `prayer` | "Next Prayer" | Always | [Next prayer card](#4-next-prayer-card). Tap opens the prayer times. Long-press: menu for Small, Medium, Big |
 | `tracker` | "Prayer Tracker" | Always | Heading "Prayer tracker", then [the tracker](#9-prayer-tracker-and-streak) |
-| `quran` | "Qur'an" | Always | Continue reading, or the player while a recitation is on |
+| `quran` | "Qur'an" | Always | Continue reading, and continue listening or the player while a recitation is on |
 | `children` | "Children" | At least one child is shown | A row for each child and each place the child learns in |
 | `qaida` | "Noorani Qaida" | The Qaida has been opened once | Page and progress. Opens the Qaida home |
 | `nazra` | "Nazra Quran" | Always | Surah practised last. Opens Nazra ready to practise |
@@ -249,11 +253,13 @@ Hifz cards, and the Nazra and Hifz shortcuts, show only if a parent chose that p
 
 ### Card details
 
-**Qur'an, nothing playing.** Title: "`<mushaf>` · Page N", or "`<surah>` · Ayah N" for flowing text, or "Read the Qur'an" before first use. Beside
-it the reciter's photo (initials until it has loaded), below it the name. Tap opens the last reader. The green play button ("Listen from here") plays the chosen reciter from the place
-reading stopped; on a mushaf page that is the first ayah that **starts** on the page. A spinner replaces the play symbol while it starts.
+**Qur'an, reading.** A book tile, "Continue Reading", and "`<mushaf>` · Page N", or "`<surah>` · Ayah N" for flowing text; "Read the Qur'an" before first use.
+Tap opens Reading Mode over the last reader, at the ayah reached last with its first word marked, and pauses what plays. The first time it opens the list of surahs.
 
-**Qur'an, something playing.** "Now Playing" or "Paused", the surah and ayah ("Starting…" until known), the reciter with a phone symbol
+**Qur'an, listening.** A second card with a place of its own: the reciter's photo (initials until it has loaded), "Continue Listening", the surah and ayah where the recitation stopped, and the
+name; "Listen to the Qur'an" before anything was played. The green play button goes on from there, the first time from the reading place. A spinner replaces the play symbol while it starts. Tap opens the last reader at that ayah.
+
+**Qur'an, something playing.** The listening card says "Now Playing" or "Paused", the surah and ayah ("Starting…" until known), the reciter with a phone symbol
 (downloaded) or Wi-Fi symbol (streaming), and play or pause.
 
 With Urdu as the supporting language both name the surah and ayah in Urdu: "سورۃ البقرہ · آیت 153" (`Chapter.inUrdu`). A mushaf's name and page stay English.
@@ -768,7 +774,8 @@ the name of the person ("Myself" or the child's first name) that returns to the 
 | "Start here" | "Noorani Qaida" نورانی قاعدہ, larger, with "أ ب ت" | Footer: "Learn to read Arabic letter by letter, with a recitation for every line." | Qaida home (other document) |
 | "Qur'an" | "Nazra Quran" ناظرہ قرآن | "Practice Tilawat: listen, repeat and improve" | Nazra (other document) |
 | | "Practice Hifz" حفظ قرآن | "Recite from memory and check each word" | Hifz (other document) |
-| "Prayer" | "Duas" | "Daily duas with sound, meaning and source" | [Duas](#12-duas) |
+| "Prayer and Sunnah" | "Duas" | "Daily duas with sound, meaning and source" | [Duas](#12-duas) |
+| | "Hadith" احادیث | "Sahih and hasan, with sound and source" | [Hadith](#hadith) |
 | | "Learn Salah" | "The prayer step by step" | [Learn Salah](#13-learn-salah-text-book) |
 
 No loading, no network, no stored data.
@@ -779,7 +786,7 @@ Material 3 list items in cards. The profile button is an `AssistChip` or avatar 
 
 ### Acceptance checks
 
-- [ ] A child who learns only the Qaida sees one row: "Noorani Qaida". Duas and Learn Salah are not shown.
+- [ ] A child who learns only the Qaida sees one row: "Noorani Qaida". Duas, Hadith and Learn Salah are not shown.
 - [ ] With profiles off there is no profile button. With profiles on, the button leaves to the profile screen without a check.
 
 ### Source
@@ -802,8 +809,19 @@ looks in every language, whatever the vowel marks. Everyone but a child, from Le
 - [ ] A hadith dua plays in flight mode; a dua from the Qur'an plays just its words. Turning the page stops the sound.
 
 **Supporting Language** (Settings; `SupportLanguage.kt`): English, or Urdu, which shows the Urdu names beside the English ones in Learn, on Today
-and in the lessons, and turns the translations of Learn Salah and Duas to it. Choosing Urdu in either of those asks once whether to change the
+and in the lessons, and turns the translations of Learn Salah, Duas and Hadith to it. Choosing Urdu in any of those asks once whether to change the
 setting.
+
+### Hadith
+
+100 short hadith in 16 sets, 81 of them from Bukhari and Muslim, on the same screens as Duas (`LearnBook.Hadith`): title, who told it, the Arabic, pronunciation,
+meaning, and a Reference with the book, number and grade. Only sahih and hasan ones; in a set the strongest come first. Everyone but a child, from Learn.
+
+- **Text:** `learn-hadith.json`, made by `ios/tools/hadith.py`; never edit it by hand. **A scholar has not checked the meanings, titles, pronunciation
+  and clips yet. They must before a release.**
+- **Sound:** clips in the app (`arabic/hadith/`), Hamdan or Fatima, computer voices like those of Duas.
+- **Settings:** `hadith.*`, apart from those of Duas.
+- [ ] Reading a hadith changes nothing in Duas, and the other way round.
 
 ### The earlier list
 
@@ -1167,7 +1185,7 @@ Only the keys that these screens own or read. iOS keeps them in UserDefaults; no
 | `widget.snapshot` | JSON | None | Widgets |
 | `salah.language`, `salah.person`, `salah.aloud` | Text, text, true or false | `en`, `man`, false | Hidden animation |
 | `qaida-page`, `qaida-started` | Number, true or false | 0, false | Read here; owned by the Qaida |
-| `quran.lastReader`, `flowing.surah`, `flowing.ayah`, `mushaf.<kind>.page` | Text, numbers | None | Read here; owned by reading |
+| `quran.lastReader`, `flowing.surah`, `flowing.ayah`, `mushaf.<kind>.page`, `listen.place` | Text, numbers | None | Read here; owned by reading |
 | `recite.lastSurah`, `hifz.ayat.<surah>` | Number, text list | None | Read here; owned by Nazra and Hifz |
 | `profiles.on`, `profiles.locked` | True or false | false, false | Owned by profiles |
 

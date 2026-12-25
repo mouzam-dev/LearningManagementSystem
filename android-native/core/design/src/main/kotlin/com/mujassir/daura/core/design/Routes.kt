@@ -18,9 +18,9 @@ object Routes {
 
     // Qur'an
     /** 0: the last place read. */
-    @Serializable data class FlowingReader(val surah: Int = 0, val ayah: Int = 0)
+    @Serializable data class FlowingReader(val surah: Int = 0, val ayah: Int = 0, /** Where the recitation is or was: the reading place stays. */ val listening: Boolean = false, /** At once in Reading Mode, where reading stopped. */ val reading: Boolean = false)
     /** [kind]: `15`, `16` or `madinah`. [page] 0: the last page read. [verse]: a verse index from 0, or -1. */
-    @Serializable data class Mushaf(val kind: String, val page: Int = 0, val verse: Int = -1)
+    @Serializable data class Mushaf(val kind: String, val page: Int = 0, val verse: Int = -1, val listening: Boolean = false, val reading: Boolean = false)
     @Serializable data object OfflineRecitations
     /** The switch for tajweed colours, whose colours, and what each means. */
     @Serializable data object TajweedColours
@@ -49,6 +49,9 @@ object Routes {
     /** A set of duas; "quran": all that are from the Qur'an. */
     @Serializable data class LearnDuaSet(val set: String)
     @Serializable data class LearnDua(val id: String, val quranOnly: Boolean = false)
+    @Serializable data object LearnHadith
+    @Serializable data class HadithSet(val set: String)
+    @Serializable data class OneHadith(val id: String)
     @Serializable data object LearnSalah
     @Serializable data class SalahChapter(val id: Int)
     /** [id]: the place of its first passage, as in `SalahTopic`. */

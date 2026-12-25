@@ -8,7 +8,7 @@ import SwiftUI
 enum PadSection: String, CaseIterable, Identifiable {
     case today
     case quran, flowing, mushaf15, mushaf16, mushafMadinah, search
-    case qaida, nazra, hifz, arabic, duas, salah
+    case qaida, nazra, hifz, arabic, duas, hadith, salah
     case prayer, tracker, qibla
     case settings
 
@@ -31,6 +31,7 @@ enum PadSection: String, CaseIterable, Identifiable {
         case .tracker: "Prayer Tracker"
         case .qibla: "Qibla"
         case .duas: "Duas"
+        case .hadith: "Hadith"
         case .salah: "Learn Salah"
         case .settings: "Settings"
         }
@@ -53,6 +54,7 @@ enum PadSection: String, CaseIterable, Identifiable {
         case .tracker: "checkmark.circle.fill"
         case .qibla: "location.north.line.fill"
         case .duas: "hands.and.sparkles.fill"
+        case .hadith: "quote.bubble.fill"
         case .salah: "figure.stand"
         case .settings: "gearshape.fill"
         }
@@ -74,6 +76,7 @@ enum PadSection: String, CaseIterable, Identifiable {
         case .tracker: .teal
         case .qibla: Palette.green
         case .duas: .teal
+        case .hadith: .blue
         case .salah: .orange
         case .settings: .gray
         }
@@ -87,6 +90,7 @@ enum PadSection: String, CaseIterable, Identifiable {
         case .hifz: .hifz
         case .arabic: .arabic
         case .duas: .duas
+        case .hadith: .hadith
         case .salah: .salah
         default: nil
         }
@@ -98,7 +102,7 @@ enum PadSection: String, CaseIterable, Identifiable {
     /// This, or where a child does not have it under Learn, the first place they learn in.
     @MainActor var allowed: PadSection {
         let places = ChildStore.shared.places
-        let hidden = place.map { !places.contains($0) } ?? (Family.isChildDevice && (self == .duas || self == .salah || self == .arabic))
+        let hidden = place.map { !places.contains($0) } ?? (Family.isChildDevice && (self == .duas || self == .hadith || self == .salah || self == .arabic))
         guard hidden else { return self }
         return places.first == .nazra ? .nazra : places.first == .hifz ? .hifz : .qaida
     }
@@ -149,6 +153,7 @@ struct PadRootView: View {
         case .tracker: PrayerHistoryView()
         case .qibla: QiblaView()
         case .duas: LearnDuaView()
+        case .hadith: LearnDuaView(book: .hadith)
         case .salah: SalahView()
         case .settings: SettingsView(showsDone: false)
         }
@@ -161,7 +166,7 @@ private struct PadSidebar: View {
     @Environment(AppModel.self) private var model
     @Binding var selection: PadSection?
 
-    private let learn: [PadSection] = [.qaida, .nazra, .hifz, .arabic, .duas, .salah]
+    private let learn: [PadSection] = [.qaida, .nazra, .hifz, .arabic, .duas, .hadith, .salah]
 
     var body: some View {
         List(selection: $selection) {

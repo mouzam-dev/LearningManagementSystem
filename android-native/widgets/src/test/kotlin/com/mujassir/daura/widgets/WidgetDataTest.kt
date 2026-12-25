@@ -171,6 +171,15 @@ class WidgetDataTest {
         second.end()
     }
 
+    @Test fun `the widget shows where its button goes on listening`() = run {
+        val app = Process().start().apply { data.opened() }
+        app.reading.savePage(MushafKind.Fifteen, 293, "18:10")
+        app.data.quran.has { it.title.startsWith("Page 293") }
+        app.reading.saveListening("2:255")
+        assertEquals("Al-Baqarah", app.data.quran.has { "255" in it.title }.label)
+        app.end()
+    }
+
     @Test fun `play starts, and the next tap pauses`() = run {
         val app = Process().start().apply { data.opened() }
         app.data.play()

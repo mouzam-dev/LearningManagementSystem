@@ -25,7 +25,7 @@ interface QuranPlayback {
 
     val now: StateFlow<Now>
     fun toggle()
-    /** Starts the chosen reciter where the person using the app stopped reading: on a page, at the first ayah that starts on it. */
+    /** Starts the chosen reciter where the person using the app stopped listening, or reading as long as nothing was played. */
     suspend fun listenFromPlace()
     /** The same from where [person] stopped, for a widget that shows somebody the app has not opened for yet. */
     suspend fun listenFromPlace(person: String) = listenFromPlace()

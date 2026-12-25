@@ -207,12 +207,12 @@ private fun AppearanceSection(model: SettingsViewModel) {
 }
 
 @Composable
-private fun LanguageSection(model: SettingsViewModel) = SettingsGroup(footer = "Shown beside the English names in Learn, and used to explain tajweed. It also sets the translations in Learn Salah and Duas, which you can change there.") {
+private fun LanguageSection(model: SettingsViewModel) = SettingsGroup(footer = "Shown beside the English names in Learn, and used to explain tajweed. It also sets the translations in Learn Salah, Duas and Hadith, which you can change there.") {
     val language by model.language.collectAsStateWithLifecycle()
     var isOpen by remember { mutableStateOf(false) }
     Box {
         FeatureRow("Supporting Language", Icons.Rounded.Language, Tints.blue, subtitle = language.title, onClick = { isOpen = true }) { Icon(Icons.Rounded.UnfoldMore, null, tint = Daura.colors.muted) }
-        // The language that is chosen can be tapped again: that sets Learn Salah and Duas back to it.
+        // The language that is chosen can be tapped again: that sets Learn Salah, Duas and Hadith back to it.
         DropdownMenu(isOpen, { isOpen = false }) {
             for (one in SupportLanguage.entries) DropdownMenuItem({ Text(one.title) }, { model.use(one); isOpen = false }, leadingIcon = { RadioButton(one == language, null) })
         }

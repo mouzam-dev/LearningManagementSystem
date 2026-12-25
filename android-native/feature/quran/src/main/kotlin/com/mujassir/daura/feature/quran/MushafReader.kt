@@ -1,5 +1,6 @@
 package com.mujassir.daura.feature.quran
 
+import com.mujassir.daura.core.content.quran.MarkedWords
 import android.util.LruCache
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedVisibility
@@ -127,6 +128,14 @@ class MushafViewModel @Inject constructor(
 
     /** The ayah that was asked for is highlighted. */
     val firstMark = route.verse.takeIf { it >= 0 }
+    /** Opened where the recitation is or was. */
+    val listens = route.listening
+    /** The ayah to begin at when it opens in Reading Mode. */
+    fun readingStart(mushaf: Mushaf): Int? = if (route.reading) places.start(mushaf.text, mushaf.layout) else null
+    fun heard(mushaf: Mushaf, verse: Int?) = places.saveHeard(verse?.let(mushaf.text::key))
+    fun marked(mushaf: Mushaf) = places.marked(mushaf.text)
+    fun mark(mushaf: Mushaf, words: MarkedWords?) = places.mark(mushaf.text, words)
+    fun setOpen(isOpen: Boolean) = places.setOpen(isOpen)
 
     init {
         viewModelScope.launch {
@@ -169,10 +178,10 @@ class MushafViewModel @Inject constructor(
 
 /** Pages set line for line like the printed mushaf. */
 @Composable
-fun MushafReader(nav: NavController, model: MushafViewModel = hiltViewModel(), listen: ListenViewModel = hiltViewModel()) {
+fun MushafReader(nav: NavController, model: MushafViewModel = hiltViewModel(), listen: ListenViewModel = hiltViewModel(), ear: ReadingEar = hiltViewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
     when (val now = state) {
-        is MushafViewModel.State.Open -> BoxWithConstraints { OpenMushaf(now.mushaf, nav, model, listen, isSpread = isWide && maxWidth > maxHeight && maxWidth >= 700.dp) }
+        is MushafViewModel.State.Open -> BoxWithConstraints { OpenMushaf(now.mushaf, nav, model, listen, ear, isSpread = isWide && maxWidth > maxHeight && maxWidth >= 700.dp) }
         else -> Column(Modifier.fillMaxSize().background(Daura.colors.canvas)) {
             ReaderBar(model.kind.title, model.kind.detail, { nav.popBackStack() }) {}
             if (now is MushafViewModel.State.Missing) MessageState("Mushaf unavailable", "The mushaf files are missing from this build.") else LoadingState("Opening the mushaf…")
@@ -183,23 +192,31 @@ fun MushafReader(nav: NavController, model: MushafViewModel = hiltViewModel(), l
 private enum class Over { Index, Search }
 
 @Composable
-private fun OpenMushaf(mushaf: MushafViewModel.Mushaf, nav: NavController, model: MushafViewModel, listen: ListenViewModel, isSpread: Boolean) {
+private fun OpenMushaf(mushaf: MushafViewModel.Mushaf, nav: NavController, model: MushafViewModel, listen: ListenViewModel, ear: ReadingEar, isSpread: Boolean) {
     val (text, layout) = mushaf.text to mushaf.layout
     val scope = rememberCoroutineScope()
     // A wide window shows two pages at once, like the open book: the odd one on the right. A leaf is what the pager turns.
     val span = if (isSpread) 2 else 1
     fun leaf(page: Int) = (page - 1) / span
     fun pagesOf(leaf: Int) = leaf * span + 1..minOf(leaf * span + span, layout.pages)
+    /** The ayah that Reading Mode begins at, marked, when the mushaf opens in it. */
+    var begin by rememberSaveable { mutableStateOf(model.readingStart(mushaf)) }
     /** The page being read: of two, the first, or the one that was asked for. */
-    var page by rememberSaveable { mutableIntStateOf(mushaf.firstPage) }
+    var page by rememberSaveable { mutableIntStateOf(begin?.let { verse -> layout.pageOfWord(model.marked(mushaf)?.takeIf { it.verse == verse && !ear.isOn.value }?.let { text.wordId(verse, it.position) } ?: text.firstWord(verse)) } ?: mushaf.firstPage) }
     val pager = key(span) { rememberPagerState(leaf(page)) { leaf(layout.pages) + 1 } }
     var selected by rememberSaveable { mutableStateOf(model.firstMark) }
     var held by rememberSaveable { mutableStateOf<Int?>(null) }
     var over by rememberSaveable { mutableStateOf<Over?>(null) }
     var bars by rememberSaveable { mutableStateOf(true) }
     /** Pages turn with the reciter, until the reader turns one themselves. */
-    var follows by rememberSaveable { mutableStateOf(true) }
+    var follows by rememberSaveable { mutableStateOf(model.listens || !listen.player.state.value.forReaders.isOn) }
+    /** The page is where the user reads, and not where the reciter has brought it. */
+    var reads by rememberSaveable { mutableStateOf(!model.listens) }
     val talkBack = rememberTalkBack()
+    /** Reading Mode is open. */
+    var reading by rememberSaveable { mutableStateOf(begin != null) }
+    LaunchedEffect(Unit) { if (begin != null) listen.player.pause() }
+    if (reading) { MushafReading(mushaf, model, listen, ear, page, begin, { page = it; model.save(mushaf, it) }) { pager.requestScrollToPage(leaf(page)); reads = true; reading = false; begin = null }; return }
 
     val recitation = listen.player.state.collectAsStateWithLifecycle()
     val ayat by listen.ayahBookmarks.collectAsStateWithLifecycle()
@@ -216,7 +233,9 @@ private fun OpenMushaf(mushaf: MushafViewModel.Mushaf, nav: NavController, model
     val isOn by remember { derivedStateOf { recitation.value.forReaders.isOn } }
 
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { if (leaf(page) != it) page = pagesOf(it).first } }
-    LaunchedEffect(page) { model.save(mushaf, page) }
+    LaunchedEffect(page, reads) { if (reads) model.save(mushaf, page) }
+    LaunchedEffect(isOn, follows) { if (isOn && follows) reads = false }
+    LaunchedEffect(pager) { snapshotFlow { pager.isScrollInProgress && !(isOn && follows) }.collect { if (it) reads = true } }
     val open = pagesOf(leaf(page))
     LaunchedEffect(pager) {
         pager.interactionSource.interactions.collect { if (it is DragInteraction.Start) { follows = false; if (!talkBack.value) bars = false } }
@@ -227,6 +246,7 @@ private fun OpenMushaf(mushaf: MushafViewModel.Mushaf, nav: NavController, model
 
     fun go(goal: Goal) {
         if (!isOn) selected = goal.verse.takeIf { goal.marked } else follows = leaf(goal.page) == leaf(heard)
+        reads = true
         page = goal.page
         scope.launch { pager.scrollToPage(leaf(goal.page)) }
     }
@@ -296,9 +316,10 @@ private fun OpenMushaf(mushaf: MushafViewModel.Mushaf, nav: NavController, model
             val chosen = selected
             if (chosen != null && !isOn) SelectedAyah(text, chosen) { selected = null }
             if (isOn) TranslationCard(listen, text)
-            if (shown) PlayerBar(listen, text, selected ?: layout.firstVerse(page, text)) { selected = null; follows = true }
+            if (shown) BesideReading(listen, { selected = null; reading = true }) { PlayerBar(listen, text, selected ?: layout.firstVerse(page, text), it) { selected = null; follows = true } }
             Box(Modifier.padding(bottom = safe.calculateBottomPadding() + if (shown || isOn || chosen != null) 6.dp else 0.dp))
         }
+        if (shown) ReadingButton(listen, foot) { selected = null; reading = true }
     }
 
     held?.let { verse ->

@@ -59,7 +59,7 @@ account and no server.
   true and false for both, so `.parentOnly()` and the stores' own checks cover it. `Family.isPairedDevice` means
   only a device connected with a code, which never has profiles.
 - **A child sees only the places a parent chose for them** (`ChildStore.places`): in Learn, Today, the iPad sidebar and
-  the reader's menu. Duas and Learn Salah are not in a child's Learn, only among Today's shortcuts. Opening a child's profile lands on Learn, and Myself on Today.
+  the reader's menu. Duas, Hadith and Learn Salah are not in a child's Learn, the first and last only among Today's shortcuts. Opening a child's profile lands on Learn, and Myself on Today.
 - **`ChildStore.children` is what is shown; `ChildStore.all` is what is kept.** Anything that must not lose a child
   when a profile is open reads `all`. The sync above all: a child it does not see counts as deleted for the family.
 - **The lock is off until a parent turns on "Use Face ID"** (`Profiles.isLocked`). Without it anyone opens any profile,
@@ -73,15 +73,47 @@ account and no server.
 ## Supporting language
 
 Settings → Supporting Language (`SupportLanguage.swift`): English, which it starts with, or Urdu. With Urdu the sections of Learn have
-their Urdu names beside the English ones, also on Today and in the iPad sidebar. The Qur'an card on Today then names the surah in Urdu, and the verse of the day, there and in its widget, has Muhammad Junagarhi's translation instead of the English one. Choosing one also sets the translations of Learn Salah and Duas; each can
+their Urdu names beside the English ones, also on Today and in the iPad sidebar. The Qur'an card on Today then names the surah in Urdu, and the verse of the day, there and in its widget, has Muhammad Junagarhi's translation instead of the English one. Choosing one also sets the translations of Learn Salah, Duas and Hadith; each can
 then be changed in its own menu. On the first start with this setting, both go to English, whatever was chosen in them before.
 The first time someone chooses Urdu in either while the app is in English, it asks whether to change the setting and opens Settings (`SupportOffer`). Learn Arabic and the Qur'an keep their own settings. A new language needs its names in that file and its
-text in Learn Salah and Duas.
+text in Learn Salah, Duas and Hadith.
+
+## What's New
+
+`NewsSplash.swift` covers the app once after an update: the logo, at most five new things and Continue, without scrolling, in the light or dark
+theme. Not for a new install or a child, and it waits until Reading Mode is closed when the app reopened there. **For each release** change
+`News.version` and `News.items`, and add a section to `WhatsNewView`. While the version is not the app's, nothing is shown.
+
+## Reading Mode
+
+`ReadingMode.swift`: the ayat, or the pages of a mushaf, move up by themselves on the full screen, with only the speed to
+set (1 to 10, about 4 to 45 lines a minute). A tap stops and goes on. It opens from the button above the play button, on an iPad to the right of the player bar, and starts where the reader is. Closing it leaves the page where it was: the same line of the ayat, or the mushaf page in the middle of the screen.
+
+**Highlight with mic** (`ReadingEar.swift`, off until switched on at the foot of Reading Mode) takes the place of the speed: the
+speech checker listens, the word being read is marked, and the page follows it. Words tried again, or the ayah before, leave the mark where it is; it goes back after about ten words
+read on from more than one ayah back (`ReadingHold.swift`). Nothing is judged or kept. It needs the
+speech model (41 MB, downloaded once) and the microphone, and goes on through the surahs to the end of the Qur'an.
+
+## Reading and listening
+
+Each has a place of its own (`QuranResume`, `ListeningPlace`) and a card on Today: "Continue Reading" opens the last reader at once in Reading Mode, at the ayah reached last with its first word marked
+(`QuranResume.verse`: the ayah the microphone heard last, or else the one at the top of the page); what plays is paused. Closing it shows the reader.
+With the microphone off, a long press in Reading Mode marks the words under the finger (`ReadingAyah.markedWords`), and `RingTick` comes up. An app that was closed in
+Reading Mode opens there again (`ReadingAgain`), or with the microphone on at the ayah heard last, and listens. The first three
+words are marked and blink twice; with the microphone off the highlight then goes away.
+"Continue Listening" goes on with the recitation where it stopped, and is the player while something plays. A page the reciter brings along is
+not saved as read; once a finger moves it, it is. Before anything was played, listening starts at the reading place. The idle widget shows the
+listening place, which is where its button goes on.
+
+## View Options
+
+In the ⋯ menu of a surah (`FlowingLines.swift`): Continuous or New Line (standard), the text size, the line height (1 to 5),
+and, with New Line, the ayah number in the corner and the translation, both off until switched on.
 
 ## Tajweed colours
 
 Ayah by Ayah (the reader a surah opens in, `FlowingViews.swift`) can colour the letters a rule of tajweed falls on. It is off
-until switched on in Settings › Qur'an › Tajweed Colours (`TajweedColours.swift`). The settings also
+until switched on in Settings › Qur'an › Tajweed Colours or in the reader's ⋯ menu (`TajweedColours.swift`). The settings also
 have the colour profile, and an explanation of each colour. Touch
 and hold an ayah for the rules in it.
 
@@ -142,8 +174,20 @@ device keep the earlier list (`DuasView`, `duas.json`) for now.
   `Resources/learn-duas.json`. The Qur'an's words are never typed: `quran` says which, and the script takes them from the app's Qur'an.
 - **A teacher has not checked the Arabic, meanings and grades yet.** They must before a release.
 - **Sound**: a reciter for the Qur'an. The others are clips in the voices of Learn Arabic's dialogues, Hamdan or Fatima, which come
-  with the app: after a change to their words run `python3 ios/tools/dua_voices.py` (`pip3 install edge-tts`). They are computer voices:
+  with the app: after a change to their words run `python3 ios/tools/dua_voices.py` (`pip3 install edge-tts`), which makes those of Hadith too. They are computer voices:
   a teacher has not listened to them, and permission to use them in a released app is still open.
+
+## Hadith
+
+Learn → Hadith: the screens of Duas (`LearnDua.swift`) with another book, `LearnBook.hadith`. 100 short hadith in 16 sets, 81 of them from Bukhari and Muslim,
+each with its sound, meaning, who told it, its book and number, and its grade. Only sahih and hasan ones; in a set the strongest come first.
+Not for a child yet. It has its own options and its own places read (`hadith.*`).
+
+- **The text** is `tools/hadith/hadith.txt`. Edit it there and run `python3 ios/tools/hadith.py`, which checks it and writes `Resources/learn-hadith.json`.
+  The Arabic is never typed: the script takes it, with its grade, from `tools/hadith/source.json`, the hadith as our server has them (from Sunnah.com). To add
+  one, first `python3 ios/tools/hadith.py --add bukhari/2/39` (collection, book, number).
+- A page may show a part of a longer hadith. Our server does not keep who graded one of Tirmidhi or Abu Dawud, so the page names Sunnah.com.
+- **The meanings, titles and pronunciation are our own. A scholar has not checked them, nor the clips.** They must before a release.
 
 ## Noorani Qaida lessons
 

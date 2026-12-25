@@ -52,13 +52,17 @@ struct MadinahVerseText: View {
     let size: CGFloat
     /// The word being recited, counted from 1.
     let current: Int?
+    var spacing: CGFloat?
+    @Environment(\.isReadingAloud) private var isReadingAloud
+    @Environment(\.readingSpan) private var span
 
     private var pages: [Int] { Array(Set(verse.glyphs.map(\.page))).sorted() }
 
     var body: some View {
-        Text(line)
+        line
             .foregroundStyle(Palette.ink)
-            .lineSpacing(size * 0.4)
+            .arabicLineSpacing(spacing ?? size * 0.4, face: .madinah, size: size)
+            .readStarts(!isReadingAloud ? [] : fonts == nil ? verse.hafs : verse.glyphs.map(\.code))
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.layoutDirection, .rightToLeft)
@@ -68,25 +72,34 @@ struct MadinahVerseText: View {
             }
     }
 
-    private var line: AttributedString {
-        // The page fonts draw a little smaller than other Arabic fonts of the same size.
+    /// The pages' own fonts, once they are all there. They draw a little smaller than other Arabic fonts of the same size.
+    private var fonts: [Int: Font]? {
         let fonts = Dictionary(uniqueKeysWithValues: pages.compactMap { page in
             MadinahFont.shared.font(page: page, size: size * 1.1).map { (page, $0) }
         })
-        let drawn = !pages.isEmpty && fonts.count == pages.count
+        return !pages.isEmpty && fonts.count == pages.count ? fonts : nil
+    }
+
+    private var line: Text {
+        let fonts = fonts ?? [:], drawn = !fonts.isEmpty
         let plain = ArabicFont.madinah.font(size: size)
-        var line = AttributedString()
+        var line = AttributedString(), before = AttributedString(), read = AttributedString()
         for index in 0..<(drawn ? verse.glyphs.count : verse.hafs.count) {
             var part = AttributedString(drawn ? verse.glyphs[index].code : verse.hafs[index])
             part.font = drawn ? fonts[verse.glyphs[index].page] : plain
-            if index + 1 == current { part.foregroundColor = Palette.green }
+            if index + 1 == current, !isReadingAloud { part.foregroundColor = Palette.green }
             if index > 0 {
                 var space = AttributedString(" ")
                 space.font = drawn ? .system(size: size * 0.3) : plain
                 line += space
             }
-            line += part
+            if index + 1 == current, isReadingAloud {
+                (before, read, line) = (line, part, AttributedString())
+            } else if isReadingAloud, let current, index + 1 > current, index + 1 < current + span {
+                read += line + part // the space before it
+                line = AttributedString()
+            } else { line += part }
         }
-        return line
+        return Text(before: before, reading: read, after: line)
     }
 }

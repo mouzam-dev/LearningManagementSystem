@@ -30,9 +30,10 @@ import kotlinx.coroutines.flow.stateIn
 data class Listening(
     val reciter: Reciter, val speed: Float, /** The translation under the ayat; it stays known while hidden. */ val translation: Translation, val isShown: Boolean,
     /** Somebody chose to listen with it: it shows over the mushaf too. */ val isHeard: Boolean, val readAloud: Boolean, val arabicSize: Int,
+    val look: FlowingLook,
 ) {
     /** The translation of the picker and the speech bubble. */
-    val chosen get() = translation.takeIf { isShown && isHeard }
+    val chosen get() = translation.takeIf { isHeard }
 }
 
 /** What both readers share: the reciter, the translation, the bookmarks and the ways to practice. */
@@ -45,6 +46,7 @@ class ListenViewModel @Inject constructor(
         listOf<Flow<Any>>(
             settings.flow(ListenSettings.reciter), settings.flow(ListenSettings.speed), settings.flow(ListenSettings.translation), settings.flow(ListenSettings.showTranslation),
             settings.flow(ListenSettings.listenTranslation), settings.flow(ListenSettings.readAloud), settings.flow(ListenSettings.arabicSize),
+            settings.flow(ListenSettings.ayahNumbers), settings.flow(ListenSettings.lineHeight), settings.flow(ListenSettings.continuous),
         ),
     ) { listening() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), listening())
 
@@ -52,6 +54,7 @@ class ListenViewModel @Inject constructor(
         Reciter.find(settings[ListenSettings.reciter]), settings[ListenSettings.speed].toFloat(),
         Translation.find(settings[ListenSettings.translation]) ?: Translation.offered.first(), settings[ListenSettings.showTranslation],
         settings[ListenSettings.listenTranslation], settings[ListenSettings.readAloud], settings[ListenSettings.arabicSize].coerceIn(SIZES),
+        FlowingLook(settings[ListenSettings.ayahNumbers], settings[ListenSettings.lineHeight].coerceIn(FlowingLook.steps), settings[ListenSettings.continuous]),
     )
 
     val ayahBookmarks: StateFlow<List<Int>> = places.ayahBookmarks.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -61,7 +64,19 @@ class ListenViewModel @Inject constructor(
     /** Nazra and Hifz both start from the last surah practised. */
     fun practise(surah: Int) { settings[Settings.lastSurah.of(people.now.person)] = surah }
 
+    /** One of [ReadingSpeed.steps]. */
+    val readingSpeed: StateFlow<Int> = settings.flow(ListenSettings.readingSpeed).map { it.coerceIn(ReadingSpeed.steps) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), settings[ListenSettings.readingSpeed].coerceIn(ReadingSpeed.steps))
+    fun setReadingSpeed(step: Int) { settings[ListenSettings.readingSpeed] = step.coerceIn(ReadingSpeed.steps) }
+
     fun setArabicSize(size: Int) { settings[ListenSettings.arabicSize] = size.coerceIn(SIZES) }
+    fun setLook(look: FlowingLook) {
+        settings[ListenSettings.ayahNumbers] = look.numbers
+        settings[ListenSettings.lineHeight] = look.lineHeight.coerceIn(FlowingLook.steps)
+        settings[ListenSettings.continuous] = look.continuous
+    }
+    /** Under each ayah. What is heard, and shown over the mushaf, stays. */
+    fun showTranslation(on: Boolean) { settings[ListenSettings.showTranslation] = on }
 
     /** An ayah's translation: kept, or from Quran.com. null when neither is there. */
     suspend fun translated(verse: Int, translation: Translation): String? = try {

@@ -24,13 +24,15 @@ enum SharedStore {
     }
 
     /// Moves data saved by version 1.0 into the App Group once, so the widgets see it.
-    static func migrate() {
+    /// true when the app was never opened here before.
+    @discardableResult static func migrate() -> Bool {
         let old = UserDefaults.standard
-        guard defaults !== old, !defaults.bool(forKey: "shared.migrated") else { return }
+        guard defaults !== old, !defaults.bool(forKey: "shared.migrated") else { return false }
         for key in [PrayerLog.storageKey] where defaults.object(forKey: key) == nil {
             if let value = old.object(forKey: key) { defaults.set(value, forKey: key) }
         }
         defaults.set(true, forKey: "shared.migrated")
+        return true
     }
 }
 

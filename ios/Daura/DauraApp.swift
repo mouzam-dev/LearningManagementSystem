@@ -8,7 +8,7 @@ struct DauraApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        SharedStore.migrate()
+        News.shared.start(isNewInstall: SharedStore.migrate())
         SupportLanguage.start()
         let model = AppModel()
         _model = State(initialValue: model)
@@ -69,6 +69,14 @@ struct RootView: View {
     @State private var started = false
     /// A widget's link opened the app before a profile was chosen, and says where to go after.
     @State private var linked = false
+    @State private var news = News.shared
+    @State private var again = ReadingAgain.shared
+    @AppStorage(ReadingAyah.openKey) private var isReading = false
+
+    /// It is for the parent, and waits while the app reopened in Reading Mode.
+    private var showsNews: Bool {
+        started && news.isDue && !profiles.isChoosing && !Family.isChildDevice && !(again.isShown && isReading)
+    }
 
     private struct PairingCode: Identifiable {
         var code: String
@@ -109,6 +117,9 @@ struct RootView: View {
             guard !started else { return }
             started = true
             if profiles.isOn { (tab, section) = (.today, .today) }
+            guard !profiles.isChoosing, profiles.childID == nil else { return }
+            ReadingAgain.shared.start()
+            if ReadingAgain.shared.isShown { (tab, section) = (.today, .today) }
         }
         .onChange(of: profiles.current) { _, now in
             guard now != .choosing else { return }
@@ -123,6 +134,7 @@ struct RootView: View {
         .onChange(of: alerts.tapped, initial: true) { _, tapped in
             guard let tapped else { return }
             alerts.tapped = nil
+            ReadingAgain.shared.isShown = false
             open(.result(tapped))
         }
         .fullScreenCover(isPresented: $asking, onDismiss: {
@@ -136,6 +148,8 @@ struct RootView: View {
         }
         .sheet(item: $result) { FinishedLessonView(result: $0) }
         .onOpenURL { url in
+            // The link says where to go.
+            ReadingAgain.shared.isShown = false
             // The Camera app read a parent's "Connect a device" code.
             if let code = FamilyLink.code(from: url) {
                 if FamilyAPI.isSetUp, family.role == .none { open(.pair(code)) }
@@ -175,6 +189,13 @@ struct RootView: View {
         } message: {
             Text("You changed the translation here only. Supporting Language in Settings also shows the names in Learn in this language.")
         }
+        .accessibilityHidden(showsNews)
+        .overlay {
+            if showsNews {
+                NewsSplash { withAnimation(.easeOut(duration: 0.35)) { news.close() } }.transition(.opacity)
+            }
+        }
+        .statusBarHidden(showsNews)
     }
 
     private var tabs: some View {

@@ -27,6 +27,9 @@ data class ReadingPlace(
     val detail: String,
 )
 
+/** The words marked in Reading Mode: the first, by its place in the ayah as the reciters count, and how many. */
+data class MarkedWords(val verse: Int, val position: Int, val words: Int)
+
 /** The reading place and the bookmarks of whoever is using the app (agreed rule A1). */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
@@ -62,9 +65,10 @@ class ReadingPlaces @Inject constructor(private val settings: AppSettings, priva
         if (reader != FLOWING) return null
         val surah = settings[Settings.flowingSurah.of(person)]
         val verse = text.verse(surah, settings[Settings.flowingAyah.of(person)]) ?: text.verse(surah, 1) ?: 0
-        val chapter = text.chapterOf(verse)
-        return ReadingPlace(null, 0, verse, chapter.name, "${chapter.meaning} · Ayah ${text.ayahOf(verse)}")
+        return flowing(text, verse)
     }
+
+    private fun flowing(text: QuranText, verse: Int) = text.chapterOf(verse).let { ReadingPlace(null, 0, verse, it.name, "${it.meaning} · Ayah ${text.ayahOf(verse)}") }
 
     /** The last page read, or 1. */
     fun page(kind: MushafKind): Int = page(kind, person)
@@ -82,6 +86,55 @@ class ReadingPlaces @Inject constructor(private val settings: AppSettings, priva
         settings[Settings.flowingSurah.of(person)] = surah
         settings[Settings.flowingAyah.of(person)] = ayah
         settings[Settings.lastPlace.of(person)] = "$surah:$ayah"
+    }
+
+    /** The ayah the microphone heard last in Reading Mode. It says more exactly than the page where reading goes on. null: the page was moved in another way. */
+    fun saveHeard(place: String?) { settings[Settings.heardPlace.of(person)] = place.orEmpty() }
+
+    /** The words marked in Reading Mode, or null. */
+    fun marked(text: QuranText, person: String = this.person): MarkedWords? {
+        val saved = settings[Settings.readingMark.of(person)].split(':')
+        val verse = text.verse(saved.take(2).joinToString(":")) ?: return null
+        val (position, words) = saved.drop(2).mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 && it.min() > 0 } ?: return MarkedWords(verse, 1, (text.lastWord(verse) - text.firstWord(verse)).coerceIn(1, 3))
+        return MarkedWords(verse, position, words)
+    }
+    fun mark(text: QuranText, words: MarkedWords?) { settings[Settings.readingMark.of(person)] = words?.let { "${text.key(it.verse)}:${it.position}:${it.words}" }.orEmpty() }
+    /** Reading Mode opened or was closed. */
+    fun setOpen(isOpen: Boolean) { settings[Settings.readingOpen.of(person)] = isOpen }
+    /** The reader to open again when the app starts: it was closed in Reading Mode with an ayah marked, or while it followed the user's reading. A mushaf's key, or [FLOWING]. */
+    fun again(): String? = settings[Settings.lastReader.of(person)].takeIf { it.isNotEmpty() && isAgain(person) }
+    private fun isAgain(person: String) = settings[Settings.readingOpen.of(person)] && (settings[Settings.readingMic] || settings[Settings.readingMark.of(person)].isNotEmpty())
+
+    /**
+     * The ayah to read on from: the one the microphone heard last or the user marked, if it is still there. Otherwise the ayah at the top of the page,
+     * or in a mushaf the first that begins on it. null until this person has opened a reader. [layout]: of the mushaf read last.
+     */
+    fun start(text: QuranText, layout: MushafLayout? = null, person: String = this.person): Int? {
+        val reader = settings[Settings.lastReader.of(person)]
+        val heard = text.verse(settings[Settings.heardPlace.of(person)]) ?: marked(text, person)?.verse
+        // The app was closed in Reading Mode: it opens at that ayah, however far the page has moved since.
+        if (heard != null && isAgain(person)) return heard
+        val kind = MushafKind.of(reader)
+        if (kind != null) {
+            if (layout == null) return null
+            val page = page(kind, person)
+            if (heard != null && page in layout.pageOfWord(text.firstWord(heard))..layout.pageOfWord(text.lastWord(heard))) return heard
+            return layout.firstVerse(page, text).takeIf { layout.pageOfWord(text.firstWord(it)) == page } ?: layout.verseAt(page, text)
+        }
+        if (reader != FLOWING) return null
+        val surah = settings[Settings.flowingSurah.of(person)]
+        val top = text.verse(surah, settings[Settings.flowingAyah.of(person)]) ?: text.verse(surah, 1) ?: return null
+        // The word being read is some lines below the top.
+        return heard?.takeIf { it in top..top + 15 && text.surahOf(it) == surah } ?: top
+    }
+
+    /** The ayah the recitation is at, such as "2:255". */
+    fun saveListening(place: String) { settings[Settings.listenPlace.of(person)] = place }
+    /** Where the recitation goes on: where it stopped, or where reading did as long as nothing was played. */
+    suspend fun listening(person: String = this.person): ReadingPlace? {
+        val text = quran.text()
+        val verse = text.verse(settings[Settings.listenPlace.of(person)]) ?: return place(person)
+        return flowing(text, verse)
     }
 
     /** [place]: the first ayah that begins on the page, such as "2:255". */

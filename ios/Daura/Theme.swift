@@ -360,11 +360,19 @@ enum ArabicFont: String, CaseIterable, Identifiable {
         return .custom(fontName, fixedSize: size)
     }
 
+    /// The same, for measuring.
+    func uiFont(size: CGFloat) -> UIFont {
+        _ = Self.available
+        return fontName.flatMap { UIFont(name: $0, size: size) } ?? .systemFont(ofSize: size)
+    }
+
     /// The same without the font's joined pairs, such as فی, each of which is one shape and could only have one colour.
-    func apart(size: CGFloat) -> Font {
-        guard let fontName, let face = UIFont(name: fontName, size: size) else { return font(size: size) }
+    func apart(size: CGFloat) -> Font { Font(uiFontApart(size: size)) }
+
+    func uiFontApart(size: CGFloat) -> UIFont {
+        let face = uiFont(size: size)
         let feature: [UIFontDescriptor.FeatureKey: Any] = [.init(rawValue: kCTFontOpenTypeFeatureTag as String): "liga", .init(rawValue: kCTFontOpenTypeFeatureValue as String): 0]
-        return Font(UIFont(descriptor: face.fontDescriptor.addingAttributes([.featureSettings: [feature]]), size: size))
+        return UIFont(descriptor: face.fontDescriptor.addingAttributes([.featureSettings: [feature]]), size: size)
     }
 
     /// `text` in this face. The two Qur'an fonts hold little beyond the Qur'an's own letters: for the rest they have blank
