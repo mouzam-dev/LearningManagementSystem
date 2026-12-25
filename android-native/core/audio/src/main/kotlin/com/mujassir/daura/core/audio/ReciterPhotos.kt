@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 
 /** The reciters' photos from Quran.com, kept so that they also show offline. */
 @Singleton
-class ReciterPhotos @Inject constructor(@ApplicationContext context: Context, private val downloader: Downloader) {
+class ReciterPhotos @Inject constructor(@ApplicationContext private val context: Context, private val downloader: Downloader) {
     private val folder = File(context.cacheDir, "reciters")
     private val recent = LruCache<String, Bitmap>(16)
 
@@ -27,7 +27,10 @@ class ReciterPhotos @Inject constructor(@ApplicationContext context: Context, pr
     /** null when offline for the first time, or when there is no photo. */
     suspend fun load(reciter: Reciter): Bitmap? = now(reciter) ?: withContext(Dispatchers.IO) {
         try {
-            val file = downloader.download(reciter.photoUrl ?: return@withContext null, file(reciter))
+            val file = if (reciter.hasOwnPhoto) file(reciter).also { file ->
+                folder.mkdirs()
+                context.assets.open(reciter.photo).use { from -> file.outputStream().use(from::copyTo) }
+            } else downloader.download(reciter.photoUrl ?: return@withContext null, file(reciter))
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
                 val scale = maxOf(1f, minOf(info.size.width, info.size.height) / 256f)
                 decoder.setTargetSize((info.size.width / scale).toInt(), (info.size.height / scale).toInt())

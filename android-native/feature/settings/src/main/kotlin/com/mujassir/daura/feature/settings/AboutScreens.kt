@@ -195,7 +195,7 @@ fun TermsScreen(onBack: () -> Unit) = Page("Terms of Service", onBack) {
 private val credits = listOf(
     "Qur’an text and the 15-line and 16-line Indo-Pak page layouts: Quranic Universal Library (qul.tarteel.ai).",
     "Madinah Mushaf: King Fahd Glorious Quran Printing Complex, with its page layout and lettering from Quran.com.",
-    "Recitations, word timings and reciters’ photos: Quran.com. Recitations of Muhammad Ayyub and Ali Al-Hudhaify: MP3Quran.net. Ayah recordings: EveryAyah.com.",
+    "Recitations, word timings and reciters’ photos: Quran.com. Recitations of Muhammad Ayyub and Ali Al-Hudhaify: MP3Quran.net. Photo of Ali Al-Hudhaify: from a video by the YouTube channel آيات (youtube.com/watch?v=RNuE0D6Bb-M), cropped, licensed under CC BY 3.0 (creativecommons.org/licenses/by/3.0). Ayah recordings: EveryAyah.com.",
     "Translations: Quran.com and QuranEnc.com. Recorded translations: EveryAyah.com and QuranEnc.com. Tamil translation by Omar Sharif, abridged, and its recording: QuranEnc.com, version 1.0.2.",
     "The six hadith books: Arabic, English and numbers from Sunnah.com; grades by the scholars named with each hadith. Urdu translations: Maulana Dawud Raz (Bukhari), Sultan Mahmood Jalalpuri (Muslim) and Dr. Abdur Rahman Farywai (Nasa’i, Abu Dawud, Tirmidhi and Ibn Majah), by way of the Hadith API of fawazahmed0 and IslamicUrduBooks.com.",
     "Noorani Qaida pages: original by Qamar Apps (qamarapps.com), cover redesigned and some pages removed, licensed under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).",

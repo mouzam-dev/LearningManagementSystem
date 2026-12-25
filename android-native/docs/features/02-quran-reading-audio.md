@@ -592,8 +592,8 @@ In this order:
 | 5 | Hani ar-Rifai | هاني الرفاعي | Murattal | `4/hani-ar-rifai-profile.jpeg` |
 | 97 | Yasser Ad-Dussary | ياسر الدوسري | Murattal | `20/yasser-profile.png` |
 | 161 | Khalifah Al-Tunaiji | خليفة الطنيجي | Murattal | `11/khalifa-al-tunaiji-profile.jpeg` |
-| 901 | Muhammad Ayyub | محمد أيوب | Murattal | none |
-| 902 | Ali Al-Hudhaify | علي الحذيفي | Murattal | none |
+| 901 | Muhammad Ayyub | محمد أيوب | Murattal | `reciter-times/901/photo.png`, with the app: his name, as no photo we may use was found |
+| 902 | Ali Al-Hudhaify | علي الحذيفي | Murattal | `reciter-times/902/photo.jpg`, with the app (CC BY 3.0, see the credits) |
 
 - **901 and 902** are from MP3Quran.net (reads 109 and 74, both Hafs), as Quran.com has no word times for them. Their times come with the app in `Resources/reciter-times/<id>/<surah>.json`, in the form of Quran.com's answer, with `sizes.json` for the downloads. `ios/tools/reciter_times.py` makes them with the app's own recitation model.
 

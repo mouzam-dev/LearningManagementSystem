@@ -108,6 +108,8 @@ class SurahTimingsTest {
         assertEquals(14, Reciter.all.size)
         assertEquals(14, Reciter.all.map { it.id }.toSet().size)
         assertNull(Reciter.find(901).photoUrl)
+        assertNull(Reciter.find(902).photoUrl)
+        for (id in 901..902) assertTrue(File("../../../ios/Daura/Resources/${Reciter.find(id).photo}").length() > 5_000)
         assertEquals(7, Reciter.find(999).id)
         assertTrue(Voice.all.all { it.sizes.size == 114 })
         assertEquals("https://everyayah.com/data/translations/urdu_shamshad_ali_khan_46kbps/002255.mp3", Voice.of(234)!!.url(2, 255))

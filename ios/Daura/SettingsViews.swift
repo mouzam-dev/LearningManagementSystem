@@ -501,7 +501,7 @@ private struct Credits: View {
 
     Madinah Mushaf: King Fahd Glorious Quran Printing Complex, with its page layout and lettering from Quran.com.
 
-    Recitations, word timings and reciters’ photos: Quran.com. Recitations of Muhammad Ayyub and Ali Al-Hudhaify: MP3Quran.net. Ayah recordings: EveryAyah.com.
+    Recitations, word timings and reciters’ photos: Quran.com. Recitations of Muhammad Ayyub and Ali Al-Hudhaify: MP3Quran.net. Photo of Ali Al-Hudhaify: from a video by the YouTube channel آيات (youtube.com/watch?v=RNuE0D6Bb-M), cropped, licensed under CC BY 3.0 (creativecommons.org/licenses/by/3.0). Ayah recordings: EveryAyah.com.
 
     Translations: Quran.com and QuranEnc.com. Recorded translations: EveryAyah.com and QuranEnc.com. Tamil translation by Omar Sharif, abridged, and its recording: QuranEnc.com, version 1.0.2.
 

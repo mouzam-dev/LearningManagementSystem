@@ -15,8 +15,10 @@ sealed interface Speaker {
 }
 
 data class Reciter(override val id: Int, override val name: String, val arabic: String, val style: String, val photo: String) : Speaker {
-    /** null: there is none, and initials are shown. */
-    val photoUrl get() = if (photo.isEmpty()) null else "https://static.qurancdn.com/images/reciters/$photo"
+    /** The photo comes with the app: [photo] is its place in the assets. */
+    val hasOwnPhoto get() = photo.startsWith("reciter-times/")
+    /** null: it comes with the app, or there is none and initials are shown. */
+    val photoUrl get() = if (photo.isEmpty() || hasOwnPhoto) null else "https://static.qurancdn.com/images/reciters/$photo"
     /** The times come with the app (assets/reciter-times), as Quran.com does not have them. */
     val isBundled get() = id in 901..999
     val isMurattal get() = style == "Murattal"
@@ -38,8 +40,8 @@ data class Reciter(override val id: Int, override val name: String, val arabic: 
             Reciter(97, "Yasser Ad-Dussary", "ياسر الدوسري", "Murattal", "20/yasser-profile.png"),
             Reciter(161, "Khalifah Al-Tunaiji", "خليفة الطنيجي", "Murattal", "11/khalifa-al-tunaiji-profile.jpeg"),
             // From MP3Quran.net.
-            Reciter(901, "Muhammad Ayyub", "محمد أيوب", "Murattal", ""),
-            Reciter(902, "Ali Al-Hudhaify", "علي الحذيفي", "Murattal", ""),
+            Reciter(901, "Muhammad Ayyub", "محمد أيوب", "Murattal", "reciter-times/901/photo.png"),
+            Reciter(902, "Ali Al-Hudhaify", "علي الحذيفي", "Murattal", "reciter-times/902/photo.jpg"),
         )
         /** Said under the lists of reciters. */
         const val SOURCES = "Recitations, timings and photos from Quran.com. Muhammad Ayyub and Ali Al-Hudhaify from MP3Quran.net."

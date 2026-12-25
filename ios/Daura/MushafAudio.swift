@@ -15,10 +15,14 @@ struct MushafReciter: Identifiable, Hashable {
     let name: String
     let arabic: String
     let style: String
-    /// Photo path on Quran.com's image server; loaded only when the picker is shown.
+    /// Photo path on Quran.com's image server, loaded only when the picker is shown, or of a file that comes with the app. Empty: none.
     let photo: String
 
-    var photoURL: URL? { photo.isEmpty ? nil : URL(string: "https://static.qurancdn.com/images/reciters/\(photo)") }
+    var photoURL: URL? {
+        if photo.isEmpty { return nil }
+        if photo.hasPrefix("reciter-times/") { return Bundle.main.url(forResource: photo, withExtension: nil) }
+        return URL(string: "https://static.qurancdn.com/images/reciters/\(photo)")
+    }
 
     static let all: [MushafReciter] = [
         .init(id: 7, name: "Mishary Rashid Alafasy", arabic: "مشاري راشد العفاسي", style: "Murattal", photo: "6/mishary-rashid-alafasy-profile.jpeg"),
@@ -34,8 +38,8 @@ struct MushafReciter: Identifiable, Hashable {
         .init(id: 97, name: "Yasser Ad-Dussary", arabic: "ياسر الدوسري", style: "Murattal", photo: "20/yasser-profile.png"),
         .init(id: 161, name: "Khalifah Al-Tunaiji", arabic: "خليفة الطنيجي", style: "Murattal", photo: "11/khalifa-al-tunaiji-profile.jpeg"),
         // From MP3Quran.net, with numbers of our own: Quran.com has no word times for them (see RecitationTimes).
-        .init(id: 901, name: "Muhammad Ayyub", arabic: "محمد أيوب", style: "Murattal", photo: ""),
-        .init(id: 902, name: "Ali Al-Hudhaify", arabic: "علي الحذيفي", style: "Murattal", photo: ""),
+        .init(id: 901, name: "Muhammad Ayyub", arabic: "محمد أيوب", style: "Murattal", photo: "reciter-times/901/photo.png"),
+        .init(id: 902, name: "Ali Al-Hudhaify", arabic: "علي الحذيفي", style: "Murattal", photo: "reciter-times/902/photo.jpg"),
     ]
     /// Said under the lists of reciters.
     static let sources = "Recitations, timings and photos from Quran.com. Muhammad Ayyub and Ali Al-Hudhaify from MP3Quran.net."
