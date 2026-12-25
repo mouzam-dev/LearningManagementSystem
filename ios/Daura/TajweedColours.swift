@@ -307,6 +307,8 @@ final class TajweedLetters {
     /// The two spellings the letters are known for; other fonts also change shape when a letter alone is coloured.
     static func covers(_ face: ArabicFont) -> Bool { face == .indopak || face == .madinah }
 
+    var isLoaded: Bool { table != nil && MushafModel.shared.madinah != nil }
+
     func load() async {
         if table == nil { table = await Task.detached(priority: .userInitiated) { Self.read() }.value }
         await MushafModel.shared.loadText()
@@ -390,26 +392,34 @@ struct TajweedVerseText: View {
     /// The word being recited, counted from 1.
     let current: Int?
     let look: TajweedLook
+    var spacing: CGFloat?
+    @Environment(\.isReadingAloud) private var isReadingAloud
+    @Environment(\.readingSpan) private var span
 
     var body: some View {
-        Text(line)
+        line
             .font(face.font(size: size))
-            .lineSpacing(size * face.lineSpacing)
+            .arabicLineSpacing(spacing ?? size * face.lineSpacing, face: face, size: size)
+            .readStarts(isReadingAloud ? words.map { TajweedLetters.shared.coloured($0, face: face, size: size, look: look).map { String($0.characters) } ?? "" } : [], skipsEmpty: true)
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.layoutDirection, .rightToLeft)
     }
 
-    private var line: AttributedString {
-        var line = AttributedString()
+    private var line: Text {
+        // The words before the one being read, it, and those after it.
+        var parts = [AttributedString(), AttributedString(), AttributedString()], isFirst = true
         for id in words {
+            let isCurrent = current.map { ($0..<$0 + (isReadingAloud ? span : 1)).contains(id - words.lowerBound + 1) } ?? false
             guard let word = TajweedLetters.shared.coloured(id, face: face, size: size, look: look,
-                                                           faded: current != nil && id - words.lowerBound + 1 != current),
+                                                           faded: current != nil && !isCurrent && !isReadingAloud),
                   !word.characters.isEmpty else { continue }
-            if !line.characters.isEmpty { line += AttributedString(" ") }
-            line += word
+            let isRead = isCurrent && isReadingAloud, isAfter = !parts[1].characters.isEmpty
+            if !isFirst { parts[isRead && isAfter ? 1 : isAfter ? 2 : 0] += AttributedString(" ") }
+            isFirst = false
+            parts[isRead ? 1 : isAfter ? 2 : 0] += word
         }
-        return line
+        return Text(before: parts[0], reading: parts[1], after: parts[2])
     }
 }
 

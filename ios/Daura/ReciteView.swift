@@ -813,6 +813,7 @@ final class ReciteSession {
     private var converter: AVAudioConverter?
     private var pending = Data()
     private var active = false
+    var isActive: Bool { active }
     /// Keep the sound, so that the student can hear it. Only in memory.
     var keeps = false
     /// What was recited since the last start.

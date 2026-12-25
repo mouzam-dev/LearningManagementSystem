@@ -114,92 +114,6 @@ struct SurahRow: View {
     }
 }
 
-/// A vertical slider on the reader's edge: drag up for larger Arabic, down for smaller, and watch the
-/// verses resize as you go.
-struct ArabicSizeSlider: View {
-    @Binding var value: Double
-    let range: ClosedRange<Double>
-    var onTouch: () -> Void
-    @State private var dragging = false
-
-    private let thumb: CGFloat = 28
-    private var fraction: Double { (value - range.lowerBound) / (range.upperBound - range.lowerBound) }
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Text("ع")
-                .arabicFont(size: 26)
-                .foregroundStyle(Palette.ink)
-            GeometryReader { geo in
-                let travel = geo.size.height - thumb
-                ZStack(alignment: .bottom) {
-                    Capsule()
-                        .fill(Color.primary.opacity(0.12))
-                        .frame(width: 6)
-                    Capsule()
-                        .fill(Palette.gold)
-                        .frame(width: 6, height: thumb / 2 + travel * fraction)
-                    Circle()
-                        .fill(.white)
-                        .frame(width: thumb, height: thumb)
-                        .overlay(Circle().strokeBorder(Palette.gold, lineWidth: 2))
-                        .shadow(color: .black.opacity(0.15), radius: 3, y: 1)
-                        .scaleEffect(dragging ? 1.15 : 1)
-                        .offset(y: -travel * fraction)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .contentShape(Rectangle())
-                .highPriorityGesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { drag in
-                            dragging = true
-                            let position = 1 - min(max((drag.location.y - thumb / 2) / max(travel, 1), 0), 1)
-                            let next = (range.lowerBound + position * (range.upperBound - range.lowerBound)).rounded()
-                            if next != value { value = next }
-                            onTouch()
-                        }
-                        .onEnded { _ in
-                            dragging = false
-                            onTouch()
-                        }
-                )
-            }
-            .frame(width: 44, height: 240)
-            Text("ع")
-                .arabicFont(size: 15)
-                .foregroundStyle(Palette.ink)
-        }
-        .padding(.vertical, 16)
-        .frame(width: 58)
-        .glassBackground(in: Capsule())
-        .overlay(alignment: .leading) {
-            if dragging {
-                Text("\(Int(value))")
-                    .font(.headline.monospacedDigit())
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Palette.goldDeep, in: Capsule())
-                    .offset(x: -56)
-                    .transition(.opacity)
-            }
-        }
-        .animation(.snappy(duration: 0.2), value: dragging)
-        .sensoryFeedback(.selection, trigger: Int(value) / 2)
-        .accessibilityElement()
-        .accessibilityLabel("Arabic text size")
-        .accessibilityValue("\(Int(value)) points")
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: value = min(range.upperBound, value + 2)
-            case .decrement: value = max(range.lowerBound, value - 2)
-            default: break
-            }
-            onTouch()
-        }
-    }
-}
-
 /// Practice screens that can be opened from a Qur'an reader.
 enum QuranPractice: String, Codable, Hashable, Identifiable {
     case nazra, hifz
@@ -219,8 +133,12 @@ struct QuranMoreMenu: View {
     let symbol: String
     /// The surah being read, which the practice screen opens at.
     let surah: Int?
+    /// The reader can colour the letters by their tajweed.
+    var hasTajweed = false
     let action: () -> Void
     let open: (QuranPractice) -> Void
+    @AppStorage(TajweedColour.onKey) private var tajweed = false
+    @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
 
     private func practise(_ screen: QuranPractice) {
         // Nazra and Hifz both start from the last surah practised.
@@ -231,6 +149,14 @@ struct QuranMoreMenu: View {
     var body: some View {
         Menu {
             Button(action: action) { Label(title, systemImage: symbol) }
+            if hasTajweed {
+                let covered = TajweedLetters.covers(.resolve(arabicFont))
+                Toggle(isOn: covered ? $tajweed : .constant(false)) {
+                    Label("Tajweed Colours", systemImage: "paintpalette")
+                    if !covered { Text("Not in this Arabic font") }
+                }
+                .disabled(!covered)
+            }
             let places = ChildStore.shared.places
             if places.contains(where: { $0 != .qaida }) {
                 Section("Practice") {

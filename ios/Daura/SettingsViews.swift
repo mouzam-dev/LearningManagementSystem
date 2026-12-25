@@ -117,7 +117,7 @@ struct SettingsView: View {
                 .padding(.horizontal, -20).padding(.vertical, -12)
                 .accessibilityLabel("Supporting Language").accessibilityValue(supportLanguage.name)
             } footer: {
-                Text("Shown beside the English names in Learn, and used to explain tajweed. It also sets the translations in Learn Salah and Duas, which you can change there.")
+                Text("Shown beside the English names in Learn, and used to explain tajweed. It also sets the translations in Learn Salah, Duas and Hadith, which you can change there.")
             }
 
             Section("Qur'an") {
@@ -305,9 +305,18 @@ struct WhatsNewView: View {
     var body: some View {
         List {
             Section("Version 1.1.4") {
+                whatsNew("Reading Mode", "The Qur’an over the whole screen, moving up by itself at your speed. Its button is next to the play button.", "arrow.up.and.down.text.horizontal", Palette.gold)
+                whatsNew("Highlight with mic", "In Reading Mode, read aloud: the words light up as you say them and the page keeps your pace. Nothing is judged or recorded.", "mic.fill", .red)
+                whatsNew("Mark where you stopped", "In Reading Mode, with the mic off, press and hold a word. Its place is kept, and a green tick shows it. Hold it again to take the mark away.", "checkmark.circle.fill", Palette.green)
+                whatsNew("Back to your ayah", "Close Daura while in Reading Mode and it opens there again: at your mark, or with the mic on at the ayah you last read. The words blink twice.", "arrow.uturn.backward.circle.fill", .indigo)
+                whatsNew("Reading and listening", "Each keeps its own place in the Qur’an, with a card of its own on Today. Continue Reading opens straight in Reading Mode.", "books.vertical.fill", Palette.green)
+                whatsNew("View Options", "Ayat running on or each on a new line, the text size, the line height, ayah numbers and translation. In the menu of a surah.", "textformat.size", .teal)
+                whatsNew("Hadith", "Short sahih and hasan hadith in Learn, each with its sound, meaning, book and grade.", "quote.bubble.fill", .blue)
                 whatsNew("Tajweed colours", "See the rules in colour while you read a surah ayah by ayah. Choose the Tarteel, Mushaf or Qamar colours in Settings, under Tajweed Colours.", "paintpalette.fill", .orange)
                 whatsNew("Tajweed in Urdu", "With Urdu as your supporting language, tajweed is explained in Urdu.", "character.bubble.fill", .blue)
                 whatsNew("Verse of the day in Urdu", "On Today and in its widget, in your supporting language.", "quote.opening", Palette.green)
+                whatsNew("A simpler surah screen", "The surah’s name in your Arabic font, and one menu with View Options and practice.", "book.fill", Palette.gold)
+                whatsNew("The next prayer at a glance", "Prayer Times opens with a ring that fills up to the next prayer.", "clock.fill", .indigo)
                 whatsNew("Clearer location updates", "Update Location now tells you what it found, or what to turn on.", "location.fill", .teal)
             }
             // Only where Learn Arabic itself is shown.

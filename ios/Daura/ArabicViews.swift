@@ -136,6 +136,10 @@ struct UrduText: View {
             if index.isMultiple(of: 2) {
                 var piece = AttributedString(String(part))
                 piece.languageIdentifier = "ur"
+                // At full size it reaches into the line below.
+                for index in piece.characters.indices where piece.characters[index] == "ﷺ" {
+                    piece[index..<piece.characters.index(after: index)].font = .system(size: height * 0.7)
+                }
                 result += piece
             } else {
                 var piece = face.styled(String(part), size: height + 2)

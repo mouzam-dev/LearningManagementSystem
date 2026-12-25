@@ -1,0 +1,673 @@
+; The hadith of Learn, 1 thing a line. The Arabic is taken from source.json; the rest is ours to edit. Run tools/hadith.py after a change.
+; @ who told it        = a set        # id | hadith | who told it | its first words … its last words
+; T title    P pronunciation    E English    U Urdu    R Roman Urdu    N note. Titles, notes and names: English | Urdu | Roman Urdu
+@ umar | Umar ibn al-Khattab | حضرت عمر بن خطاب | Hazrat Umar bin Khattab
+@ ibn-umar | Abdullah ibn Umar | حضرت عبداللہ بن عمر | Hazrat Abdullah bin Umar
+@ abu-hurayra | Abu Hurayra | حضرت ابو ہریرہ | Hazrat Abu Huraira
+@ uthman | Uthman ibn Affan | حضرت عثمان بن عفان | Hazrat Usman bin Affan
+@ muawiya | Muawiya | حضرت معاویہ | Hazrat Muawiya
+@ abdullah-ibn-amr | Abdullah ibn Amr | حضرت عبداللہ بن عمرو | Hazrat Abdullah bin Amr
+@ ibn-masud | Abdullah ibn Masud | حضرت عبداللہ بن مسعود | Hazrat Abdullah bin Masood
+@ malik-ibn-huwayrith | Malik ibn al-Huwayrith | حضرت مالک بن حویرث | Hazrat Malik bin Huwairis
+@ abu-musa | Abu Musa al-Ashari | حضرت ابو موسیٰ اشعری | Hazrat Abu Musa Ashari
+@ adi | Adi ibn Hatim | حضرت عدی بن حاتم | Hazrat Adi bin Hatim
+@ jabir | Jabir ibn Abdullah | حضرت جابر بن عبداللہ | Hazrat Jabir bin Abdullah
+@ jubayr | Jubayr ibn Mutim | حضرت جبیر بن مطعم | Hazrat Jubair bin Mutim
+@ aisha | Aisha | حضرت عائشہ | Hazrat Aisha
+@ imran | Imran ibn Husayn | حضرت عمران بن حصین | Hazrat Imran bin Husain
+@ anas | Anas ibn Malik | حضرت انس بن مالک | Hazrat Anas bin Malik
+@ abu-ayyub | Abu Ayyub al-Ansari | حضرت ابو ایوب انصاری | Hazrat Abu Ayyub Ansari
+@ jarir | Jarir ibn Abdullah | حضرت جریر بن عبداللہ | Hazrat Jarir bin Abdullah
+@ numan | An-Numan ibn Bashir | حضرت نعمان بن بشیر | Hazrat Numan bin Bashir
+@ miqdam | Al-Miqdam | حضرت مقدام | Hazrat Miqdam
+@ ibn-abbas | Abdullah ibn Abbas | حضرت عبداللہ بن عباس | Hazrat Abdullah bin Abbas
+@ umar-ibn-abi-salama | Umar ibn Abi Salama | حضرت عمر بن ابی سلمہ | Hazrat Umar bin Abi Salama
+@ sufyan | Sufyan ibn Abdullah | حضرت سفیان بن عبداللہ | Hazrat Sufyan bin Abdullah
+@ abu-umama | Abu Umama | حضرت ابو امامہ | Hazrat Abu Umama
+@ abu-malik | Abu Malik al-Ashari | حضرت ابو مالک اشعری | Hazrat Abu Malik Ashari
+@ suhayb | Suhayb | حضرت صہیب | Hazrat Suhaib
+@ abu-dharr | Abu Dharr | حضرت ابو ذر | Hazrat Abu Zar
+@ abu-masud | Abu Masud al-Ansari | حضرت ابو مسعود انصاری | Hazrat Abu Masood Ansari
+@ nawwas | An-Nawwas ibn Saman | حضرت نواس بن سمعان | Hazrat Nawwas bin Saman
+@ abdullah-ibn-busr | Abdullah ibn Busr | حضرت عبداللہ بن بسر | Hazrat Abdullah bin Busr
+@ kab | Kab ibn Ujra | حضرت کعب بن عجرہ | Hazrat Kaab bin Ujra
+@ zayd-ibn-khalid | Zayd ibn Khalid al-Juhani | حضرت زید بن خالد جہنی | Hazrat Zaid bin Khalid Juhani
+@ abu-darda | Abu ad-Darda | حضرت ابو درداء | Hazrat Abu Darda
+
+= faith | Faith and intention | ایمان اور نیت | Imaan aur niyyat
+# intentions | bukhari:1 | umar | إنما الأعمال بالنيات … ما نوى
+T Actions are by intentions | اعمال نیتوں سے ہیں | Aamaal niyyaton se hain
+P Innamal-a‘mālu bin-niyyāt, wa innamā likulli-mri’in mā nawā
+E Actions are only by intentions, and each person will have only what they intended.
+U اعمال کا دارومدار نیتوں پر ہے، اور ہر شخص کو وہی ملے گا جس کی اس نے نیت کی۔
+R Aamaal ka daaromadaar niyyaton par hai, aur har shakhs ko wahi milega jis ki us ne niyyat ki.
+# five-pillars | bukhari:8 | ibn-umar | بني الإسلام على خمس … وصوم رمضان
+T The five pillars of Islam | اسلام کے پانچ ستون | Islam ke paanch sutoon
+P Buniyal-islāmu ‘alā khams, shahādati an lā ilāha illallāhu wa anna Muḥammadan rasūlullāh, wa iqāmiṣ-ṣalāh, wa ītā’iz-zakāh, wal-ḥajj, wa ṣawmi Ramaḍān
+E Islam is built on five: to testify that there is no god but Allah and that Muhammad is the Messenger of Allah, to establish the prayer, to give zakat, the Hajj, and the fast of Ramadan.
+U اسلام کی بنیاد پانچ چیزوں پر ہے: گواہی دینا کہ اللہ کے سوا کوئی معبود نہیں اور محمد ﷺ اللہ کے رسول ہیں، نماز قائم کرنا، زکوٰۃ دینا، حج، اور رمضان کے روزے۔
+R Islam ki buniyad paanch cheezon par hai: gawahi dena ke Allah ke siwa koi maabood nahi aur Muhammad ﷺ Allah ke rasool hain, namaz qaaim karna, zakat dena, hajj, aur Ramzan ke roze.
+# religion-is-ease | bukhari:39 | abu-hurayra | إن الدين يسر … إلا غلبه
+T This religion is ease | دین آسان ہے | Deen aasaan hai
+P Innad-dīna yusr, wa lan yushāddad-dīna aḥadun illā ghalabah
+E This religion is ease. No one makes the religion hard on himself without being overcome by it.
+U بے شک دین آسان ہے، اور جو کوئی دین میں سختی کرے گا دین اس پر غالب آ جائے گا۔
+R Beshak deen aasaan hai, aur jo koi deen mein sakhti karega deen us par ghaalib aa jaayega.
+# hearts-and-deeds | muslim:2564c | abu-hurayra | إن الله لا ينظر … وأعمالكم
+T Allah looks at hearts and deeds | اللہ دل اور اعمال دیکھتا ہے | Allah dil aur aamaal dekhta hai
+P Innallāha lā yanẓuru ilā ṣuwarikum wa amwālikum, wa lākin yanẓuru ilā qulūbikum wa a‘mālikum
+E Allah does not look at your appearance or your wealth. He looks at your hearts and your deeds.
+U اللہ تمہاری صورتوں اور تمہارے مال کو نہیں دیکھتا، بلکہ تمہارے دلوں اور تمہارے اعمال کو دیکھتا ہے۔
+R Allah tumhari sooraton aur tumhare maal ko nahi dekhta, balke tumhare dilon aur tumhare aamaal ko dekhta hai.
+# believe-and-stay-firm | muslim:38 | sufyan | قل آمنت … فاستقم
+T Believe and stay firm | ایمان لاؤ اور جمے رہو | Imaan lao aur jame raho
+P Qul āmantu billāhi fastaqim
+E Say: “I believe in Allah,” and then stay firm.
+U کہو: میں اللہ پر ایمان لایا، پھر اس پر جمے رہو۔
+R Kaho: Main Allah par imaan laya, phir us par jame raho.
+# branches-of-faith | muslim:35a | abu-hurayra | الإيمان بضع … من الإيمان
+T The branches of faith | ایمان کی شاخیں | Imaan ki shaakhein
+P Al-īmānu biḍ‘un wa sab‘ūna shu‘bah, wal-ḥayā’u shu‘batun minal-īmān
+E Faith has over seventy branches, and modesty is a branch of faith.
+U ایمان کی ستر سے کچھ اوپر شاخیں ہیں، اور حیا ایمان کی ایک شاخ ہے۔
+R Imaan ki sattar se kuch oopar shaakhein hain, aur haya imaan ki ek shaakh hai.
+
+= learning | Qur’an and knowledge | قرآن اور علم | Quran aur ilm
+# best-of-you | bukhari:5027 | uthman | خيركم من تعلم … وعلمه
+T The best of you | تم میں سب سے بہتر | Tum mein sab se behtar
+P Khayrukum man ta‘allamal-Qur’āna wa ‘allamah
+E The best of you are those who learn the Qur’an and teach it.
+U تم میں سب سے بہتر وہ ہے جو قرآن سیکھے اور سکھائے۔
+R Tum mein sab se behtar woh hai jo Quran seekhe aur sikhaaye.
+# understanding | bukhari:71 | muawiya | من يرد الله … في الدين
+T Understanding of the religion | دین کی سمجھ | Deen ki samajh
+P Man yuridillāhu bihī khayran yufaqqihhu fid-dīn
+E When Allah wants good for someone, He gives him understanding of the religion.
+U اللہ جس کے ساتھ بھلائی چاہتا ہے اسے دین کی سمجھ عطا کرتا ہے۔
+R Allah jis ke saath bhalaai chahta hai use deen ki samajh ata karta hai.
+# convey | bukhari:3461 | abdullah-ibn-amr | بلغوا عني … آية
+T Pass it on | دوسروں تک پہنچاؤ | Doosron tak pahunchao
+P Ballighū ‘annī walaw āyah
+E Pass on from me, even if it is one verse.
+U میری طرف سے پہنچاؤ، چاہے ایک ہی آیت ہو۔
+R Meri taraf se pahunchao, chahe ek hi aayat ho.
+# quran-intercedes | muslim:804a | abu-umama | اقرءوا القرآن … لأصحابه
+T The Qur’an will intercede | قرآن سفارش کرے گا | Quran sifaarish karega
+P Iqra’ul-Qur’ān, fa’innahū ya’tī yawmal-qiyāmati shafī‘an li’aṣḥābih
+E Read the Qur’an, for on the Day of Resurrection it will come to intercede for its companions.
+U قرآن پڑھو، کیونکہ وہ قیامت کے دن اپنے پڑھنے والوں کی سفارش کرنے آئے گا۔
+R Quran parho, kyunke woh qiyamat ke din apne parhne walon ki sifaarish karne aayega.
+# path-of-knowledge | muslim:2699a | abu-hurayra | ومن سلك … إلى الجنة
+T The path of knowledge | علم کا راستہ | Ilm ka raasta
+P Wa man salaka ṭarīqan yaltamisu fīhi ‘ilman sahhalallāhu lahū bihī ṭarīqan ilal-jannah
+E And whoever takes a path in search of knowledge, Allah makes a path to Paradise easy for him.
+U اور جو علم کی تلاش میں کسی راستے پر چلے، اللہ اس کے لیے جنت کا راستہ آسان کر دیتا ہے۔
+R Aur jo ilm ki talaash mein kisi raaste par chale, Allah us ke liye jannat ka raasta aasaan kar deta hai.
+# every-letter | tirmidhi:2910 | ibn-masud | من قرأ حرفا … أمثالها
+T Ten for every letter | ہر حرف پر دس نیکیاں | Har harf par das nekiyan
+P Man qara’a ḥarfan min kitābillāhi falahū bihī ḥasanah, wal-ḥasanatu bi‘ashri amthālihā
+E Whoever reads a letter of Allah’s Book has a good deed for it, and a good deed counts as ten like it.
+U جو اللہ کی کتاب کا ایک حرف پڑھے اسے اس پر ایک نیکی ملتی ہے، اور ایک نیکی دس نیکیوں کے برابر ہے۔
+R Jo Allah ki kitaab ka ek harf parhe use us par ek neki milti hai, aur ek neki das nekiyon ke baraabar hai.
+
+= prayer | Purity and prayer | پاکیزگی اور نماز | Paakizgi aur namaz
+# purity | muslim:223 | abu-malik | الطهور شطر … الإيمان
+T Purity is half of faith | پاکیزگی آدھا ایمان ہے | Paakizgi aadha imaan hai
+P Aṭ-ṭuhūru shaṭrul-īmān
+E Purity is half of faith.
+U پاکیزگی آدھا ایمان ہے۔
+R Paakizgi aadha imaan hai.
+# dearest-deeds | bukhari:527 | ibn-masud | أى العمل أحب … في سبيل الله
+T The deeds Allah loves most | اللہ کے محبوب ترین اعمال | Allah ke mehboob tareen aamaal
+P Ayyul-‘amali aḥabbu ilallāh? Qāla: aṣ-ṣalātu ‘alā waqtihā. Qāla: thumma ayy? Qāla: thumma birrul-wālidayn. Qāla: thumma ayy? Qāla: al-jihādu fī sabīlillāh
+E He asked: Which deed does Allah love most? The Prophet ﷺ said: Prayer at its time. He asked: Then which? He said: Then being good to one’s parents. He asked: Then which? He said: Striving in the way of Allah.
+U انہوں نے پوچھا: اللہ کو سب سے زیادہ کون سا عمل محبوب ہے؟ نبی ﷺ نے فرمایا: اپنے وقت پر نماز۔ پوچھا: پھر کون سا؟ فرمایا: پھر والدین کے ساتھ نیکی۔ پوچھا: پھر کون سا؟ فرمایا: اللہ کی راہ میں جہاد۔
+R Unhon ne poocha: Allah ko sab se zyada kaun sa amal mehboob hai? Nabi ﷺ ne farmaya: Apne waqt par namaz. Poocha: Phir kaun sa? Farmaya: Phir waalidain ke saath neki. Poocha: Phir kaun sa? Farmaya: Allah ki raah mein jihad.
+# congregation | bukhari:645 | ibn-umar | صلاة الجماعة … درجة
+T Prayer in congregation | جماعت کے ساتھ نماز | Jamaat ke saath namaz
+P Ṣalātul-jamā‘ati tafḍulu ṣalātal-fadhdhi bisab‘in wa ‘ishrīna darajah
+E Prayer in congregation is twenty-seven degrees better than prayer alone.
+U جماعت کے ساتھ نماز اکیلے کی نماز سے ستائیس درجے افضل ہے۔
+R Jamaat ke saath namaz akele ki namaz se sattaais darje afzal hai.
+# pray-as-i-pray | bukhari:631 | malik-ibn-huwayrith | وصلوا كما … أصلي
+T Pray as you saw me pray | میری طرح نماز پڑھو | Meri tarah namaz parho
+P Wa ṣallū kamā ra’aytumūnī uṣallī
+E And pray as you have seen me pray.
+U اور اسی طرح نماز پڑھو جیسے تم نے مجھے نماز پڑھتے دیکھا ہے۔
+R Aur usi tarah namaz parho jaise tum ne mujhe namaz parhte dekha hai.
+# closest-in-sajdah | muslim:482 | abu-hurayra | أقرب ما يكون … الدعاء
+T Closest to Allah in sajdah | سجدے میں سب سے قریب | Sajde mein sab se qareeb
+P Aqrabu mā yakūnul-‘abdu mir-rabbihī wa huwa sājid, fa’akthirud-du‘ā’
+E A servant is closest to his Lord while he is in sajdah, so make much dua.
+U بندہ اپنے رب کے سب سے زیادہ قریب سجدے کی حالت میں ہوتا ہے، اس لیے خوب دعا کرو۔
+R Banda apne Rab ke sab se zyada qareeb sajde ki haalat mein hota hai, is liye khoob dua karo.
+# five-prayers | muslim:233c | abu-hurayra | الصلوات الخمس … الكبائر
+T From prayer to prayer | نماز سے نماز تک | Namaz se namaz tak
+P Aṣ-ṣalawātul-khams, wal-jumu‘atu ilal-jumu‘ah, wa Ramaḍānu ilā Ramaḍān, mukaffirātun mā baynahunna idhajtanabal-kabā’ir
+E The five prayers, one Friday to the next, and one Ramadan to the next, atone for what is between them, as long as one stays away from major sins.
+U پانچ نمازیں، ایک جمعہ دوسرے جمعہ تک، اور ایک رمضان دوسرے رمضان تک، بیچ کے گناہوں کا کفارہ ہیں، جب تک انسان بڑے گناہوں سے بچتا رہے۔
+R Paanch namazein, ek jumua doosre jumua tak, aur ek Ramzan doosre Ramzan tak, beech ke gunahon ka kaffara hain, jab tak insaan bare gunahon se bachta rahe.
+
+= remembrance | Remembrance | ذکر | Zikr
+# two-phrases | bukhari:6682 | abu-hurayra | كلمتان خفيفتان … العظيم
+T Two phrases heavy on the scale | میزان میں بھاری دو کلمے | Meezan mein bhaari do kalme
+P Kalimatāni khafīfatāni ‘alal-lisān, thaqīlatāni fil-mīzān, ḥabībatāni ilar-Raḥmān, subḥānallāhi wa biḥamdih, subḥānallāhil-‘Aẓīm
+E Two phrases are light on the tongue, heavy on the scale and beloved to the Most Merciful: “Glory be to Allah, and praise Him” and “Glory be to Allah, the Most Great.”
+U دو کلمے زبان پر ہلکے، میزان میں بھاری اور رحمٰن کو محبوب ہیں: سبحان اللہ وبحمدہ، سبحان اللہ العظیم۔
+R Do kalme zabaan par halke, meezan mein bhaari aur Rahman ko mehboob hain: Subhan Allahi wa bihamdihi, Subhan Allahil Azeem.
+# living-and-dead | bukhari:6407 | abu-musa | مثل الذي يذكر … والميت
+T Like the living and the dead | زندہ اور مردہ کی مثال | Zinda aur murda ki misaal
+P Mathalul-ladhī yadhkuru rabbahū walladhī lā yadhkuru mathalul-ḥayyi wal-mayyit
+E The one who remembers his Lord and the one who does not are like the living and the dead.
+U جو اپنے رب کو یاد کرتا ہے اور جو یاد نہیں کرتا، ان کی مثال زندہ اور مردہ کی سی ہے۔
+R Jo apne Rab ko yaad karta hai aur jo yaad nahi karta, un ki misaal zinda aur murda ki si hai.
+# seeking-forgiveness | bukhari:6307 | abu-hurayra | والله إني … مرة
+T Seventy times a day | دن میں ستر بار | Din mein sattar baar
+P Wallāhi innī la’astaghfirullāha wa atūbu ilayhi fil-yawmi akthara min sab‘īna marrah
+E By Allah, I ask Allah for forgiveness and turn to Him in repentance more than seventy times a day.
+U اللہ کی قسم! میں دن میں ستر بار سے زیادہ اللہ سے مغفرت مانگتا ہوں اور اس کے حضور توبہ کرتا ہوں۔
+R Allah ki qasam! Main din mein sattar baar se zyada Allah se maghfirat maangta hoon aur us ke huzoor tauba karta hoon.
+# salawat | muslim:408 | abu-hurayra | من صلى علي … عشرا
+T Blessings on the Prophet ﷺ | نبی ﷺ پر درود | Nabi ﷺ par durood
+P Man ṣallā ‘alayya wāḥidatan ṣallallāhu ‘alayhi ‘ashrā
+E Whoever sends blessings on me once, Allah sends blessings on him ten times.
+U جو مجھ پر ایک بار درود بھیجے، اللہ اس پر دس بار رحمت بھیجتا ہے۔
+R Jo mujh par ek baar durood bheje, Allah us par das baar rahmat bhejta hai.
+# best-remembrance | tirmidhi:3383 | jabir | أفضل الذكر … الحمد لله
+T The best remembrance | سب سے افضل ذکر | Sab se afzal zikr
+P Afḍaludh-dhikri lā ilāha illallāh, wa afḍalud-du‘ā’il-ḥamdu lillāh
+E The best remembrance is “There is no god but Allah,” and the best dua is “Praise be to Allah.”
+U سب سے افضل ذکر لا الٰہ الا اللہ ہے، اور سب سے افضل دعا الحمد للہ ہے۔
+R Sab se afzal zikr la ilaha illallah hai, aur sab se afzal dua Alhamdulillah hai.
+# a-moist-tongue | tirmidhi:3375 | abdullah-ibn-busr | لا يزال لسانك … ذكر الله
+T Keep your tongue busy with dhikr | زبان کو ذکر سے تر رکھو | Zabaan ko zikr se tar rakho
+P Lā yazālu lisānuka raṭban min dhikrillāh
+E Let your tongue always stay moist with the remembrance of Allah.
+U تمہاری زبان ہمیشہ اللہ کے ذکر سے تر رہے۔
+R Tumhari zabaan hamesha Allah ke zikr se tar rahe.
+N A man had asked for one thing to hold on to. | ایک شخص نے کوئی ایک بات پوچھی تھی جسے وہ تھامے رکھے۔ | Ek shakhs ne koi ek baat poochhi thi jise woh thaame rakhe.
+
+= trust | Dua and trust | دعا اور توکل | Dua aur tawakkul
+# no-haste | bukhari:6340 | abu-hurayra | يستجاب لأحدكم … يستجب لي
+T Do not be hasty in dua | دعا میں جلدی نہ کرو | Dua mein jaldi na karo
+P Yustajābu li’aḥadikum mā lam ya‘jal, yaqūlu da‘awtu falam yustajab lī
+E Each of you is answered as long as he is not hasty, saying: “I made dua and was not answered.”
+U تم میں سے ہر ایک کی دعا قبول ہوتی ہے جب تک وہ جلدی نہ کرے، کہ یوں کہے: میں نے دعا کی مگر میری دعا قبول نہ ہوئی۔
+R Tum mein se har ek ki dua qubool hoti hai jab tak woh jaldi na kare, ke yun kahe: Main ne dua ki magar meri dua qubool na hui.
+# hope-in-allah | muslim:2675d | abu-hurayra | أنا عند ظن … دعاني
+T As My servant thinks of Me | بندے کے گمان کے مطابق | Bande ke gumaan ke mutaabiq
+P Ana ‘inda ẓanni ‘abdī bī, wa ana ma‘ahū idhā da‘ānī
+E Allah says: “I am as My servant thinks of Me, and I am with him when he calls on Me.”
+U اللہ فرماتا ہے: میں اپنے بندے کے گمان کے مطابق ہوں جو وہ میرے بارے میں رکھتا ہے، اور جب وہ مجھے پکارتا ہے تو میں اس کے ساتھ ہوتا ہوں۔
+R Allah farmata hai: Main apne bande ke gumaan ke mutaabiq hoon jo woh mere baare mein rakhta hai, aur jab woh mujhe pukaarta hai to main us ke saath hota hoon.
+# the-believers-affair | muslim:2999 | suhayb | عجبا لأمر … صبر فكان خيرا له
+T Everything is good for a believer | مومن کے لیے ہر حال میں بھلائی | Momin ke liye har haal mein bhalaai
+P ‘Ajaban li’amril-mu’min, inna amrahū kullahū khayr, wa laysa dhāka li’aḥadin illā lil-mu’min, in aṣābat-hu sarrā’u shakara fakāna khayral-lah, wa in aṣābat-hu ḍarrā’u ṣabara fakāna khayral-lah
+E How wonderful is the affair of the believer: all of it is good, and that is so for no one but the believer. If something good comes to him he is thankful, and that is good for him. If hardship comes to him he is patient, and that is good for him.
+U مومن کا معاملہ عجیب ہے: اس کا ہر کام بھلائی ہے، اور یہ بات مومن کے سوا کسی کے لیے نہیں۔ اسے خوشی ملے تو شکر کرتا ہے، اور یہ اس کے لیے اچھا ہے۔ اسے تکلیف پہنچے تو صبر کرتا ہے، اور یہ بھی اس کے لیے اچھا ہے۔
+R Momin ka muaamla ajeeb hai: us ka har kaam bhalaai hai, aur yeh baat momin ke siwa kisi ke liye nahi. Use khushi mile to shukr karta hai, aur yeh us ke liye achha hai. Use takleef pahunche to sabr karta hai, aur yeh bhi us ke liye achha hai.
+# dua-is-worship | tirmidhi:2969 | numan | الدعاء هو … العبادة
+T Dua is worship | دعا ہی عبادت ہے | Dua hi ibaadat hai
+P Ad-du‘ā’u huwal-‘ibādah
+E Dua is worship itself.
+U دعا ہی عبادت ہے۔
+R Dua hi ibaadat hai.
+# ask-allah | tirmidhi:2516 | ibn-abbas | إذا سألت … بالله
+T Ask Allah | اللہ سے مانگو | Allah se maango
+P Idhā sa’alta fas’alillāh, wa idhasta‘anta fasta‘in billāh
+E When you ask, ask Allah. When you seek help, seek the help of Allah.
+U جب مانگو تو اللہ سے مانگو۔ جب مدد چاہو تو اللہ سے مدد چاہو۔
+R Jab maango to Allah se maango. Jab madad chaho to Allah se madad chaho.
+# like-the-birds | tirmidhi:2344 | umar | لو أنكم … بطانا
+T Trust like the birds | پرندوں جیسا توکل | Parindon jaisa tawakkul
+P Law annakum kuntum tawakkalūna ‘alallāhi ḥaqqa tawakkulihī laruziqtum kamā turzaquṭ-ṭayru taghdū khimāṣan wa tarūḥu biṭānā
+E If you trusted Allah as He should be trusted, He would provide for you as He provides for the birds: they go out hungry in the morning and return full in the evening.
+U اگر تم اللہ پر ویسا توکل کرو جیسا اس کا حق ہے، تو تمہیں اسی طرح رزق ملے جیسے پرندوں کو ملتا ہے: صبح بھوکے نکلتے ہیں اور شام کو پیٹ بھر کر لوٹتے ہیں۔
+R Agar tum Allah par waisa tawakkul karo jaisa us ka haq hai, to tumhein usi tarah rizq mile jaise parindon ko milta hai: subah bhooke nikalte hain aur shaam ko pet bhar kar laut-te hain.
+# tie-your-camel | tirmidhi:2517 | anas | اعقلها … وتوكل
+T Tie it, then trust | باندھو، پھر توکل کرو | Baandho, phir tawakkul karo
+P I‘qilhā wa tawakkal
+E Tie it, and trust in Allah.
+U اسے باندھو اور توکل کرو۔
+R Use baandho aur tawakkul karo.
+N A man had asked whether to tie his camel and trust in Allah, or to leave it loose and trust. | ایک شخص نے پوچھا تھا کہ اونٹنی کو باندھ کر توکل کروں، یا کھلا چھوڑ کر۔ | Ek shakhs ne poocha tha ke oontni ko baandh kar tawakkul karoon, ya khula chhor kar.
+
+= charity | Charity | صدقہ | Sadqa
+# every-kindness | bukhari:6021 | jabir | كل معروف … صدقة
+T Every good act is charity | ہر نیکی صدقہ ہے | Har neki sadqa hai
+P Kullu ma‘rūfin ṣadaqah
+E Every good act is charity.
+U ہر نیکی صدقہ ہے۔
+R Har neki sadqa hai.
+# half-a-date | bukhari:1417 | adi | اتقوا النار … تمرة
+T Even half a date | کھجور کا ٹکڑا ہی سہی | Khajoor ka tukra hi sahi
+P Ittaqun-nāra walaw bishiqqi tamrah
+E Protect yourselves from the Fire, even if with half a date.
+U آگ سے بچو، چاہے کھجور کے ایک ٹکڑے ہی سے ہو۔
+R Aag se bacho, chahe khajoor ke ek tukre hi se ho.
+# upper-hand | bukhari:1429 | ibn-umar | اليد العليا … السفلى
+T The hand that gives | دینے والا ہاتھ | Dene wala haath
+P Al-yadul-‘ulyā khayrun minal-yadis-suflā
+E The upper hand is better than the lower hand.
+U اوپر والا ہاتھ نیچے والے ہاتھ سے بہتر ہے۔
+R Oopar wala haath neeche wale haath se behtar hai.
+N The upper hand is the one that gives, and the lower hand is the one that asks. | اوپر والا ہاتھ دینے والا ہے، اور نیچے والا ہاتھ مانگنے والا ہے۔ | Oopar wala haath dene wala hai, aur neeche wala haath maangne wala hai.
+# charity-does-not-reduce | muslim:2588 | abu-hurayra | ما نقصت … رفعه الله
+T Charity does not reduce wealth | صدقے سے مال کم نہیں ہوتا | Sadqe se maal kam nahi hota
+P Mā naqaṣat ṣadaqatun min māl, wa mā zādallāhu ‘abdan bi‘afwin illā ‘izzā, wa mā tawāḍa‘a aḥadun lillāhi illā rafa‘ahullāh
+E Charity does not reduce wealth. When a servant forgives, Allah only adds to his honour. No one is humble for Allah without Allah raising him.
+U صدقہ مال کو کم نہیں کرتا۔ معاف کرنے سے اللہ بندے کی عزت ہی بڑھاتا ہے۔ جو اللہ کے لیے عاجزی کرے اللہ اسے بلند کر دیتا ہے۔
+R Sadqa maal ko kam nahi karta. Maaf karne se Allah bande ki izzat hi barhata hai. Jo Allah ke liye aajzi kare Allah use buland kar deta hai.
+# what-continues | muslim:1631 | abu-hurayra | إذا مات الإنسان … يدعو له
+T Deeds that go on after death | موت کے بعد جاری رہنے والے عمل | Maut ke baad jaari rehne wale amal
+P Idhā mātal-insānu-nqaṭa‘a ‘anhu ‘amaluhū illā min thalāthah, illā min ṣadaqatin jāriyah, aw ‘ilmin yuntafa‘u bih, aw waladin ṣāliḥin yad‘ū lah
+E When a person dies his deeds end, except for three: charity that goes on, knowledge that others benefit from, or a righteous child who prays for him.
+U جب انسان مر جاتا ہے تو اس کے اعمال ختم ہو جاتے ہیں، سوائے تین کے: جاری رہنے والا صدقہ، وہ علم جس سے فائدہ اٹھایا جائے، یا نیک اولاد جو اس کے لیے دعا کرے۔
+R Jab insaan mar jaata hai to us ke aamaal khatam ho jaate hain, siwaaye teen ke: jaari rehne wala sadqa, woh ilm jis se faaida uthaya jaaye, ya nek aulaad jo us ke liye dua kare.
+# showing-the-way-to-good | muslim:1893a | abu-masud | من دل على خير … فاعله
+T Showing others the way to good | نیکی کا راستہ دکھانا | Neki ka raasta dikhana
+P Man dalla ‘alā khayrin falahū mithlu ajri fā‘ilih
+E Whoever shows someone a good deed has a reward like that of the one who does it.
+U جو کسی کو نیکی کا راستہ دکھائے، اسے نیکی کرنے والے کے برابر ثواب ملتا ہے۔
+R Jo kisi ko neki ka raasta dikhaaye, use neki karne wale ke baraabar sawaab milta hai.
+# water-on-fire | tirmidhi:614 | kab | والصدقة تطفئ … النار
+T Like water on fire | جیسے پانی آگ بجھاتا ہے | Jaise paani aag bujhata hai
+P Waṣ-ṣadaqatu tuṭfi’ul-khaṭī’ata kamā yuṭfi’ul-mā’un-nār
+E And charity puts out sin as water puts out fire.
+U اور صدقہ گناہ کو ایسے بجھا دیتا ہے جیسے پانی آگ کو بجھاتا ہے۔
+R Aur sadqa gunah ko aise bujha deta hai jaise paani aag ko bujhata hai.
+
+= fasting | Fasting and Hajj | روزہ اور حج | Roza aur hajj
+# fasting-ramadan | bukhari:38 | abu-hurayra | من صام رمضان … من ذنبه
+T Fasting in Ramadan | رمضان کے روزے | Ramzan ke roze
+P Man ṣāma Ramaḍāna īmānan waḥtisāban ghufira lahū mā taqaddama min dhanbih
+E Whoever fasts Ramadan with faith and hoping for reward, his past sins are forgiven.
+U جس نے ایمان کے ساتھ اور ثواب کی امید سے رمضان کے روزے رکھے، اس کے پچھلے گناہ بخش دیے جاتے ہیں۔
+R Jis ne imaan ke saath aur sawaab ki ummeed se Ramzan ke roze rakhe, us ke pichhle gunah bakhsh diye jaate hain.
+# nights-of-ramadan | bukhari:37 | abu-hurayra | من قام رمضان … من ذنبه
+T Praying in the nights of Ramadan | رمضان کی راتوں کی نماز | Ramzan ki raaton ki namaz
+P Man qāma Ramaḍāna īmānan waḥtisāban ghufira lahū mā taqaddama min dhanbih
+E Whoever stands in prayer in Ramadan with faith and hoping for reward, his past sins are forgiven.
+U جس نے ایمان کے ساتھ اور ثواب کی امید سے رمضان میں قیام کیا، اس کے پچھلے گناہ بخش دیے جاتے ہیں۔
+R Jis ne imaan ke saath aur sawaab ki ummeed se Ramzan mein qiyam kiya, us ke pichhle gunah bakhsh diye jaate hain.
+# fasting-and-lying | bukhari:1903 | abu-hurayra | من لم يدع … وشرابه
+T A fast without lies | جھوٹ سے پاک روزہ | Jhoot se paak roza
+P Man lam yada‘ qawlaz-zūri wal-‘amala bihī falaysa lillāhi ḥājatun fī an yada‘a ṭa‘āmahū wa sharābah
+E If someone does not give up false speech and acting on it, Allah has no need of him giving up his food and drink.
+U جو شخص جھوٹ بولنا اور اس پر عمل کرنا نہ چھوڑے، اللہ کو اس کی کوئی ضرورت نہیں کہ وہ اپنا کھانا پینا چھوڑے۔
+R Jo shakhs jhoot bolna aur us par amal karna na chhore, Allah ko is ki koi zaroorat nahi ke woh apna khana peena chhore.
+# six-of-shawwal | muslim:1164a | abu-ayyub | من صام رمضان … الدهر
+T Six fasts of Shawwal | شوال کے چھ روزے | Shawwal ke chhe roze
+P Man ṣāma Ramaḍāna thumma atba‘ahū sittan min Shawwālin kāna kaṣiyāmid-dahr
+E Whoever fasts Ramadan and follows it with six days of Shawwal, it is like fasting all the time.
+U جس نے رمضان کے روزے رکھے، پھر اس کے بعد شوال کے چھ روزے رکھے، تو یہ ہمیشہ روزہ رکھنے کی طرح ہے۔
+R Jis ne Ramzan ke roze rakhe, phir us ke baad Shawwal ke chhe roze rakhe, to yeh hamesha roza rakhne ki tarah hai.
+# umrah-and-hajj | bukhari:1773 | abu-hurayra | العمرة إلى … إلا الجنة
+T Umrah and an accepted Hajj | عمرہ اور مقبول حج | Umrah aur maqbool hajj
+P Al-‘umratu ilal-‘umrati kaffāratun limā baynahumā, wal-ḥajjul-mabrūru laysa lahū jazā’un illal-jannah
+E One umrah to the next is an atonement for what is between them, and an accepted Hajj has no reward but Paradise.
+U ایک عمرہ دوسرے عمرے تک کے گناہوں کا کفارہ ہے، اور مقبول حج کا بدلہ جنت کے سوا کچھ نہیں۔
+R Ek umrah doosre umre tak ke gunahon ka kaffara hai, aur maqbool hajj ka badla jannat ke siwa kuch nahi.
+# giving-iftar | tirmidhi:807 | zayd-ibn-khalid | من فطر صائما … شيئا
+T Giving iftar | روزہ افطار کرانا | Roza iftaar karana
+P Man faṭṭara ṣā’iman kāna lahū mithlu ajrih, ghayra annahū lā yanquṣu min ajriṣ-ṣā’imi shay’ā
+E Whoever gives a fasting person food to break the fast has a reward like his, without anything being taken from the reward of the one who fasted.
+U جو کسی روزہ دار کو افطار کرائے اسے اس کے برابر ثواب ملتا ہے، اور روزہ دار کے ثواب میں کچھ کمی نہیں ہوتی۔
+R Jo kisi rozedaar ko iftaar karaaye use us ke baraabar sawaab milta hai, aur rozedaar ke sawaab mein kuch kami nahi hoti.
+
+= family | Family | گھر اور خاندان | Ghar aur khandaan
+# shepherds | bukhari:893 | ibn-umar | كلكم راع … عن رعيته
+T Each of you is a shepherd | ہر شخص نگہبان ہے | Har shakhs nigehbaan hai
+P Kullukum rā‘in, wa kullukum mas’ūlun ‘an ra‘iyyatih
+E Each of you is a shepherd, and each of you is responsible for his flock.
+U تم میں سے ہر ایک نگہبان ہے، اور ہر ایک سے اس کی رعایا کے بارے میں پوچھا جائے گا۔
+R Tum mein se har ek nigehbaan hai, aur har ek se us ki riaaya ke baare mein poocha jaayega.
+# family-ties | bukhari:5986 | anas | من أحب أن … رحمه
+T Keep your family ties | رشتہ داری جوڑو | Rishtedaari joro
+P Man aḥabba an yubsaṭa lahū fī rizqih, wa yunsa’a lahū fī atharih, falyaṣil raḥimah
+E Whoever would love to have his provision widened and his life made longer, let him keep his family ties.
+U جو چاہتا ہو کہ اس کے رزق میں کشادگی ہو اور اس کی عمر لمبی ہو، وہ اپنے رشتہ داروں سے تعلق جوڑے رکھے۔
+R Jo chahta ho ke us ke rizq mein kushaadgi ho aur us ki umr lambi ho, woh apne rishtedaaron se taalluq jore rakhe.
+# cutting-ties | bukhari:5984 | jubayr | لا يدخل الجنة … قاطع
+T Do not cut family ties | رشتہ داری نہ توڑو | Rishtedaari na toro
+P Lā yadkhulul-jannata qāṭi‘
+E One who cuts family ties will not enter Paradise.
+U رشتہ داری توڑنے والا جنت میں داخل نہیں ہوگا۔
+R Rishtedaari torne wala jannat mein daakhil nahi hoga.
+# best-to-family | tirmidhi:3895 | aisha | خيركم خيركم … لأهلي
+T The best to their family | گھر والوں کے لیے سب سے اچھا | Ghar walon ke liye sab se achha
+P Khayrukum khayrukum li’ahlih, wa ana khayrukum li’ahlī
+E The best of you is the one who is best to his family, and I am the best of you to my family.
+U تم میں سب سے بہتر وہ ہے جو اپنے گھر والوں کے لیے سب سے بہتر ہو، اور میں تم میں اپنے گھر والوں کے لیے سب سے بہتر ہوں۔
+R Tum mein sab se behtar woh hai jo apne ghar walon ke liye sab se behtar ho, aur main tum mein apne ghar walon ke liye sab se behtar hoon.
+# young-and-old | tirmidhi:1920 | abdullah-ibn-amr | ليس منا … كبيرنا
+T The young and the old | چھوٹے اور بڑے | Chhote aur bare
+P Laysa minnā man lam yarḥam ṣaghīranā wa ya‘rif sharafa kabīrinā
+E He is not one of us who shows no mercy to our young and does not know the honour due to our elders.
+U وہ ہم میں سے نہیں جو ہمارے چھوٹوں پر رحم نہ کرے اور ہمارے بڑوں کی عزت نہ پہچانے۔
+R Woh hum mein se nahi jo hamare chhoton par rahm na kare aur hamare baron ki izzat na pehchaane.
+
+= neighbours | Neighbours and guests | پڑوسی اور مہمان | Parosi aur mehmaan
+# neighbour-guest-speech | bukhari:6018 | abu-hurayra | من كان يؤمن … ليصمت
+T Neighbour, guest and speech | پڑوسی، مہمان اور گفتگو | Parosi, mehmaan aur guftagu
+P Man kāna yu’minu billāhi wal-yawmil-ākhiri falā yu’dhi jārah, wa man kāna yu’minu billāhi wal-yawmil-ākhiri falyukrim ḍayfah, wa man kāna yu’minu billāhi wal-yawmil-ākhiri falyaqul khayran aw liyaṣmut
+E Whoever believes in Allah and the Last Day must not harm his neighbour. Whoever believes in Allah and the Last Day must honour his guest. Whoever believes in Allah and the Last Day must say what is good or stay silent.
+U جو اللہ اور آخرت کے دن پر ایمان رکھتا ہو وہ اپنے پڑوسی کو تکلیف نہ دے۔ جو اللہ اور آخرت کے دن پر ایمان رکھتا ہو وہ اپنے مہمان کی عزت کرے۔ جو اللہ اور آخرت کے دن پر ایمان رکھتا ہو وہ اچھی بات کہے یا خاموش رہے۔
+R Jo Allah aur aakhirat ke din par imaan rakhta ho woh apne parosi ko takleef na de. Jo Allah aur aakhirat ke din par imaan rakhta ho woh apne mehmaan ki izzat kare. Jo Allah aur aakhirat ke din par imaan rakhta ho woh achhi baat kahe ya khaamosh rahe.
+# jibril-and-neighbour | bukhari:6014 | aisha | ما زال يوصيني … سيورثه
+T Jibril and the neighbour | جبریل اور پڑوسی کا حق | Jibreel aur parosi ka haq
+P Mā zāla yūṣīnī Jibrīlu bil-jāri ḥattā ẓanantu annahū sayuwarrithuh
+E Jibril kept urging me to be good to the neighbour, until I thought he would make him an heir.
+U جبریل مجھے پڑوسی کے بارے میں برابر تاکید کرتے رہے، یہاں تک کہ مجھے گمان ہوا کہ وہ اسے وارث بنا دیں گے۔
+R Jibreel mujhe parosi ke baare mein baraabar taakeed karte rahe, yahan tak ke mujhe gumaan hua ke woh use waaris bana denge.
+# feed-and-greet | bukhari:12 | abdullah-ibn-amr | تطعم الطعام … لم تعرف
+T Feed people and greet them | کھانا کھلانا اور سلام کرنا | Khana khilana aur salaam karna
+P Tuṭ‘imuṭ-ṭa‘ām, wa taqra’us-salāma ‘alā man ‘arafta wa man lam ta‘rif
+E That you feed others, and give the greeting of peace to those you know and those you do not know.
+U یہ کہ تم کھانا کھلاؤ، اور جسے جانتے ہو اور جسے نہیں جانتے سب کو سلام کرو۔
+R Yeh ke tum khana khilao, aur jise jaante ho aur jise nahi jaante sab ko salaam karo.
+N A man had asked which deeds of Islam are good. | ایک شخص نے پوچھا تھا کہ اسلام کے کون سے کام اچھے ہیں۔ | Ek shakhs ne poocha tha ke Islam ke kaun se kaam achhe hain.
+# spread-salam | muslim:54a | abu-hurayra | لا تدخلون الجنة … بينكم
+T Spread the greeting of peace | سلام پھیلاؤ | Salaam phailao
+P Lā tadkhulūnal-jannata ḥattā tu’minū, wa lā tu’minū ḥattā taḥābbū, awalā adullukum ‘alā shay’in idhā fa‘altumūhu taḥābabtum, afshus-salāma baynakum
+E You will not enter Paradise until you believe, and you will not believe until you love one another. Shall I not show you something that will make you love one another when you do it? Spread the greeting of peace among you.
+U تم جنت میں داخل نہیں ہوگے جب تک ایمان نہ لاؤ، اور تم مومن نہیں ہوگے جب تک ایک دوسرے سے محبت نہ کرو۔ کیا میں تمہیں ایسی چیز نہ بتاؤں جسے کرنے سے تم ایک دوسرے سے محبت کرنے لگو؟ آپس میں سلام پھیلاؤ۔
+R Tum jannat mein daakhil nahi hoge jab tak imaan na lao, aur tum momin nahi hoge jab tak ek doosre se mohabbat na karo. Kya main tumhein aisi cheez na bataoon jise karne se tum ek doosre se mohabbat karne lago? Aapas mein salaam phailao.
+# five-rights | bukhari:1240 | abu-hurayra | حق المسلم … العاطس
+T Five rights of a Muslim | مسلمان کے پانچ حق | Musalman ke paanch haq
+P Ḥaqqul-muslimi ‘alal-muslimi khams, raddus-salām, wa ‘iyādatul-marīḍ, wattibā‘ul-janā’iz, wa ijābatud-da‘wah, wa tashmītul-‘āṭis
+E A Muslim has five rights over another Muslim: returning the greeting, visiting the sick, following funerals, accepting an invitation, and answering one who sneezes.
+U مسلمان کے مسلمان پر پانچ حق ہیں: سلام کا جواب دینا، بیمار کی عیادت کرنا، جنازے کے ساتھ جانا، دعوت قبول کرنا، اور چھینکنے والے کو جواب دینا۔
+R Musalman ke musalman par paanch haq hain: salaam ka jawab dena, beemaar ki iyaadat karna, janaaze ke saath jaana, daawat qubool karna, aur chheenkne wale ko jawab dena.
+
+= character | Good character | اچھا اخلاق | Achha akhlaaq
+# best-character | bukhari:3559 | abdullah-ibn-amr | إن من خياركم … أخلاقا
+T The best in character | بہترین اخلاق والے | Behtareen akhlaaq wale
+P Inna min khiyārikum aḥsanakum akhlāqā
+E Among the best of you are those with the best character.
+U تم میں سب سے اچھے لوگوں میں وہ ہیں جن کے اخلاق سب سے اچھے ہوں۔
+R Tum mein sab se achhe logon mein woh hain jin ke akhlaaq sab se achhe hon.
+# modesty | bukhari:6117 | imran | الحياء لا يأتي … بخير
+T Modesty brings only good | حیا بھلائی ہی لاتی ہے | Haya bhalaai hi laati hai
+P Al-ḥayā’u lā ya’tī illā bikhayr
+E Modesty brings nothing but good.
+U حیا بھلائی کے سوا کچھ نہیں لاتی۔
+R Haya bhalaai ke siwa kuch nahi laati.
+# gentleness | muslim:2594a | aisha | إن الرفق … شانه
+T Gentleness makes things beautiful | نرمی ہر چیز کو سنوارتی ہے | Narmi har cheez ko sanwaarti hai
+P Innar-rifqa lā yakūnu fī shay’in illā zānah, wa lā yunza‘u min shay’in illā shānah
+E Whenever gentleness is in something it makes it beautiful, and whenever it is taken out of something it leaves it ugly.
+U نرمی جس چیز میں ہو اسے خوبصورت بنا دیتی ہے، اور جس چیز سے نکال لی جائے اسے بدنما کر دیتی ہے۔
+R Narmi jis cheez mein ho use khoobsoorat bana deti hai, aur jis cheez se nikaal li jaaye use badnuma kar deti hai.
+# righteousness-and-sin | muslim:2553a | nawwas | البر حسن الخلق … عليه الناس
+T What righteousness is | نیکی کیا ہے | Neki kya hai
+P Al-birru ḥusnul-khuluq, wal-ithmu mā ḥāka fī ṣadrik, wa karihta an yaṭṭali‘a ‘alayhin-nās
+E Righteousness is good character. Sin is what troubles your heart, and what you would not like people to find out.
+U نیکی اچھا اخلاق ہے۔ گناہ وہ ہے جو تمہارے دل میں کھٹکے، اور تمہیں ناپسند ہو کہ لوگ اسے جان لیں۔
+R Neki achha akhlaaq hai. Gunah woh hai jo tumhare dil mein khatke, aur tumhein napasand ho ke log use jaan lein.
+# pride | muslim:91a | ibn-masud | إن الله جميل … وغمط الناس
+T Beauty and pride | خوبصورتی اور تکبر | Khoobsoorti aur takabbur
+P Innallāha jamīlun yuḥibbul-jamāl, al-kibru baṭarul-ḥaqqi wa ghamṭun-nās
+E Allah is beautiful and loves beauty. Pride is to reject the truth and look down on people.
+U اللہ خوبصورت ہے اور خوبصورتی کو پسند کرتا ہے۔ تکبر یہ ہے کہ حق کو ٹھکرایا جائے اور لوگوں کو حقیر سمجھا جائے۔
+R Allah khoobsoorat hai aur khoobsoorti ko pasand karta hai. Takabbur yeh hai ke haq ko thukraya jaaye aur logon ko haqeer samjha jaaye.
+# heaviest-on-the-scale | tirmidhi:2002 | abu-darda | ما شيء أثقل … حسن
+T Heaviest on the scale | میزان میں سب سے بھاری | Meezan mein sab se bhaari
+P Mā shay’un athqalu fī mīzānil-mu’mini yawmal-qiyāmati min khuluqin ḥasan
+E Nothing is heavier on a believer’s scale on the Day of Resurrection than good character.
+U قیامت کے دن مومن کی میزان میں اچھے اخلاق سے زیادہ بھاری کوئی چیز نہیں۔
+R Qiyamat ke din momin ki meezan mein achhe akhlaaq se zyada bhaari koi cheez nahi.
+# taqwa-wherever-you-are | tirmidhi:1987 | abu-dharr | اتق الله حيثما … حسن
+T Wherever you are | تم جہاں بھی ہو | Tum jahan bhi ho
+P Ittaqillāha ḥaythumā kunt, wa atbi‘is-sayyi’atal-ḥasanata tamḥuhā, wa khāliqin-nāsa bikhuluqin ḥasan
+E Be mindful of Allah wherever you are, follow a bad deed with a good one that wipes it out, and treat people with good character.
+U تم جہاں بھی ہو اللہ سے ڈرو، برائی کے بعد نیکی کرو جو اسے مٹا دے، اور لوگوں سے اچھے اخلاق سے پیش آؤ۔
+R Tum jahan bhi ho Allah se daro, buraai ke baad neki karo jo use mita de, aur logon se achhe akhlaaq se pesh aao.
+# closest-to-the-prophet | tirmidhi:2018 | jabir | إن من أحبكم … أخلاقا
+T Closest to the Prophet ﷺ | نبی ﷺ کے سب سے قریب | Nabi ﷺ ke sab se qareeb
+P Inna min aḥabbikum ilayya wa aqrabikum minnī majlisan yawmal-qiyāmati aḥāsinakum akhlāqā
+E Among those of you I love most, and who will sit closest to me on the Day of Resurrection, are those with the best character.
+U تم میں سے مجھے سب سے محبوب اور قیامت کے دن مجھ سے سب سے قریب بیٹھنے والوں میں وہ ہیں جن کے اخلاق سب سے اچھے ہیں۔
+R Tum mein se mujhe sab se mehboob aur qiyamat ke din mujh se sab se qareeb baithne walon mein woh hain jin ke akhlaaq sab se achhe hain.
+
+= speech | Truth and speech | سچائی اور گفتگو | Sachaai aur guftagu
+# truthfulness | bukhari:6094 | ibn-masud | إن الصدق يهدي … صديقا
+T Truth leads to Paradise | سچائی جنت کی راہ ہے | Sachaai jannat ki raah hai
+P Innaṣ-ṣidqa yahdī ilal-birr, wa innal-birra yahdī ilal-jannah, wa innar-rajula layaṣduqu ḥattā yakūna ṣiddīqā
+E Truthfulness leads to righteousness, and righteousness leads to Paradise. A man keeps telling the truth until he becomes a truthful person.
+U سچائی نیکی کی طرف لے جاتی ہے، اور نیکی جنت کی طرف لے جاتی ہے۔ آدمی سچ بولتا رہتا ہے یہاں تک کہ وہ صدیق ہو جاتا ہے۔
+R Sachaai neki ki taraf le jaati hai, aur neki jannat ki taraf le jaati hai. Aadmi sach bolta rehta hai yahan tak ke woh siddeeq ho jaata hai.
+# tongue-and-hand | bukhari:10 | abdullah-ibn-amr | المسلم من سلم … ويده
+T Safe from tongue and hand | زبان اور ہاتھ سے محفوظ | Zabaan aur haath se mehfooz
+P Al-muslimu man salimal-muslimūna min lisānihī wa yadih
+E A Muslim is the one from whose tongue and hand the Muslims are safe.
+U مسلمان وہ ہے جس کی زبان اور ہاتھ سے مسلمان محفوظ رہیں۔
+R Musalman woh hai jis ki zabaan aur haath se musalman mehfooz rahein.
+# signs-of-hypocrite | bukhari:33 | abu-hurayra | آية المنافق … خان
+T Three signs of a hypocrite | منافق کی تین نشانیاں | Munafiq ki teen nishaniyan
+P Āyatul-munāfiqi thalāth, idhā ḥaddatha kadhab, wa idhā wa‘ada akhlaf, wa idha’tumina khān
+E The signs of a hypocrite are three: when he speaks he lies, when he promises he breaks it, and when he is trusted he betrays.
+U منافق کی تین نشانیاں ہیں: جب بات کرے تو جھوٹ بولے، جب وعدہ کرے تو پورا نہ کرے، اور جب اسے امانت دی جائے تو خیانت کرے۔
+R Munafiq ki teen nishaniyan hain: jab baat kare to jhoot bole, jab waada kare to poora na kare, aur jab use amaanat di jaaye to khiyaanat kare.
+# backbiting | muslim:2589 | abu-hurayra | أتدرون ما الغيبة … بهته
+T What backbiting is | غیبت کیا ہے | Gheebat kya hai
+P Atadrūna mal-ghībah? Qālullāhu wa rasūluhū a‘lam. Qāla: dhikruka akhāka bimā yakrah. Qīla: afara’ayta in kāna fī akhī mā aqūl? Qāla: in kāna fīhi mā taqūlu faqadi-ghtabtah, wa in lam yakun fīhi faqad bahattah
+E He asked: Do you know what backbiting is? They said: Allah and His Messenger know best. He said: To say something about your brother that he would dislike. He was asked: What if it is true of my brother? He said: If it is true of him you have backbitten him, and if it is not you have slandered him.
+U آپ ﷺ نے پوچھا: کیا تم جانتے ہو غیبت کیا ہے؟ لوگوں نے کہا: اللہ اور اس کے رسول بہتر جانتے ہیں۔ فرمایا: اپنے بھائی کا ایسا ذکر کرنا جو اسے ناپسند ہو۔ پوچھا گیا: اگر وہ بات میرے بھائی میں ہو تو؟ فرمایا: اگر وہ بات اس میں ہے تو تم نے اس کی غیبت کی، اور اگر نہیں ہے تو تم نے اس پر بہتان لگایا۔
+R Aap ﷺ ne poocha: Kya tum jaante ho gheebat kya hai? Logon ne kaha: Allah aur us ke rasool behtar jaante hain. Farmaya: Apne bhai ka aisa zikr karna jo use napasand ho. Poocha gaya: Agar woh baat mere bhai mein ho to? Farmaya: Agar woh baat us mein hai to tum ne us ki gheebat ki, aur agar nahi hai to tum ne us par bohtaan lagaya.
+# repeating-everything | muslim:5 | abu-hurayra | كفى بالمرء … ما سمع
+T Repeating everything you hear | ہر سنی بات آگے کہنا | Har suni baat aage kehna
+P Kafā bil-mar’i kadhiban an yuḥadditha bikulli mā sami‘
+E It is enough of a lie for a person to repeat everything he hears.
+U آدمی کے جھوٹا ہونے کے لیے اتنا ہی کافی ہے کہ وہ ہر سنی ہوئی بات بیان کر دے۔
+R Aadmi ke jhoota hone ke liye itna hi kaafi hai ke woh har suni hui baat bayaan kar de.
+
+= forgiving | Anger and mercy | غصہ اور رحم | Ghussa aur rahm
+# do-not-be-angry | bukhari:6116 | abu-hurayra | لا تغضب … لا تغضب
+T Do not be angry | غصہ نہ کرو | Ghussa na karo
+P Lā taghḍab
+E Do not be angry.
+U غصہ نہ کرو۔
+R Ghussa na karo.
+N A man asked for advice. He asked again and again, and each time the answer was the same. | ایک شخص نے نصیحت مانگی۔ اس نے بار بار پوچھا، اور ہر بار یہی جواب ملا۔ | Ek shakhs ne naseehat maangi. Us ne baar baar poocha, aur har baar yahi jawab mila.
+# the-strong | bukhari:6114 | abu-hurayra | ليس الشديد … عند الغضب
+T The truly strong | اصل طاقتور | Asal taaqatwar
+P Laysash-shadīdu biṣ-ṣura‘ah, innamash-shadīdul-ladhī yamliku nafsahū ‘indal-ghaḍab
+E The strong man is not the one who throws others down. The strong man is the one who controls himself when angry.
+U طاقتور وہ نہیں جو دوسروں کو پچھاڑ دے۔ طاقتور وہ ہے جو غصے کے وقت اپنے آپ پر قابو رکھے۔
+R Taaqatwar woh nahi jo doosron ko pachhaar de. Taaqatwar woh hai jo ghusse ke waqt apne aap par qaabu rakhe.
+# be-brothers | bukhari:6065 | anas | لا تباغضوا … ثلاثة أيام
+T No hatred, no envy | نہ نفرت، نہ حسد | Na nafrat, na hasad
+P Lā tabāghaḍū, wa lā taḥāsadū, wa lā tadābarū, wa kūnū ‘ibādallāhi ikhwānā, wa lā yaḥillu limuslimin an yahjura akhāhu fawqa thalāthati ayyām
+E Do not hate one another, do not envy one another, and do not turn away from one another. Be brothers, servants of Allah. It is not lawful for a Muslim to shun his brother for more than three days.
+U ایک دوسرے سے نفرت نہ کرو، ایک دوسرے سے حسد نہ کرو، اور ایک دوسرے سے منہ نہ موڑو۔ اللہ کے بندو، بھائی بھائی بن جاؤ۔ کسی مسلمان کے لیے جائز نہیں کہ اپنے بھائی کو تین دن سے زیادہ چھوڑے رکھے۔
+R Ek doosre se nafrat na karo, ek doosre se hasad na karo, aur ek doosre se munh na moro. Allah ke bando, bhai bhai ban jao. Kisi musalman ke liye jaaiz nahi ke apne bhai ko teen din se zyada chhore rakhe.
+# first-to-greet | bukhari:6077 | abu-ayyub | لا يحل لرجل … بالسلام
+T The first to greet | سلام میں پہل کرنے والا | Salaam mein pehal karne wala
+P Lā yaḥillu lirajulin an yahjura akhāhu fawqa thalāthi layāl, yaltaqiyāni fayu‘riḍu hādhā wa yu‘riḍu hādhā, wa khayruhumal-ladhī yabda’u bis-salām
+E It is not lawful for a man to shun his brother for more than three nights, so that they meet and each turns away. The better of the two is the one who greets first.
+U کسی آدمی کے لیے جائز نہیں کہ اپنے بھائی کو تین راتوں سے زیادہ چھوڑے رکھے، کہ دونوں ملیں تو یہ بھی منہ پھیر لے اور وہ بھی۔ ان میں بہتر وہ ہے جو سلام میں پہل کرے۔
+R Kisi aadmi ke liye jaaiz nahi ke apne bhai ko teen raaton se zyada chhore rakhe, ke dono milein to yeh bhi munh pher le aur woh bhi. Un mein behtar woh hai jo salaam mein pehal kare.
+# show-mercy | bukhari:6013 | jarir | من لا يرحم … لا يرحم
+T Show mercy | رحم کرو | Rahm karo
+P Man lā yarḥam lā yurḥam
+E Whoever shows no mercy will be shown no mercy.
+U جو رحم نہیں کرتا اس پر رحم نہیں کیا جاتا۔
+R Jo rahm nahi karta us par rahm nahi kiya jaata.
+# mercy-from-above | tirmidhi:1924 | abdullah-ibn-amr | الراحمون يرحمهم … في السماء
+T Mercy for the merciful | رحم کرنے والوں پر رحم | Rahm karne walon par rahm
+P Ar-rāḥimūna yarḥamuhumur-Raḥmān, irḥamū man fil-arḍi yarḥamkum man fis-samā’
+E The Most Merciful shows mercy to those who are merciful. Be merciful to those on earth, and the One above the heavens will be merciful to you.
+U رحم کرنے والوں پر رحمٰن رحم کرتا ہے۔ زمین والوں پر رحم کرو، آسمان والا تم پر رحم کرے گا۔
+R Rahm karne walon par Rahman rahm karta hai. Zameen walon par rahm karo, aasmaan wala tum par rahm karega.
+
+= brothers | Brotherhood | بھائی چارہ | Bhai chaara
+# love-for-your-brother | bukhari:13 | anas | لا يؤمن أحدكم … لنفسه
+T Love for your brother | اپنے بھائی کے لیے پسند کرو | Apne bhai ke liye pasand karo
+P Lā yu’minu aḥadukum ḥattā yuḥibba li’akhīhi mā yuḥibbu linafsih
+E None of you truly believes until he loves for his brother what he loves for himself.
+U تم میں سے کوئی مومن نہیں ہو سکتا جب تک وہ اپنے بھائی کے لیے وہی پسند نہ کرے جو اپنے لیے پسند کرتا ہے۔
+R Tum mein se koi momin nahi ho sakta jab tak woh apne bhai ke liye wahi pasand na kare jo apne liye pasand karta hai.
+# like-a-building | bukhari:481 | abu-musa | إن المؤمن للمؤمن … بعضا
+T Like one building | ایک عمارت کی طرح | Ek imaarat ki tarah
+P Innal-mu’mina lil-mu’mini kal-bunyān, yashuddu ba‘ḍuhū ba‘ḍā
+E A believer to a believer is like a building: its parts hold each other up.
+U مومن مومن کے لیے عمارت کی طرح ہے، جس کا ایک حصہ دوسرے حصے کو مضبوط کرتا ہے۔
+R Momin momin ke liye imaarat ki tarah hai, jis ka ek hissa doosre hisse ko mazboot karta hai.
+# like-one-body | bukhari:6011 | numan | ترى المؤمنين … والحمى
+T Like one body | ایک جسم کی طرح | Ek jism ki tarah
+P Taral-mu’minīna fī tarāḥumihim wa tawāddihim wa ta‘āṭufihim kamathalil-jasad, idhash-takā ‘uḍwan tadā‘ā lahū sā’iru jasadihī bis-sahari wal-ḥummā
+E You see the believers, in their mercy, love and kindness to each other, like one body: when one part is in pain, the whole body joins it in sleeplessness and fever.
+U تم مومنوں کو آپس میں رحم، محبت اور مہربانی کرنے میں ایک جسم کی طرح دیکھو گے: جب ایک عضو کو تکلیف ہوتی ہے تو سارا جسم بے خوابی اور بخار میں اس کا ساتھ دیتا ہے۔
+R Tum mominon ko aapas mein rahm, mohabbat aur mehrbani karne mein ek jism ki tarah dekhoge: jab ek uzv ko takleef hoti hai to saara jism be khwaabi aur bukhaar mein us ka saath deta hai.
+# help-your-brother | bukhari:2442 | ibn-umar | المسلم أخو المسلم … في حاجته
+T Help your brother | اپنے بھائی کی مدد کرو | Apne bhai ki madad karo
+P Al-muslimu akhul-muslim, lā yaẓlimuhū wa lā yuslimuh, wa man kāna fī ḥājati akhīhi kānallāhu fī ḥājatih
+E A Muslim is the brother of a Muslim. He does not wrong him or abandon him. Whoever helps his brother in his need, Allah helps him in his need.
+U مسلمان مسلمان کا بھائی ہے۔ نہ اس پر ظلم کرتا ہے نہ اسے بے سہارا چھوڑتا ہے۔ جو اپنے بھائی کی ضرورت پوری کرنے میں لگا رہے، اللہ اس کی ضرورت پوری کرنے میں لگا رہتا ہے۔
+R Musalman musalman ka bhai hai. Na us par zulm karta hai na use be sahaara chhorta hai. Jo apne bhai ki zaroorat poori karne mein laga rahe, Allah us ki zaroorat poori karne mein laga rehta hai.
+# relieving-hardship | muslim:2699a | abu-hurayra | من نفس عن … يوم القيامة
+T Easing someone’s hardship | کسی کی تکلیف دور کرنا | Kisi ki takleef door karna
+P Man naffasa ‘an mu’minin kurbatan min kurabid-dunyā naffasallāhu ‘anhu kurbatan min kurabi yawmil-qiyāmah
+E Whoever relieves a believer of a hardship of this world, Allah relieves him of a hardship of the Day of Resurrection.
+U جو کسی مومن کی دنیا کی ایک تکلیف دور کرے، اللہ قیامت کے دن کی تکلیفوں میں سے اس کی ایک تکلیف دور کرے گا۔
+R Jo kisi momin ki duniya ki ek takleef door kare, Allah qiyamat ke din ki takleefon mein se us ki ek takleef door karega.
+# covering-faults | muslim:2580 | ibn-umar | ومن ستر … يوم القيامة
+T Cover the faults of others | دوسروں کے عیب چھپاؤ | Doosron ke aib chhupao
+P Wa man satara musliman satarahullāhu yawmal-qiyāmah
+E And whoever covers the faults of a Muslim, Allah will cover his on the Day of Resurrection.
+U اور جو کسی مسلمان کے عیب چھپائے، اللہ قیامت کے دن اس کے عیب چھپائے گا۔
+R Aur jo kisi musalman ke aib chhupaaye, Allah qiyamat ke din us ke aib chhupaayega.
+# defending-honour | tirmidhi:1931 | abu-darda | من رد عن … يوم القيامة
+T Defend your brother’s honour | اپنے بھائی کی عزت بچاؤ | Apne bhai ki izzat bachao
+P Man radda ‘an ‘irḍi akhīhi raddallāhu ‘an wajhihin-nāra yawmal-qiyāmah
+E Whoever defends his brother’s honour, Allah keeps the Fire away from his face on the Day of Resurrection.
+U جو اپنے بھائی کی عزت کا دفاع کرے، اللہ قیامت کے دن اس کے چہرے سے آگ دور رکھے گا۔
+R Jo apne bhai ki izzat ka difaa kare, Allah qiyamat ke din us ke chehre se aag door rakhega.
+# mirror | abudawud:4918 | abu-hurayra | المؤمن … مرآة المؤمن
+T A mirror to each other | ایک دوسرے کا آئینہ | Ek doosre ka aaina
+P Al-mu’minu mir’ātul-mu’min
+E A believer is the mirror of a believer.
+U مومن مومن کا آئینہ ہے۔
+R Momin momin ka aaina hai.
+# good-company | abudawud:4833 | abu-hurayra | الرجل على دين … يخالل
+T Choose your friends well | دوست سوچ کر بناؤ | Dost soch kar banao
+P Ar-rajulu ‘alā dīni khalīlih, falyanẓur aḥadukum man yukhālil
+E A man follows the religion of his close friend, so let each of you look at whom he takes as a friend.
+U آدمی اپنے گہرے دوست کے دین پر ہوتا ہے، اس لیے تم میں سے ہر ایک دیکھ لے کہ وہ کس سے دوستی کر رہا ہے۔
+R Aadmi apne gehre dost ke deen par hota hai, is liye tum mein se har ek dekh le ke woh kis se dosti kar raha hai.
+
+= work | Work and honesty | محنت اور دیانت | Mehnat aur dayanat
+# work-of-own-hands | bukhari:2072 | miqdam | ما أكل أحد … عمل يده
+T The work of your own hands | اپنے ہاتھ کی کمائی | Apne haath ki kamaai
+P Mā akala aḥadun ṭa‘āman qaṭṭu khayran min an ya’kula min ‘amali yadih
+E No one has ever eaten better food than what he eats from the work of his own hands.
+U کسی نے کبھی اس سے بہتر کھانا نہیں کھایا جو وہ اپنے ہاتھ کی محنت سے کھائے۔
+R Kisi ne kabhi is se behtar khana nahi khaya jo woh apne haath ki mehnat se khaaye.
+# easy-in-trade | bukhari:2076 | jabir | رحم الله رجلا … اقتضى
+T Easy in buying and selling | خرید و فروخت میں نرمی | Khareed o farokht mein narmi
+P Raḥimallāhu rajulan samḥan idhā bā‘, wa idhashtarā, wa idhaqtaḍā
+E May Allah have mercy on a man who is easy-going when he sells, when he buys, and when he asks for what he is owed.
+U اللہ اس شخص پر رحم کرے جو بیچتے وقت، خریدتے وقت اور اپنے حق کا تقاضا کرتے وقت نرمی کرے۔
+R Allah us shakhs par rahm kare jo bechte waqt, khareedte waqt aur apne haq ka taqaaza karte waqt narmi kare.
+# no-cheating | muslim:102 | abu-hurayra | من غش … مني
+T No cheating | دھوکا نہ دو | Dhoka na do
+P Man ghashsha falaysa minnī
+E Whoever cheats is not of me.
+U جس نے دھوکا دیا وہ مجھ سے نہیں۔
+R Jis ne dhoka diya woh mujh se nahi.
+N The Prophet ﷺ said it to a seller who had put the wet grain under the dry. | نبی ﷺ نے یہ ایک بیچنے والے سے فرمایا، جس نے گیلا اناج سوکھے کے نیچے رکھا تھا۔ | Nabi ﷺ ne yeh ek bechne wale se farmaya, jis ne geela anaaj sookhe ke neeche rakha tha.
+# strong-believer | muslim:2664 | abu-hurayra | المؤمن القوي … ولا تعجز
+T The strong believer | مضبوط مومن | Mazboot momin
+P Al-mu’minul-qawiyyu khayrun wa aḥabbu ilallāhi minal-mu’miniḍ-ḍa‘īf, wa fī kullin khayr, iḥriṣ ‘alā mā yanfa‘uk, wasta‘in billāhi wa lā ta‘jiz
+E The strong believer is better and more beloved to Allah than the weak believer, and there is good in both. Strive for what benefits you, ask Allah for help, and do not give up.
+U مضبوط مومن اللہ کے نزدیک کمزور مومن سے بہتر اور زیادہ محبوب ہے، اور دونوں میں بھلائی ہے۔ جو چیز تمہیں فائدہ دے اس کی کوشش کرو، اللہ سے مدد مانگو، اور ہمت نہ ہارو۔
+R Mazboot momin Allah ke nazdeek kamzor momin se behtar aur zyada mehboob hai, aur dono mein bhalaai hai. Jo cheez tumhein faaida de us ki koshish karo, Allah se madad maango, aur himmat na haaro.
+# small-but-constant | bukhari:6464 | aisha | سددوا … وإن قل
+T Small but constant | تھوڑا مگر مسلسل | Thora magar musalsal
+P Saddidū wa qāribū, wa‘lamū an lan yudkhila aḥadakum ‘amaluhul-jannah, wa anna aḥabbal-a‘māli adwamuhā ilallāhi wa in qall
+E Do what is right and keep to the middle way. Know that no one’s deeds will bring him into Paradise, and that the deeds Allah loves most are the most constant, even if they are few.
+U درست کام کرو اور میانہ روی رکھو۔ جان لو کہ تم میں سے کسی کو اس کا عمل جنت میں داخل نہیں کرے گا، اور اللہ کو سب سے محبوب عمل وہ ہے جو ہمیشہ کیا جائے، چاہے تھوڑا ہو۔
+R Durust kaam karo aur miyana rawi rakho. Jaan lo ke tum mein se kisi ko us ka amal jannat mein daakhil nahi karega, aur Allah ko sab se mehboob amal woh hai jo hamesha kiya jaaye, chahe thora ho.
+
+= two-lives | This life and the next | دنیا اور آخرت | Duniya aur aakhirat
+# like-a-traveller | bukhari:6416 | ibn-umar | كن في الدنيا … سبيل
+T Like a traveller | مسافر کی طرح | Musafir ki tarah
+P Kun fid-dunyā ka’annaka gharīb, aw ‘ābiru sabīl
+E Be in this world as if you were a stranger, or someone passing through.
+U دنیا میں ایسے رہو جیسے تم اجنبی ہو، یا راستہ چلنے والے۔
+R Duniya mein aise raho jaise tum ajnabi ho, ya raasta chalne wale.
+# health-and-time | bukhari:6412 | ibn-abbas | نعمتان مغبون … والفراغ
+T Health and free time | صحت اور فراغت | Sehat aur faraaghat
+P Ni‘matāni maghbūnun fīhimā kathīrun minan-nās, aṣ-ṣiḥḥatu wal-farāgh
+E There are two blessings in which many people lose out: health and free time.
+U دو نعمتیں ایسی ہیں جن میں بہت سے لوگ گھاٹے میں رہتے ہیں: صحت اور فراغت۔
+R Do nematein aisi hain jin mein bahut se log ghaate mein rehte hain: sehat aur faraaghat.
+# true-wealth | bukhari:6446 | abu-hurayra | ليس الغنى … النفس
+T True wealth | اصل دولت | Asal daulat
+P Laysal-ghinā ‘an kathratil-‘araḍ, wa lākinnal-ghinā ghinan-nafs
+E Wealth is not in having many things. True wealth is being content inside.
+U مالداری سامان کی کثرت سے نہیں۔ اصل مالداری دل کی مالداری ہے۔
+R Maaldaari saamaan ki kasrat se nahi. Asal maaldaari dil ki maaldaari hai.
+# look-below-you | muslim:2963c | abu-hurayra | انظروا إلى … نعمة الله
+T Look at those with less | اپنے سے کم والوں کو دیکھو | Apne se kam walon ko dekho
+P Unẓurū ilā man asfala minkum, wa lā tanẓurū ilā man huwa fawqakum, fahuwa ajdaru an lā tazdarū ni‘matallāh
+E Look at those who have less than you, and not at those who have more than you, so that you do not think little of Allah’s blessing.
+U ان لوگوں کو دیکھو جو تم سے نیچے ہیں، اور انہیں نہ دیکھو جو تم سے اوپر ہیں، تاکہ تم اللہ کی نعمت کو معمولی نہ سمجھو۔
+R Un logon ko dekho jo tum se neeche hain, aur unhein na dekho jo tum se oopar hain, taake tum Allah ki nemat ko maamooli na samjho.
+# with-those-you-love | bukhari:6168 | ibn-masud | المرء مع من … أحب
+T With those you love | جن سے محبت ہو ان کے ساتھ | Jin se mohabbat ho un ke saath
+P Al-mar’u ma‘a man aḥabb
+E A person will be with those he loves.
+U آدمی اس کے ساتھ ہوگا جس سے وہ محبت کرتا ہے۔
+R Aadmi us ke saath hoga jis se woh mohabbat karta hai.
+# what-stays | bukhari:6514 | anas | يتبع الميت … عمله
+T What stays with you | ساتھ کیا رہتا ہے | Saath kya rehta hai
+P Yatba‘ul-mayyita thalāthah, fayarji‘uthnāni wa yabqā ma‘ahū wāḥid, yatba‘uhū ahluhū wa māluhū wa ‘amaluh, fayarji‘u ahluhū wa māluh, wa yabqā ‘amaluh
+E Three follow the dead, and two return while one stays with him. His family, his wealth and his deeds follow him. His family and his wealth return, and his deeds stay.
+U میت کے ساتھ تین چیزیں جاتی ہیں، دو لوٹ آتی ہیں اور ایک اس کے ساتھ رہتی ہے۔ اس کے گھر والے، اس کا مال اور اس کا عمل ساتھ جاتے ہیں۔ گھر والے اور مال لوٹ آتے ہیں، اور عمل رہ جاتا ہے۔
+R Mayyit ke saath teen cheezein jaati hain, do laut aati hain aur ek us ke saath rehti hai. Us ke ghar wale, us ka maal aur us ka amal saath jaate hain. Ghar wale aur maal laut aate hain, aur amal reh jaata hai.
+
+= manners | Everyday manners | روزمرہ کے آداب | Rozmarra ke aadaab
+# manners-of-eating | bukhari:5376 | umar-ibn-abi-salama | يا غلام سم … يليك
+T Manners of eating | کھانے کے آداب | Khane ke aadaab
+P Yā ghulām, sammillāh, wa kul biyamīnik, wa kul mimmā yalīk
+E Boy, say the name of Allah, eat with your right hand, and eat from what is nearest to you.
+U اے لڑکے! اللہ کا نام لو، دائیں ہاتھ سے کھاؤ، اور اپنے سامنے سے کھاؤ۔
+R Aye larke! Allah ka naam lo, daayein haath se khao, aur apne saamne se khao.
+# thanks-for-food | muslim:2734a | anas | إن الله ليرضى … عليها
+T Thanking Allah for food | کھانے پر اللہ کا شکر | Khane par Allah ka shukr
+P Innallāha layarḍā ‘anil-‘abdi an ya’kulal-aklata fayaḥmadahū ‘alayhā
+E Allah is pleased with a servant who eats some food and praises Him for it.
+U اللہ اس بندے سے خوش ہوتا ہے جو کچھ کھائے تو اس پر اس کی تعریف کرے۔
+R Allah us bande se khush hota hai jo kuch khaaye to us par us ki taareef kare.
+# when-you-sneeze | bukhari:6224 | abu-hurayra | إذا عطس … بالكم
+T When someone sneezes | جب کوئی چھینکے | Jab koi chheenke
+P Idhā ‘aṭasa aḥadukum falyaqulil-ḥamdu lillāh, walyaqul lahū akhūhu aw ṣāḥibuhū yarḥamukallāh, fa’idhā qāla lahū yarḥamukallāh, falyaqul yahdīkumullāhu wa yuṣliḥu bālakum
+E When one of you sneezes, let him say: “Praise be to Allah.” Let his brother or companion say to him: “May Allah have mercy on you.” When he says that, let him reply: “May Allah guide you and put your affairs right.”
+U جب تم میں سے کوئی چھینکے تو کہے: الحمد للہ۔ اس کا بھائی یا ساتھی اس سے کہے: یرحمک اللہ۔ جب وہ یہ کہے تو چھینکنے والا کہے: یہدیکم اللہ ویصلح بالکم۔
+R Jab tum mein se koi chheenke to kahe: Alhamdulillah. Us ka bhai ya saathi us se kahe: Yarhamukallah. Jab woh yeh kahe to chheenkne wala kahe: Yahdikumullahu wa yuslihu baalakum.
+# a-cheerful-face | muslim:2626 | abu-dharr | لا تحقرن … طلق
+T A cheerful face | خوش چہرہ | Khush chehra
+P Lā taḥqiranna minal-ma‘rūfi shay’ā, walaw an talqā akhāka biwajhin ṭalq
+E Do not think little of any good deed, even if it is meeting your brother with a cheerful face.
+U کسی نیکی کو معمولی نہ سمجھو، چاہے وہ اپنے بھائی سے خوش چہرے کے ساتھ ملنا ہی ہو۔
+R Kisi neki ko maamooli na samjho, chahe woh apne bhai se khush chehre ke saath milna hi ho.
+# clearing-the-road | bukhari:2989 | abu-hurayra | ويميط الأذى … صدقة
+T Clearing the road | راستہ صاف کرنا | Raasta saaf karna
+P Wa yumīṭul-adhā ‘aniṭ-ṭarīqi ṣadaqah
+E And to remove something harmful from the road is charity.
+U اور راستے سے تکلیف دہ چیز ہٹا دینا صدقہ ہے۔
+R Aur raaste se takleef deh cheez hata dena sadqa hai.
+# planting-a-tree | bukhari:2320 | anas | ما من مسلم يغرس … صدقة
+T Planting a tree | درخت لگانا | Darakht lagana
+P Mā min muslimin yaghrisu ghars, aw yazra‘u zar‘ā, faya’kulu minhu ṭayrun aw insānun aw bahīmah, illā kāna lahū bihī ṣadaqah
+E Whenever a Muslim plants a tree or sows a crop, and a bird, a person or an animal eats from it, it is charity for him.
+U جو مسلمان درخت لگائے یا کھیتی بوئے، پھر اس میں سے کوئی پرندہ، انسان یا جانور کھائے، تو وہ اس کے لیے صدقہ ہے۔
+R Jo musalman darakht lagaaye ya kheti boye, phir us mein se koi parinda, insaan ya jaanwar khaaye, to woh us ke liye sadqa hai.
+# thanking-people | tirmidhi:1954 | abu-hurayra | من لا يشكر … لا يشكر الله
+T Thanking people | لوگوں کا شکریہ | Logon ka shukriya
+P Man lā yashkurin-nāsa lā yashkurillāh
+E Whoever does not thank people does not thank Allah.
+U جو لوگوں کا شکر ادا نہیں کرتا وہ اللہ کا شکر ادا نہیں کرتا۔
+R Jo logon ka shukr ada nahi karta woh Allah ka shukr ada nahi karta.

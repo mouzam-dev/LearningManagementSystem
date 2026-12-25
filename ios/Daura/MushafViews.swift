@@ -305,6 +305,7 @@ final class MushafModel {
     var madinah: MadinahWords?
     var failed = false
     @ObservationIgnored private var sizes: [String: CGFloat] = [:]
+    @ObservationIgnored private var hangs: [String: CGFloat] = [:]
     @ObservationIgnored private var searchIndex: [String]?
 
     func loadText() async {
@@ -340,12 +341,53 @@ final class MushafModel {
                 let word = kind.isIndoPak ? text.word(id) : pageFont != nil ? madinah?.glyph(id) ?? "" : madinah?.hafs(id) ?? ""
                 lineWidth += (word as NSString).size(withAttributes: [.font: font]).width * (pageFont != nil ? 1.08 : 1)
             }
-            lineWidth += CGFloat(line.last - line.first) * 20 * 0.18
+            lineWidth += (line.first..<max(line.first, line.last)).reduce(0) { $0 + 20 * max(0.18, hang(kind, $1)) }
             widest = max(widest, lineWidth)
         }
         let size = min(20 * width * 0.93 / widest, lineHeight * 0.62)
         sizes[key] = size
         return size
+    }
+
+    /// The words to mark at a point of a page, by the same measures as `MushafPageView`; nil beside the text.
+    func marked(_ kind: MushafKind, page: Int, at point: CGPoint, in space: CGSize) -> Range<Int>? {
+        guard let text, let layout = layouts[kind] else { return nil }
+        let inner = CGSize(width: space.width - 44, height: space.height - 76), lines = layout.lines[page - 1]
+        let short = lines.count < layout.linesPerPage - 3
+        let height = short ? min(inner.height / CGFloat(lines.count + 2), inner.height / CGFloat(layout.linesPerPage) * 1.45) : inner.height / CGFloat(layout.linesPerPage)
+        let top = 36 + (short ? (inner.height - height * CGFloat(lines.count)) / 2 : 0)
+        let index = Int(((point.y - top) / height).rounded(.down)), width = inner.width - 16
+        guard lines.indices.contains(index), lines[index].kind == .ayah, lines[index].first > 0 else { return nil }
+        let line = lines[index], ids = Array(line.first...max(line.first, line.last))
+        let size = fontSize(kind, page: page, width: width, lineHeight: height)
+        let pageFont = kind.isIndoPak ? nil : MadinahFont.shared.uiFont(page: page, size: 20)
+        guard let font = pageFont ?? UIFont(name: kind.isIndoPak ? MushafFont.name : MadinahWords.fontName, size: 20) else { return nil }
+        let widths = ids.map { id -> CGFloat in
+            let word = kind.isIndoPak ? text.word(id) : pageFont != nil ? madinah?.glyph(id) ?? "" : madinah?.hafs(id) ?? ""
+            return (word as NSString).size(withAttributes: [.font: font]).width * (pageFont != nil ? 1.08 : 1) * size / 20 + 2
+        }
+        let words = widths.reduce(0, +), spaces = CGFloat(max(1, ids.count - 1))
+        let gap = line.centered ? size * 0.28 : max(0, (width - words) / spaces)
+        // From the right edge of the text.
+        var end = line.centered ? (width - words - gap * (spaces)) / 2 : 0
+        let x = 30 + width - point.x
+        for (id, wide) in zip(ids, widths) {
+            end += wide + gap
+            if x < end - gap / 2 { return markedPair(id, line: ids, text: text) }
+        }
+        return markedPair(line.last, line: ids, text: text)
+    }
+
+    /// How far a word's pause mark hangs over its left edge, for a font of one point. It is kept off the next word.
+    /// A downloaded Madinah page has its marks within its words.
+    func hang(_ kind: MushafKind, _ id: Int) -> CGFloat {
+        guard kind.isIndoPak, let word = text?.word(id) else { return 0 }
+        if let hang = hangs[word] { return hang }
+        guard let font = UIFont(name: MushafFont.name, size: 20) else { return 0 }
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: word, attributes: [.font: font]))
+        let hang = max(0, -CTLineGetImageBounds(line, nil).minX) / 20
+        hangs[word] = hang
+        return hang
     }
 
     /// Normalized text of every ayah, built once in the background.
@@ -366,6 +408,11 @@ struct MushafReaderView: View {
     @State private var highlight: Int?
     @State private var showIndex = false
     @State private var showSearch = false
+    @State private var isReading = false
+    /// Reading Mode opens with the reader.
+    @State private var opensReading: Bool
+    /// The ayah it begins at, marked, when it opens so.
+    @State private var begin: Int?
     @State private var practice: QuranPractice?
     @AppStorage private var savedPage: Int
     @AppStorage private var bookmarksRaw: String
@@ -373,6 +420,11 @@ struct MushafReaderView: View {
     @AppStorage("mushaf.ayahBookmarks") private var ayahBookmarksRaw = ""
 
     private let startSurah: Int?
+    private let startVerse: Int?
+    /// The pages go with the recitation: it was started here, or the reader was opened to listen.
+    @State private var follows: Bool
+    /// The page is where the user reads, and not where the reciter has brought it.
+    @State private var reads: Bool
     /// The reader's size, to set two pages side by side on a wide iPad screen.
     @State private var readerSize = CGSize.zero
     /// When the pager last appeared or was rebuilt: until it has scrolled to the page, it reports the first one.
@@ -383,9 +435,16 @@ struct MushafReaderView: View {
     private var follower: MushafReciteFollower { .shared }
 
     /// Opens at the page last read, or at the start of a surah when one is given.
-    init(kind: MushafKind, startSurah: Int? = nil) {
+    /// `listeningTo`: the ayah where the recitation is or was, which leaves the reading place as it is.
+    /// `reading`: at once in Reading Mode.
+    init(kind: MushafKind, startSurah: Int? = nil, listeningTo startVerse: Int? = nil, reading: Bool = false) {
         self.kind = kind
         self.startSurah = startSurah
+        self.startVerse = startVerse
+        _follows = State(initialValue: startVerse != nil)
+        _reads = State(initialValue: startVerse == nil)
+        _opensReading = State(initialValue: reading)
+        _highlight = State(initialValue: startVerse)
         _savedPage = AppStorage(wrappedValue: 1, kind.pageKey)
         _bookmarksRaw = AppStorage(wrappedValue: "", kind.bookmarksKey)
         let saved = max(1, UserDefaults.standard.integer(forKey: kind.pageKey))
@@ -417,6 +476,7 @@ struct MushafReaderView: View {
                 // A swipe turns one spread. A bigger jump comes from the window changing width mid-turn
                 // (the sidebar, Split View, Stage Manager), which would lose the reader's place.
                 guard let spread, spread != now, abs(spread - now) == 1, Date().timeIntervalSince(pagerShown) > 0.6 else { return }
+                turned()
                 page = spread * 2 - 1
             }
         )
@@ -428,6 +488,7 @@ struct MushafReaderView: View {
             get: { current },
             set: { value in
                 guard let value, value != current, abs(value - current) == 1, Date().timeIntervalSince(pagerShown) > 0.6 else { return }
+                turned()
                 page = value
             }
         )
@@ -464,11 +525,23 @@ struct MushafReaderView: View {
             }
         }
         .navigationDestination(item: $practice) { $0.screen }
+        // Nothing to see until Reading Mode is over it.
+        .overlay { if opensReading { Palette.canvas.ignoresSafeArea() } }
+        .fullScreenCover(isPresented: $isReading) {
+            if let text = model.text, let layout = model.layouts[kind] {
+                // The page is kept as it goes, and shown here once Reading Mode closes.
+                MushafReadingView(kind: kind, text: text, layout: layout, start: current, begin: begin.map { ReadingAyah.begin(in: $0, text: text) }) { savedPage = $0 }
+            }
+        }
+        .onChange(of: isReading) { _, reading in
+            if !reading { ReadingAyah.isOpen = false; begin = nil; page = savedPage }
+        }
         .sheet(isPresented: $showIndex) {
             if let text = model.text, let layout = model.layouts[kind] {
                 MushafIndexSheet(kind: kind, text: text, layout: layout, bookmarks: bookmarks,
                                  ayahBookmarks: ayahBookmarks, current: current) { target, verse in
                     highlight = verse
+                    read()
                     page = target
                 }
             }
@@ -477,6 +550,7 @@ struct MushafReaderView: View {
             if let text = model.text, let layout = model.layouts[kind] {
                 MushafSearchSheet(text: text, layout: layout) { target, verse in
                     highlight = verse
+                    read()
                     page = target
                 }
             }
@@ -485,11 +559,23 @@ struct MushafReaderView: View {
             UserDefaults.standard.set(kind.rawValue, forKey: QuranResume.readerKey)
             await model.load(kind)
             if let startSurah, let layout = model.layouts[kind] { page = layout.page(forSurah: startSurah) }
+            if let startVerse, let text = model.text, let layout = model.layouts[kind] { page = layout.page(forWord: text.verseFirst[startVerse]) }
+            guard opensReading, let text = model.text, let layout = model.layouts[kind], let verse = QuranResume.verse(in: text, layout: layout) else { opensReading = false; return }
+            await openReading {
+                page = layout.page(forWord: ReadingAyah.begin(in: verse, text: text))
+                begin = verse
+                startReading()
+            }
         }
         .onChange(of: activeWord) { _, word in
-            guard let word, let layout = model.layouts[kind] else { return }
+            // The user's own voice is reading.
+            if follower.active { reads = true }
+            guard follows || follower.active, let word, let layout = model.layouts[kind] else { return }
             let target = layout.page(forWord: word)
             if target != current { withAnimation(.snappy) { page = target } }
+        }
+        .onChange(of: audio.state) { old, new in
+            if old == .idle || old == .paused, new == .loading || new == .playing { listen() }
         }
         // The recitation keeps playing after leaving the page, like music; stop it from the bar or the lock screen.
         .onDisappear { follower.stop() }
@@ -507,7 +593,7 @@ struct MushafReaderView: View {
             Text(follower.error ?? audio.error ?? "")
         }
         .onChange(of: page) { _, value in
-            if let value { savedPage = value }
+            if reads, let value { savedPage = value }
         }
     }
 
@@ -530,7 +616,9 @@ struct MushafReaderView: View {
                 }
                 TranslationCard(text: text)
                 MushafControls(text: text, startVerse: startVerse(text: text, layout: layout))
+                    .besideReadingButton(startReading)
             }
+            .readingButton(startReading)
             .readableBar()
             .padding(.bottom, 4)
         }
@@ -614,6 +702,7 @@ struct MushafReaderView: View {
                        onAction: { handle($0, text: text) }) { word in
             let verse = text.verseIndex(forWord: word)
             if audio.state == .playing || audio.state == .paused {
+                listen()
                 Task { await audio.play(fromVerse: verse, text: text) }
             } else if follower.active {
                 Task { await follower.start(from: text.verseFirst[verse], text: text) }
@@ -677,6 +766,35 @@ struct MushafReaderView: View {
         return verse
     }
 
+    /// Reading Mode has no player, so what plays stops.
+    private func startReading() {
+        opensReading = false
+        audio.pause()
+        follower.stop()
+        highlight = nil
+        read()
+        savedPage = current
+        ReadingAyah.isOpen = true
+        isReading = true
+    }
+
+    /// The pages go with the reciter from here.
+    private func listen() {
+        follows = true
+        reads = false
+    }
+
+    /// The user goes on by themselves.
+    private func read() {
+        follows = false
+        reads = true
+    }
+
+    /// A page was turned by hand.
+    private func turned() {
+        if !follows || audio.state == .idle || audio.state == .paused { reads = true }
+    }
+
     private func toggleBookmark() { togglePageBookmark(current) }
 
     private func togglePageBookmark(_ page: Int) {
@@ -695,6 +813,7 @@ struct MushafReaderView: View {
             togglePageBookmark(page)
         case .play(let verse):
             highlight = nil
+            listen()
             Task { await audio.play(fromVerse: verse, text: text) }
         case .copy(let verse):
             UIPasteboard.general.string = text.plainVerse(verse)
@@ -711,6 +830,9 @@ struct MushafPageView: View {
     let layout: MushafLayout
     let highlight: Int?
     var activeWord: Int? = nil
+    /// Reading Mode, which the line with the active word tells where it is.
+    var ear: ReadingEar? = nil
+    @Environment(\.readingSpan) private var span
     var bookmarkedVerses: Set<Int> = []
     var pageBookmarked = false
     var onAction: (MushafWordAction) -> Void = { _ in }
@@ -734,7 +856,7 @@ struct MushafPageView: View {
                     ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                         lineView(line, size: size, width: inner.width - 16, height: lineHeight)
                             .frame(height: lineHeight)
-                            .clipped()
+                            .background { if let ear, let activeWord, line.kind == .ayah, (line.first...line.last).contains(activeWord) { ReadingMark(ear: ear) } }
                     }
                     Spacer(minLength: 0)
                 }
@@ -850,10 +972,11 @@ struct MushafPageView: View {
                 if id > line.first {
                     let joined = highlight != nil && text.verseIndex(forWord: id - 1) == highlight
                         && text.verseIndex(forWord: id) == highlight
+                    let mark = MushafModel.shared.hang(kind, id - 1)
                     Rectangle()
                         .fill(joined ? bandColor : Color.clear)
-                        .frame(minWidth: line.centered ? size * 0.28 : size * 0.1,
-                               maxWidth: line.centered ? size * 0.28 : .infinity)
+                        .frame(minWidth: size * max(line.centered ? 0.28 : 0.1, mark),
+                               maxWidth: line.centered ? size * max(0.28, mark) : .infinity)
                         .frame(height: band)
                         .allowsHitTesting(false)
                 }
@@ -863,12 +986,13 @@ struct MushafPageView: View {
                 word(id, size: size)
                     .foregroundStyle(marked ? Palette.goldDeep : Palette.ink)
                     .fontWeight(marked ? .bold : nil)
+                    .textRenderer(WordInk(reach: size)) // the pause mark after a word reaches outside it
                     .lineLimit(1)
                     .fixedSize()
                     .padding(.horizontal, 1)
                     .frame(height: band)
                     .background {
-                        if id == activeWord {
+                        if id == activeWord, ear == nil {
                             RoundedRectangle(cornerRadius: 6).fill(Palette.green.opacity(0.32))
                                 .padding(.vertical, -2)
                         }
@@ -876,6 +1000,7 @@ struct MushafPageView: View {
                     .background {
                         if verse == highlight { Rectangle().fill(bandColor) }
                     }
+                    .readWord(ear != nil && activeWord.map { ($0..<$0 + span).contains(id) } == true)
                     .contentShape(Rectangle())
                     .onTapGesture { onTapWord(id) }
                     .contextMenu {
@@ -885,6 +1010,9 @@ struct MushafPageView: View {
                     }
             }
         }
+        .readWordGloss(wider: 3, taller: 2)
+        // The mark after the last word may reach a little into the margin, but not to the page's frame.
+        .padding(.trailing, line.centered ? 0 : max(0, size * MushafModel.shared.hang(kind, line.last) - 5))
         .frame(width: line.centered ? nil : width)
         .frame(maxWidth: .infinity)
         .environment(\.layoutDirection, .rightToLeft)

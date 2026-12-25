@@ -58,9 +58,12 @@ struct LearnHubView: View {
 
             // A child's Learn is their lessons only.
             if !Family.isChildDevice {
-                Section("Prayer") {
+                Section("Prayer and Sunnah") {
                     NavigationLink { LearnDuaView() } label: {
                         FeatureRow(title: "Duas", section: .duas, subtitle: "Daily duas with sound, meaning and source", symbol: "hands.and.sparkles.fill", tint: .teal)
+                    }
+                    NavigationLink { LearnDuaView(book: .hadith) } label: {
+                        FeatureRow(title: "Hadith", section: .hadith, subtitle: "Sahih and hasan, with sound and source", symbol: "quote.bubble.fill", tint: .blue)
                     }
                     NavigationLink { SalahView() } label: {
                         FeatureRow(title: "Learn Salah", section: .salah, subtitle: "The prayer step by step", symbol: "figure.stand", tint: .orange)

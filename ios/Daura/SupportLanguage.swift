@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The language shown beside the app's English in Learn. To add one, add its case here with its titles, and its text to
-/// Learn Salah and Duas; offer it only once all of that is there.
+/// Learn Salah, Duas and Hadith; offer it only once all of that is there.
 enum SupportLanguage: String, CaseIterable, Identifiable {
     case english = "en", urdu = "ur"
 
@@ -27,17 +27,18 @@ enum SupportLanguage: String, CaseIterable, Identifiable {
             case .hifz: "حفظ قرآن"
             case .arabic: "عربی سیکھیں"
             case .duas: "دعائیں"
+            case .hadith: "احادیث"
             case .salah: "نماز سیکھیں"
             }
         }
     }
 
-    /// Also turns the translations of Learn Salah and Duas to it. Each can be changed again in its own menu.
+    /// Also turns the translations of Learn Salah, Duas and Hadith to it. Each can be changed again in its own menu.
     func choose() {
         let defaults = UserDefaults.standard
         defaults.set(rawValue, forKey: Self.key)
         defaults.set((self == .urdu ? SalahLanguage.urdu : .english).rawValue, forKey: SalahLanguage.storageKey)
-        defaults.set((self == .urdu ? DuaMeaning.urdu : .english).rawValue, forKey: DuaOption.meaning)
+        for book in [LearnBook.duas, .hadith] { defaults.set((self == .urdu ? DuaMeaning.urdu : .english).rawValue, forKey: book.meaning) }
         Task { @MainActor in WidgetSync.refresh() } // the verse widget shows it
     }
 
@@ -47,7 +48,7 @@ enum SupportLanguage: String, CaseIterable, Identifiable {
     }
 }
 
-/// Asks, once, whether the whole app should have the language someone chose for the translations of Learn Salah or Duas.
+/// Asks, once, whether the whole app should have the language someone chose for the translations of Learn Salah, Duas or Hadith.
 @MainActor @Observable
 final class SupportOffer {
     static let shared = SupportOffer()
@@ -66,7 +67,7 @@ final class SupportOffer {
     }
 }
 
-enum LearnSection { case qaida, nazra, hifz, arabic, duas, salah }
+enum LearnSection { case qaida, nazra, hifz, arabic, duas, hadith, salah }
 
 /// A section's name in the supporting language, to stand after the English one. Nothing when that is English.
 struct SupportTitle: View {

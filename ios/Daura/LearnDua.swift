@@ -4,6 +4,29 @@ import UIKit
 // Duas, in the look of Learn Salah: sets of a few duas, and each dua on a page of its own with its sound, its meaning in
 // English, Roman Urdu or Urdu, and where it is from. The text comes with the app, made and checked by tools/duas.py. A child's
 // profile or device keeps the earlier list (DuasView) for now.
+//
+// Hadith is a second book of the same kind, with its own text (tools/hadith.py) and its own options: see `LearnBook`.
+
+/// What the screens here show: the duas, or the hadith.
+enum LearnBook: String {
+    case duas = "dua", hadith
+
+    var library: DuaLibrary { self == .duas ? .duas : .hadith }
+    var title: String { self == .duas ? "Duas" : "Hadith" }
+    var many: String { self == .duas ? "duas" : "hadith" }
+    var heading: String { self == .duas ? "Duas for every day" : "Hadith for every day" }
+    var footer: String {
+        self == .duas ? "Each dua shows the ayah or hadith it is from."
+            : "Only hadith graded sahih or hasan. Each shows its book, its number and its grade."
+    }
+
+    // The names its options are kept under.
+    var meaning: String { "\(rawValue).meaning" }
+    var pronunciation: String { "\(rawValue).pronunciation" }
+    var voice: String { "\(rawValue).voice" }
+    var last: String { "\(rawValue).last" }
+    var read: String { "\(rawValue).read" }
+}
 
 /// The same words in English, in Roman Urdu and in Urdu.
 struct DuaText: Codable, Hashable {
@@ -29,6 +52,7 @@ struct LearnDua: Codable, Identifiable, Hashable {
     var id: String
     var set: String
     var title: DuaText
+    /// When it is said. For a hadith, who told it.
     var when: DuaText
     var lines: [Line]
     /// Where its words are in the Qur'an. nil for a dua from a hadith.
@@ -43,15 +67,17 @@ struct LearnDua: Codable, Identifiable, Hashable {
     var note: DuaText?
 
     /// What to play: a reciter for the Qur'an, and for the rest our clips, which come with the app (tools/dua_voices.py).
-    func items(_ voice: DuaVoice) -> [ArabicPlayer.Item] {
+    func items(_ voice: DuaVoice, in book: LearnBook) -> [ArabicPlayer.Item] {
         lines.enumerated().map { index, line in
             .init(id: itemID(index), line: ArabicLine(ar: line.ar, tr: line.tr, en: line.en, ur: line.ur,
-                                                          audio: quran == nil ? "@duas/\(id)-\(index)-\(voice.rawValue)" : nil,
+                                                          audio: quran == nil ? "@\(book == .duas ? "duas" : "hadith")/\(id)-\(index)-\(voice.rawValue)" : nil,
                                                           quran: quran.map { [$0] }))
         }
     }
     func itemID(_ line: Int) -> String { "dua-\(id)-\(line)" }
 
+    /// Its grade in a word, for the lists: "Sahih".
+    var strength: String { isInSahihCollection ? "Sahih" : grades.first.map { $0[1].capitalized } ?? "" }
     /// Hadith of Bukhari and Muslim are not graded one by one.
     var isInSahihCollection: Bool { source.contains { $0.hasPrefix("Bukhari ") || $0.hasPrefix("Muslim ") } }
 }
@@ -74,10 +100,11 @@ struct DuaLibrary: Codable {
     var sets: [Group]
     var duas: [LearnDua]
 
-    static let shared: DuaLibrary = Bundle.main.decode("learn-duas.json")
+    static let duas: DuaLibrary = Bundle.main.decode("learn-duas.json")
+    static let hadith: DuaLibrary = Bundle.main.decode("learn-hadith.json")
 
-    /// Each dua's words for the search, without vowel signs or the marks over Latin letters.
-    private static let index: [String: String] = Dictionary(uniqueKeysWithValues: shared.duas.map { dua in
+    /// Each dua's words for the search, without vowel signs or the marks over Latin letters. No two of both books have the same id.
+    private static let index: [String: String] = Dictionary(uniqueKeysWithValues: (duas.duas + hadith.duas).map { dua in
         var words = [dua.title.en, dua.title.ro, dua.title.ur, dua.when.en, dua.when.ro, dua.when.ur] + dua.source + dua.sourceUr
         for line in dua.lines { words += [line.ar, line.tr, line.en, line.ro, line.ur] }
         return (dua.id, plain(words.joined(separator: " | ")))
@@ -116,6 +143,8 @@ struct DuaLibrary: Codable {
 /// The language of the duas' meanings.
 enum DuaMeaning: String {
     case english, roman, urdu
+    /// Until one is chosen: that of the whole app.
+    static var standard: DuaMeaning { SupportLanguage.current == .urdu ? .urdu : .english }
     func of(_ text: DuaText) -> String {
         switch self {
         case .english: text.en
@@ -131,14 +160,6 @@ enum DuaVoice: String {
     var name: String { self == .hamdan ? "Hamdan" : "Fatima" }
 }
 
-enum DuaOption {
-    static let voice = "dua.voice"
-    static let meaning = "dua.meaning"
-    static let pronunciation = "dua.pronunciation"
-    static let last = "dua.last"
-    static let read = "dua.read"
-}
-
 /// The duas read, kept as text.
 struct DuasRead: RawRepresentable, Equatable {
     var ids: Set<LearnDua.ID> = []
@@ -151,10 +172,19 @@ struct DuasRead: RawRepresentable, Equatable {
 
 /// The options every screen has in its menu.
 private struct DuaOptions: View {
+    let book: LearnBook
     @Binding var pickReciter: Bool
-    @AppStorage(DuaOption.meaning) private var meaning = DuaMeaning.english
-    @AppStorage(DuaOption.pronunciation) private var pronunciation = true
-    @AppStorage(DuaOption.voice) private var voice = DuaVoice.hamdan
+    @AppStorage private var meaning: DuaMeaning
+    @AppStorage private var pronunciation: Bool
+    @AppStorage private var voice: DuaVoice
+
+    init(book: LearnBook, pickReciter: Binding<Bool>) {
+        self.book = book
+        _pickReciter = pickReciter
+        _meaning = AppStorage(wrappedValue: .standard, book.meaning)
+        _pronunciation = AppStorage(wrappedValue: true, book.pronunciation)
+        _voice = AppStorage(wrappedValue: .hamdan, book.voice)
+    }
 
     var body: some View {
         // Not a Picker: in a menu that leaves out the section's title.
@@ -165,9 +195,9 @@ private struct DuaOptions: View {
         }
         Section {
             Toggle(isOn: $pronunciation) { Label("Pronunciation", systemImage: "textformat.abc") }
-            Button { pickReciter = true } label: { Label("Reciter", systemImage: "person.wave.2") }
+            if book == .duas { Button { pickReciter = true } label: { Label("Reciter", systemImage: "person.wave.2") } }
         }
-        Section("Voice for hadith duas") {
+        Section(book == .duas ? "Voice for hadith duas" : "Voice") {
             speaker("Hamdan (man)", .hamdan)
             speaker("Fatima (woman)", .fatima)
         }
@@ -219,8 +249,13 @@ private struct DuaUrdu: View {
 /// A name in the chosen language.
 private struct DuaName: View {
     var name: DuaText
-    var isTitle = false
-    @AppStorage(DuaOption.meaning) private var meaning = DuaMeaning.english
+    var isTitle: Bool
+    @AppStorage private var meaning: DuaMeaning
+
+    init(_ name: DuaText, isTitle: Bool = false, in book: LearnBook) {
+        (self.name, self.isTitle) = (name, isTitle)
+        _meaning = AppStorage(wrappedValue: .standard, book.meaning)
+    }
 
     var body: some View {
         if meaning == .urdu {
@@ -245,25 +280,26 @@ private struct DuaPlace: Hashable {
 private enum DuaGroup: Hashable {
     case set(DuaLibrary.Group.ID), quran
 
-    var duas: [LearnDua] {
+    func duas(in book: LearnBook) -> [LearnDua] {
         switch self {
-        case .set(let id): DuaLibrary.shared.duas(in: id)
-        case .quran: DuaLibrary.shared.duas.filter { $0.quran != nil }
+        case .set(let id): book.library.duas(in: id)
+        case .quran: book.library.duas.filter { $0.quran != nil }
         }
     }
-    var name: DuaText {
+    func name(in book: LearnBook) -> DuaText {
         switch self {
-        case .set(let id): DuaLibrary.shared.sets.first { $0.id == id }?.name ?? DuaText(en: "", ro: "", ur: "")
+        case .set(let id): book.library.sets.first { $0.id == id }?.name ?? DuaText(en: "", ro: "", ur: "")
         case .quran: DuaText(en: "Duas from the Qur’an", ro: "Quran ki duayein", ur: "قرآن کی دعائیں")
         }
     }
 }
 
 struct LearnDuaView: View {
-    @AppStorage(DuaOption.last) private var last = ""
-    @AppStorage(DuaOption.read) private var read = DuasRead()
-    @AppStorage(DuaOption.meaning) private var meaning = DuaMeaning.english
-    @AppStorage(DuaOption.pronunciation) private var pronunciation = true
+    private let book: LearnBook
+    @AppStorage private var last: String
+    @AppStorage private var read: DuasRead
+    @AppStorage private var meaning: DuaMeaning
+    @AppStorage private var pronunciation: Bool
     @State private var query = ""
     @State private var group: DuaGroup?
     @State private var place: DuaPlace?
@@ -271,8 +307,16 @@ struct LearnDuaView: View {
     @State private var pickReciter = false
     @Environment(\.horizontalSizeClass) private var sizeClass
 
-    private let library = DuaLibrary.shared
+    private var library: DuaLibrary { book.library }
     private let columns = [GridItem(.adaptive(minimum: 300), spacing: 12)]
+
+    init(book: LearnBook = .duas) {
+        self.book = book
+        _last = AppStorage(wrappedValue: "", book.last)
+        _read = AppStorage(wrappedValue: DuasRead(), book.read)
+        _meaning = AppStorage(wrappedValue: .standard, book.meaning)
+        _pronunciation = AppStorage(wrappedValue: true, book.pronunciation)
+    }
 
     private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -283,7 +327,7 @@ struct LearnDuaView: View {
                 if isSearching {
                     LazyVGrid(columns: columns, spacing: 12) {
                         ForEach(found) { dua in
-                            Button { place = DuaPlace(dua: dua.id) } label: { DuaRow(dua: dua, isRead: read.ids.contains(dua.id)) }.buttonStyle(.plain)
+                            Button { place = DuaPlace(dua: dua.id) } label: { DuaRow(book: book, dua: dua, isRead: read.ids.contains(dua.id)) }.buttonStyle(.plain)
                         }
                     }
                 } else {
@@ -299,12 +343,12 @@ struct LearnDuaView: View {
         .id("\(meaning.rawValue) \(pronunciation)")
         .overlay { if isSearching, found.isEmpty { ContentUnavailableView.search(text: query) } }
         .dauraScreen(readable: false)
-        .navigationTitle("Duas")
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search duas")
+        .navigationTitle(book.title)
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search \(book.many)")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    DuaOptions(pickReciter: $pickReciter)
+                    DuaOptions(book: book, pickReciter: $pickReciter)
                     if !read.ids.isEmpty {
                         Section { Button(role: .destructive) { askReset = true } label: { Label("Start Again", systemImage: "arrow.counterclockwise") } }
                     }
@@ -312,11 +356,11 @@ struct LearnDuaView: View {
             }
         }
         .modifier(DuaReciterSheet(isPresented: $pickReciter))
-        .navigationDestination(item: $group) { DuaSetView(group: $0) }
-        .navigationDestination(item: $place) { DuaPagesView(place: $0) }
-        .confirmationDialog("Start the duas again?", isPresented: $askReset, titleVisibility: .visible) {
+        .navigationDestination(item: $group) { DuaSetView(book: book, group: $0) }
+        .navigationDestination(item: $place) { DuaPagesView(book: book, place: $0) }
+        .confirmationDialog("Start the \(book.many) again?", isPresented: $askReset, titleVisibility: .visible) {
             Button("Start Again", role: .destructive) { (read, last) = (DuasRead(), "") }
-        } message: { Text("All duas are marked as not read.") }
+        } message: { Text("All \(book.many) are marked as not read.") }
     }
 
     @ViewBuilder private var sets: some View {
@@ -327,40 +371,39 @@ struct LearnDuaView: View {
             if let next = library.next(last: last, read: read) { goOn(next) }
         }
         VStack(alignment: .leading, spacing: 2) {
-            Text("Duas for every day").font(.title3.weight(.bold)).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-            Text("\(library.sets.count) sets · \(library.duas.count) duas · \(read.count(library.duas)) read").font(.footnote).foregroundStyle(Palette.muted)
+            Text(book.heading).font(.title3.weight(.bold)).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            Text("\(library.sets.count) sets · \(library.duas.count) \(book.many) · \(read.count(library.duas)) read").font(.footnote).foregroundStyle(Palette.muted)
         }
         .padding(.top, 4)
         LazyVGrid(columns: columns, spacing: 12) {
             ForEach(Array(library.sets.enumerated()), id: \.element.id) { index, set in
                 let duas = library.duas(in: set.id), done = read.count(duas)
                 Button { group = .set(set.id) } label: {
-                    DuaListRow(number: "\(index + 1)", name: set.name, facts: "\(duas.count) duas" + (done > 0 && done < duas.count ? " · \(done) read" : ""),
+                    DuaListRow(book: book, number: "\(index + 1)", name: set.name, facts: "\(duas.count) \(book.many)" + (done > 0 && done < duas.count ? " · \(done) read" : ""),
                                isRead: done == duas.count, isCurrent: current?.set == set.id,
                                share: done > 0 && done < duas.count ? Double(done) / Double(duas.count) : nil)
                 }
                 .buttonStyle(.plain)
             }
-            Button { group = .quran } label: {
-                DuaListRow(symbol: "book.closed.fill", name: DuaGroup.quran.name, facts: "\(DuaGroup.quran.duas.count) duas from the sets above", isRead: false)
+            if book == .duas {
+                Button { group = .quran } label: {
+                    DuaListRow(book: book, symbol: "book.closed.fill", name: DuaGroup.quran.name(in: book), facts: "\(DuaGroup.quran.duas(in: book).count) duas from the sets above", isRead: false)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
-        Text("Each dua shows the ayah or hadith it is from.").font(.footnote).foregroundStyle(Palette.muted).padding(.top, 4)
+        Text(book.footer).font(.footnote).foregroundStyle(Palette.muted).padding(.top, 4)
     }
 
     private var cover: some View {
         HeroCard {
-            Text(library.cover.ar).arabicFont(size: 28, relativeTo: .title)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .environment(\.layoutDirection, .rightToLeft)
+            ArabicVerseText(library.cover.ar, size: 28, relativeTo: .title)
             if pronunciation { Text(library.cover.tr).font(.subheadline.italic()).opacity(0.85) }
             if meaning == .urdu { DuaUrdu(library.cover.ur) } else { Text(meaning.of(library.cover.meaning)) }
             Text("Qur’an, \(library.cover.source)").font(.footnote).opacity(0.8)
             ProgressView(value: Double(read.count(library.duas)), total: Double(library.duas.count))
                 .tint(Palette.gold).padding(.top, 8)
-                .accessibilityLabel("\(read.count(library.duas)) of \(library.duas.count) duas read")
+                .accessibilityLabel("\(read.count(library.duas)) of \(library.duas.count) \(book.many) read")
         }
     }
 
@@ -371,8 +414,8 @@ struct LearnDuaView: View {
                     .frame(width: 48, height: 48).background(Palette.gold.gradient, in: Circle()).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(last.isEmpty ? "Start here" : "Continue").font(.caption.weight(.semibold)).foregroundStyle(Palette.goldDeep)
-                    DuaName(name: dua.title, isTitle: true).foregroundStyle(Palette.ink)
-                    Text("Dua \(library.number(dua))").font(.footnote).foregroundStyle(Palette.muted)
+                    DuaName(dua.title, isTitle: true, in: book).foregroundStyle(Palette.ink)
+                    Text("\(book == .duas ? "Dua" : "Hadith") \(library.number(dua))").font(.footnote).foregroundStyle(Palette.muted)
                 }
                 Chevron()
             }
@@ -386,6 +429,7 @@ struct LearnDuaView: View {
 
 /// A set or a dua in a list.
 private struct DuaListRow: View {
+    var book: LearnBook
     var number = ""
     /// In place of a number.
     var symbol: String?
@@ -404,7 +448,7 @@ private struct DuaListRow: View {
                 .frame(minWidth: 40, minHeight: 40)
                 .background(isCurrent ? AnyShapeStyle(Palette.gold.gradient) : AnyShapeStyle(Palette.gold.opacity(0.14)), in: RoundedRectangle(cornerRadius: 12))
             VStack(alignment: .leading, spacing: 3) {
-                DuaName(name: name).foregroundStyle(Palette.ink)
+                DuaName(name, in: book).foregroundStyle(Palette.ink)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) { status }
                     VStack(alignment: .leading, spacing: 4) { status }
@@ -431,37 +475,45 @@ private struct DuaListRow: View {
 }
 
 private struct DuaRow: View {
+    var book: LearnBook
     var dua: LearnDua
     var isRead: Bool
     var isCurrent = false
 
     var body: some View {
-        DuaListRow(number: DuaLibrary.shared.number(dua), name: dua.title, facts: dua.source[0], isRead: isRead, isCurrent: isCurrent)
+        DuaListRow(book: book, number: book.library.number(dua), name: dua.title, facts: dua.source[0] + (book == .hadith ? " · \(dua.strength)" : ""), isRead: isRead, isCurrent: isCurrent)
     }
 }
 
 // MARK: - A set
 
 private struct DuaSetView: View {
+    let book: LearnBook
     let group: DuaGroup
-    @AppStorage(DuaOption.last) private var last = ""
-    @AppStorage(DuaOption.read) private var read = DuasRead()
+    @AppStorage private var last: String
+    @AppStorage private var read: DuasRead
     @State private var place: DuaPlace?
     @State private var pickReciter = false
     @Environment(\.horizontalSizeClass) private var sizeClass
 
+    init(book: LearnBook, group: DuaGroup) {
+        (self.book, self.group) = (book, group)
+        _last = AppStorage(wrappedValue: "", book.last)
+        _read = AppStorage(wrappedValue: DuasRead(), book.read)
+    }
+
     var body: some View {
-        let duas = group.duas, current = DuaLibrary.shared.current(last: last, read: read)?.id
+        let duas = group.duas(in: book), current = book.library.current(last: last, read: read)?.id
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HeroCard {
-                    DuaName(name: group.name, isTitle: true).accessibilityAddTraits(.isHeader)
-                    Text("\(duas.count) duas · \(read.count(duas)) read").font(.footnote).opacity(0.8)
+                    DuaName(group.name(in: book), isTitle: true, in: book).accessibilityAddTraits(.isHeader)
+                    Text("\(duas.count) \(book.many) · \(read.count(duas)) read").font(.footnote).opacity(0.8)
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 12) {
                     ForEach(duas) { dua in
                         Button { place = DuaPlace(dua: dua.id, isQuranOnly: group == .quran) } label: {
-                            DuaRow(dua: dua, isRead: read.ids.contains(dua.id), isCurrent: dua.id == current)
+                            DuaRow(book: book, dua: dua, isRead: read.ids.contains(dua.id), isCurrent: dua.id == current)
                         }
                         .buttonStyle(.plain)
                     }
@@ -473,7 +525,7 @@ private struct DuaSetView: View {
             .frame(maxWidth: .infinity)
         }
         .dauraScreen(readable: false)
-        .navigationTitle(group == .quran ? "From the Qur’an" : group.name.en)
+        .navigationTitle(group == .quran ? "From the Qur’an" : group.name(in: book).en)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -482,12 +534,12 @@ private struct DuaSetView: View {
                     Button {
                         if isRead { read.ids.subtract(duas.map(\.id)) } else { read.ids.formUnion(duas.map(\.id)) }
                     } label: { Label(isRead ? "Mark All as Not Read" : "Mark All as Read", systemImage: isRead ? "circle" : "checkmark.circle") }
-                    DuaOptions(pickReciter: $pickReciter)
+                    DuaOptions(book: book, pickReciter: $pickReciter)
                 } label: { Label("More", systemImage: "ellipsis") }
             }
         }
         .modifier(DuaReciterSheet(isPresented: $pickReciter))
-        .navigationDestination(item: $place) { DuaPagesView(place: $0) }
+        .navigationDestination(item: $place) { DuaPagesView(book: book, place: $0) }
     }
 }
 
@@ -495,19 +547,24 @@ private struct DuaSetView: View {
 
 /// The duas side by side: a swipe or the buttons turn to the next and the previous one, also into another set.
 private struct DuaPagesView: View {
+    private let book: LearnBook
     private let duas: [LearnDua]
     /// The dua in view, which changes halfway through a swipe.
     @State private var index: Int?
     /// The dua the last swipe came to rest on.
     @State private var settled: Int
     @State private var pickReciter = false
-    @AppStorage(DuaOption.last) private var last = ""
-    @AppStorage(DuaOption.read) private var read = DuasRead()
-    @AppStorage(DuaOption.meaning) private var meaning = DuaMeaning.english
+    @AppStorage private var last: String
+    @AppStorage private var read: DuasRead
+    @AppStorage private var meaning: DuaMeaning
     @Environment(\.dismiss) private var dismiss
 
-    init(place: DuaPlace) {
-        duas = place.isQuranOnly ? DuaGroup.quran.duas : DuaLibrary.shared.duas
+    init(book: LearnBook, place: DuaPlace) {
+        self.book = book
+        _last = AppStorage(wrappedValue: "", book.last)
+        _read = AppStorage(wrappedValue: DuasRead(), book.read)
+        _meaning = AppStorage(wrappedValue: .standard, book.meaning)
+        duas = place.isQuranOnly ? DuaGroup.quran.duas(in: book) : book.library.duas
         let start = duas.firstIndex { $0.id == place.dua } ?? 0
         _index = State(initialValue: start)
         _settled = State(initialValue: start)
@@ -522,7 +579,7 @@ private struct DuaPagesView: View {
                 LazyHStack(spacing: 0) {
                     ForEach(duas.indices, id: \.self) { number in
                         ScrollView {
-                            DuaPage(dua: duas[number])
+                            DuaPage(book: book, dua: duas[number])
                                 .padding(.vertical, 8)
                                 .padding(.horizontal, 16)
                         }
@@ -540,7 +597,7 @@ private struct DuaPagesView: View {
             move
         }
         .dauraScreen(readable: false)
-        .navigationTitle(DuaGroup.set(dua.set).name.en)
+        .navigationTitle(DuaGroup.set(dua.set).name(in: book).en)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .tabBar) // room for the page
         // The bar cannot follow the scrolling of a page inside the pages, so it keeps the screen's colour.
@@ -553,7 +610,7 @@ private struct DuaPagesView: View {
                     Button { mark(dua, !isRead) } label: { Label(isRead ? "Mark as Not Read" : "Mark as Read", systemImage: isRead ? "circle" : "checkmark.circle") }
                     Button { UIPasteboard.general.string = dua.shared(meaning) } label: { Label("Copy", systemImage: "doc.on.doc") }
                     ShareLink(item: dua.shared(meaning)) { Label("Share", systemImage: "square.and.arrow.up") }
-                    DuaOptions(pickReciter: $pickReciter)
+                    DuaOptions(book: book, pickReciter: $pickReciter)
                 } label: { Label("More", systemImage: "ellipsis") }
             }
         }
@@ -592,7 +649,7 @@ private struct DuaPagesView: View {
                 } else {
                     turn(to: current + 1)
                 }
-            } label: { Text(isEnd ? "Finish" : "Next Dua").frame(maxWidth: .infinity) }.primaryActionStyle()
+            } label: { Text(isEnd ? "Finish" : book == .duas ? "Next Dua" : "Next Hadith").frame(maxWidth: .infinity) }.primaryActionStyle()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -611,20 +668,29 @@ private extension LearnDua {
 }
 
 private struct DuaPage: View {
+    let book: LearnBook
     let dua: LearnDua
     @State private var player = ArabicPlayer.shared
-    @AppStorage(DuaOption.read) private var read = DuasRead()
-    @AppStorage(DuaOption.meaning) private var meaning = DuaMeaning.english
-    @AppStorage(DuaOption.pronunciation) private var pronunciation = true
+    @AppStorage private var read: DuasRead
+    @AppStorage private var meaning: DuaMeaning
+    @AppStorage private var pronunciation: Bool
     @AppStorage(ArabicPlayer.reciterKey) private var reciter = ArabicPlayer.standardReciter
-    @AppStorage(DuaOption.voice) private var voice = DuaVoice.hamdan
+    @AppStorage private var voice: DuaVoice
+
+    init(book: LearnBook, dua: LearnDua) {
+        (self.book, self.dua) = (book, dua)
+        _read = AppStorage(wrappedValue: DuasRead(), book.read)
+        _meaning = AppStorage(wrappedValue: .standard, book.meaning)
+        _pronunciation = AppStorage(wrappedValue: true, book.pronunciation)
+        _voice = AppStorage(wrappedValue: .hamdan, book.voice)
+    }
 
     private var isPlaying: Bool { player.current?.hasPrefix("dua-\(dua.id)-") == true }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             heading
-            ForEach(Array(dua.lines.enumerated()), id: \.offset) { index, line in words(line, item: dua.items(voice)[index]) }
+            ForEach(Array(dua.lines.enumerated()), id: \.offset) { index, line in words(line, item: dua.items(voice, in: book)[index]) }
             source
             Text(dua.quran == nil ? "Read by \(voice.name), a computer voice from the UAE." : "Recited by \(MushafReciter.find(reciter).name).")
                 .font(.footnote).foregroundStyle(Palette.muted).padding(.horizontal, 14)
@@ -634,10 +700,10 @@ private struct DuaPage: View {
     private var heading: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 14) {
-                Text(DuaLibrary.shared.number(dua)).font(.headline.monospacedDigit()).foregroundStyle(Palette.goldDeep)
+                Text(book.library.number(dua)).font(.headline.monospacedDigit()).foregroundStyle(Palette.goldDeep)
                     .padding(.horizontal, 8).frame(minWidth: 44, minHeight: 40).background(Palette.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
                     .accessibilityHidden(true)
-                DuaName(name: dua.title, isTitle: true).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                DuaName(dua.title, isTitle: true, in: book).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 if read.ids.contains(dua.id) { Badge(text: "Read") }
                 playButton
             }
@@ -645,7 +711,7 @@ private struct DuaPage: View {
                 Divider()
                 Label {
                     if meaning == .urdu { DuaUrdu(dua.when.ur) } else { Text(meaning.of(dua.when)).font(.subheadline) }
-                } icon: { Image(systemName: "clock").foregroundStyle(Palette.goldDeep) }
+                } icon: { Image(systemName: book == .duas ? "clock" : "person.fill").foregroundStyle(Palette.goldDeep) }
                     .foregroundStyle(Palette.muted)
             }
         }
@@ -654,7 +720,7 @@ private struct DuaPage: View {
 
     private var playButton: some View {
         Button {
-            if isPlaying { player.stop() } else { player.playAll(dua.items(voice)) }
+            if isPlaying { player.stop() } else { player.playAll(dua.items(voice, in: book)) }
         } label: {
             ZStack {
                 if isPlaying, player.isLoading { ProgressView().tint(.white) } else { Image(systemName: isPlaying ? "stop.fill" : "play.fill") }

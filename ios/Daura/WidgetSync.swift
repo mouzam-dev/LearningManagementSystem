@@ -59,7 +59,10 @@ enum WidgetSync {
             let verse = text.verseIndex(forWord: word)
             playing = text.reference(verse)
         }
-        return .init(reader: QuranResume.title, place: QuranResume.place, reciter: audio.reciter.name,
+        // Its button goes on with the recitation, so that is the place it shows, once there is one.
+        let listening = ListeningPlace.now.map { ($0, MushafModel.shared.text?.chapter($0.surah)) }
+        return .init(reader: listening.map { $1?.name ?? "Surah \($0.surah)" } ?? QuranResume.title,
+                     place: listening.map { "\($1.map { "\($0.meaning) · " } ?? "")Ayah \($0.ayah)" } ?? QuranResume.place, reciter: audio.reciter.name,
                      state: state, playing: playing)
     }
 

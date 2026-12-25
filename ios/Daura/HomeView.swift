@@ -127,6 +127,7 @@ struct HomeView: View {
         .onChange(of: tab) { noteOpening() }
         // Names typed on lessons before there was a list of children become children here.
         .task { _ = QaidaLessonStore.shared }
+        .navigationDestination(isPresented: Bindable(ReadingAgain.shared).isShown) { QuranResumeReader() }
         .navigationDestination(isPresented: $showQaida) { QaidaHomeView() }
         .navigationDestination(isPresented: $showNazra) { NazraView() }
         .navigationDestination(isPresented: $showHifz) { HifzView() }
@@ -162,11 +163,12 @@ struct HomeView: View {
         case .quran:
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(title: "Qur'an")
-                // One card: the player while a recitation is on, otherwise continue reading.
+                // Reading and listening each have a place of their own.
+                QuranResumeCard()
                 if audio.state != .idle {
                     NowPlayingCard().transition(.opacity)
                 } else {
-                    QuranResumeCard().transition(.opacity)
+                    ListenCard().transition(.opacity)
                 }
             }
         case .children:
@@ -665,13 +667,39 @@ enum QuranResume {
         return "By surah, or page by page in a mushaf"
     }
 
-    /// Starts the chosen reciter from the place reading stopped.
+    /// The ayah to read on from: the one the microphone heard last or the user marked, if it is still there. Otherwise the ayah at the top of
+    /// the page, or in a mushaf the first that begins on it.
+    @MainActor static func verse(in text: MushafText, layout: MushafLayout? = nil) -> Int? {
+        let defaults = UserDefaults.standard, heard = (ReadingAyah.kept ?? ReadingAyah.marked).flatMap { text.verseFirst.indices.contains($0) ? $0 : nil }
+        // The app was closed in Reading Mode: it opens at that ayah, however far the page has moved since.
+        if ReadingAyah.isOpen, let heard { return heard }
+        if let kind {
+            guard let layout else { return nil }
+            let page = min(max(1, defaults.integer(forKey: kind.pageKey)), layout.pages)
+            if let heard {
+                let words = text.wordRange(heard)
+                if (layout.page(forWord: words.lowerBound)...layout.page(forWord: words.upperBound - 1)).contains(page) { return heard }
+            }
+            let first = layout.firstWord(onPage: page), verse = text.verseIndex(forWord: first)
+            let isNext = text.verseFirst[verse] < first && verse + 1 < text.verseFirst.count && layout.page(forWord: text.verseFirst[verse + 1]) == page
+            return isNext ? verse + 1 : verse
+        }
+        guard isFlowing else { return nil }
+        let top = text.verseIndex(surah: max(1, defaults.integer(forKey: "flowing.surah")), ayah: max(1, defaults.integer(forKey: "flowing.ayah")))
+        // The word being read is some lines below the top.
+        guard let top, let heard, heard >= top, heard - top <= 15, text.verseSurah[heard] == text.verseSurah[top] else { return top }
+        return heard
+    }
+
+    /// Goes on with the recitation where it stopped, or from the reading place the first time.
     @MainActor static func listen() async {
         let model = MushafModel.shared
         await model.load(kind ?? .fifteen)
         guard let text = model.text else { return }
         var verse = 0
-        if let kind, let layout = model.layouts[kind] {
+        if let place = ListeningPlace.now {
+            verse = text.verseIndex(surah: place.surah, ayah: place.ayah) ?? 0
+        } else if let kind, let layout = model.layouts[kind] {
             let page = max(1, UserDefaults.standard.integer(forKey: kind.pageKey))
             let first = layout.firstWord(onPage: page)
             verse = text.verseIndex(forWord: first)
@@ -685,40 +713,115 @@ enum QuranResume {
     }
 }
 
-/// The reader opened last, at the place you stopped, with a button to listen from there.
+/// The reader used last, at the recitation.
+private struct ListeningReader: View {
+    let verse: (surah: Int, ayah: Int)?
+
+    var body: some View {
+        if let kind = QuranResume.kind {
+            MushafReaderView(kind: kind, listeningTo: verse.flatMap { MushafModel.shared.text?.verseIndex(surah: $0.surah, ayah: $0.ayah) })
+        } else if let verse {
+            FlowingReaderView(startSurah: verse.surah, startAyah: verse.ayah, listening: true)
+        } else {
+            FlowingReaderView()
+        }
+    }
+}
+
+/// The reader opened last, at the place you stopped reading.
+/// The reader used last, in Reading Mode. The first time, there is the page to look at.
+private struct QuranResumeReader: View {
+    @State private var kind = QuranResume.kind
+
+    var body: some View {
+        if let kind { MushafReaderView(kind: kind, reading: true) } else { FlowingReaderView(reading: QuranResume.isFlowing) }
+    }
+}
+
 private struct QuranResumeCard: View {
-    @State private var starting = false
     @AppStorage(SupportLanguage.key) private var language = SupportLanguage.english
-    private var audio: MushafAudio { .shared }
+    @AppStorage("flowing.surah") private var surah = 1
+    @AppStorage("flowing.ayah") private var saved = 1
+    @AppStorage(ReadingAyah.key) private var heard = 0
+    @AppStorage(ReadingAyah.markKey) private var marked = 0
     private var model: MushafModel { .shared }
+
+    /// Where Reading Mode will begin.
+    private var ayah: Int {
+        _ = (saved, heard, marked)
+        guard let text = model.text, let verse = QuranResume.verse(in: text) else { return saved }
+        return text.verseAyah[verse]
+    }
 
     private var kind: MushafKind? { QuranResume.kind }
 
     /// Where reading stopped, on one line: the surah and ayah, or the mushaf and page.
     private var title: String {
-        let defaults = UserDefaults.standard
-        if let kind { return "\(kind.title) · Page \(max(1, defaults.integer(forKey: kind.pageKey)))" }
+        if let kind { return "\(kind.title) · Page \(max(1, UserDefaults.standard.integer(forKey: kind.pageKey)))" }
         guard QuranResume.isFlowing else { return QuranResume.title }
-        if let urduTitle { return urduTitle }
-        return "\(QuranResume.title) · Ayah \(max(1, defaults.integer(forKey: "flowing.ayah")))"
+        return urduTitle ?? "\(QuranResume.title) · Ayah \(max(1, ayah))"
     }
 
     /// The same in Urdu, when that is the supporting language and the line names a surah.
     private var urduTitle: String? {
         guard language == .urdu, kind == nil, QuranResume.isFlowing else { return nil }
-        let defaults = UserDefaults.standard
-        return model.text?.chapter(max(1, defaults.integer(forKey: "flowing.surah")))
-            .map { "\($0.urdu) · آیت \(max(1, defaults.integer(forKey: "flowing.ayah")))" }
+        return model.text?.chapter(max(1, surah)).map { "\($0.urdu) · آیت \(max(1, ayah))" }
+    }
+
+    var body: some View {
+        NavigationLink {
+            QuranResumeReader()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "book.fill")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(Palette.gold)
+                    .frame(width: 56, height: 56)
+                    .background(Palette.gold.opacity(0.13), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Continue Reading").font(.caption.weight(.semibold)).foregroundStyle(Palette.gold)
+                    Text(title).font(.headline).urdu(urduTitle != nil).foregroundStyle(Palette.ink).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens Reading Mode where you left off")
+        .card(padding: 14)
+        .task { await model.load(kind ?? .fifteen) }
+    }
+}
+
+/// Where the recitation stopped, with a button to go on.
+private struct ListenCard: View {
+    @State private var starting = false
+    @AppStorage(SupportLanguage.key) private var language = SupportLanguage.english
+    @AppStorage(ListeningPlace.surahKey) private var surah = 0
+    @AppStorage(ListeningPlace.ayahKey) private var ayah = 1
+    private var audio: MushafAudio { .shared }
+    private var model: MushafModel { .shared }
+
+    private var urduTitle: String? {
+        guard language == .urdu, surah > 0 else { return nil }
+        return model.text?.chapter(surah).map { "\($0.urdu) · آیت \(ayah)" }
+    }
+    private var title: String {
+        guard surah > 0 else { return "Listen to the Qur'an" }
+        return urduTitle ?? "\(model.text?.chapter(surah)?.name ?? "Surah \(surah)") · Ayah \(ayah)"
     }
 
     var body: some View {
         HStack(spacing: 14) {
             NavigationLink {
-                if let kind { MushafReaderView(kind: kind) } else { FlowingReaderView() }
+                ListeningReader(verse: surah > 0 ? (surah, ayah) : nil)
             } label: {
                 HStack(spacing: 14) {
                     ReciterAvatar(reciter: audio.reciter, size: 56)
                     VStack(alignment: .leading, spacing: 4) {
+                        if surah > 0 { Text("Continue Listening").font(.caption.weight(.semibold)).foregroundStyle(Palette.green) }
                         Text(title).font(.headline).urdu(urduTitle != nil).foregroundStyle(Palette.ink).lineLimit(1)
                         Label(audio.reciter.name, systemImage: "person.wave.2")
                             .font(.subheadline)
@@ -730,26 +833,23 @@ private struct QuranResumeCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Opens the Qur'an where you left off")
+            .accessibilityHint("Opens the Qur'an where the recitation stopped")
 
-            if audio.state == .idle {
-                Button { Task { await listen() } } label: {
-                    ZStack {
-                        if starting {
-                            ProgressView().tint(.white)
-                        } else {
-                            Image(systemName: "play.fill").font(.body.weight(.semibold)).foregroundStyle(.white)
-                        }
+            Button { Task { await listen() } } label: {
+                ZStack {
+                    if starting {
+                        ProgressView().tint(.white)
+                    } else {
+                        Image(systemName: "play.fill").font(.body.weight(.semibold)).foregroundStyle(.white)
                     }
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(Palette.green))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Listen from here")
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Palette.green))
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(surah > 0 ? "Continue listening" : "Listen")
         }
         .card(padding: 14)
-        .task { await model.load(kind ?? .fifteen) }
     }
 
     private func listen() async {
@@ -765,6 +865,12 @@ private struct NowPlayingCard: View {
     private var audio: MushafAudio { .shared }
     private var model: MushafModel { .shared }
 
+    private var verse: (surah: Int, ayah: Int)? {
+        guard let word = audio.word, let text = model.text else { return nil }
+        let verse = text.verseIndex(forWord: word)
+        return (text.verseSurah[verse], text.verseAyah[verse])
+    }
+
     private var reference: String {
         guard let word = audio.word, let text = model.text else { return "Starting…" }
         let verse = text.verseIndex(forWord: word)
@@ -775,7 +881,7 @@ private struct NowPlayingCard: View {
     var body: some View {
         HStack(spacing: 12) {
             NavigationLink {
-                if let kind = QuranResume.kind { MushafReaderView(kind: kind) } else { FlowingReaderView() }
+                ListeningReader(verse: verse)
             } label: {
                 HStack(spacing: 12) {
                     ReciterAvatar(reciter: audio.reciter, size: 52)
