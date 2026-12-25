@@ -1,6 +1,7 @@
 package com.mujassir.daura.core.design
 
 import android.content.res.AssetManager
+import android.graphics.Typeface
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -47,6 +48,9 @@ enum class ArabicFont(val key: String, val title: String, val detail: String, pr
 
     fun family(assets: AssetManager): FontFamily = asset?.let { name -> loaded.getOrPut(name) { FontFamily(Font(name, assets)) } } ?: FontFamily.Default
 
+    /** For drawing without Compose. */
+    fun typeface(assets: AssetManager): Typeface = asset?.let { name -> faces.getOrPut(name) { Typeface.createFromAsset(assets, name) } } ?: Typeface.DEFAULT
+
     /**
      * [text] in this face. The two Qur'an fonts have blank glyphs or black dots for much that is not in the Qur'an, and
      * Android would show those rather than fall back. So digits and punctuation, and any word with a letter they lack,
@@ -81,6 +85,7 @@ enum class ArabicFont(val key: String, val title: String, val detail: String, pr
     }
 
     companion object {
+        private val faces = java.util.concurrent.ConcurrentHashMap<String, Typeface>()
         private val loaded = java.util.concurrent.ConcurrentHashMap<String, FontFamily>()
         fun of(key: String) = entries.firstOrNull { it.key == key } ?: IndoPak
 

@@ -156,6 +156,9 @@ class PageGeometry(val ink: PageInk, val width: Float, val height: Float, privat
     fun bands(verse: Int): List<Rect> = cells.filter { it.word.verse == verse }.groupBy { it.line }.values.map { box(it.first()).copy(left = it.last().left) }
     fun cell(word: Int): Cell? = cells.firstOrNull { it.word.id == word }
 
+    /** The words in the line of a word. */
+    fun lineOf(id: Int): List<Int> = cell(id)?.let { cell -> byLine[cell.line]?.map { it.word.id } }.orEmpty()
+
     /** The word touched, or the nearest in its line. null beside the text. */
     fun wordAt(at: Offset): InkWord? {
         val line = byLine[((at.y - top) / lineHeight).let { if (it < 0) -1 else it.toInt() }] ?: return null
@@ -191,7 +194,7 @@ interface AyahActions {
 /** One page, set line for line like the printed one. */
 @Composable
 fun MushafPage(
-    geometry: PageGeometry, marks: State<PageMarks>, bookmarked: Set<Int>, modifier: Modifier = Modifier, actions: AyahActions, onBlank: () -> Unit,
+    geometry: PageGeometry, marks: State<PageMarks>, bookmarked: Set<Int>, modifier: Modifier = Modifier, /** null: a tap is not for the page. */ actions: AyahActions?, onBlank: () -> Unit,
     /** Set when TalkBack is on: each ayah is then a thing of its own. */
     describe: ((Int) -> String)? = null,
 ) {
@@ -201,14 +204,28 @@ fun MushafPage(
     val blank = rememberUpdatedState(onBlank)
     Box(
         modifier.requiredSize(with(density) { geometry.width.toDp() }, with(density) { geometry.height.toDp() })
-            .pointerInput(geometry) {
+            .then(if (actions == null) Modifier else Modifier.pointerInput(geometry) {
                 detectTapGestures(
-                    onTap = { at -> geometry.wordAt(at)?.let { acting.value.tap(it.verse) } ?: blank.value() },
-                    onLongPress = { at -> geometry.wordAt(at)?.let { acting.value.more(it.verse) } },
+                    onTap = { at -> geometry.wordAt(at)?.let { acting.value?.tap(it.verse) } ?: blank.value() },
+                    onLongPress = { at -> geometry.wordAt(at)?.let { acting.value?.more(it.verse) } },
                 )
-            },
+            }),
     ) {
-        Canvas(Modifier.matchParentSize()) { drawMarks(geometry, marks.value, colors) }
+        // In Reading Mode the word has the same gloss as in the surahs.
+        val mark = LocalReadingMark.current
+        /** Around the words that are marked, as far as they are in their first line, or in the one after it. */
+        fun place(next: Int): ReadPlace? {
+            val more = 2 * density.density
+            val cells = marks.value.word?.let { word -> (word until word + mark!!.words).mapNotNull(geometry::cell) }.orEmpty()
+            val inLine = cells.filter { it.line == cells.first().line + next }.map(geometry::box)
+            if (inLine.isEmpty()) return null
+            return ReadPlace(Rect(inLine.minOf { it.left } - more, inLine[0].top - more, inLine.maxOf { it.right } + more, inLine[0].bottom + more), cells.first().line + next)
+        }
+        val gloss = if (mark != null) rememberReadGloss { place(0) } to rememberReadGloss { place(1) } else null
+        Canvas(Modifier.matchParentSize()) {
+            if (gloss == null) { drawMarks(geometry, marks.value, colors); return@Canvas }
+            for (one in gloss.toList()) with(one) { draw(colors.isDark, mark!!.glow) }
+        }
         val brush = remember(geometry) { PagePaints(geometry) }
         Canvas(Modifier.matchParentSize()) { drawPage(geometry, brush, bookmarked, colors) }
         if (describe != null) for (verse in geometry.ink.verses) {
@@ -220,8 +237,8 @@ fun MushafPage(
                     .semantics {
                         contentDescription = describe(verse)
                         traversalIndex = verse.toFloat()
-                        onClick("Choose") { acting.value.tap(verse); true }
-                        customActions = listOf(CustomAccessibilityAction("More for this ayah") { acting.value.more(verse); true })
+                        onClick("Choose") { acting.value?.tap(verse); true }
+                        customActions = listOf(CustomAccessibilityAction("More for this ayah") { acting.value?.more(verse); true })
                     },
             )
         }

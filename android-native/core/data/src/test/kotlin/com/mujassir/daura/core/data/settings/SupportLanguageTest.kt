@@ -20,7 +20,7 @@ class SupportLanguageTest {
     @Test fun `choosing one also turns the translations to it`() {
         assertEquals(SupportLanguage.English, support.now)
         support.choose(SupportLanguage.Urdu)
-        assertEquals(listOf("ur", "ur"), listOf(settings[Settings.salahLanguage], settings[Settings.duaLanguage]))
+        assertEquals(listOf("ur", "ur", "ur"), listOf(settings[Settings.salahLanguage], settings[Settings.duaLanguage], settings[Settings.hadithLanguage]))
         support.chose("ur")
         assertNull(support.offer.value)
         support.choose(SupportLanguage.English)

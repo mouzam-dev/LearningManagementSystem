@@ -275,7 +275,7 @@ internal fun Note(text: String) = Text(text, Modifier.padding(horizontal = 20.dp
 @Composable
 fun TranslationSheet(listen: ListenViewModel, onClose: () -> Unit) {
     val listening by listen.listening.collectAsStateWithLifecycle()
-    val shown = listening.translation.takeIf { listening.isShown }
+    val shown = listening.translation.takeIf { listening.isShown || listening.isHeard }
     ModalBottomSheet(onClose, containerColor = Daura.colors.canvas) {
         SheetTitle("Translation")
         LazyColumn {

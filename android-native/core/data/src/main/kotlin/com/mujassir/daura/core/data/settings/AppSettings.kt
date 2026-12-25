@@ -82,6 +82,8 @@ class AppSettings @Inject constructor(private val store: DataStore<Preferences>,
 object Settings {
     val appearance = setting("appearance", "system")
     val arabicFont = setting("arabic.font", "indopak")
+    /** The version whose news were shown last, or that was installed first. */
+    val newsSeen = setting("news.seen", "")
     /** Whether the letters a tajweed rule falls on are coloured, reading ayah by ayah. */
     val tajweed = setting("quran.tajweed", false)
     /** Whose colours: `tarteel`, `mushaf` or `qamar`. */
@@ -91,6 +93,8 @@ object Settings {
     val salahLanguage = setting("salah.language", "en")
     /** Of the meanings in Duas, in the same way. */
     val duaLanguage = setting("dua.meaning", "en")
+    /** Of the meanings in Hadith. Empty until chosen: then that of the whole app. */
+    val hadithLanguage = setting("hadith.meaning", "")
 
     val placeLat = setting("place.lat", 0.0)
     val placeLng = setting("place.lng", 0.0)
@@ -98,6 +102,9 @@ object Settings {
     val azan = setting("azan", false)
     /** The parent is signed in, and has not agreed to the family's terms yet. The family feature keeps it. */
     val familyConsentMissing = setting("family.consentMissing", false)
+
+    /** Reading Mode follows the user's own reading. */
+    val readingMic = setting("quran.readingMic", false)
 
     // For each person: use `.of(person)`.
     val todayLayout = setting("today.layout", "")
@@ -109,6 +116,14 @@ object Settings {
     fun mushafPage(kind: String) = setting("mushaf.$kind.page", 0)
     /** The place kept in one mushaf page change, so that Today and widgets can show it: "surah:ayah". */
     val lastPlace = setting("quran.lastPlace", "")
+    /** The ayah the microphone heard last in Reading Mode, "surah:ayah"; empty once the page was moved in another way. */
+    val heardPlace = setting("quran.heardPlace", "")
+    /** The words marked with a long press in Reading Mode, "surah:ayah:word:words", the word counted as the reciters do. The app opens there again when it was closed in Reading Mode. */
+    val readingMark = setting("quran.readingMark", "")
+    /** Reading Mode is open, or was when the app was closed. */
+    val readingOpen = setting("quran.readingOpen", false)
+    /** The ayah the recitation was last at, "surah:ayah". Reading has a place of its own. */
+    val listenPlace = setting("listen.place", "")
 
     val qaidaPage = setting("qaida-page", 0)
     val qaidaStarted = setting("qaida-started", false)

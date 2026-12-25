@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.mujassir.daura.core.audio.Reciter
 import com.mujassir.daura.core.audio.arabic.ArabicPlayer
 import com.mujassir.daura.core.content.prayer.DuaVoice
+import com.mujassir.daura.core.content.prayer.LearnBook
 import com.mujassir.daura.core.content.prayer.LearnDuas
 import com.mujassir.daura.core.content.prayer.PrayerBooks
 import com.mujassir.daura.core.content.prayer.SalahLanguage
@@ -25,35 +26,40 @@ import kotlinx.coroutines.launch
 
 internal data class DuaOptions(val language: SalahLanguage, val pronunciation: Boolean, val voice: DuaVoice, /** For the duas from the Qur'an, the same as in Learn Arabic. */ val reciter: Int)
 
-/** What every screen of Duas needs. */
 @HiltViewModel
-class LearnDuaModel @Inject constructor(books: PrayerBooks, val player: ArabicPlayer, private val settings: AppSettings, private val support: SupportLanguages) : ViewModel() {
-    private val _duas = MutableStateFlow(books.learnDuasNow)
+class LearnDuaModel @Inject constructor(books: PrayerBooks, player: ArabicPlayer, settings: AppSettings, support: SupportLanguages) : LearnBookModel(LearnBook.Duas, books, player, settings, support)
+
+@HiltViewModel
+class LearnHadithModel @Inject constructor(books: PrayerBooks, player: ArabicPlayer, settings: AppSettings, support: SupportLanguages) : LearnBookModel(LearnBook.Hadith, books, player, settings, support)
+
+/** What every screen of Duas and of Hadith needs. */
+abstract class LearnBookModel(val book: LearnBook, books: PrayerBooks, val player: ArabicPlayer, private val settings: AppSettings, private val support: SupportLanguages) : ViewModel() {
+    private val meaning = if (book == LearnBook.Duas) Settings.duaLanguage else Settings.hadithLanguage
+    private val spoken = setting("${book.key}.pronunciation", true)
+    private val speaker = setting("${book.key}.voice", "hamdan")
+    private val opened = setting("${book.key}.last", "")
+    private val seen = setting("${book.key}.read", "")
+    private fun language(key: String) = SalahLanguage.of(key.ifEmpty { support.now.key })
+
+    private val _duas = MutableStateFlow(books.learnNow(book))
     val duas: StateFlow<LearnDuas?> = _duas
 
-    private fun options() = DuaOptions(SalahLanguage.of(settings[Settings.duaLanguage]), settings[PRONUNCIATION], DuaVoice.of(settings[VOICE]), settings[ArabicPlayer.RECITER])
-    internal val options: StateFlow<DuaOptions> = combine(settings.flow(Settings.duaLanguage), settings.flow(PRONUNCIATION), settings.flow(VOICE), settings.flow(ArabicPlayer.RECITER)) { language, pronunciation, voice, reciter ->
-        DuaOptions(SalahLanguage.of(language), pronunciation, DuaVoice.of(voice), reciter)
+    private fun options() = DuaOptions(language(settings[meaning]), settings[spoken], DuaVoice.of(settings[speaker]), settings[ArabicPlayer.RECITER])
+    internal val options: StateFlow<DuaOptions> = combine(settings.flow(meaning), settings.flow(spoken), settings.flow(speaker), settings.flow(ArabicPlayer.RECITER)) { key, pronunciation, voice, reciter ->
+        DuaOptions(language(key), pronunciation, DuaVoice.of(voice), reciter)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, options())
-    val read: StateFlow<SalahRead> = settings.flow(READ).map(SalahRead::of).stateIn(viewModelScope, SharingStarted.Eagerly, SalahRead.of(settings[READ]))
+    val read: StateFlow<SalahRead> = settings.flow(seen).map(SalahRead::of).stateIn(viewModelScope, SharingStarted.Eagerly, SalahRead.of(settings[seen]))
     /** The dua opened last. */
-    val last: StateFlow<String> = settings.flow(LAST).stateIn(viewModelScope, SharingStarted.Eagerly, settings[LAST])
+    val last: StateFlow<String> = settings.flow(opened).stateIn(viewModelScope, SharingStarted.Eagerly, settings[opened])
 
-    init { viewModelScope.launch { _duas.value = books.learnDuas() } }
+    init { viewModelScope.launch { _duas.value = books.learn(book) } }
 
-    fun choose(language: SalahLanguage) { settings[Settings.duaLanguage] = language.key; support.chose(language.key) }
-    fun pronunciation(on: Boolean) { settings[PRONUNCIATION] = on }
-    fun choose(voice: DuaVoice) { player.stop(); settings[VOICE] = voice.key }
+    fun choose(language: SalahLanguage) { settings[meaning] = language.key; support.chose(language.key) }
+    fun pronunciation(on: Boolean) { settings[spoken] = on }
+    fun choose(voice: DuaVoice) { player.stop(); settings[speaker] = voice.key }
     fun choose(reciter: Reciter) { player.stop(); settings[ArabicPlayer.RECITER] = reciter.id }
 
-    fun mark(duas: Collection<String>, isRead: Boolean) { settings[READ] = SalahRead.of(settings[READ]).with(duas, isRead).toString() }
-    fun opened(dua: String) { settings[LAST] = dua }
-    fun startAgain() { settings[READ] = ""; settings[LAST] = "" }
-
-    private companion object {
-        val PRONUNCIATION = setting("dua.pronunciation", true)
-        val VOICE = setting("dua.voice", "hamdan")
-        val LAST = setting("dua.last", "")
-        val READ = setting("dua.read", "")
-    }
+    fun mark(duas: Collection<String>, isRead: Boolean) { settings[seen] = SalahRead.of(settings[seen]).with(duas, isRead).toString() }
+    fun open(dua: String) { settings[opened] = dua }
+    fun startAgain() { settings[seen] = ""; settings[opened] = "" }
 }

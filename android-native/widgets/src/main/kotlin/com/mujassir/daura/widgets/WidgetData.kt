@@ -122,8 +122,9 @@ class WidgetData @Inject constructor(
 
     private fun readingText(person: String): Flow<ReadingText?> {
         val numbers = listOf(Settings.flowingSurah, Settings.flowingAyah) + MushafKind.entries.map { Settings.mushafPage(it.key) }
-        val key = combine(settings.flow(Settings.lastReader.of(person)), combine(numbers.map { settings.flow(it.of(person)) }) { it.joinToString() }) { reader, at ->
-            if (reader.isEmpty()) null else "$reader, $at"
+        // Its button goes on with the recitation, so that is the place it shows, once there is one.
+        val key = combine(settings.flow(Settings.lastReader.of(person)), combine(numbers.map { settings.flow(it.of(person)) }) { it.joinToString() }, settings.flow(Settings.listenPlace.of(person))) { reader, at, heard ->
+            if (heard.isNotEmpty()) "listening, $heard" else if (reader.isEmpty()) null else "$reader, $at"
         }
         return key.distinctUntilChanged().flatMapLatest { place ->
             flow {
@@ -131,7 +132,7 @@ class WidgetData @Inject constructor(
                 val kept = keep(READING.of(person), ReadingText.serializer())
                 if (kept?.key == place) return@flow emit(kept)
                 // Only after somebody read on, and then the app has the text in memory.
-                val now = reading.now(person) ?: return@flow emit(null)
+                val now = reading.listening(person) ?: return@flow emit(null)
                 emit(ReadingText(place, now.title, now.detail).also { keep(READING.of(person), ReadingText.serializer(), it) })
             }.catch { Log.w(TAG, "The reading place could not be read", it); emit(null) }
         }

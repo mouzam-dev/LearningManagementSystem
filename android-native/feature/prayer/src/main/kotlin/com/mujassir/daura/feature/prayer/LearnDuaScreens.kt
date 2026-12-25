@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
@@ -91,6 +92,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mujassir.daura.core.audio.Reciter
 import com.mujassir.daura.core.audio.arabic.ArabicPlayer
 import com.mujassir.daura.core.content.prayer.DuaVoice
+import com.mujassir.daura.core.content.prayer.LearnBook
 import com.mujassir.daura.core.content.prayer.LearnDua
 import com.mujassir.daura.core.content.prayer.LearnDuas
 import com.mujassir.daura.core.content.prayer.SalahLanguage
@@ -109,11 +111,11 @@ import com.mujassir.daura.core.design.Routes
 import kotlinx.coroutines.launch
 
 // Duas, in the look of Learn Salah: sets of a few duas, and each dua on a page of its own with its sound, its meaning and where
-// it is from. A child's view keeps the earlier list (DuasScreen) for now, and Ask AI opens a dua there.
+// it is from. Hadith is a second book on the same screens. A child's view keeps the earlier list (DuasScreen) for now, and Ask AI opens a dua there.
 
 /** The menu with the options that every screen has. [first] and [last]: the screen's own entries. */
 @Composable
-private fun DuaMenu(model: LearnDuaModel, first: @Composable (close: () -> Unit) -> Unit = {}, last: @Composable (close: () -> Unit) -> Unit = {}) {
+private fun DuaMenu(model: LearnBookModel, first: @Composable (close: () -> Unit) -> Unit = {}, last: @Composable (close: () -> Unit) -> Unit = {}) {
     var isOpen by remember { mutableStateOf(false) }
     var reciters by rememberSaveable { mutableStateOf(false) }
     val options by model.options.collectAsStateWithLifecycle()
@@ -126,9 +128,9 @@ private fun DuaMenu(model: LearnDuaModel, first: @Composable (close: () -> Unit)
             for (one in SalahLanguage.entries) DropdownMenuItem({ Text(one.title) }, { model.choose(one); close() }, leadingIcon = { RadioButton(options.language == one, null) })
             HorizontalDivider(color = Daura.colors.line)
             Toggle("Pronunciation", options.pronunciation, model::pronunciation)
-            DropdownMenuItem({ Column { Text("Reciter"); Text(Reciter.find(options.reciter).name, style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted) } }, { close(); reciters = true })
+            if (model.book == LearnBook.Duas) DropdownMenuItem({ Column { Text("Reciter"); Text(Reciter.find(options.reciter).name, style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted) } }, { close(); reciters = true })
             HorizontalDivider(color = Daura.colors.line)
-            MenuTitle("Voice for hadith duas")
+            MenuTitle(if (model.book == LearnBook.Duas) "Voice for hadith duas" else "Voice")
             for (one in DuaVoice.entries) DropdownMenuItem({ Text(one.detail) }, { model.choose(one); close() }, leadingIcon = { RadioButton(options.voice == one, null) })
             last(close)
         }
@@ -157,13 +159,15 @@ private fun ReciterSheet(chosen: Int, onChoose: (Reciter) -> Unit, onClose: () -
 }
 
 @Composable
-private fun DuaCard(dua: LearnDua, duas: LearnDuas, language: SalahLanguage, read: SalahRead, current: String?, modifier: Modifier, onOpen: () -> Unit) =
-    ListCard(duas.number(dua), dua.title, language, dua.source[0], dua.id in read.topics, dua.id == current, modifier, onOpen = onOpen)
+private fun DuaCard(dua: LearnDua, duas: LearnDuas, language: SalahLanguage, read: SalahRead, current: String?, book: LearnBook, modifier: Modifier, onOpen: () -> Unit) =
+    ListCard(duas.number(dua), dua.title, language, dua.source[0] + if (book == LearnBook.Hadith) " · ${dua.strength}" else "", dua.id in read.topics, dua.id == current, modifier, onOpen = onOpen)
+
+private fun LearnBook.route(id: String, quranOnly: Boolean = false): Any = if (this == LearnBook.Duas) Routes.LearnDua(id, quranOnly) else Routes.OneHadith(id)
 
 // The sets
 
 @Composable
-fun LearnDuasScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: LearnDuaModel = hiltViewModel()) {
+fun LearnDuasScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: LearnBookModel = hiltViewModel<LearnDuaModel>()) {
     val duas by model.duas.collectAsStateWithLifecycle()
     val options by model.options.collectAsStateWithLifecycle()
     val read by model.read.collectAsStateWithLifecycle()
@@ -171,7 +175,8 @@ fun LearnDuasScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: LearnDuaMo
     var query by rememberSaveable { mutableStateOf("") }
     var asksReset by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
-    DauraScreen("Duas", onBack, {
+    val book = model.book
+    DauraScreen(book.title, onBack, {
         DuaMenu(model, last = { close ->
             if (read.topics.isNotEmpty()) {
                 HorizontalDivider(color = Daura.colors.line)
@@ -179,12 +184,12 @@ fun LearnDuasScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: LearnDuaMo
             }
         })
     }, widest = Dp.Infinity) { padding ->
-        val duas = duas ?: return@DauraScreen LoadingState("Opening the duas…")
+        val duas = duas ?: return@DauraScreen LoadingState("Opening the ${model.book.many}…")
         val current = remember(duas, last, read) { duas.current(last, read) }
         val found = remember(duas, query) { if (query.isBlank()) null else duas.find(query) }
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             OutlinedTextField(
-                query, { query = it }, Modifier.widthIn(max = 1180.dp).fillMaxWidth().padding(horizontal = 16.dp), placeholder = { Text("Search duas") }, singleLine = true, shape = CircleShape,
+                query, { query = it }, Modifier.widthIn(max = 1180.dp).fillMaxWidth().padding(horizontal = 16.dp), placeholder = { Text("Search ${book.many}") }, singleLine = true, shape = CircleShape,
                 leadingIcon = { Icon(Icons.Rounded.Search, null) }, trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Close, "Clear") } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions { focus.clearFocus() },
             )
@@ -192,46 +197,46 @@ fun LearnDuasScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: LearnDuaMo
             BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
                 val columns = (maxWidth / 320.dp).toInt().coerceIn(1, 3)
                 LazyColumn(Modifier.widthIn(max = 1180.dp), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, padding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (found != null) return@LazyColumn cards(found, columns) { dua, modifier -> DuaCard(dua, duas, options.language, read, null, modifier) { onOpen(Routes.LearnDua(dua.id)) } }
-                    item("cover") { Cover(duas, options, read) }
-                    duas.next(last, read)?.let { dua -> item("next") { GoOn(dua.title, "Dua ${duas.number(dua)}", options.language, last.isEmpty()) { onOpen(Routes.LearnDua(dua.id)) } } }
+                    if (found != null) return@LazyColumn cards(found, columns) { dua, modifier -> DuaCard(dua, duas, options.language, read, null, book, modifier) { onOpen(book.route(dua.id)) } }
+                    item("cover") { Cover(duas, options, read, book) }
+                    duas.next(last, read)?.let { dua -> item("next") { GoOn(dua.title, "${book.one} ${duas.number(dua)}", options.language, last.isEmpty()) { onOpen(book.route(dua.id)) } } }
                     item("title") {
                         Column(Modifier.padding(top = 4.dp)) {
-                            Text("Duas for every day", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text("${duas.sets.size} sets · ${duas.duas.size} duas · ${duas.duas.count { it.id in read.topics }} read", style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted)
+                            Text(book.heading, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("${duas.sets.size} sets · ${duas.duas.size} ${book.many} · ${duas.duas.count { it.id in read.topics }} read", style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted)
                         }
                     }
-                    cards(duas.sets.map { it.id } + LearnDuas.QURAN, columns) { set, modifier ->
+                    cards(duas.sets.map { it.id } + if (book == LearnBook.Duas) listOf(LearnDuas.QURAN) else emptyList(), columns) { set, modifier ->
                         val all = duas.of(set)
                         val done = all.count { it.id in read.topics }.takeIf { set != LearnDuas.QURAN } ?: 0
                         val isBegun = done in 1 until all.size
                         ListCard(
                             if (set == LearnDuas.QURAN) "" else "${duas.sets.indexOfFirst { it.id == set } + 1}", duas.name(set), options.language,
-                            "${all.size} duas" + if (set == LearnDuas.QURAN) " from the sets above" else if (isBegun) " · $done read" else "",
+                            "${all.size} ${book.many}" + if (set == LearnDuas.QURAN) " from the sets above" else if (isBegun) " · $done read" else "",
                             done == all.size, current?.set == set, modifier, if (isBegun) done.toFloat() / all.size else null, if (set == LearnDuas.QURAN) Icons.AutoMirrored.Rounded.MenuBook else null,
-                        ) { onOpen(Routes.LearnDuaSet(set)) }
+                        ) { onOpen(if (book == LearnBook.Duas) Routes.LearnDuaSet(set) else Routes.HadithSet(set)) }
                     }
-                    item("source") { Text("Each dua shows the ayah or hadith it is from.", style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted) }
+                    item("source") { Text(book.footer, style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted) }
                 }
             }
         }
     }
-    if (asksReset) ConfirmDialog("Start the duas again?", "All duas are marked as not read.", "Start Again", { asksReset = false; model.startAgain() }, { asksReset = false })
+    if (asksReset) ConfirmDialog("Start the ${book.many} again?", "All ${book.many} are marked as not read.", "Start Again", { asksReset = false; model.startAgain() }, { asksReset = false })
 }
 
 @Composable
-private fun Cover(duas: LearnDuas, options: DuaOptions, read: SalahRead) = HeroCard {
+private fun Cover(duas: LearnDuas, options: DuaOptions, read: SalahRead, book: LearnBook) = HeroCard {
     ArabicText(duas.cover.ar, size = 26.sp, color = Color.White)
     if (options.pronunciation) Text(duas.cover.tr, Modifier.padding(vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic, color = Color.White.copy(alpha = 0.88f))
     SalahRichText(duas.cover.meaning, options.language, color = Color.White, ruling = null)
     Text("Qur’an, ${duas.cover.source}", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.88f))
-    ReadBar(duas.duas.count { it.id in read.topics }, duas.duas.size, "duas")
+    ReadBar(duas.duas.count { it.id in read.topics }, duas.duas.size, book.many)
 }
 
 // A set
 
 @Composable
-fun LearnDuaSetScreen(set: String, onBack: () -> Unit, onOpen: (Any) -> Unit, model: LearnDuaModel = hiltViewModel()) {
+fun LearnDuaSetScreen(set: String, onBack: () -> Unit, onOpen: (Any) -> Unit, model: LearnBookModel = hiltViewModel<LearnDuaModel>()) {
     val duas by model.duas.collectAsStateWithLifecycle()
     val options by model.options.collectAsStateWithLifecycle()
     val read by model.read.collectAsStateWithLifecycle()
@@ -244,7 +249,7 @@ fun LearnDuaSetScreen(set: String, onBack: () -> Unit, onOpen: (Any) -> Unit, mo
             DropdownMenuItem({ Text(if (isRead) "Mark All as Not Read" else "Mark All as Read") }, { model.mark(shown.map { it.id }, !isRead); close() })
         })
     }, widest = Dp.Infinity) { padding ->
-        val duas = duas ?: return@DauraScreen LoadingState("Opening the duas…")
+        val duas = duas ?: return@DauraScreen LoadingState("Opening the ${model.book.many}…")
         val current = remember(duas, last, read) { duas.current(last, read)?.id }
         BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
             val columns = (maxWidth / 320.dp).toInt().coerceIn(1, 3)
@@ -254,10 +259,10 @@ fun LearnDuaSetScreen(set: String, onBack: () -> Unit, onOpen: (Any) -> Unit, mo
                 item("name") {
                     HeroCard {
                         SalahRichText(duas.name(set), options.language, Modifier.padding(vertical = 4.dp).semantics { heading() }, SalahSize.Title, Color.White, null)
-                        Text("${count(shown.size, "dua")} · $done read", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.88f))
+                        Text((if (model.book == LearnBook.Duas) count(shown.size, "dua") else "${shown.size} hadith") + " · $done read", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.88f))
                     }
                 }
-                cards(shown, columns) { dua, modifier -> DuaCard(dua, duas, options.language, read, current, modifier) { onOpen(Routes.LearnDua(dua.id, set == LearnDuas.QURAN)) } }
+                cards(shown, columns) { dua, modifier -> DuaCard(dua, duas, options.language, read, current, model.book, modifier) { onOpen(model.book.route(dua.id, set == LearnDuas.QURAN)) } }
             }
         }
     }
@@ -267,14 +272,14 @@ fun LearnDuaSetScreen(set: String, onBack: () -> Unit, onOpen: (Any) -> Unit, mo
 
 /** The duas side by side: a swipe or the buttons turn to the next and the previous one, also into another set. */
 @Composable
-fun LearnDuaScreen(id: String, quranOnly: Boolean, onBack: () -> Unit, model: LearnDuaModel = hiltViewModel()) {
+fun LearnDuaScreen(id: String, quranOnly: Boolean, onBack: () -> Unit, model: LearnBookModel = hiltViewModel<LearnDuaModel>()) {
     val duas by model.duas.collectAsStateWithLifecycle()
-    val shown = duas ?: return DauraScreen("", onBack) { LoadingState("Opening the dua…") }
+    val shown = duas ?: return DauraScreen("", onBack) { LoadingState("Opening the ${model.book.one.lowercase()}…") }
     Pages(shown, remember(shown, quranOnly) { if (quranOnly) shown.of(LearnDuas.QURAN) else shown.duas }, id, onBack, model)
 }
 
 @Composable
-private fun Pages(library: LearnDuas, duas: List<LearnDua>, id: String, onBack: () -> Unit, model: LearnDuaModel) {
+private fun Pages(library: LearnDuas, duas: List<LearnDua>, id: String, onBack: () -> Unit, model: LearnBookModel) {
     val options by model.options.collectAsStateWithLifecycle()
     val read by model.read.collectAsStateWithLifecycle()
     val sound by model.player.state.collectAsStateWithLifecycle()
@@ -290,7 +295,7 @@ private fun Pages(library: LearnDuas, duas: List<LearnDua>, id: String, onBack: 
         // Going on from a dua marks it as read, by swipe as by button.
         if (pager.settledPage > settled) model.mark(listOf(duas[settled].id), true)
         settled = pager.settledPage
-        model.opened(duas[settled].id)
+        model.open(duas[settled].id)
     }
     LifecycleStartEffect(model.player) { onStopOrDispose { model.player.stop() } }
     sound.error?.let { AlertDialog(model.player::seen, title = { Text("Can’t Play") }, text = { Text(it) }, confirmButton = { TextButton(model.player::seen) { Text("OK") } }) }
@@ -309,7 +314,7 @@ private fun Pages(library: LearnDuas, duas: List<LearnDua>, id: String, onBack: 
             Row(Modifier.widthIn(max = 720.dp).padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp)) {
                 OutlinedButton({ scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }, Modifier.weight(1f).heightIn(min = 48.dp), enabled = pager.currentPage > 0) { Text("Previous", textAlign = TextAlign.Center) }
                 Button({ if (isEnd) { model.mark(listOf(dua.id), true); onBack() } else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }, Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Text(if (isEnd) "Finish" else "Next Dua", textAlign = TextAlign.Center)
+                    Text(if (isEnd) "Finish" else "Next ${model.book.one}", textAlign = TextAlign.Center)
                 }
             }
         }
@@ -317,7 +322,7 @@ private fun Pages(library: LearnDuas, duas: List<LearnDua>, id: String, onBack: 
         HorizontalPager(pager, Modifier.fillMaxSize().padding(padding), key = { duas[it].id }) { index ->
             Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
                 SelectionContainer(Modifier.widthIn(max = 720.dp).padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    duas[index].let { DuaPage(it, library.number(it), options, it.id in read.topics, sound, model.player) }
+                    duas[index].let { DuaPage(it, library.number(it), options, it.id in read.topics, sound, model.player, model.book) }
                 }
             }
         }
@@ -325,9 +330,9 @@ private fun Pages(library: LearnDuas, duas: List<LearnDua>, id: String, onBack: 
 }
 
 @Composable
-private fun DuaPage(dua: LearnDua, number: String, options: DuaOptions, isRead: Boolean, sound: ArabicPlayer.State, player: ArabicPlayer) {
+private fun DuaPage(dua: LearnDua, number: String, options: DuaOptions, isRead: Boolean, sound: ArabicPlayer.State, player: ArabicPlayer, book: LearnBook) {
     val language = options.language
-    val items = remember(dua, options.voice) { dua.lines.indices.map { ArabicPlayer.Item(dua.itemId(it), dua.sound(it, options.voice)) } }
+    val items = remember(dua, options.voice) { dua.lines.indices.map { ArabicPlayer.Item(dua.itemId(it), dua.sound(it, options.voice, book)) } }
     val isPlaying = items.any { it.id == sound.current }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         DauraCard(padding = 12.dp) {
@@ -343,7 +348,7 @@ private fun DuaPage(dua: LearnDua, number: String, options: DuaOptions, isRead: 
             if (dua.`when`.en != dua.title.en) {
                 HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Daura.colors.line)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Schedule, null, Modifier.size(20.dp), tint = Daura.colors.goldDeep)
+                    Icon(if (book == LearnBook.Duas) Icons.Rounded.Schedule else Icons.Rounded.Person, null, Modifier.size(20.dp), tint = Daura.colors.goldDeep)
                     SalahRichText(dua.`when`, language, Modifier.weight(1f), SalahSize.Small, Daura.colors.muted)
                 }
             }

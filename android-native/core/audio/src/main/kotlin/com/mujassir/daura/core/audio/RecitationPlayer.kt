@@ -217,8 +217,8 @@ class RecitationPlayer @Inject constructor(
         }
     }
 
-    override suspend fun listenFromPlace() = withContext(Dispatchers.Main.immediate) { play(places.now()?.verse ?: 0) }
-    override suspend fun listenFromPlace(person: String) = withContext(Dispatchers.Main.immediate) { play(places.now(person)?.verse ?: 0) }
+    override suspend fun listenFromPlace() = withContext(Dispatchers.Main.immediate) { play(places.listening()?.verse ?: 0) }
+    override suspend fun listenFromPlace(person: String) = withContext(Dispatchers.Main.immediate) { play(places.listening(person)?.verse ?: 0) }
 
     @MainThread
     fun stop() {
@@ -402,7 +402,10 @@ class RecitationPlayer @Inject constructor(
     }
 
     private fun show(new: Recitation) {
+        val before = _state.value.verse
         _state.value = new
+        // A lesson, or a part asked for in practice, is not where somebody was listening.
+        if (new.verse != null && new.verse != before && !new.lesson && last == null) text?.let { places.saveListening(it.key(new.verse)) }
         val shown = if (new.lesson) Recitation() else new
         val text = text
         _now.value = QuranPlayback.Now(
@@ -515,7 +518,7 @@ class RecitationPlayer @Inject constructor(
 
     /** The translation shown while listening, and read aloud if it can be; null for Arabic only. */
     fun listening(): Translation? =
-        if (settings[ListenSettings.showTranslation] && settings[ListenSettings.listenTranslation]) Translation.find(settings[ListenSettings.translation]) else null
+        if (settings[ListenSettings.listenTranslation]) Translation.find(settings[ListenSettings.translation]) else null
 
     /** A choice in the list of translations, for both readers. null is Arabic only. */
     @MainThread
@@ -532,10 +535,6 @@ class RecitationPlayer @Inject constructor(
         settings[ListenSettings.listenTranslation] = true
         settings[ListenSettings.translation] = translation.id
     }
-
-    /** Hides or shows the translation. A hidden one is not read aloud either. */
-    @MainThread
-    fun showTranslation(on: Boolean) = changingVoice { settings[ListenSettings.showTranslation] = on }
 
     private fun changingVoice(change: () -> Unit) {
         val before = voice

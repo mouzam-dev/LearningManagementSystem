@@ -1,5 +1,6 @@
 package com.mujassir.daura.feature.prayer
 
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -17,6 +18,9 @@ fun NavGraphBuilder.prayerGraph(nav: NavController) {
     composable<Routes.LearnDuas> { LearnDuasScreen(back, open) }
     composable<Routes.LearnDuaSet> { LearnDuaSetScreen(it.toRoute<Routes.LearnDuaSet>().set, back, open) }
     composable<Routes.LearnDua> { it.toRoute<Routes.LearnDua>().let { dua -> LearnDuaScreen(dua.id, dua.quranOnly, back) } }
+    composable<Routes.LearnHadith> { LearnDuasScreen(back, open, hiltViewModel<LearnHadithModel>()) }
+    composable<Routes.HadithSet> { LearnDuaSetScreen(it.toRoute<Routes.HadithSet>().set, back, open, hiltViewModel<LearnHadithModel>()) }
+    composable<Routes.OneHadith> { LearnDuaScreen(it.toRoute<Routes.OneHadith>().id, false, back, hiltViewModel<LearnHadithModel>()) }
     composable<Routes.LearnSalah> { SalahScreen(back, open) }
     composable<Routes.SalahChapter> { SalahChapterScreen(it.toRoute<Routes.SalahChapter>().id, back, open) }
     composable<Routes.SalahLesson> { SalahLessonScreen(it.toRoute<Routes.SalahLesson>().id, back) }

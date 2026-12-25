@@ -165,13 +165,47 @@ After page 1 the subtitle becomes "Continue from page 57".
 ### On screen
 
 1. **Top bar:** the surah's Arabic name in the chosen Arabic font, and under it its name in the supporting language with the ayah at the top: "Al-Baqarah · Ayah 12", or in Nastaliq "سورۃ البقرہ · آیت 12". At the start only the name. One button:
-   - **More (⋯):** "Font Size"; section "Practice": "Nazra Quran", "Practice Hifz". In a child's profile or on a child's device, only the places a parent chose for that child show, and the section goes if neither is chosen; everyone else sees both (`ChildStore.places`)
+   - **More (⋯):** "View Options"; "Tajweed Colours" (the same switch as in Settings; greyed out with "Not in this Arabic font" where the font cannot show them); section "Practice": "Nazra Quran", "Practice Hifz". In a child's profile or on a child's device, only the places a parent chose for that child show, and the section goes if neither is chosen; everyone else sees both (`ChildStore.places`)
 2. **Header card** (green): meaning, "Surah 2 · 286 ayat", Arabic name, and the Basmala, **except for surahs 1 and 9**
-3. **Ayat:** each has its number in a ring, a gold bookmark if marked, the Arabic, then the translation. Every even ayah has a faint stripe across the full width
+3. **Ayat:** each on a new line: the Arabic, a gold bookmark if marked, and when switched on its number in the left corner and the translation below. Or all running on, one after another (see View Options). Every even ayah has a faint stripe across the full width
 4. **Foot:** buttons to the previous and next surah, by name (none before 1 or after 114)
 5. **Player bar:** see [Playback](#9-playback-and-word-highlighting)
 
-**Font Size** opens a slider, 20 to 52 in steps of 1, default 28. The ayat resize while dragging. On Android it is a sheet that leaves the ayat in view. The translation is chosen from the player bar; the index and search are in the mushaf reader.
+**View Options** leaves the ayat in view while it changes them:
+
+- **Continuous / New Line** (`flowing.continuous`, default New Line). Continuous sets the ayat as running text, each line filled to both edges.
+- **Font size:** a slider, 20 to 52 in steps of 1, default 28.
+- **Line height** (`flowing.lineHeight`): 1 to 5.
+- **Only with New Line:** the ayah number (`flowing.ayahNumbers`) and the translation (`quran.showTranslation`), both off until switched on. Continuous never shows a translation.
+
+ The translation is chosen from the player bar; the index and search are in the mushaf reader.
+
+### Reading Mode
+
+For both readers: the ayat, and the pages of every mushaf. Opened with the round button (moving text): on a phone right above the play button, on a tablet to the right of the player bar. The recitation pauses.
+
+- **Full screen**, without the system's bars. The ayat or pages move up by themselves, one after another, into the next surah or page, and stop at the end of the Qur'an. Mushaf pages lie under one another.
+- **Speed:** "−", the speed and "+" at the foot, 1 to 10, kept in `quran.readingSpeed` (default 3). The steps are 4, 6, 8, 11, 14, 18, 23, 29, 36 and 45 lines a minute, whatever the size of the text.
+- **Highlight with mic** (`quran.readingMic`, default off): a microphone button at the foot, brown while it is on. The user reads aloud, the word they are at gets a box of clear glass with a bright rim (`ReadGloss.kt`) that glides whole from word to word and fades to a new line, and the page follows, so there is no speed to set. Nothing is judged, coloured or kept: skipped words and mistakes only move the place. Once a couple of words are read, repeating words or the ayah before leaves the box where it is (`ReadingHold.kt`); it goes back only when the user reads about ten words on from more than one ayah back.
+  - It uses the recitation checker (`RecitationChecker` with `keepGoing`), so the first time it offers the 41 MB download. Without microphone access it leads to the phone's settings. Both cards have "Turn Off".
+  - The word is kept just above the middle of the screen (40% from the top). The next surah starts by itself, 2.5 seconds after the last word at the latest. It stops after An-Nas.
+  - A finger goes first. If the word is off the screen afterwards, it listens from the ayah at the top.
+  - A tap, a phone call or leaving the app closes the microphone; the word stays marked.
+- **A tap** stops it, and shows a close button beside those at the foot, and "Tap the page to go on"; another tap goes on. A finger can move the page at any time, and it goes on from there.
+- The screen stays on while it moves. With a screen reader it does not start by itself.
+- Closing leaves the page where it was: the same line of the ayat, or the mushaf page in the middle of the screen. With the microphone, the page of the word being read.
+
+### Two places
+
+Reading and listening each remember their own place, for each person.
+
+- **Reading** (`quran.lastPlace`, the page of each mushaf): saved while the user reads. A page that the reciter brings along is not saved; once a finger moves it, or another surah is opened, it is.
+- **Listening** (`listen.place`, "surah:ayah"): each ayah the reciter reaches, except in a lesson or a part played in practice. Before anything was played, listening starts at the reading place.
+- "Continue Reading" opens Reading Mode at once, over the last reader, and pauses what plays. It begins at the ayah reached last, with that ayah's first word marked: the ayah the microphone heard last (`quran.heardPlace`) while it is still on that page, or else the one at the top of the page, in a mushaf the first that begins on it (`ReadingPlaces.start`). Closing it shows the reader there.
+- **Long press in Reading Mode, with the microphone off**: marks the word under the finger and the next one in its line (or the one before it) with the clear gloss, and the page stops (`quran.readingMark`). A large green ring with a tick draws itself in the middle of the screen and fades after 1.7 seconds. A long press on the same words again takes the mark away; one elsewhere moves it. The words stay marked until Reading Mode closes or the microphone goes on. "Continue Reading" begins there while the ayah is still on the page.
+- **The app closed in Reading Mode** (`quran.readingOpen`) opens in it again, over Today: at the marked words with the microphone off, and at the ayah heard last with it on, which then listens again by itself. The speed stays. Not after a link or in a child's profile, nor when Reading Mode was closed first. The microphone also goes on when the app comes back from the background.
+- Reading Mode that begins at an ayah marks its first three words (fewer in a shorter ayah), or the marked words, and the mark blinks twice. With the microphone off it then goes away; the place is still kept. They stand just above the middle of the screen (40% from the top), but the first ayah of a surah at the top.
+- A reader opened from "Continue Listening" is at the recitation's ayah and follows it.
 
 ### Tajweed colours
 
@@ -724,9 +758,9 @@ Choosing closes the sheet. A round picture shows the translator's bundled photo 
 
 ### Rules
 
-- Two separate settings: `quran.translation` with `quran.showTranslation` (flowing reader; defaults 20 and on), and `mushaf.translation` (listening; default 0, none).
+- Two separate settings: `quran.translation` with `quran.showTranslation` (flowing reader; defaults 20 and off), and `mushaf.translation` (listening; default 0, none).
 - Choosing in the picker sets both, and sets the voice if reading aloud is on. "Arabic Only" sets `mushaf.translation` to 0 and `quran.showTranslation` to off, and keeps `quran.translation`.
-- So on a fresh install the flowing reader shows Saheeh International, but nothing is read aloud until a translation is chosen in the picker.
+- So on a fresh install no translation is shown or read aloud until it is switched on in View Options, which shows Saheeh International, or chosen in the picker.
 - Right to left for language codes `ur`, `fa`, `ps`, `sd`, `ckb`, `ug`, `dv`, `he`, in a larger text style. Urdu is set in Nastaliq by marking its language.
 - While a translation is being read aloud, its text turns green in the flowing reader.
 
@@ -940,13 +974,22 @@ All in the app's standard `UserDefaults`; shared by all profiles on the phone.
 | `mushaf.ayahBookmarks` | text | empty | Ayah bookmarks (verse indexes) |
 | `flowing.surah`, `flowing.ayah` | number | 1 | Last place |
 | `quran.arabicSize` | number | 28 | 20 to 52 |
-| `quran.showTranslation` | yes/no | yes | Flowing reader |
+| `quran.showTranslation` | yes/no | no | Flowing reader, New Line only |
+| `flowing.continuous` | yes/no | no | Flowing reader: ayat run on |
+| `flowing.lineHeight` | number | 3 | Flowing reader, 1 to 5 |
+| `flowing.ayahNumbers` | yes/no | no | Flowing reader, New Line only |
 | `quran.translation` | number | 20 | Flowing reader |
 | `mushaf.translation` | number | the voice's text id, else 0 | While listening |
 | `mushaf.translationVoice` | number | 0 | Voice id |
 | `mushaf.readTranslation` | yes/no | yes | Read aloud |
 | `mushaf.reciter` | number | 7 | Reciter id |
 | `arabic.font` | text | `indopak` | Arabic font |
+| `quran.heardPlace` | text | none | The ayah heard last in Reading Mode, for each person; emptied when the page is moved in another way |
+| `quran.readingMark` | text | none | The words marked with a long press in Reading Mode, for each person: `surah:ayah:word:words` |
+| `quran.readingOpen` | on/off | off | Reading Mode is open, or was when the app was closed, for each person |
+| `listen.place` | text | none | The ayah the recitation was last at, for each person |
+| `quran.readingSpeed` | number | 3 | Reading Mode, 1 to 10 |
+| `quran.readingMic` | yes/no | no | Reading Mode: Highlight with mic |
 | `quran.tajweed` | yes/no | no | Tajweed colours in the flowing reader |
 | `quran.tajweed.profile` | text | `tarteel` | `tarteel`, `mushaf`, `qamar` |
 | `recite.lastSurah` | number | none | Written when practice is opened from a reader's ⋯ menu, so Nazra or Hifz opens at this surah |
@@ -1054,7 +1097,7 @@ Only 20, 203, 234 and 54 are offered. Ids from 9001 are the app's own numbers fo
 **Looks like a fault on iOS: do not copy**
 
 4. **Place not saved at the top of a surah.** The flowing reader saves only once an ayah passes the header. Open Al-Mulk, read without scrolling, leave: Today still shows the previous surah.
-5. **"Show Translation" and the voice can disagree.** The switch in the reading options changes only `quran.showTranslation`, so a translation can still be read aloud after its text is hidden.
+5. **"Show Translation" and the voice can disagree.** The switch in View Options changes only `quran.showTranslation`, so a translation can still be read aloud after its text is hidden.
 6. **The mushaf band can stay behind.** Tap an ayah and press Play in the bar: the highlight is not cleared and wins over the recited ayah, so the band stays while the word mark moves on. "Play from This Ayah" does clear it.
 7. **One word late in three ayat.** In 2:181, 8:6 and 13:37 the Indo-Pak text has one word more than the reciters' timings (section 1). From `مَا` on, the mark is one word behind in the Indo-Pak text. In the Madinah text it is right. On Android, map positions after the split by one.
 8. **Missing Basmalas in the 16-line mushaf.** The layout has a Basmala row for only 30 surahs, and iOS draws only those. In 82 surahs none is shown (such as Al Imran). Possibly the printed Taj page puts it inside the title line. Check against a printed copy, and show it in the title box if so.

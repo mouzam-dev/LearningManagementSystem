@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Explore
@@ -100,30 +101,40 @@ private fun Line(text: String, color: Color = Daura.colors.muted) = Text(text, s
 
 // Qur'an
 
-/** One card: the player while a recitation is on, otherwise where reading stopped, with a button to listen from there. */
+/** Reading and listening each have a card and a place of their own. The second is the player while a recitation is on. */
 @Composable
-internal fun QuranCard(model: TodayViewModel, onOpen: (Any) -> Unit) {
+internal fun QuranCard(model: TodayViewModel, onOpen: (Any) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     val reading by model.reading.collectAsStateWithLifecycle()
     val player = model.playback
-    val reader: Any = when (val it = reading) {
-        is Reading.Page -> Routes.Mushaf(it.kind.key)
-        is Reading.Flowing -> Routes.FlowingReader()
-        // Nobody has read yet: the list of surahs and mushafs, to choose from.
-        else -> Routes.Quran
+    ReadCard(reading) {
+        onOpen(when (val it = reading) {
+            is Reading.Page -> Routes.Mushaf(it.kind.key, reading = true)
+            is Reading.Flowing -> Routes.FlowingReader(reading = true)
+            // Nobody has read yet: the list of surahs and mushafs, to choose from.
+            else -> Routes.Quran
+        })
     }
+    if (player == null) return@Column
+    val listening by model.listening.collectAsStateWithLifecycle()
     val reciter by model.reciter.collectAsStateWithLifecycle()
-    if (player == null) return Resume(reading, null, reciter, model.photos, { onOpen(reader) }) {}
     val now by player.now.collectAsStateWithLifecycle()
     var starting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
-    if (now.status == QuranPlayback.Status.Idle) Resume(reading, now.reciter, reciter, model.photos, { onOpen(reader) }) {
-        PlayButton(if (starting) null else Icons.Rounded.PlayArrow, "Listen from here") {
+    val open = {
+        val place = listening
+        onOpen(when (val it = reading) {
+            is Reading.Page -> Routes.Mushaf(it.kind.key, verse = place?.verse ?: -1, listening = place != null)
+            else -> if (place != null) Routes.FlowingReader(place.surah, place.ayah, listening = true) else if (it is Reading.Flowing) Routes.FlowingReader() else Routes.Quran
+        })
+    }
+    if (now.status == QuranPlayback.Status.Idle) ListenCard(listening, now.reciter, reciter, model.photos, open) {
+        PlayButton(if (starting) null else Icons.Rounded.PlayArrow, if (listening == null) "Listen" else "Continue listening") {
             haptics.tick()
             starting = true
             scope.launch { try { player.listenFromPlace() } finally { starting = false } }
         }
-    } else NowPlaying(now, { onOpen(if (reading is Reading.Page) reader else Routes.FlowingReader()) }) { haptics.tick(); player.toggle() }
+    } else NowPlaying(now, open) { haptics.tick(); player.toggle() }
 }
 
 /** The surah and ayah: in Urdu, when that is the supporting language and [urdu] is known. */
@@ -135,28 +146,43 @@ private fun Place(text: String, urdu: String?) {
 }
 
 @Composable
-private fun Resume(reading: Reading?, name: String?, reciter: Reciter, photos: ReciterPhotos, onOpen: () -> Unit, button: @Composable () -> Unit) {
-    DauraCard(padding = 0.dp) {
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open the Qur'an where you left off", onClick = onOpen).padding(14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-            ReciterAvatar(reciter, photos, 56.dp)
-            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                Place(
-                    when (reading) {
-                        null -> ""
-                        Reading.New -> "Read the Qur'an"
-                        is Reading.Page -> "${reading.kind.title} · Page ${reading.page}"
-                        is Reading.Flowing -> "${reading.name} · Ayah ${reading.ayah}"
-                    },
-                    (reading as? Reading.Flowing)?.inUrdu,
-                )
-                if (name.isNullOrEmpty()) Line(if (reading == Reading.New) "By surah, or page by page in a mushaf" else "Continue reading")
-                else Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.RecordVoiceOver, null, Modifier.size(16.dp), tint = Daura.colors.muted)
-                    Line(name)
-                }
-            }
-            button()
+private fun Caption(text: String, color: Color) = Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = color)
+
+@Composable
+private fun ReadCard(reading: Reading?, onOpen: () -> Unit) = DauraCard(padding = 0.dp) {
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open Reading Mode where you left off", onClick = onOpen).padding(14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Tile(Icons.AutoMirrored.Rounded.MenuBook, Daura.colors.goldDeep)
+        Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+            if (reading != Reading.New) Caption("Continue Reading", Daura.colors.goldDeep)
+            Place(
+                when (reading) {
+                    null -> ""
+                    Reading.New -> "Read the Qur'an"
+                    is Reading.Page -> "${reading.kind.title} · Page ${reading.page}"
+                    is Reading.Flowing -> "${reading.name} · Ayah ${reading.ayah}"
+                },
+                (reading as? Reading.Flowing)?.inUrdu,
+            )
+            if (reading == Reading.New) Line("By surah, or page by page in a mushaf")
         }
+        Chevron()
+    }
+}
+
+/** [place]: null until something was played. */
+@Composable
+private fun ListenCard(place: Reading.Flowing?, name: String, reciter: Reciter, photos: ReciterPhotos, onOpen: () -> Unit, button: @Composable () -> Unit) = DauraCard(padding = 0.dp) {
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open the Qur'an where the recitation stopped", onClick = onOpen).padding(14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        ReciterAvatar(reciter, photos, 56.dp)
+        Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+            if (place != null) Caption("Continue Listening", Daura.colors.green)
+            Place(place?.let { "${it.name} · Ayah ${it.ayah}" } ?: "Listen to the Qur'an", place?.inUrdu)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.RecordVoiceOver, null, Modifier.size(16.dp), tint = Daura.colors.muted)
+                Line(name)
+            }
+        }
+        button()
     }
 }
 

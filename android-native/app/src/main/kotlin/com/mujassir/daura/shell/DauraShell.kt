@@ -1,6 +1,7 @@
 package com.mujassir.daura.shell
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -72,6 +73,7 @@ import com.mujassir.daura.feature.practice.practiceGraph
 import com.mujassir.daura.feature.prayer.prayerGraph
 import com.mujassir.daura.feature.qaida.qaidaGraph
 import com.mujassir.daura.feature.quran.quranGraph
+import com.mujassir.daura.feature.settings.NewsSplash
 import com.mujassir.daura.feature.settings.settingsGraph
 import com.mujassir.daura.feature.today.todayGraph
 import kotlin.reflect.KClass
@@ -116,6 +118,8 @@ fun DauraShell(model: ShellViewModel) {
                 Tabs(model, start)
             }
         }
+        val showsNews by model.showsNews.collectAsStateWithLifecycle()
+        AnimatedVisibility(showsNews, enter = EnterTransition.None, exit = fadeOut()) { NewsSplash(model::newsSeen) }
         val offer by model.support.offer.collectAsStateWithLifecycle()
         offer?.let { language ->
             AlertDialog(model.support::answered, title = { Text("Use ${language.title} across the app?") },

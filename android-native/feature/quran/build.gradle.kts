@@ -2,6 +2,7 @@ plugins { id("daura.feature") }
 
 dependencies {
     implementation(project(":core:audio"))
+    implementation(project(":recite-model"))
     implementation(libs.media3.session)
     implementation(libs.work)
     implementation(libs.hilt.work)

@@ -32,6 +32,7 @@ import com.mujassir.daura.core.audio.arabic.Heard
 import com.mujassir.daura.core.audio.offline.OfflineRecitations
 import com.mujassir.daura.core.content.ContentFiles
 import com.mujassir.daura.core.content.arabic.ArabicContent
+import com.mujassir.daura.core.content.prayer.LearnBook
 import com.mujassir.daura.core.content.prayer.PrayerBooks
 import com.mujassir.daura.core.content.prayer.SalahLanguage
 import com.mujassir.daura.core.content.quran.QuranContent
@@ -90,6 +91,7 @@ class LearnDuaScreensTest {
     private val duas = runBlocking { texts.learnDuas() }
     private val support = SupportLanguages(settings)
     private val model = LearnDuaModel(texts, player, settings, support)
+    private val hadith = LearnHadithModel(texts, player, settings, support)
     private val opened = mutableListOf<Any>()
 
     private fun show(dark: Boolean = false, fontScale: Float = 1f, screen: @Composable () -> Unit) = compose.setContent {
@@ -136,6 +138,37 @@ class LearnDuaScreensTest {
         assertEquals(SupportLanguage.Urdu, support.offer.value)
     }
     private fun assertNullOffer() = assertTrue(support.offer.value == null)
+
+    @Test fun `hadith, with places read and options of their own`() {
+        val book = runBlocking { texts.learn(LearnBook.Hadith) }
+        show { LearnDuasScreen({}, { opened += it }, hadith) }
+        wait("Hadith for every day")
+        save("hadith-sets")
+        compose.onNodeWithText("Start here").performClick()
+        assertEquals(Routes.OneHadith(book.duas[0].id), opened.last())
+        compose.onNode(hasSetTextAction()).performTextInput("Muslim 482")
+        wait("Closest to Allah in sajdah")
+        compose.onNodeWithText("Muslim 482 · Sahih").assertExists()
+        hadith.mark(listOf("intentions"), true)
+        wait { hadith.read.value.topics == setOf("intentions") }
+        assertTrue(model.read.value.topics.isEmpty())
+    }
+
+    @Test fun `a hadith graded one by one`() {
+        val one = runBlocking { texts.learn(LearnBook.Hadith) }.dua("tie-your-camel")!!
+        show { LearnDuaScreen(one.id, false, {}, hadith) }
+        wait("Reference")
+        save("hadith-page")
+        compose.onAllNodesWithText("Sunnah.com: hasan", substring = true).onFirst().assertExists()
+        compose.onAllNodesWithText("Next Hadith").onFirst().assertExists()
+    }
+
+    @Test fun `hadith takes the app's language until one is chosen`() {
+        support.choose(SupportLanguage.Urdu)
+        show(dark = true, fontScale = 1.4f) { LearnDuaSetScreen("faith", {}, { opened += it }, hadith) }
+        wait(runBlocking { texts.learn(LearnBook.Hadith) }.dua("intentions")!!.title.ur)
+        save("hadith-set-ur-dark-large")
+    }
 
     @Test fun `a dua of the Qur'an in Urdu, dark, with large text`() {
         support.choose(SupportLanguage.Urdu)

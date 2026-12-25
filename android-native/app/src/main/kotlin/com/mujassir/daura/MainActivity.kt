@@ -34,7 +34,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The start screen stays until the children are read, which takes a moment: they decide what may show.
-        installSplashScreen().setKeepOnScreenCondition { !model.ready.value }
+        installSplashScreen().setKeepOnScreenCondition { !model.ready.value || !model.isDecided }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Reopened from Recents, the intent is an old one: its link was opened before.
