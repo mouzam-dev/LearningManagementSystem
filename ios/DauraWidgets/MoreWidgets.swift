@@ -183,26 +183,47 @@ struct VerseView: View {
     var entry: DauraEntry
     @Environment(\.widgetFamily) private var family
 
+    /// The translation and the reference are in the app's supporting language.
+    private var isUrdu: Bool { entry.snapshot?.language == "ur" }
+    private var side: Alignment { isUrdu ? .trailing : .leading }
+
+    /// Nastaliq, which iOS otherwise uses only if Urdu is among the iPhone's languages, looks smaller than Latin letters
+    /// of the same size, so it has its own.
+    private func meaning(urdu: CGFloat, english: Font) -> some View {
+        Text(isUrdu ? entry.verse.urdu : entry.verse.english)
+            .font(isUrdu ? .system(size: urdu) : english)
+            .typesettingLanguage(.init(languageCode: .urdu), isEnabled: isUrdu)
+    }
+
+    private var reference: some View {
+        Text(isUrdu ? entry.verse.urduReference : entry.verse.reference)
+            .typesettingLanguage(.init(languageCode: .urdu), isEnabled: isUrdu)
+    }
+
     var body: some View {
         let verse = entry.verse
         Group {
             switch family {
             case .accessoryRectangular:
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verse.english).font(.caption).lineLimit(3)
-                    Text(verse.reference).font(.caption2).foregroundStyle(.secondary)
+                VStack(alignment: side.horizontal, spacing: 1) {
+                    meaning(urdu: 14, english: .caption).lineLimit(isUrdu ? 2 : 3)
+                        .multilineTextAlignment(isUrdu ? .trailing : .leading)
+                        .minimumScaleFactor(isUrdu ? 0.8 : 1)
+                    reference.font(.caption2).foregroundStyle(.secondary)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: side)
             case .systemSmall:
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: side.horizontal, spacing: 6) {
                     Image(systemName: "quote.opening").foregroundStyle(WidgetPalette.gold)
-                    Text(verse.english).font(.subheadline.weight(.medium)).minimumScaleFactor(0.8)
+                    meaning(urdu: 18, english: .subheadline.weight(.medium))
+                        .multilineTextAlignment(isUrdu ? .trailing : .leading)
+                        .minimumScaleFactor(0.8)
                     Spacer(minLength: 0)
-                    Text(verse.reference).font(.caption2.weight(.semibold)).foregroundStyle(WidgetPalette.green)
+                    reference.font(.caption2.weight(.semibold)).foregroundStyle(WidgetPalette.green)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: side)
             default:
-                VStack(spacing: family == .systemLarge ? 18 : 8) {
+                VStack(spacing: family == .systemLarge ? 18 : isUrdu ? 5 : 8) {
                     Text("Verse of the day").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Spacer(minLength: 0)
@@ -212,11 +233,10 @@ struct VerseView: View {
                         .multilineTextAlignment(.center)
                         .foregroundStyle(WidgetPalette.green)
                         .minimumScaleFactor(0.6)
-                    Text(verse.english)
-                        .font(family == .systemLarge ? .title3 : .subheadline)
+                    meaning(urdu: family == .systemLarge ? 25 : 17, english: family == .systemLarge ? .title3 : .subheadline)
                         .multilineTextAlignment(.center)
                         .minimumScaleFactor(0.8)
-                    Text(verse.reference).font(.caption.weight(.semibold)).foregroundStyle(WidgetPalette.gold)
+                    reference.font(.caption.weight(.semibold)).foregroundStyle(WidgetPalette.gold)
                     Spacer(minLength: 0)
                 }
             }

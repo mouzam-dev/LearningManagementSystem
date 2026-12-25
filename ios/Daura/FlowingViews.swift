@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Flowing Text: the Qur'an ayah by ayah in the chosen Arabic font and size, with a translation.
+// Ayah by Ayah: the Qur'an one ayah after the other in the chosen Arabic font and size, with a translation.
 // It works like the 15- and 16-line mushafs: it opens where you left off, plays the same reciters
 // with the word being recited highlighted, keeps the same ayah bookmarks, and has the same index and search.
 
@@ -137,6 +137,8 @@ struct FlowingReaderView: View {
     @AppStorage("quran.arabicSize") private var arabicSize = 28.0
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
     @AppStorage("mushaf.ayahBookmarks") private var ayahBookmarksRaw = ""
+    @AppStorage(TajweedColour.onKey) private var tajweed = false
+    @AppStorage(TajweedProfile.key) private var tajweedProfile = TajweedProfile.tarteel.rawValue
 
     @State private var surah: Int
     @State private var verses: [FlowingVerse] = []
@@ -146,13 +148,10 @@ struct FlowingReaderView: View {
     @State private var topAyah: Int?
     @State private var pendingAyah: Int?
     @State private var highlight: Int?
-    @State private var showIndex = false
-    @State private var showSearch = false
     @State private var practice: QuranPractice?
     @State private var showSizer = false
-    @State private var showTranslations = false
+    @State private var tajweedAyah: TajweedAyahSheet.Ayah?
     @State private var sizerTimer: Task<Void, Never>?
-    @State private var mushaf: MushafKind?
 
     private var chosen: QuranTranslation? { .find(translation) }
     private var model: MushafModel { .shared }
@@ -166,6 +165,10 @@ struct FlowingReaderView: View {
         _pendingAyah = State(initialValue: startSurah == nil ? savedAyah : startAyah)
         _highlight = State(initialValue: startAyah)
     }
+
+    private var face: ArabicFont { .resolve(arabicFont) }
+    /// Tajweed colours are switched on, and the font can show them.
+    private var colouring: Bool { tajweed && TajweedLetters.covers(face) }
 
     private var ayahBookmarks: Set<Int> { Set(ayahBookmarksRaw.split(separator: ",").compactMap { Int($0) }) }
 
@@ -197,34 +200,14 @@ struct FlowingReaderView: View {
             }
         }
         .animation(.snappy, value: showSizer)
-        .sheet(isPresented: $showIndex) {
-            if let text = model.text, let layout = model.layouts[.fifteen] {
-                MushafIndexSheet(kind: .fifteen, text: text, layout: layout, bookmarks: [],
-                                 ayahBookmarks: ayahBookmarks.sorted(), current: 0, title: "Qur'an",
-                                 showPages: false, onPick: { _, _ in }) { verse, isAyah in
-                    go(to: verse, text: text, mark: isAyah)
-                }
-            }
-        }
-        .sheet(isPresented: $showTranslations) {
-            TranslationPickerSheet(selection: showTranslation ? translation : 0)
-        }
-        .sheet(isPresented: $showSearch) {
-            if let text = model.text, let layout = model.layouts[.fifteen] {
-                MushafSearchSheet(text: text, layout: layout, showPages: false, onPick: { _, _ in }) { verse, isAyah in
-                    go(to: verse, text: text, mark: isAyah)
-                }
-            }
-        }
+        .sheet(item: $tajweedAyah) { TajweedAyahSheet(ayah: $0, face: face, look: TajweedLook(profile: tajweedProfile)) }
         .navigationDestination(item: $practice) { $0.screen }
-        .navigationDestination(item: $mushaf) { kind in
-            MushafReaderView(kind: kind, startSurah: surah)
-        }
         .task {
             UserDefaults.standard.set(QuranResume.flowing, forKey: QuranResume.readerKey)
             await model.load(.fifteen)
         }
         .task(id: "\(surah)-\(translation)") { await load() }
+        .task(id: colouring) { if colouring { await TajweedLetters.shared.load() } }
         .onChange(of: audio.word) { _, word in follow(word) }
         .onChange(of: topAyah) { _, ayah in
             if let ayah, ayah > 0 {
@@ -380,6 +363,13 @@ struct FlowingReaderView: View {
             } label: {
                 Label("Play from This Ayah", systemImage: "play.fill")
             }
+            if colouring {
+                Button {
+                    tajweedAyah = .init(title: "Tajweed in \(surah):\(verse.ayah)", words: text.wordRange(global))
+                } label: {
+                    Label("Tajweed in This Ayah", systemImage: "paintpalette")
+                }
+            }
             Button {
                 UIPasteboard.general.string = share(verse, text: text)
             } label: {
@@ -396,8 +386,13 @@ struct FlowingReaderView: View {
     @ViewBuilder
     private func arabic(_ verse: FlowingVerse) -> some View {
         let current = active?.ayah == verse.ayah ? active?.position : nil
-        let face = ArabicFont.resolve(arabicFont)
-        if face == .madinah {
+        if colouring, let text = model.text, let index = text.verseIndex(surah: surah, ayah: verse.ayah),
+           TajweedLetters.shared.word(text.verseFirst[index], face: face) != nil {
+            // The Madinah pages' own lettering draws a word in one piece, so the ordinary Madinah font stands in for it.
+            TajweedVerseText(words: text.wordRange(index), face: face, size: arabicSize, current: current,
+                             look: TajweedLook(profile: tajweedProfile))
+                .accessibilityLabel(verse.arabic)
+        } else if face == .madinah {
             MadinahVerseText(verse: verse, size: arabicSize, current: current)
         } else if face == .indopak, let text = model.text, let index = text.verseIndex(surah: surah, ayah: verse.ayah) {
             // The Indo-Pak mushafs' own spelling, which comes with the app.
@@ -445,46 +440,11 @@ struct FlowingReaderView: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            VStack(spacing: 0) {
-                Text(model.text?.chapter(surah)?.name ?? "Surah \(surah)").font(.headline)
-                Text(topAyah.flatMap { $0 > 0 ? "Ayah \($0)" : nil } ?? model.text?.chapter(surah)?.meaning ?? " ")
-                    .font(.caption2)
-                    .foregroundStyle(Palette.muted)
-            }
+            FlowingTitle(surah: surah, chapter: model.text?.chapter(surah), ayah: topAyah.flatMap { $0 > 0 ? $0 : nil })
         }
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            QuranMoreMenu(searchTitle: "Search the Qur'an", surah: surah, search: { showSearch = true }, open: { practice = $0 })
-            Button { showIndex = true } label: { Image(systemName: "list.bullet") }
-                .accessibilityLabel("Surahs, juz and bookmarks")
-            Menu {
-                Toggle("Show Translation", isOn: $showTranslation)
-                Button { showTranslations = true } label: {
-                    Label(chosen.map { "\($0.language) · \($0.translator)" } ?? "Translation", systemImage: "character.bubble")
-                }
-                Section("Arabic Font") {
-                    ForEach(ArabicFont.available) { face in
-                        Toggle(face.title, isOn: Binding(
-                            get: { ArabicFont.resolve(arabicFont) == face },
-                            set: { if $0 { arabicFont = face.rawValue } }
-                        ))
-                    }
-                }
-                Section("Text Size") {
-                    Button { showSizer = true; keepSizerOpen() } label: {
-                        Label("Adjust Arabic Size", systemImage: "textformat.size")
-                    }
-                }
-                Section("Open in Mushaf") {
-                    ForEach(MushafKind.allCases) { kind in
-                        Button { mushaf = kind } label: {
-                            Label(kind.title, systemImage: kind.symbol)
-                        }
-                    }
-                }
-            } label: {
-                Image(systemName: "character.book.closed")
-            }
-            .accessibilityLabel("Reading options")
+        ToolbarItem(placement: .topBarTrailing) {
+            QuranMoreMenu(title: "Font Size", symbol: "textformat.size", surah: surah,
+                          action: { showSizer = true; keepSizerOpen() }, open: { practice = $0 })
         }
     }
 
@@ -541,14 +501,6 @@ struct FlowingReaderView: View {
         surah = target
     }
 
-    /// Jumps to an ayah from the index or search; ayah results stay highlighted.
-    private func go(to verse: Int, text: MushafText, mark: Bool) {
-        let target = text.verseSurah[verse]
-        let ayah = text.verseAyah[verse]
-        open(target, ayah: ayah)
-        if mark { highlight = ayah }
-    }
-
     /// Keeps the ayah being recited in view, and turns to the next surah when the recitation does.
     private func follow(_ word: Int?) {
         guard let word, let text = model.text else { return }
@@ -585,6 +537,46 @@ struct FlowingReaderView: View {
             guard !Task.isCancelled else { return }
             showSizer = false
         }
+    }
+}
+
+/// The surah's Arabic name in the chosen Arabic font, and below it its name in the supporting language with the ayah being read.
+private struct FlowingTitle: View {
+    let surah: Int
+    let chapter: MushafChapter?
+    let ayah: Int?
+    @AppStorage(SupportLanguage.key) private var language = SupportLanguage.english
+    @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
+
+    private var name: String {
+        switch language {
+        case .english: chapter?.name ?? "Surah \(surah)"
+        case .urdu: chapter?.urdu ?? "سورۃ \(surah)"
+        }
+    }
+
+    private var place: String {
+        guard let ayah else { return name }
+        return language == .urdu ? "\(name) · آیت \(ayah)" : "\(name) · Ayah \(ayah)"
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // Fixed sizes: the bar does not grow with the text size.
+            if let chapter {
+                // The fonts differ in how tall their lines are, so the line has a height of its own.
+                Text(ArabicFont.resolve(arabicFont).styled(chapter.arabic, size: 22)).fixedSize().frame(height: 27)
+            }
+            Text(place)
+                .font(.system(size: language == .urdu ? 14 : 12))
+                .urdu(language == .urdu)
+                .foregroundStyle(Palette.muted)
+                .environment(\.layoutDirection, language == .urdu ? .rightToLeft : .leftToRight)
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 

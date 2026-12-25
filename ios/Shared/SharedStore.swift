@@ -68,6 +68,8 @@ struct WidgetSnapshot: Codable, Equatable {
     var place: Place
     var quran: Quran
     var learning: Learning
+    /// The app's supporting language ("ur"); nil in a snapshot saved before widgets knew it.
+    var language: String?
 }
 
 /// Links the widgets open. The app turns each into a tab or a sidebar section.

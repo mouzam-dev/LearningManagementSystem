@@ -187,3 +187,7 @@ enum Geo {
         return 2 * 6371.0088 * asin(min(1, sqrt(a)))
     }
 }
+
+extension Date {
+    var shortTime: String { formatted(date: .omitted, time: .shortened) }
+}

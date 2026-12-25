@@ -87,31 +87,58 @@ private struct UrduMeaning: View {
 /// Urdu in Nastaliq. The Arabic words in it, marked as {words}, are in the chosen Arabic font.
 struct UrduText: View {
     /// Its own sizes: Nastaliq looks much smaller than Latin letters of the same size.
-    enum Size { case text, title }
+    enum Size: Equatable {
+        case small, text, title
+        /// For a printed page, which does not grow with the text size.
+        case fixed(CGFloat)
+    }
 
     var text: String
     var size: Size
     @ScaledMetric(relativeTo: .body) private var points: CGFloat = 20
     @ScaledMetric(relativeTo: .title3) private var titlePoints: CGFloat = 23
+    @ScaledMetric(relativeTo: .footnote) private var smallPoints: CGFloat = 17
     @AppStorage(ArabicFont.storageKey) private var choice = ArabicFont.standard.rawValue
 
     init(_ text: String, size: Size) { (self.text, self.size) = (text, size) }
 
     var body: some View {
-        Text(styled).font(size == .title ? .system(size: titlePoints, weight: .semibold) : .system(size: points)).urdu()
+        Text(styled).font(.system(size: height, weight: size == .title ? .semibold : .regular)).urdu()
     }
+
+    private var height: CGFloat {
+        switch size {
+        case .small: smallPoints
+        case .text: points
+        case .title: titlePoints
+        case .fixed(let points): points
+        }
+    }
+
+    private var isSmall: Bool { size != .text && size != .title }
 
     private var styled: AttributedString {
         let face = ArabicFont.resolve(choice)
         // The mark keeps a line that starts with a digit or a quotation mark running from the right.
         var result = AttributedString("\u{200F}")
-        for (index, part) in text.split(omittingEmptySubsequences: false, whereSeparator: { "{}".contains($0) }).enumerated() {
+        var parts = text.split(omittingEmptySubsequences: false, whereSeparator: { "{}".contains($0) })
+        if isSmall {
+            // Nastaliq's own space is so narrow that a single small letter looks joined to the word beside it, so the
+            // Arabic takes the spaces around it, in its font.
+            for index in stride(from: 1, to: parts.count, by: 2) {
+                var piece = String(parts[index])
+                if parts[index - 1].last == " " { parts[index - 1].removeLast(); piece = " " + piece }
+                if index + 1 < parts.count, parts[index + 1].first == " " { parts[index + 1].removeFirst(); piece += " " }
+                parts[index] = piece[...]
+            }
+        }
+        for (index, part) in parts.enumerated() {
             if index.isMultiple(of: 2) {
                 var piece = AttributedString(String(part))
                 piece.languageIdentifier = "ur"
                 result += piece
             } else {
-                var piece = face.styled(String(part), size: (size == .title ? titlePoints : points) + 2)
+                var piece = face.styled(String(part), size: height + 2)
                 piece.languageIdentifier = "ar"
                 result += piece
             }

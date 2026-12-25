@@ -260,6 +260,7 @@ struct ReciteView: View {
             } else if ayat.isEmpty {
                 ProgressView().frame(maxWidth: .infinity).padding(30)
             }
+            if surah != 1, !ayat.isEmpty { BismillahLine(surah: surah) } // Al-Fatihah has it as its first ayah
             ForEach(Array(ayat.enumerated()), id: \.offset) { ayahIndex, words in
                 let base = ayat.prefix(ayahIndex).reduce(0) { $0 + $1.count }
                 // Each ayah is given only what concerns it, so a new mark redraws one ayah, not the surah.
@@ -722,6 +723,27 @@ struct SurahPicker: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+}
+
+/// The Bismillah above the words being practised. It is not one of them, so it is not marked. At-Tawbah has none.
+struct BismillahLine: View {
+    let surah: Int
+    @ScaledMetric(relativeTo: .title) private var size: CGFloat = 24
+    @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
+    @Environment(\.practiceWide) private var wide
+
+    var body: some View {
+        if surah != 9 {
+            let face = ArabicFont.resolve(arabicFont)
+            Text(face.bismillah)
+                .font(face.font(size: size * (wide ? 1.3 : 1)))
+                .foregroundStyle(Palette.muted) // green and gold are the marks of recited words
+                .multilineTextAlignment(.center)
+                .environment(\.layoutDirection, .rightToLeft)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, wide ? 14 : 8)
+        }
     }
 }
 

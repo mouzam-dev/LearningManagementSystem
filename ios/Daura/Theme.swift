@@ -23,6 +23,8 @@ enum Palette {
         light: UIColor(red: 0.122, green: 0.392, blue: 0.220, alpha: 1),
         dark: UIColor(red: 0.408, green: 0.741, blue: 0.518, alpha: 1)
     )
+    /// Gold for text on the green card, which stays dark in light mode too.
+    static let goldOnGreen = Color(red: 0.894, green: 0.749, blue: 0.443)
     static let greenDeep = Color(red: 0.075, green: 0.235, blue: 0.161)
     static let ink = adaptive(
         light: UIColor(red: 0.137, green: 0.161, blue: 0.188, alpha: 1),
@@ -181,6 +183,8 @@ extension View {
 
 /// The green gradient card used for the most important thing on a screen.
 struct HeroCard<Content: View>: View {
+    var patternSize: CGFloat = 220
+    var patternOffset = CGSize(width: 120, height: -40)
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -198,8 +202,8 @@ struct HeroCard<Content: View>: View {
                 )
                 GeometricPattern()
                     .stroke(.white.opacity(0.07), lineWidth: 1)
-                    .frame(width: 220, height: 220)
-                    .offset(x: 120, y: -40)
+                    .frame(width: patternSize, height: patternSize)
+                    .offset(patternOffset)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
@@ -354,6 +358,13 @@ enum ArabicFont: String, CaseIterable, Identifiable {
     func font(size: CGFloat) -> Font {
         guard let fontName, isAvailable else { return .system(size: size) }
         return .custom(fontName, fixedSize: size)
+    }
+
+    /// The same without the font's joined pairs, such as فی, each of which is one shape and could only have one colour.
+    func apart(size: CGFloat) -> Font {
+        guard let fontName, let face = UIFont(name: fontName, size: size) else { return font(size: size) }
+        let feature: [UIFontDescriptor.FeatureKey: Any] = [.init(rawValue: kCTFontOpenTypeFeatureTag as String): "liga", .init(rawValue: kCTFontOpenTypeFeatureValue as String): 0]
+        return Font(UIFont(descriptor: face.fontDescriptor.addingAttributes([.featureSettings: [feature]]), size: size))
     }
 
     /// `text` in this face. The two Qur'an fonts hold little beyond the Qur'an's own letters: for the rest they have blank
@@ -554,6 +565,68 @@ struct OpenSettingsButton: View {
             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         }
     }
+}
+
+/// Finds the phone's location again for prayer times and the Qibla, and says how it went.
+struct UpdateLocationButton: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button { model.locate(asked: true) } label: {
+                HStack(spacing: 10) {
+                    if model.isLocating {
+                        ProgressView()
+                        Text("Finding your location…")
+                    } else {
+                        Image(systemName: "location")
+                        Text("Update Location")
+                    }
+                }
+            }
+            .disabled(model.isLocating)
+            if let news = model.locationNews {
+                // Not a Label: a list spreads its icon and text apart.
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: "checkmark.circle.fill").accessibilityHidden(true)
+                    Text(news).fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.footnote)
+                .foregroundStyle(Palette.green)
+            }
+        }
+        .animation(.default, value: model.isLocating)
+        .animation(.default, value: model.locationNews)
+        .sensoryFeedback(.success, trigger: model.locationNews) { _, news in news != nil }
+    }
+}
+
+/// Tells the user why the location they asked for could not be found, and how to turn it on if it is off.
+private struct LocationFailedAlert: ViewModifier {
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content.alert(model.locationDenied ? "Location is off" : "Location not found",
+                      isPresented: Binding(get: { model.locationFailed }, set: { model.locationFailed = $0 })) {
+            if model.locationDenied {
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                Button("Not Now", role: .cancel) {}
+            } else {
+                Button("Try Again") { model.locate(asked: true) }
+                Button("Cancel", role: .cancel) {}
+            }
+        } message: {
+            let kept = model.location == nil || model.placeName == AppModel.unnamedPlace ? ""
+                : "\n\nPrayer times are still for \(model.placeName)."
+            Text((model.locationError ?? "") + kept)
+        }
+    }
+}
+
+extension View {
+    func locationFailedAlert() -> some View { modifier(LocationFailedAlert()) }
 }
 
 /// Tells the user why the Prayer Reminders switch went back off: notifications are not allowed for Daura.

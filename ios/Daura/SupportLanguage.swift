@@ -6,6 +6,7 @@ enum SupportLanguage: String, CaseIterable, Identifiable {
     case english = "en", urdu = "ur"
 
     static let key = "support.language"
+    static var current: SupportLanguage { UserDefaults.standard.string(forKey: key).flatMap(Self.init) ?? .english }
     var id: String { rawValue }
 
     var name: String {
@@ -37,6 +38,7 @@ enum SupportLanguage: String, CaseIterable, Identifiable {
         defaults.set(rawValue, forKey: Self.key)
         defaults.set((self == .urdu ? SalahLanguage.urdu : .english).rawValue, forKey: SalahLanguage.storageKey)
         defaults.set((self == .urdu ? DuaMeaning.urdu : .english).rawValue, forKey: DuaOption.meaning)
+        Task { @MainActor in WidgetSync.refresh() } // the verse widget shows it
     }
 
     /// Before there was this setting each section had its own language. The first time, they all take this one's.
@@ -58,8 +60,7 @@ final class SupportOffer {
 
     func chose(_ chosen: SupportLanguage) {
         let defaults = UserDefaults.standard
-        let now = defaults.string(forKey: SupportLanguage.key).flatMap(SupportLanguage.init) ?? .english
-        guard chosen != .english, chosen != now, !defaults.bool(forKey: Self.askedKey) else { return }
+        guard chosen != .english, chosen != .current, !defaults.bool(forKey: Self.askedKey) else { return }
         defaults.set(true, forKey: Self.askedKey)
         language = chosen
     }

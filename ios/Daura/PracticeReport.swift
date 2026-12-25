@@ -219,8 +219,10 @@ private struct ReportTajweedTitle: View {
                 Text("Tajweed to practise").font(.system(size: 14, weight: .semibold))
                 Text("تجويد").arabicFont(size: 15).foregroundStyle(Palette.green)
             }
-            Text(clear ? "No tips on the rules that were checked. Masha'Allah!"
-                 : "These do not lower the score. Tips can be wrong, so ask your teacher when unsure.")
+            ExplanationText(clear ? "No tips on the rules that were checked. Masha'Allah!"
+                            : "These do not lower the score. Tips can be wrong, so ask your teacher when unsure.",
+                            urdu: clear ? "جانچے گئے قواعد پر کوئی مشورہ نہیں۔ ماشاءاللہ!"
+                            : "ان سے نمبر کم نہیں ہوتے۔ مشورے غلط بھی ہو سکتے ہیں، اس لیے شک ہو تو اپنے استاد سے پوچھیں۔", size: .fixed(14))
                 .font(.system(size: 11)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -230,6 +232,7 @@ private struct ReportTajweedTitle: View {
 
 private struct ReportTajweedRow: View {
     let item: PracticeReport.TajweedItem
+    @ExplainsInUrdu private var inUrdu
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -239,9 +242,9 @@ private struct ReportTajweedRow: View {
                 Text(item.progress).font(.system(size: 11, weight: .semibold).monospacedDigit())
                     .foregroundStyle(item.words.isEmpty ? Palette.green : Palette.tip)
             }
-            Text(item.rule.meaning).font(.system(size: 11)).foregroundStyle(.secondary)
+            ExplanationText(item.rule.meaning, urdu: item.rule.urdu.meaning, size: .fixed(14)).font(.system(size: 11)).foregroundStyle(.secondary)
             if !item.words.isEmpty {
-                Text("Tip: \(item.rule.tip)").font(.system(size: 11, weight: .medium))
+                ExplanationText("Tip: \(item.rule.tip)", urdu: "مشورہ: \(item.rule.urdu.tip)", size: .fixed(14)).font(.system(size: 11, weight: .medium))
                 Text(item.words.prefix(12).map(\.word).joined(separator: "   "))
                     .font(ArabicFont.resolve(UserDefaults.standard.string(forKey: ArabicFont.storageKey) ?? "").font(size: 18))
                     .foregroundStyle(Palette.tip)
@@ -249,6 +252,7 @@ private struct ReportTajweedRow: View {
                     .environment(\.layoutDirection, .rightToLeft)
             }
         }
+        .explained(inUrdu: inUrdu)
         .padding(12)
         .background(Palette.tip.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
         .padding(.bottom, 8)
@@ -695,6 +699,7 @@ private struct TajweedSection: View {
     var hear: ((Int, Int) -> Void)?
     @AppStorage(ArabicFont.storageKey) private var arabicFont = ArabicFont.standard.rawValue
     @State private var all = false
+    @ExplainsInUrdu private var inUrdu
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -703,8 +708,10 @@ private struct TajweedSection: View {
                 Text("تجويد").arabicFont(size: 17, relativeTo: .subheadline).foregroundStyle(Palette.green)
             }
             .font(.subheadline.weight(.semibold))
-            Text(items.isEmpty ? "No tips on the rules that were checked. Masha'Allah!"
-                 : "Tap a word to hear it and compare it with your voice. Tips do not lower the score and can be wrong, so ask your teacher when unsure.")
+            ExplanationText(items.isEmpty ? "No tips on the rules that were checked. Masha'Allah!"
+                            : "Tap a word to hear it and compare it with your voice. Tips do not lower the score and can be wrong, so ask your teacher when unsure.",
+                            urdu: items.isEmpty ? "جانچے گئے قواعد پر کوئی مشورہ نہیں۔ ماشاءاللہ!"
+                            : "لفظ کو سننے اور اپنی آواز سے ملانے کے لیے اس پر ٹیپ کریں۔ مشوروں سے نمبر کم نہیں ہوتے اور یہ غلط بھی ہو سکتے ہیں، اس لیے شک ہو تو اپنے استاد سے پوچھیں۔")
                 .font(.caption)
                 .foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -727,9 +734,9 @@ private struct TajweedSection: View {
                     .foregroundStyle(item.words.isEmpty ? Palette.green : Palette.tip)
                     .fixedSize()
             }
-            Text(item.rule.meaning).font(.footnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            ExplanationText(item.rule.meaning, urdu: item.rule.urdu.meaning).font(.footnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             if !item.words.isEmpty {
-                Label(item.rule.tip, systemImage: "lightbulb.fill")
+                Label { ExplanationText(item.rule.tip, urdu: item.rule.urdu.tip) } icon: { Image(systemName: "lightbulb.fill") }
                     .font(.footnote)
                     .foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -739,6 +746,7 @@ private struct TajweedSection: View {
                 .environment(\.layoutDirection, .rightToLeft)
             }
         }
+        .explained(inUrdu: inUrdu)
         .padding(12)
         .background(Palette.tip.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
     }

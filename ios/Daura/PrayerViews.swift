@@ -17,6 +17,108 @@ extension PrayerKind {
     }
 }
 
+/// The top of the Prayer screen: a ring that fills up to the next prayer, with the countdown in it and the day's other
+/// prayers in the corners. Those that have passed are dimmed, and the one whose time it is now has a gold name.
+struct PrayerRingCard: View {
+    @Environment(AppModel.self) private var model
+    private static let diameter: CGFloat = 224
+    private static let line: CGFloat = 15
+
+    var body: some View {
+        HeroCard(patternSize: 400, patternOffset: CGSize(width: 0, height: 24)) {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                content(now: context.date, place: PrayerPlace.current(model))
+            }
+        }
+        // The ring keeps its size, so the text in it can only grow so far.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    private func content(now: Date, place: PrayerPlace) -> some View {
+        let span = PrayerSpan(now: now, place: place)
+        let others = others(now: now, place: place, next: span.to.kind)
+        return VStack(spacing: 14) {
+            VStack(spacing: 3) {
+                Text(PrayerCalculator.hijri(now)).font(.headline).foregroundStyle(Palette.goldOnGreen)
+                // Not a Label: a list spreads its icon and text apart.
+                HStack(spacing: 4) {
+                    Image(systemName: place.isEstimate ? "clock" : "location.fill")
+                    Text(place.name)
+                }
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.white.opacity(0.75))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(place.isEstimate ? "Times for \(place.name), from your time zone" : "Times for \(place.name)")
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, 64) // clear of the corners
+            ring(span, now: now)
+        }
+        .frame(maxWidth: .infinity)
+        .overlay {
+            VStack {
+                HStack { corner(others[0], .leading, span, now); Spacer(); corner(others[1], .trailing, span, now) }
+                Spacer()
+                HStack { corner(others[2], .leading, span, now); Spacer(); corner(others[3], .trailing, span, now) }
+            }
+        }
+    }
+
+    /// Four of today's prayers, without the next one, which is in the ring. While that is sunrise, Fajr is left out too.
+    private func others(now: Date, place: PrayerPlace, next: PrayerKind) -> [PrayerMoment] {
+        PrayerCalculator.times(latitude: place.latitude, longitude: place.longitude, on: now)
+            .filter { $0.kind != .sunrise && $0.kind != next }.suffix(4)
+    }
+
+    private func ring(_ span: PrayerSpan, now: Date) -> some View {
+        let progress = span.progress(now)
+        return ZStack {
+            Circle().inset(by: Self.line / 2).stroke(.white.opacity(0.14), lineWidth: Self.line)
+            Circle().inset(by: Self.line / 2)
+                .trim(from: 0, to: max(0.001, progress))
+                .stroke(Palette.goldOnGreen, style: StrokeStyle(lineWidth: Self.line, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Circle().fill(.white)
+                .frame(width: Self.line + 8, height: Self.line + 8)
+                .shadow(color: .black.opacity(0.25), radius: 3)
+                .offset(y: -(Self.diameter - Self.line) / 2)
+                .rotationEffect(.degrees(progress * 360))
+            VStack(spacing: 1) {
+                Text(span.countdown(now))
+                    .font(.title.weight(.bold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText(countsDown: true))
+                    .foregroundStyle(Palette.goldOnGreen)
+                Text("left until").font(.subheadline).foregroundStyle(.white.opacity(0.8))
+                Text(span.to.kind.title).font(.largeTitle.weight(.bold))
+                Text(span.to.date.shortTime).font(.headline.weight(.medium)).foregroundStyle(.white.opacity(0.85))
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, Self.line + 12)
+        }
+        .frame(width: Self.diameter, height: Self.diameter)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Next is \(span.to.kind.title) at \(span.to.date.shortTime), in \(span.spoken(now))")
+    }
+
+    private func corner(_ prayer: PrayerMoment, _ side: HorizontalAlignment, _ span: PrayerSpan, _ now: Date) -> some View {
+        let isNow = prayer.kind == span.from.kind && prayer.date <= now
+        let passed = prayer.date <= now && !isNow
+        return VStack(alignment: side, spacing: 1) {
+            Text(prayer.kind.title)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(isNow ? Palette.goldOnGreen : .white.opacity(0.75))
+            Text(prayer.date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()))
+                .font(.headline.monospacedDigit())
+        }
+        .opacity(passed ? 0.6 : 1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(prayer.kind.title), \(prayer.date.shortTime)\(isNow ? ", now" : passed ? ", passed" : "")")
+    }
+}
+
 struct PrayerTimesView: View {
     @Environment(AppModel.self) private var model
     @State private var dayOffset = 0
@@ -27,15 +129,15 @@ struct PrayerTimesView: View {
     var body: some View {
         List {
             Section {
-                NextPrayerCard(showsDay: false)
+                PrayerRingCard()
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             }
 
-            if let error = model.locationError {
+            if let error = model.locationError, model.location == nil {
                 Section {
                     Label(error, systemImage: "location.slash")
-                    Button("Try Again") { model.locate() }
+                    Button("Try Again") { model.locate(asked: true) }
                     if model.locationDenied { OpenSettingsButton() }
                 }
             }
@@ -111,11 +213,9 @@ struct PrayerTimesView: View {
             }
 
             Section {
-                Button { model.locate() } label: {
-                    Label("Update Location", systemImage: "location")
-                }
+                UpdateLocationButton()
             } footer: {
-                Text("Umm al-Qura method, worked out on this \(Device.name) from \(model.placeName == "Your location" ? "your location" : model.placeName). Your local mosque may differ by a few minutes.")
+                Text("Umm al-Qura method, worked out on this \(Device.name) from \(model.placeName == AppModel.unnamedPlace ? "your location" : model.placeName). Your local mosque may differ by a few minutes.")
             }
         }
         .listStyle(.insetGrouped)
@@ -123,7 +223,8 @@ struct PrayerTimesView: View {
         .navigationTitle("Prayer")
         .onAppear { if model.location == nil { model.locate() } }
         .remindersBlockedAlert()
-        .refreshable { model.locate() }
+        .locationFailedAlert()
+        .refreshable { model.locate(asked: true) }
         .task {
             while !Task.isCancelled {
                 now = Date()
@@ -145,7 +246,7 @@ struct QiblaView: View {
                 } description: {
                     Text(error)
                 } actions: {
-                    Button("Try Again") { model.locate() }.buttonStyle(.borderedProminent)
+                    Button("Try Again") { model.locate(asked: true) }.buttonStyle(.borderedProminent)
                     if model.locationDenied { OpenSettingsButton() }
                 }
             } else if let location = model.location {
@@ -193,6 +294,7 @@ struct QiblaView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .dauraScreen()
         .navigationTitle("Qibla")
+        .locationFailedAlert()
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if model.location == nil { model.locate() }
