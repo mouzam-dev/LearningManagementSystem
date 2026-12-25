@@ -1,6 +1,7 @@
 package com.mujassir.daura.core.content.quran
 
 import com.mujassir.daura.core.content.ContentFiles
+import com.mujassir.daura.core.content.tajweed.TajweedShapes
 import com.mujassir.daura.core.data.db.AppScope
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -45,6 +46,12 @@ class QuranContent @Inject constructor(private val files: ContentFiles, @AppScop
             val glyphs = async { files.bytes("quran/glyphs.bin") }
             MadinahWords(QuranFiles.words(hafs.await()), QuranFiles.words(glyphs.await())).also { madinahNow = it }
         }
+    }
+
+    @Volatile var tajweedNow: TajweedShapes? = null
+        private set
+    suspend fun tajweed(): TajweedShapes = tajweedNow ?: once("tajweed") {
+        files.json("quran/tajweed-shapes.json", TajweedShapes.File.serializer()).let { TajweedShapes(it.ways, it.hafs, it.indopak) }.also { tajweedNow = it }
     }
 
     suspend fun search(): QuranSearch {

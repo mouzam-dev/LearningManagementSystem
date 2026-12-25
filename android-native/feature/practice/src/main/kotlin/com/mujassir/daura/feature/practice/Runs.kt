@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -68,6 +69,7 @@ import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.LoadingState
 import com.mujassir.daura.core.design.MessageState
 import com.mujassir.daura.core.design.ProgressRing
+import com.mujassir.daura.core.design.WholeWindow
 import com.mujassir.daura.core.media.CameraPreview
 import com.mujassir.daura.core.media.LessonCamera
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -136,12 +138,13 @@ internal fun RunScreen(nav: NavController, model: RunModel = hiltViewModel()) {
     val unsaved = (now.ayah?.state?.collectAsStateWithLifecycle()?.value?.unsaved ?: now.hifz?.state?.collectAsStateWithLifecycle()?.value?.unsaved) == true
     var asking by rememberSaveable { mutableStateOf(false) }
     val leave: () -> Unit = { if (unsaved) { now.pause(); asking = true } else back() }
+    WholeWindow()
     BackHandler(unsaved) { leave() }
     val lesson = now.run.lesson
     DauraScreen(now.run.title, leave, bottomBar = {
         now.ayah?.let { AyahBar(it, model.desk, isLesson = true, onDone = back) }
         now.hifz?.let { HifzBar(it, model.desk, isLesson = true, onDone = back) }
-    }) { padding ->
+    }, widest = Dp.Infinity) { padding ->
         now.ayah?.let { AyahPage(it, model.desk, Modifier.padding(padding), lesson) }
         now.hifz?.let { HifzPage(it, model.desk, Modifier.padding(padding), lesson) }
     }
@@ -314,6 +317,7 @@ internal fun QuizRunScreen(nav: NavController, model: QuizRunModel = hiltViewMod
     LaunchedEffect(speech.ready) { if (speech.ready) { if (model.needsCamera()) launcher.launch(Manifest.permission.CAMERA) else model.begin() } }
     val now = stage
     val leave: () -> Unit = { if (now is QuizRunModel.Stage.Asking) { now.practising.pause(); asking = true } else back() }
+    WholeWindow()
     BackHandler(now is QuizRunModel.Stage.Asking) { leave() }
     val question = (now as? QuizRunModel.Stage.Asking)?.practising?.run?.question
     val next = if (question?.isLast == true) "Complete the Quiz" to model::next else NEXT to model::next
@@ -322,7 +326,7 @@ internal fun QuizRunScreen(nav: NavController, model: QuizRunModel = hiltViewMod
             now.practising.ayah?.let { AyahBar(it, model.desk, quizNext = next) }
             now.practising.hifz?.let { HifzBar(it, model.desk, quizNext = next) }
         }
-    }) { padding ->
+    }, widest = Dp.Infinity) { padding ->
         when (now) {
             QuizRunModel.Stage.Preparing -> if (speech.ready) LoadingState("Getting the quiz ready…", Modifier.padding(padding)) else Box(Modifier.fillMaxSize().padding(padding).padding(24.dp), contentAlignment = Alignment.Center) { SpeechDownload(model.desk.tools.model) }
             is QuizRunModel.Stage.Blocked -> Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(32.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {

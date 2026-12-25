@@ -15,6 +15,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextPainter
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.mujassir.daura.core.design.ArabicFont
+import com.mujassir.daura.core.design.nastaliq
 import kotlin.math.ceil
 
 /** Pictures for what a widget cannot draw. All are white and get their colour from the widget, for light and dark. */
@@ -93,6 +95,36 @@ internal object Drawings {
             if (layout.size.height <= room && !layout.didOverflowWidth || size <= SMALLEST) break
             size -= 2
         }
+        return picture(layout)
+    }
+
+    /**
+     * Urdu in the app's Nastaliq, for the same reason: in the largest size up to [largest] sp that fits into [width] and
+     * [height], and it grows with the phone's text size. [lines]: no more than these.
+     */
+    fun urdu(context: Context, text: String, width: Dp, height: Dp, largest: Int, weight: FontWeight, align: TextAlign, lines: Int = Int.MAX_VALUE): Bitmap {
+        val density = Density(context.resources.displayMetrics.density)
+        val measurer = TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Rtl)
+        val space = with(density) { Constraints(maxWidth = width.roundToPx().coerceAtLeast(1)) }
+        val room = with(density) { height.toPx() }
+        lateinit var layout: TextLayoutResult
+        var size = largest * context.resources.configuration.fontScale
+        while (true) {
+            layout = measurer.measure(
+                text,
+                TextStyle(
+                    Color.White, size.sp, weight, fontFamily = nastaliq(context.assets), textAlign = align, textDirection = TextDirection.Rtl, localeList = LocaleList("ur"),
+                    platformStyle = PlatformTextStyle(includeFontPadding = true),
+                ),
+                constraints = space,
+            )
+            if (layout.size.height <= room && layout.lineCount <= lines && !layout.didOverflowWidth || size <= SMALLEST_URDU) break
+            size -= 0.5f
+        }
+        return picture(layout)
+    }
+
+    private fun picture(layout: TextLayoutResult): Bitmap {
         val picture = Bitmap.createBitmap(layout.size.width.coerceAtLeast(1), ceil(layout.size.height.toFloat()).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         TextPainter.paint(ComposeCanvas(Canvas(picture)), layout)
         return picture
@@ -114,4 +146,5 @@ internal object Drawings {
     }
 
     private const val SMALLEST = 14
+    private const val SMALLEST_URDU = 8
 }

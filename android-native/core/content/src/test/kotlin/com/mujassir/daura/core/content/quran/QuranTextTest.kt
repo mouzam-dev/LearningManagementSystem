@@ -48,16 +48,26 @@ class QuranTextTest {
         assertEquals(28, text.chapters.count { it.inMadinah })
     }
 
+    @Test fun `surah names in Urdu`() {
+        val expected = mapOf(2 to "سورۃ البقرہ", 6 to "سورۃ الانعام", 18 to "سورۃ الکہف", 20 to "سورۃ طٰہٰ", 36 to "سورۃ یٰسٓ", 87 to "سورۃ الاعلیٰ", 112 to "سورۃ الاخلاص")
+        for ((surah, name) in expected) assertEquals(name, text.chapter(surah)!!.urdu)
+        assertEquals("سورۃ البقرہ · آیت 153", text.chapter(2)!!.inUrdu(153))
+        // None keeps a letter that Urdu writes differently.
+        for (chapter in text.chapters) assertTrue(chapter.urdu, chapter.urdu.none { it in "ةهيىكأإ" })
+    }
+
     @Test fun `every word and row is as in the shared files`() = runBlocking {
         val file = source("mushaf-text.json")
-        file.strings("words").forEachIndexed { index, word -> assertEquals(word, text.word(index + 1)) }
+        file.strings("words").forEachIndexed { index, word -> assertEquals(word.replace(' ', '\u00A0'), text.word(index + 1)) }
         file.rows("verses").forEachIndexed { verse, (surah, ayah, first) ->
             assertEquals(listOf(surah, ayah, first), listOf(text.surahOf(verse), text.ayahOf(verse), text.firstWord(verse)))
             assertEquals(verse, text.verse(surah, ayah))
         }
+        // The space before a pause mark is only kept from breaking on the screen.
+        assertTrue(text.verses.none { '\u00A0' in text.copied(it) || '\u00A0' in text.plain(it) })
         val words = source("mushaf-madinah-words.json")
         val madinah = content.madinah()
-        words.strings("hafs").forEachIndexed { index, word -> assertEquals(word, madinah.hafs(index + 1)) }
+        words.strings("hafs").forEachIndexed { index, word -> assertEquals(word.replace(' ', '\u00A0'), madinah.hafs(index + 1)) }
         words.strings("glyphs").forEachIndexed { index, word -> assertEquals(word, madinah.glyph(index + 1)) }
         for (kind in MushafKind.entries) {
             val layout = content.layout(kind)

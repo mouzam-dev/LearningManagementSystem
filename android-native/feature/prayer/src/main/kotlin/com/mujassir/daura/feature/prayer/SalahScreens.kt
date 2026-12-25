@@ -76,6 +76,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -155,7 +156,7 @@ fun SalahScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: SalahModel = h
                 DropdownMenuItem({ Text("Start Again", color = Daura.colors.red) }, { close(); asksReset = true })
             }
         })
-    }) { padding ->
+    }, widest = Dp.Infinity) { padding ->
         val book = book ?: return@DauraScreen LoadingState("Opening the book…")
         val current = remember(book, last, read) { book.current(last, read) }
         BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
@@ -248,7 +249,7 @@ fun SalahChapterScreen(id: Int, onBack: () -> Unit, onOpen: (Any) -> Unit, model
     val read by model.read.collectAsStateWithLifecycle()
     val last by model.last.collectAsStateWithLifecycle()
     val chapter = book?.chapter(id)
-    DauraScreen("Chapter $id", onBack, { SalahMenu(model, { close -> if (chapter != null) MarkChapter(chapter, read) { model.mark(chapter.topics.map { it.id }, it); close() } }) }) { padding ->
+    DauraScreen("Chapter $id", onBack, { SalahMenu(model, { close -> if (chapter != null) MarkChapter(chapter, read) { model.mark(chapter.topics.map { it.id }, it); close() } }) }, widest = Dp.Infinity) { padding ->
         val book = book
         if (chapter == null || book == null) return@DauraScreen LoadingState("Opening the chapter…")
         val current = remember(book, last, read) { book.current(last, read) }
@@ -317,7 +318,7 @@ private fun Lessons(book: SalahBook, id: String, onBack: () -> Unit, model: Sala
                 }
             }
         }
-    }) { padding ->
+    }, widest = Dp.Infinity) { padding ->
         HorizontalPager(pager, Modifier.fillMaxSize().padding(padding), key = { book.topics[it].id }) { index ->
             Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
                 SelectionContainer(Modifier.widthIn(max = 720.dp).padding(horizontal = 16.dp, vertical = 8.dp)) { LessonPage(book.topics[index], options, book.topics[index].id in read.topics, model.books) }

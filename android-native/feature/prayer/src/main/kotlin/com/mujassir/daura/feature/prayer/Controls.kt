@@ -13,11 +13,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -33,13 +36,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mujassir.daura.core.data.place.Place
 import com.mujassir.daura.core.data.place.PlaceStore
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.IconTile
@@ -72,6 +78,30 @@ fun rememberLocate(locator: Locator): () -> Unit {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) locator.locate() else locator.refused() }
     LifecycleResumeEffect(locator) { locator.resumed(); onPauseOrDispose {} }
     return remember(locator, ask) { { if (locator.allowed) locator.locate() else ask.launch(Manifest.permission.ACCESS_COARSE_LOCATION) } }
+}
+
+/** Says why the location that was asked for could not be found, and how to turn it on if it is off. [here]: what the times are for meanwhile. */
+@Composable
+fun LocationDialog(locator: Locator, here: Place?, onRetry: () -> Unit) {
+    val state by locator.state.collectAsStateWithLifecycle()
+    val problem = state.problem?.takeIf { state.alert } ?: return
+    val settings = openLocationSettings(LocalContext.current, problem)
+    val kept = if (here == null || here.name.isEmpty()) "" else "\n\nPrayer times are still for ${here.name}."
+    AlertDialog(
+        locator::alerted, title = { Text(if (settings == null) "Location not found" else "Location is off") },
+        text = { Text(problem.text + kept) },
+        confirmButton = { TextButton({ locator.alerted(); (settings ?: onRetry)() }) { Text(if (settings == null) "Try Again" else "Open Settings") } },
+        dismissButton = { TextButton(locator::alerted) { Text(if (settings == null) "Cancel" else "Not Now") } },
+    )
+}
+
+/** What a search for the location found. TalkBack says it by itself. */
+@Composable
+fun LocationNews(text: String, modifier: Modifier = Modifier) = Row(
+    modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+) {
+    Icon(Icons.Rounded.CheckCircle, null, Modifier.size(16.dp), tint = Daura.colors.green)
+    Text(text, style = MaterialTheme.typography.bodySmall, color = Daura.colors.green)
 }
 
 /** One switch for the whole phone. It asks for what Android wants, and is off when Android does not let reminders show. */

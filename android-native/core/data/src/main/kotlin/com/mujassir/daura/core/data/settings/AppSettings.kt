@@ -82,6 +82,10 @@ class AppSettings @Inject constructor(private val store: DataStore<Preferences>,
 object Settings {
     val appearance = setting("appearance", "system")
     val arabicFont = setting("arabic.font", "indopak")
+    /** Whether the letters a tajweed rule falls on are coloured, reading ayah by ayah. */
+    val tajweed = setting("quran.tajweed", false)
+    /** Whose colours: `tarteel`, `mushaf` or `qamar`. */
+    val tajweedProfile = setting("quran.tajweed.profile", "tarteel")
     val tab = setting("tab", "today")
     /** Of the explanations in Learn Salah: `en`, `ro` or `ur`. */
     val salahLanguage = setting("salah.language", "en")

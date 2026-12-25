@@ -60,6 +60,8 @@ import com.mujassir.daura.core.content.arabic.ArabicPlace
 import com.mujassir.daura.core.content.arabic.ArabicProgress
 import com.mujassir.daura.core.content.arabic.ArabicSearch
 import com.mujassir.daura.core.content.arabic.ArabicUnit
+import com.mujassir.daura.core.design.CardGrid
+import com.mujassir.daura.core.design.CardsWidth
 import com.mujassir.daura.core.design.Routes
 import com.mujassir.daura.core.design.ArabicLabel
 import com.mujassir.daura.core.design.ArabicText
@@ -69,6 +71,8 @@ import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.HeroCard
 import com.mujassir.daura.core.design.LoadingState
 import com.mujassir.daura.core.design.MessageState
+import com.mujassir.daura.core.design.isWide
+import com.mujassir.daura.core.design.screenEdge
 import java.time.LocalDate
 import kotlinx.coroutines.delay
 
@@ -84,17 +88,18 @@ fun ArabicHomeScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: ArabicMod
     val list = rememberLazyListState()
     LaunchedEffect(Unit) { model.opened() }
 
-    DauraScreen("Learn Arabic", onBack, { OptionsButton { showOptions = true } }) { padding ->
+    DauraScreen("Learn Arabic", onBack, { OptionsButton { showOptions = true } }, widest = CardsWidth) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             OutlinedTextField(
-                query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), singleLine = true, shape = CircleShape,
+                query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = screenEdge, vertical = 8.dp), singleLine = true, shape = CircleShape,
                 placeholder = { Text("Arabic, English or Urdu", maxLines = 1) }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Close, "Clear search") } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             )
             val course = course ?: return@Column LoadingState("Opening the course…")
             if (query.isNotBlank()) return@Column Results(query, course, options, model, onOpen)
-            LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val wide = isWide
+            LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(screenEdge, 4.dp, screenEdge, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item("facts") { Facts(progress, course) }
                 progress.resume(course)?.let { place -> item("resume") { Resume(place, progress.last == null, course, options) { onOpen(route(place)) } } }
                 item("books") {
@@ -117,7 +122,8 @@ fun ArabicHomeScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: ArabicMod
                         }
                     }
                 }
-                items(units, { it.id }) { unit -> UnitCard(unit, progress, options) { onOpen(Routes.ArabicUnit(unit.id)) } }
+                if (wide) item("units") { CardGrid(units, 300.dp) { unit -> UnitCard(unit, progress, options) { onOpen(Routes.ArabicUnit(unit.id)) } } }
+                else items(units, { it.id }) { unit -> UnitCard(unit, progress, options) { onOpen(Routes.ArabicUnit(unit.id)) } }
             }
         }
     }
@@ -180,7 +186,7 @@ private fun Results(query: String, course: ArabicCourse, options: ArabicOptions,
     LaunchedEffect(query) { delay(150); found = model.search(query) }
     val hits = found ?: return LoadingState("Searching…")
     if (hits.isEmpty()) return MessageState("Nothing found", "Check the spelling, or search in another language.", icon = Icons.Rounded.Search)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(screenEdge, 4.dp, screenEdge, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items(hits, { it.id }) { hit ->
             DauraCard(onClick = {
                 val part = when (hit.kind) { ArabicSearch.Kind.Word -> LessonPart.Words; ArabicSearch.Kind.Line -> LessonPart.Dialogue; else -> null }

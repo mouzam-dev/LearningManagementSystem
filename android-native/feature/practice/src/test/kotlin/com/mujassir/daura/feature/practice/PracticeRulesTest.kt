@@ -5,6 +5,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.mujassir.daura.core.audio.mic.Wave
 import com.mujassir.daura.core.content.ContentFiles
 import com.mujassir.daura.core.content.quran.QuranContent
+import com.mujassir.daura.core.content.tajweed.ruleGroups
+import com.mujassir.daura.core.content.tajweed.text
 import com.mujassir.daura.core.data.json.DauraJson
 import com.mujassir.daura.core.data.lessons.HistoryTab
 import com.mujassir.daura.core.data.lessons.PracticeKind
@@ -258,9 +260,9 @@ class PracticeRulesTest {
         val wrong = Follower.Word(0, Follower.Level.Likely, listOf("a"), listOf(Rule.Letter), null)
         assertEquals(Likely, Checks(CheckMode.Basic, emptySet()).judge(wrong).level)
         val madd = Rule.tajweed.first { it.key.startsWith("madd") }
-        assertEquals("Held for about 1 count instead of 4", heardInstead(madd, "1 counts instead of 4 counts"))
+        assertEquals("Held for about 1 count instead of 4", heardInstead(madd, "1 counts instead of 4 counts")?.english)
         assertNull(heardInstead(Rule.Ghunnah, "1 counts instead of 4 counts"))
-        assertTrue(Rule.entries.all { it.text.title.isNotEmpty() })
+        assertTrue(Rule.entries.all { rule -> rule.text.let { it.title.isNotEmpty() && it.meaning.urdu.isNotEmpty() && it.tip.urdu.count { mark -> mark == '{' } == it.tip.urdu.count { mark -> mark == '}' } } })
         assertEquals(Rule.tajweed.toSet(), ruleGroups.flatMap { it.rules }.toSet())
     }
 

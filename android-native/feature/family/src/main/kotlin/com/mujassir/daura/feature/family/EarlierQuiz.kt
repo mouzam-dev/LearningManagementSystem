@@ -43,6 +43,7 @@ import com.mujassir.daura.core.design.LearningPlace
 import com.mujassir.daura.core.design.LoadingState
 import com.mujassir.daura.core.design.QuizChoice
 import com.mujassir.daura.core.design.SettingsGroup
+import com.mujassir.daura.core.design.WholeWindow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import java.time.LocalDate
@@ -109,6 +110,7 @@ internal fun EarlierQuizScreen(id: UUID, stages: String, model: EarlierQuizViewM
     fun make() = model.make(chosen.associate { (stage, content) -> stage to QuizChoice(asks[stage] ?: content.ask, minimum / 100.0, retries, camera, due?.noon()) })
     // Asked for now, with a parent at hand, and not when the child starts. The quiz is made either way.
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { make() }
+    WholeWindow()
     BackHandler(onBack = onDone)
 
     DauraScreen("Quiz", actions = {

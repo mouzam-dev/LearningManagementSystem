@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -58,23 +59,26 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mujassir.daura.core.data.settings.Explained
 import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
  * A screen with the standard top bar. The bar at the bottom of the app takes its own space, so [content] only gets the
- * padding of this screen.
+ * padding of this screen. In a wide window that also keeps it to a column of [widest]; a list that sets its own padding
+ * adds [side].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DauraScreen(
     title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}, bottomBar: @Composable () -> Unit = {},
-    snackbar: SnackbarHostState? = null, floating: @Composable () -> Unit = {}, content: @Composable (PaddingValues) -> Unit,
+    snackbar: SnackbarHostState? = null, floating: @Composable () -> Unit = {}, widest: Dp = ReadableWidth, content: @Composable (PaddingValues) -> Unit,
 ) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     Scaffold(
@@ -82,14 +86,17 @@ fun DauraScreen(
         topBar = {
             TopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold) },
-                navigationIcon = { if (onBack != null) BackButton(onBack) }, actions = actions, scrollBehavior = scroll,
+                navigationIcon = { NavigationButtons(onBack) }, actions = actions, scrollBehavior = scroll,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Daura.colors.canvas, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
             )
         },
         bottomBar = bottomBar, floatingActionButton = floating,
         snackbarHost = { snackbar?.let { SnackbarHost(it) } },
-        containerColor = Daura.colors.canvas, content = content,
-    )
+        containerColor = Daura.colors.canvas,
+    ) { padding ->
+        if (!isWide || widest == Dp.Infinity) content(padding)
+        else BoxWithConstraints { content(if (maxWidth > widest + 48.dp) Margins(padding, (maxWidth - widest) / 2) else padding) }
+    }
 }
 
 @Composable
@@ -103,15 +110,19 @@ fun DauraCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padd
     else Card(onClick, modifier.fillMaxWidth(), shape = shape, colors = colors) { Column(Modifier.padding(padding), content = content) }
 }
 
-/** The green card with the star pattern, white text. */
+/** The green card with the star pattern, white text. [isCentered]: the star is large and in the middle, not at the edge. */
 @Composable
-fun HeroCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun HeroCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, isCentered: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val colors = Daura.colors
     CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
         Column(
             modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
                 .background(Brush.linearGradient(listOf(colors.heroTop, colors.greenDeep)))
-                .drawBehind { star(Offset(size.width - 20.dp.toPx(), 70.dp.toPx()), 220.dp.toPx(), Color.White.copy(alpha = 0.07f)) }
+                .drawBehind {
+                    val color = Color.White.copy(alpha = 0.07f)
+                    if (isCentered) star(Offset(center.x, center.y + 24.dp.toPx()), 400.dp.toPx(), color)
+                    else star(Offset(size.width - 20.dp.toPx(), 70.dp.toPx()), 220.dp.toPx(), color)
+                }
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(20.dp),
             content = content,
@@ -171,19 +182,20 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier, action: @Composab
 
 /** The small title and note around a group of settings. */
 @Composable
-fun SettingsGroup(title: String? = null, footer: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun SettingsGroup(title: String? = null, footer: String? = null, modifier: Modifier = Modifier, /** A footer that is an explanation. */ explained: Explained? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth()) {
         if (title != null) Text(title, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp).semantics { heading() },
             style = MaterialTheme.typography.titleSmall, color = Daura.colors.green)
         DauraCard(padding = 0.dp, content = content)
         if (footer != null) Text(footer, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted)
+        if (explained != null) ExplanationText(explained, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), MaterialTheme.typography.bodySmall)
     }
 }
 
 @Composable
-fun Badge(text: String, tint: Color = Daura.colors.green, modifier: Modifier = Modifier) {
+fun Badge(text: String, tint: Color = Daura.colors.green, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.labelSmall) {
     Text(text, modifier.background(tint.copy(alpha = 0.14f), CircleShape).padding(horizontal = 8.dp, vertical = 3.dp),
-        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = tint)
+        style = style, fontWeight = FontWeight.SemiBold, color = tint)
 }
 
 @Composable

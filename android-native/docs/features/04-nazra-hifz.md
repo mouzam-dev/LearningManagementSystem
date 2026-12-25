@@ -109,7 +109,7 @@ From top to bottom, on a phone:
 1. Surah and ayah: surah name (tap: "Choose a Surah", search "Surah name or number"), arrows "Previous ayah" and "Next ayah", "Ayah N of M" or
    "Ayah N · K of M selected", and "Selected ayat" ("All N" or ranges such as "1–5, 8"). While running this folds into one line, which opens the panel again.
 2. After an attempt, when not running: the report card.
-3. The ayah in large letters. Hint "Tap a word to hear it." The word being recited is highlighted.
+3. The Bismillah in grey, in the chosen font (not for At-Tawbah, nor above 1:1, which is the Bismillah). It is not marked. Then the ayah in large letters. Hint "Tap a word to hear it." The word being recited is highlighted.
 4. Settings, with the reciter's name and "Reciter · STYLE", "Speed" (0.5×, 0.75×, 1×), "Repeat" ("1 time", "2 times", "3 times", "5 times"), "Mode" (Basic, Tajweed).
    Under Repeat: "You recite each ayah once, then the next one begins." or "You recite each ayah N times, then the next one begins."
 5. "Your Attempts", newest first: "Ayah N · Attempt M", "X of Y correct", the marked words, a button to hear it. Footer: "Tap a word to compare it
@@ -653,6 +653,8 @@ The screen stays on while it is made. A progress figure shows; leaving cancels i
 | "Mode" | "Choose what is checked when you recite. Tajweed includes everything in Basic." |
 | "Basic Rules" | "Always checked, in both modes. These make up the score." |
 | "Tajweed Rules" | "Checked in Tajweed mode only. They give tips and do not lower the score. Tips can be wrong, so ask your teacher when you are unsure." |
+
+**Language:** with Urdu as the supporting language, the rules, tips and the "Tajweed to practise" part of reports are in Urdu, and a rule's name is only in Arabic. Buttons and titles stay in English.
 
 **How a tip is shown or hidden** (`Checking.judge`): only words with level `tip` change. Keep the notes whose rule is on, and only in Tajweed mode. None left → the level becomes `ok`. This happens **before** saving, so a lesson done in Basic has no tips stored.
 

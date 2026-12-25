@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -21,7 +26,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.LibraryBooks
+import androidx.compose.material.icons.rounded.Book
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ImportContacts
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,6 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -57,15 +66,21 @@ import com.mujassir.daura.core.content.quran.QuranContent
 import com.mujassir.daura.core.content.quran.ReadingPlaces
 import com.mujassir.daura.core.design.ArabicFont
 import com.mujassir.daura.core.design.ArabicLabel
+import com.mujassir.daura.core.design.CardGrid
+import com.mujassir.daura.core.design.CardsWidth
 import com.mujassir.daura.core.design.Daura
+import com.mujassir.daura.core.design.DauraCard
 import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.FeatureRow
+import com.mujassir.daura.core.design.IconTile
 import com.mujassir.daura.core.design.LoadingState
 import com.mujassir.daura.core.design.MessageState
 import com.mujassir.daura.core.design.Routes
 import com.mujassir.daura.core.design.SectionTitle
 import com.mujassir.daura.core.design.SettingsGroup
 import com.mujassir.daura.core.design.Tints
+import com.mujassir.daura.core.design.isWide
+import com.mujassir.daura.core.design.screenEdge
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -90,13 +105,14 @@ fun QuranScreen(nav: NavController, model: QuranViewModel = hiltViewModel()) {
     val query by model.query.collectAsStateWithLifecycle()
     val surahs by model.surahs.collectAsStateWithLifecycle()
     val pages by model.pages.collectAsStateWithLifecycle()
-    DauraScreen("Qur'an") { padding ->
+    DauraScreen("Qur'an", widest = CardsWidth) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
-            SearchField(query, model::search, "Surah name or number", Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            SearchField(query, model::search, "Surah name or number", Modifier.padding(horizontal = screenEdge, vertical = 4.dp))
             val found = surahs
             when {
                 found == null -> LoadingState("Opening the Qur'an…")
                 found.isEmpty() -> MessageState("No Results", "Check the spelling, or type a surah's number.", icon = Icons.Rounded.Search)
+                isWide -> Cards(found, pages, query.isBlank(), nav)
                 else -> LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                     if (query.isBlank()) item(contentType = "read") {
                         SectionTitle("Read")
@@ -105,8 +121,8 @@ fun QuranScreen(nav: NavController, model: QuranViewModel = hiltViewModel()) {
                                 if (index > 0) HorizontalDivider(Modifier.padding(start = 64.dp), color = Daura.colors.line)
                                 val page = pages[kind] ?: 0
                                 FeatureRow(
-                                    kind.title, Icons.AutoMirrored.Rounded.MenuBook, listOf(Daura.colors.green, Tints.teal, Tints.orange)[index],
-                                    subtitle = if (page > 1) "Continue from page $page" else kind.detail, onClick = { nav.navigate(Routes.Mushaf(kind.key)) },
+                                    kind.title, Icons.AutoMirrored.Rounded.MenuBook, kind.tint,
+                                    subtitle = kind.subtitle(page), onClick = { nav.navigate(Routes.Mushaf(kind.key)) },
                                 ) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Daura.colors.muted) }
                             }
                         }
@@ -116,6 +132,42 @@ fun QuranScreen(nav: NavController, model: QuranViewModel = hiltViewModel()) {
                 }
             }
         }
+    }
+}
+
+private val MushafKind.tint @Composable get() = listOf(Daura.colors.green, Tints.teal, Tints.orange)[ordinal]
+private fun MushafKind.subtitle(page: Int) = if (page > 1) "Continue from page $page" else detail
+
+/** The icons and colours of a wide window are those of its sidebar. */
+private val MushafIcons = listOf(Icons.Rounded.Book, Icons.AutoMirrored.Rounded.LibraryBooks, Icons.Rounded.ImportContacts)
+
+/** The same in a wide window: the ways to read beside each other, and the surahs as cards in a grid. */
+@Composable
+private fun Cards(surahs: List<Chapter>, pages: Map<MushafKind, Int>, isAll: Boolean, nav: NavController) = LazyVerticalGrid(
+    GridCells.Adaptive(300.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = screenEdge, end = screenEdge, bottom = 28.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+) {
+    val line: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+    if (isAll) {
+        item(span = line) { SectionTitle("Read") }
+        item(span = line) {
+            CardGrid(MushafKind.entries, 240.dp) { kind ->
+                DauraCard(onClick = { nav.navigate(Routes.Mushaf(kind.key)) }) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconTile(MushafIcons[kind.ordinal], listOf(Daura.colors.green, Tints.brown, Tints.sea)[kind.ordinal], size = 46.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(kind.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(kind.subtitle(pages[kind] ?: 0), style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted, maxLines = 2)
+                        }
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Daura.colors.muted)
+                    }
+                }
+            }
+        }
+    }
+    item(span = line) { SectionTitle(if (isAll) "Surahs" else "Results") }
+    items(surahs, { it.id }, contentType = { "surah" }) {
+        DauraCard(padding = 0.dp) { SurahRow(it, 12.dp) { nav.navigate(Routes.FlowingReader(it.id, 1)) } }
     }
 }
 
@@ -131,9 +183,9 @@ internal fun SearchField(query: String, onChange: (String) -> Unit, hint: String
 }
 
 @Composable
-private fun SurahRow(surah: Chapter, onClick: () -> Unit) {
+private fun SurahRow(surah: Chapter, edge: Dp = 4.dp, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 4.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = edge, vertical = 8.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
         NumberStar(surah.id)

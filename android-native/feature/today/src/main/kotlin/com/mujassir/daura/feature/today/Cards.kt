@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -62,11 +60,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mujassir.daura.core.audio.Reciter
+import com.mujassir.daura.core.audio.ReciterPhotos
 import com.mujassir.daura.core.data.lessons.LearningCard
 import com.mujassir.daura.core.data.people.Relation
 import com.mujassir.daura.core.data.people.Stage
 import com.mujassir.daura.core.data.reading.DailyVerse
 import com.mujassir.daura.core.data.reading.QuranPlayback
+import com.mujassir.daura.core.data.settings.SupportLanguage
 import com.mujassir.daura.core.design.ArabicLabel
 import com.mujassir.daura.core.design.ArabicText
 import com.mujassir.daura.core.design.Badge
@@ -74,12 +75,15 @@ import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraCard
 import com.mujassir.daura.core.design.IconTile
 import com.mujassir.daura.core.design.LearnSection
+import com.mujassir.daura.core.design.LocalSupportLanguage
 import com.mujassir.daura.core.design.Routes
 import com.mujassir.daura.core.design.SupportTitle
 import com.mujassir.daura.core.design.Tints
+import com.mujassir.daura.core.design.inNastaliq
 import com.mujassir.daura.core.design.rememberHaptics
 import com.mujassir.daura.feature.prayer.TimeFormat
 import com.mujassir.daura.feature.prayer.shareText
+import com.mujassir.daura.feature.quran.ReciterAvatar
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -107,12 +111,13 @@ internal fun QuranCard(model: TodayViewModel, onOpen: (Any) -> Unit) {
         // Nobody has read yet: the list of surahs and mushafs, to choose from.
         else -> Routes.Quran
     }
-    if (player == null) return Resume(reading, null, { onOpen(reader) }) {}
+    val reciter by model.reciter.collectAsStateWithLifecycle()
+    if (player == null) return Resume(reading, null, reciter, model.photos, { onOpen(reader) }) {}
     val now by player.now.collectAsStateWithLifecycle()
     var starting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
-    if (now.status == QuranPlayback.Status.Idle) Resume(reading, now.reciter, { onOpen(reader) }) {
+    if (now.status == QuranPlayback.Status.Idle) Resume(reading, now.reciter, reciter, model.photos, { onOpen(reader) }) {
         PlayButton(if (starting) null else Icons.Rounded.PlayArrow, "Listen from here") {
             haptics.tick()
             starting = true
@@ -121,25 +126,33 @@ internal fun QuranCard(model: TodayViewModel, onOpen: (Any) -> Unit) {
     } else NowPlaying(now, { onOpen(if (reading is Reading.Page) reader else Routes.FlowingReader()) }) { haptics.tick(); player.toggle() }
 }
 
+/** The surah and ayah: in Urdu, when that is the supporting language and [urdu] is known. */
 @Composable
-private fun Resume(reading: Reading?, reciter: String?, onOpen: () -> Unit, button: @Composable () -> Unit) {
+private fun Place(text: String, urdu: String?) {
+    val style = MaterialTheme.typography.titleMedium
+    val shown = urdu?.takeIf { LocalSupportLanguage.current == SupportLanguage.Urdu }
+    Text(shown ?: text, style = if (shown == null) style else style.inNastaliq(), fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+private fun Resume(reading: Reading?, name: String?, reciter: Reciter, photos: ReciterPhotos, onOpen: () -> Unit, button: @Composable () -> Unit) {
     DauraCard(padding = 0.dp) {
         Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open the Qur'an where you left off", onClick = onOpen).padding(14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-            Tile(if (reading is Reading.Page) Icons.Rounded.AutoStories else Icons.AutoMirrored.Rounded.MenuBook, Daura.colors.green)
+            ReciterAvatar(reciter, photos, 56.dp)
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                Text(
+                Place(
                     when (reading) {
                         null -> ""
                         Reading.New -> "Read the Qur'an"
                         is Reading.Page -> "${reading.kind.title} · Page ${reading.page}"
                         is Reading.Flowing -> "${reading.name} · Ayah ${reading.ayah}"
                     },
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    (reading as? Reading.Flowing)?.inUrdu,
                 )
-                if (reciter.isNullOrEmpty()) Line(if (reading == Reading.New) "By surah, or page by page in a mushaf" else "Continue reading")
+                if (name.isNullOrEmpty()) Line(if (reading == Reading.New) "By surah, or page by page in a mushaf" else "Continue reading")
                 else Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.RecordVoiceOver, null, Modifier.size(16.dp), tint = Daura.colors.muted)
-                    Line(reciter)
+                    Line(name)
                 }
             }
             button()
@@ -155,7 +168,7 @@ private fun NowPlaying(now: QuranPlayback.Now, onOpen: () -> Unit, onToggle: () 
             Tile(Icons.Rounded.GraphicEq, Daura.colors.green)
             Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
                 Text(if (now.status == QuranPlayback.Status.Paused) "Paused" else "Now Playing", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Daura.colors.green)
-                Text(now.place ?: "Starting…", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Place(now.place ?: "Starting…", now.placeInUrdu)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (now.offline) Icons.Rounded.PhoneAndroid else Icons.Rounded.Wifi, if (now.offline) "Downloaded" else "Streaming", Modifier.size(14.dp), tint = Daura.colors.muted)
                     Line(now.reciter)
@@ -188,7 +201,13 @@ internal fun LearningRow(which: TodayCard, card: LearningCard?, onOpen: () -> Un
             Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     Text(which.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    if (which == TodayCard.Qaida) SupportTitle(LearnSection.Qaida)
+                    SupportTitle(
+                        when (which) {
+                            TodayCard.Qaida -> LearnSection.Qaida
+                            TodayCard.Nazra -> LearnSection.Nazra
+                            else -> LearnSection.Hifz
+                        },
+                    )
                 }
                 if (card == null || card.title.isEmpty()) Line(
                     when (which) {
@@ -288,7 +307,7 @@ private fun Small(text: String, color: Color) = Text(text, style = MaterialTheme
 private class Shortcut(val title: String, val icon: ImageVector, val tint: Color, val route: Any)
 
 @Composable
-internal fun ShortcutsCard(places: List<Stage>, isChild: Boolean, onOpen: (Any) -> Unit) {
+internal fun ShortcutsCard(places: List<Stage>, isChild: Boolean, across: Int, onOpen: (Any) -> Unit) {
     val green = Color(0xFF1F6438)
     val shortcuts = remember(places, isChild) {
         listOfNotNull(
@@ -301,7 +320,7 @@ internal fun ShortcutsCard(places: List<Stage>, isChild: Boolean, onOpen: (Any) 
         )
     }
     DauraCard(padding = 10.dp) {
-        for (line in shortcuts.chunked(4)) Row(Modifier.fillMaxWidth()) {
+        for (line in shortcuts.chunked(across)) Row(Modifier.fillMaxWidth()) {
             for (one in line) Column(
                 Modifier.weight(1f).clip(MaterialTheme.shapes.medium).clickable { onOpen(one.route) }.padding(vertical = 7.dp),
                 Arrangement.spacedBy(7.dp), Alignment.CenterHorizontally,
@@ -309,7 +328,7 @@ internal fun ShortcutsCard(places: List<Stage>, isChild: Boolean, onOpen: (Any) 
                 IconTile(one.icon, one.tint, size = 54.dp)
                 Text(one.title, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
             }
-            repeat(4 - line.size) { Box(Modifier.weight(1f)) }
+            repeat(across - line.size) { Box(Modifier.weight(1f)) }
         }
     }
 }
@@ -317,12 +336,16 @@ internal fun ShortcutsCard(places: List<Stage>, isChild: Boolean, onOpen: (Any) 
 @Composable
 internal fun VerseCard(verse: DailyVerse) {
     val context = LocalContext.current
+    val language = LocalSupportLanguage.current
     DauraCard(padding = 18.dp) {
         ArabicText(verse.arabic, size = 28.sp)
-        Text("“${verse.english}”", Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyLarge)
+        // One translation only, in the supporting language.
+        if (language == SupportLanguage.Urdu) Text(verse.urdu, Modifier.fillMaxWidth().padding(top = 10.dp), textAlign = TextAlign.Right, style = MaterialTheme.typography.bodyLarge.inNastaliq())
+        else Text("“${verse.english}”", Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyLarge)
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Badge(verse.reference, Daura.colors.goldDeep)
-            IconButton({ shareText(context, verse.shared) }) { Icon(Icons.Rounded.Share, "Share verse", tint = Daura.colors.green) }
+            if (language == SupportLanguage.Urdu) Badge(verse.urduReference, Daura.colors.goldDeep, style = MaterialTheme.typography.labelSmall.inNastaliq())
+            else Badge(verse.reference, Daura.colors.goldDeep)
+            IconButton({ shareText(context, verse.shared(language)) }) { Icon(Icons.Rounded.Share, "Share verse", tint = Daura.colors.green) }
         }
     }
 }

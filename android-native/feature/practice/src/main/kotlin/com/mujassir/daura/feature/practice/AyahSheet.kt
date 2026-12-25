@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +58,7 @@ import com.mujassir.daura.core.design.ArabicText
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraCard
 import com.mujassir.daura.core.design.DauraScreen
+import com.mujassir.daura.core.design.LocalSidebar
 import com.mujassir.daura.core.design.rememberHaptics
 import kotlin.math.max
 import kotlinx.coroutines.launch
@@ -102,7 +104,7 @@ internal fun AyahSheet(ayat: List<String>, ayah: Int, ticked: Set<Int>, onChoose
         }
     }
 
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { CompositionLocalProvider(LocalSidebar provides null) {
         DauraScreen(
             if (chosen.size == count) "All $count Ayat" else if (chosen.size == 1) "1 Ayah Selected" else "${chosen.size} Ayat Selected", onClose,
             actions = { TextButton({ onChoose(chosen); onClose() }, enabled = chosen.isNotEmpty() && typed() != null) { Text("Done") } },
@@ -130,7 +132,7 @@ internal fun AyahSheet(ayat: List<String>, ayah: Int, ticked: Set<Int>, onChoose
                     items(count, { it }) { index -> AyahLine(index + 1, ayat[index], index + 1 in chosen, { tick(if (index + 1 in chosen) chosen - (index + 1) else chosen + (index + 1)) }, { tick(setOf(index + 1)) }, { tick((index + 1..count).toSet()) }) }
                 }
             }
-        }
+        } }
     }
 }
 

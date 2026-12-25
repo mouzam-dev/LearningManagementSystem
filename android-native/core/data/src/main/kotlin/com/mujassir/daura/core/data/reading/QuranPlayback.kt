@@ -19,6 +19,8 @@ interface QuranPlayback {
         val reciter: String = "",
         /** It plays from a download, not over the network. */
         val offline: Boolean = false,
+        /** [place] in Urdu, such as "سورۃ الملک · آیت 3". */
+        val placeInUrdu: String? = null,
     )
 
     val now: StateFlow<Now>

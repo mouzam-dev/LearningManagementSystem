@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -48,7 +49,7 @@ internal fun MarkPages(title: String, book: QaidaBook, selected: String?, atEnd:
     DauraScreen("Page $page", { page = -1 }, bottomBar = {
         // The usual choices: a page from its start, or up to its end.
         (if (atEnd) marks.lastOrNull() else marks.firstOrNull())?.let { edge -> MainButton(if (atEnd) "End of This Page" else "Start of This Page") { onChoose(edge) } }
-    }) { padding ->
+    }, widest = Dp.Infinity) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()), Alignment.TopCenter) {
             androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Note("Tap a letter or word", Modifier.fillMaxWidth().padding(8.dp), TextAlign.Center)

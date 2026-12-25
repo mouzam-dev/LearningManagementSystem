@@ -264,7 +264,7 @@ The page is limited to 1 to 39, because the cover has nothing to play.
 
 - Top app bar with an overflow menu, filter chips for the children, cards in a `LazyColumn`, and a segmented button row for the tabs. Bottom sheets or full-screen dialogs for the editors.
 - Recalculate "today" when the date or time zone changes and when the screen comes back, so an app left open overnight is right.
-- **Do not copy:** wide iPad columns. The release is for phones.
+- **Tablets:** the track stands beside the lessons from 860 dp, as on iPad.
 
 ### Acceptance checks
 

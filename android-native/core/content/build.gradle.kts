@@ -21,6 +21,8 @@ abstract class CopyContent @Inject constructor(private val files: FileSystemOper
             exclude("recite-model/**", "salah-steps.json", ".DS_Store", "**/.DS_Store")
             // Written by quran() instead.
             exclude("mushaf-*.json")
+            // quran/tajweed-shapes.json has it for this app, see tools/tajweed_shapes.py.
+            exclude("tajweed.json")
         }
         quran(from.get().asFile, into.get().dir("quran").asFile.apply { mkdirs() })
     }
@@ -92,4 +94,6 @@ extensions.getByType<LibraryAndroidComponentsExtension>().onVariants { variant -
 
 dependencies {
     implementation(project(":core:data"))
+    // The rules that are explained here.
+    api(project(":recite-engine"))
 }

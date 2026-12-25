@@ -1,22 +1,30 @@
 package com.mujassir.daura.shell
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.TravelExplore
-import androidx.compose.material.icons.outlined.School
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -29,25 +37,33 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.mujassir.daura.core.design.Daura
+import com.mujassir.daura.core.design.LocalSidebar
 import com.mujassir.daura.core.design.Routes
+import com.mujassir.daura.core.design.Sidebar
 import com.mujassir.daura.feature.arabic.arabicGraph
 import com.mujassir.daura.feature.ask.askGraph
 import com.mujassir.daura.feature.family.ProfilesScreen
@@ -113,8 +129,15 @@ fun DauraShell(model: ShellViewModel) {
     }
 }
 
+/**
+ * The app's screens with the five tabs under them, or in a window as wide as a tablet's with every section beside them.
+ * It changes from one to the other with the window, and what is open stays open.
+ */
 @Composable
-private fun Tabs(model: ShellViewModel, start: Tab) {
+private fun Tabs(model: ShellViewModel, start: Tab) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    // A phone on its side is wide too, but has no height to spare.
+    val isWide = maxWidth >= 720.dp && maxHeight >= 480.dp
+    val sidebar = rememberSaveable(saver = Sidebar.Saver) { Sidebar() }
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val asked by model.asked.collectAsStateWithLifecycle()
@@ -123,47 +146,71 @@ private fun Tabs(model: ShellViewModel, start: Tab) {
     // Reading and practising take the whole screen; the bar shows on each tab's first screen and those that are lists.
     val bar = entry == null || Tab.entries.any { entry?.destination?.hasRoute(it.firstClass) == true }
 
+    // Opened from the sidebar, or a tab's first screen. Any other screen belongs to the section it was opened in.
+    var section by rememberSaveable { mutableStateOf<Section?>(Section.Today) }
+    val opened = entry?.savedStateHandle?.get<String>(SECTION)?.let(Section::valueOf)
+    LaunchedEffect(entry) {
+        sidebar.isAtSection = opened != null
+        val first = Tab.entries.firstOrNull { entry?.destination?.hasRoute(it.firstClass) == true }
+        if (opened != null) section = opened else if (first != null) section = Section.entries.firstOrNull { it.tab == first }
+    }
+
     LaunchedEffect(current) { current?.let { model.tab = it } }
     LaunchedEffect(asked, entry != null) {
         val place = asked ?: return@LaunchedEffect
         if (entry == null) return@LaunchedEffect
         model.opened()
+        if (isWide) {
+            val goal = Section.of(place.tab, place.route, who)
+            nav.open(goal)
+            place.route?.let { if (it != goal.route) nav.navigate(it) { launchSingleTop = true } }
+            return@LaunchedEffect
+        }
         nav.switchTo(place.tab)
         // The tab's first screen stays behind what is opened.
         nav.popBackStack(place.tab.first, inclusive = false)
         place.route?.let { nav.navigate(it) { launchSingleTop = true } }
     }
 
-    Scaffold(
-        containerColor = Daura.colors.canvas,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            if (bar) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                for (tab in Tab.entries) NavigationBarItem(
-                    selected = tab == current,
-                    // The chosen tab again returns to its first screen.
-                    onClick = { if (tab == current) nav.popBackStack(tab.first, inclusive = false) else nav.switchTo(tab) },
-                    icon = { Icon(if (tab == current) tab.chosen else tab.icon, null) },
-                    label = {
-                        // Five tabs share the width: a large text size shrinks to fit rather than being cut off.
-                        val size = MaterialTheme.typography.labelMedium.fontSize
-                        Text(tab.title(who.isChildView), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(8.sp, size, 0.5.sp))
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer, selectedTextColor = Daura.colors.green,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
-                )
+    Row(Modifier.fillMaxSize()) {
+        AnimatedVisibility(isWide && sidebar.isShown, enter = expandHorizontally(expandFrom = Alignment.End), exit = shrinkHorizontally(shrinkTowards = Alignment.End)) {
+            SectionList(section, who, (this@BoxWithConstraints.maxWidth * 0.34f).coerceIn(250.dp, 290.dp), { sidebar.isOpen = false }, nav::open)
+        }
+        CompositionLocalProvider(LocalSidebar provides sidebar.takeIf { isWide }) {
+            Scaffold(
+                Modifier.weight(1f).then(if (isWide && sidebar.isShown) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier),
+                containerColor = Daura.colors.canvas,
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                bottomBar = { if (bar && !isWide) TabBar(current, who.isChildView) { if (it == current) nav.popBackStack(it.first, inclusive = false) else nav.switchTo(it) } },
+            ) { padding ->
+                NavHost(
+                    nav, startDestination = start.graph, Modifier.padding(padding).consumeWindowInsets(padding),
+                    enterTransition = { fadeIn() }, exitTransition = { fadeOut() },
+                ) {
+                    for (tab in Tab.entries) tab(tab, nav)
+                }
             }
-        },
-    ) { padding ->
-        NavHost(
-            nav, startDestination = start.graph, Modifier.padding(padding).consumeWindowInsets(padding),
-            enterTransition = { fadeIn() }, exitTransition = { fadeOut() },
-        ) {
-            for (tab in Tab.entries) tab(tab, nav)
         }
     }
+}
+
+/** [onOpen] gets the chosen tab again too: it returns to its first screen. */
+@Composable
+private fun TabBar(current: Tab?, isChild: Boolean, onOpen: (Tab) -> Unit) = NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+    for (tab in Tab.entries) NavigationBarItem(
+        selected = tab == current,
+        onClick = { onOpen(tab) },
+        icon = { Icon(if (tab == current) tab.chosen else tab.icon, null) },
+        label = {
+            // Five tabs share the width: a large text size shrinks to fit rather than being cut off.
+            val size = MaterialTheme.typography.labelMedium.fontSize
+            Text(tab.title(isChild), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(8.sp, size, 0.5.sp))
+        },
+        colors = NavigationBarItemDefaults.colors(
+            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer, selectedTextColor = Daura.colors.green,
+            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+        ),
+    )
 }
 
 /** Each tab keeps its own place. Every screen is in every tab, so that Back returns to where it was opened. */
@@ -192,4 +239,18 @@ private fun NavHostController.switchTo(tab: Tab) = navigate(tab.graph) {
     popUpTo(graph.findStartDestination().id) { saveState = true }
     launchSingleTop = true
     restoreState = true
+}
+
+/** Marks the screen that a section opened with. */
+private const val SECTION = "section"
+
+/** A section always opens at its start, on top of the first screen of the app, which Back returns to. */
+private fun NavHostController.open(section: Section) {
+    val home = graph.findStartDestination().id
+    if (section.tab != null) navigate(section.tab.graph) { popUpTo(home); launchSingleTop = true }
+    else {
+        popBackStack(home, inclusive = false)
+        navigate(section.route!!)
+        currentBackStackEntry?.savedStateHandle?.set(SECTION, section.name)
+    }
 }

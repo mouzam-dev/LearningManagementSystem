@@ -28,6 +28,8 @@ import com.mujassir.daura.core.data.prayer.PrayerKind
 import com.mujassir.daura.core.data.prayer.PrayerLog
 import com.mujassir.daura.core.data.reading.QuranPlayback
 import com.mujassir.daura.core.data.settings.AppSettings
+import com.mujassir.daura.core.data.settings.SupportLanguage
+import com.mujassir.daura.core.data.settings.SupportLanguages
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -89,7 +91,8 @@ class WidgetDataTest {
             override val stage = Stage.Nazra
             override fun card(): Flow<LearningCard> = people.who.map { LearningCard(stage, "Lesson of ${it.child?.name ?: "Myself"}", "Today", LearningCard.State.Lesson) }
         }
-        val data = WidgetData(context, settings, people, places, log, reading, setOf(nazra), Optional.of(player))
+        val support = SupportLanguages(settings)
+        val data = WidgetData(context, settings, people, places, log, reading, setOf(nazra), Optional.of(player), support)
         val sync = WidgetSync(context, data, settings, places, scope)
 
         fun start() = apply { people.start(FamilyRole.None, emptySet(), null); runBlocking { people.awaitLoaded() }; scope.launch { data.rememberPerson() } }
@@ -174,6 +177,19 @@ class WidgetDataTest {
         assertTrue(app.data.quran.has { it.isOn }.canPause)
         app.data.play()
         assertEquals("Paused", app.data.quran.has { !it.canPause }.label)
+        app.end()
+    }
+
+    @Test fun `the verse follows the supporting language, and is drawn again for it`() = run {
+        val app = Process().start()
+        val english = app.data.verse.has { it.language == SupportLanguage.English }
+        app.support.choose(SupportLanguage.Urdu)
+        val urdu = app.data.verse.has { it.language == SupportLanguage.Urdu }
+        assertEquals(english.verse, urdu.verse)
+        // What tells the widget that it has to be drawn again.
+        assertFalse(Shown.Of(english).toString() == Shown.Of(urdu).toString())
+        app.support.choose(SupportLanguage.English)
+        assertEquals(english, app.data.verse.has { it.language == SupportLanguage.English })
         app.end()
     }
 

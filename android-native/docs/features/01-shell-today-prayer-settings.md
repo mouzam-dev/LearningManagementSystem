@@ -115,7 +115,9 @@ Tab: scene storage key `tab` = `today`, `quran`, `learn`, `prayer` or `settings`
 ### Android (suggestion)
 
 - Material 3 `NavigationBar` with Navigation Compose, one saved back stack per tab, predictive back, edge-to-edge. Tapping the
-  selected tab again returns to its first screen. Use `NavigationSuiteScaffold` only if it costs nothing now; tablets are phase 8.
+  selected tab again returns to its first screen. A window at least 720 dp wide and 480 dp high
+  has a sidebar instead, as on iPad: every section, in the groups Qur'an, Learn and Prayer. It can be hidden. A section always opens at its start; Back from it goes to
+  Today. Lessons and quizzes take the whole window. There, Today has two columns from 880 dp, cards stand in grids (at most 1180 dp), and lists and text keep to 760 dp.
 - Use Material Symbols. Apple's SF Symbols may not be used on Android.
 - Register the `daura` scheme on one `singleTop` activity. Handle a new intent as well as the first one.
 - Open the real screen for `tracker`, `qibla`, `qaida`, `nazra` and `hifz`, with the tab's first screen behind it. iOS stops at the tab.
@@ -142,7 +144,7 @@ Tab: scene storage key `tab` = `today`, `quran`, `learn`, `prayer` or `settings`
 [Profiles.swift](../../../ios/Daura/Profiles.swift) (`Profiles.cameBack`, `grace`) ·
 [FamilyApp.swift](../../../ios/Daura/FamilyApp.swift) (`FamilyDevice`, `FamilyLink`) ·
 [SharedStore.swift](../../../ios/Shared/SharedStore.swift) (`DauraLink`) ·
-[project.yml](../../../ios/project.yml). Tablet, later: [PadViews.swift](../../../ios/Daura/PadViews.swift).
+[project.yml](../../../ios/project.yml). Tablet: [PadViews.swift](../../../ios/Daura/PadViews.swift).
 
 ---
 
@@ -238,7 +240,7 @@ Big, the Hijri date comes first: "13 Rajab 1448 AH · Tuesday, 22 December".
 | `hifz` | "Practice Hifz" | Always | Surah practised last and ayat memorised. Opens Hifz |
 | `arabic` | "Learn Arabic" | Once Learn Arabic was opened, and only for Myself | Where the course goes on, see [07](07-learn-arabic.md#6-learn-and-today) |
 | `shortcuts` | "Shortcuts" | Always | Six buttons, four in a row |
-| `verse` | "Verse of the Day" | Always | Arabic, English, reference, share |
+| `verse` | "Verse of the Day" | Always | Arabic, one translation, reference, share |
 
 **Differences by person.** The Children card lists only the children the current person may see; in a child's profile, that child. In
 a child's profile the Nazra and Hifz cards do not show the surah practised last, because free practice is the parent's. The layout, card
@@ -247,12 +249,14 @@ Hifz cards, and the Nazra and Hifz shortcuts, show only if a parent chose that p
 
 ### Card details
 
-**Qur'an, nothing playing.** Title: "`<mushaf>` · Page N", or "`<surah>` · Ayah N" for flowing text, or "Read the Qur'an" before first use. Below
-it, the reciter. Tap opens the last reader. The green play button ("Listen from here") plays the chosen reciter from the place
+**Qur'an, nothing playing.** Title: "`<mushaf>` · Page N", or "`<surah>` · Ayah N" for flowing text, or "Read the Qur'an" before first use. Beside
+it the reciter's photo (initials until it has loaded), below it the name. Tap opens the last reader. The green play button ("Listen from here") plays the chosen reciter from the place
 reading stopped; on a mushaf page that is the first ayah that **starts** on the page. A spinner replaces the play symbol while it starts.
 
 **Qur'an, something playing.** "Now Playing" or "Paused", the surah and ayah ("Starting…" until known), the reciter with a phone symbol
 (downloaded) or Wi-Fi symbol (streaming), and play or pause.
+
+With Urdu as the supporting language both name the surah and ayah in Urdu: "سورۃ البقرہ · آیت 153" (`Chapter.inUrdu`). A mushaf's name and page stay English.
 
 **Children.** One row per child and place: icon, first name, plan, progress, and at the right:
 
@@ -265,7 +269,7 @@ Tapping a row selects that child and opens the Qaida, Nazra or Hifz.
 
 **Noorani Qaida.** "Noorani Qaida" and "نورانی قاعدہ"; "Page N of 39", or "Start with the single letters" at page 0; a gold bar out of 39.
 
-**Nazra and Hifz.** Nazra: "Continue `<surah>`", or "Listen to a reciter, then recite". Hifz: "`<surah>` · N of M ayat" with a purple bar, or "Recite a surah from memory".
+**Nazra and Hifz.** With Urdu as the supporting language, "ناظرہ قرآن" and "حفظ قرآن" beside the names. Nazra: "Continue `<surah>`", or "Listen to a reciter, then recite". Hifz: "`<surah>` · N of M ayat" with a purple bar, or "Recite a surah from memory".
 
 **Shortcuts, in order:** Qibla, Duas, Salah (Learn Salah), Nazra, Hifz, Prayer (prayer times).
 
@@ -277,6 +281,9 @@ index = floor((unix seconds + UTC offset in seconds) / 86400) mod 7
 
 so it changes at local midnight. Order: 0 Al-Baqarah 2:152, 1 Ash-Sharh 94:6, 2 Ar-Ra'd 13:28, 3 Ta-Ha 20:114, 4 At-Talaq 65:3, 5 Al-Baqarah 2:286,
 6 Az-Zumar 39:53. Shared text: Arabic, blank line, the English in curly quotes, then "— reference".
+
+With Urdu as the supporting language, the card, the shared text (without quotes) and the widget have Muhammad Junagarhi's translation
+instead of the English one, and the reference in Urdu: "سورۃ البقرہ 2:152". The heading stays English.
 
 ### Workflow: opening Today
 
@@ -337,8 +344,8 @@ Every card has text for first use, as above. Today needs no network and shows no
 
 ### What it does and who sees it
 
-A green card with the prayer time now, the next one, and a live countdown. Everyone sees it: on Today in the chosen size, and at the
-top of the Prayer tab as Big without the five times. It never asks for location: without one it uses the phone's time zone.
+A green card with the prayer time now, the next one, and a live countdown. Everyone sees it on Today,
+in the chosen size. The Prayer tab has a ring instead. It never asks for location: without one it uses the phone's time zone.
 
 ### Sizes
 
@@ -463,9 +470,13 @@ One place for the whole device, used for prayer times, reminders, the Qibla and 
 3. iOS shows its permission question with "Daura uses your location for prayer times and the Qibla."
 4. Allowed: one reading at about 100 metres accuracy, then the name is looked up as "City, Region". The place and name are saved, the error is
    cleared, reminders are renewed and widgets refreshed.
-5. Refused or restricted: "Location is turned off for Daura. Allow location in Settings, then try again."
+5. Refused or restricted: "Location is turned off for Daura. In Settings, tap Location and choose While Using the App." (Android names its own steps.) Off for the whole phone has its own text.
 6. No reading: "Your location could not be found. Try again outdoors or with Wi-Fi on."
-7. Update by hand: pull down on the Prayer tab, "Update Location" there, "Try Again" under an error, or "Location" in Settings.
+7. Update by hand: pull down on the Prayer tab, "Update Location" there, "Try Again" under an error, or "Location" in Settings. Each of these says how it went:
+   - While it looks: "Finding your location…".
+   - Found: "You're still in `<place>`. Prayer times are up to date." or "Updated to `<place>`.", for 10 seconds.
+   - Not found or off: a dialog with the reason, "Prayer times are still for `<place>`.", and "Try Again" or "Open Settings".
+8. If the name cannot be looked up, the old name stays only within 10 km of the old place.
 
 The place never updates by itself after that, even after travelling.
 
@@ -510,8 +521,10 @@ Times for any day, the reminders switch, and the way to the Qibla. Same for ever
 
 ### Screen, from top to bottom
 
-1. The [next prayer card](#4-next-prayer-card), Big without the five times; not tappable.
-2. If there is a location problem: the message, "Try Again", and "Open Settings" when location is refused. This also shows when an older place is still in use.
+1. A green card with a ring that fills up to the next prayer time (sunrise counts, as on the [next prayer card](#4-next-prayer-card)); not tappable. In the ring: the
+   countdown, "left until", the name and the time. Above it: the Hijri date in gold and the place. In the corners: the day's other four prayers; passed ones are dimmed and the
+   one whose time it is now has a gold name. While sunrise is next, Fajr is left out. Its text grows only a little with the phone's text size.
+2. If there is a location problem: the message, "Try Again", and "Open Settings" when location is refused. With an older place still in use, only the dialog says it (see [Location](#6-location)).
 3. **Only with a real location**, the day:
    - Header: arrow back ("Previous day"), the day, arrow forward ("Next day"). The day is "Today" or weekday, day and month, with the Hijri date below. Tapping it returns to today. There is no limit.
    - Six rows: symbol, name, Arabic name, time. Sunrise is in grey. The next prayer is bold with a green background and "Next" below its name.
@@ -974,10 +987,11 @@ The fifth tab, one page. What a person sees depends on who is using the app:
 3. **"Appearance"**: System, Light, Dark. Applies at once.
 4. **"Qur'an"**:
    - "Recitation Checking": other document.
+   - "Tajweed Colours", On or Off: [reading](02-quran-reading-audio.md#tajweed-colours).
    - "Arabic Font", with the current choice.
    - "Offline Recitations": other document.
 5. **"Prayer"**: "Prayer Reminders" switch, see [Prayer reminders](#8-prayer-reminders); "Location" with the place name, tap to update. Footer: "Tap Location to update it for prayer times and the Qibla.", or the location problem in red with "Open Settings" when refused.
-6. **"About"**: "What's New", "Privacy", "Terms of Service", "Check for Updates" with the version and build, such as "1.1.2 (7)".
+6. **"About"**: "What's New", "Support" (opens <https://mujassir.com/daura-ilmiyah/support/> in the browser), "Privacy", "Terms of Service", "Check for Updates" with the version and build, such as "1.1.2 (7)".
 7. "Daura" and "Daura-e-Ilmiyah Shariyah" at the bottom.
 
 ### Locked settings
@@ -1013,8 +1027,8 @@ Asks `https://itunes.apple.com/lookup?bundleId=com.mujassir.daura` and compares 
 ### What's New, Privacy, Terms
 
 - **What's New:** fixed lists for 1.1.2, 1.1.1, 1.1.0 and 1.0.0. Version 1.1.2 has "Profiles on one device" and "Just their own lessons". The "Family" item (1.1.1) shows only when the build has a family service.
-- **Privacy:** fixed text on: no ads or analytics; location; recitation checked on the phone; camera; Apple speech recognition; search words sent to Daura's server; download sources; data kept on the phone; the parent's lock; and, with a family service, seven paragraphs on what is kept on the server and how to delete it.
-- **Terms:** four short paragraphs, then "Sources and credits", and "Licences" read from `recite-license.txt`, `uthmanic-hafs-license.txt` and `islam-basics-license.txt`.
+- **Privacy:** "Read the Full Privacy Policy" (opens <https://mujassir.com/daura-ilmiyah/privacy/> in the browser), then fixed text on: no ads or analytics; location; recitation checked on the phone; camera; Apple speech recognition; search words sent to Daura's server; download sources; data kept on the phone; the parent's lock; and, with a family service, seven paragraphs on what is kept on the server and how to delete it.
+- **Terms:** "Read the Full Terms" (opens <https://mujassir.com/daura-ilmiyah/terms/>), four short paragraphs, then "Sources and credits", and "Licences" read from `recite-license.txt`, `uthmanic-hafs-license.txt` and `islam-basics-license.txt`.
 
 ### Data
 
@@ -1057,7 +1071,7 @@ Six widgets. They work without opening the app, from data the app saved last. Un
 | "Salah Tracker": "Tick off today's prayers and keep your streak." | Small, medium, large, lock screen (round, rectangle) | Count, streak, ticks. Large adds Arabic names and times | Prayer tab |
 | "Qur'an": "Carry on reading, or listen from where you stopped." | Small, medium | Last reader and place, or what is playing; reciter; play or pause | Qur'an tab |
 | "Learning": "Your progress in the Noorani Qaida, Nazra and Hifz." | Small, medium | Small: Qaida page and bar. Medium: Qaida, Nazra (last surah), Hifz ("N ayat memorised") | Learn tab; in medium each part has its own link |
-| "Verse of the Day": "A new ayah each day, with its meaning." | Small, medium, large, lock screen (rectangle) | Small and lock screen: English only. Others: Arabic and English | Today |
+| "Verse of the Day": "A new ayah each day, with its meaning." | Small, medium, large, lock screen (rectangle) | Small and lock screen: the translation only. Others: Arabic and the translation. It is English, or Urdu with that [supporting language](#12-duas) | Today |
 | "Qibla": "The direction of the Qibla from true north." | Lock screen (round, line) | Fixed bearing and one of 8 directions, such as "268° W". **Not a live compass** | Prayer tab |
 
 ### Actions without opening the app
@@ -1174,7 +1188,6 @@ Things that look like mistakes, gaps or choices. None were changed on iOS.
 | 1 | Reminders are planned for 7 days, and only again at launch, when a location is found, or when switched on. Returning to an app that was still in memory does not renew them, so they can run out | `AppModel.renewAzan`, `RootView.task` |
 | 2 | "Prayer Reminders" in Settings can be on with no real location. Nothing is planned and nothing says so | `renewAzan` |
 | 3 | Reminders do not show while the app is open in front, because the notification handler does not ask for them | `FamilyAlerts` |
-| 4 | When a new location is found but its name is not (offline), the **old name** stays with the new coordinates | `AppModel.init` |
 | 5 | The saved place is never refreshed by itself, so a traveller sees the old city's times | `RootView.task` |
 | 6 | Where Isha falls after midnight (Oslo in June, 00:13), between midnight and Isha the card treats that Isha as "now", and the list goes straight to Fajr | `PrayerSpan`, `PrayerCalculator.next` |
 | 7 | Widget and tab links to the tracker, Qibla, Qaida, Nazra and Hifz open only the tab on iPhone. The Prayer tab has no tracker | `AppTab.init(_:)` |

@@ -61,6 +61,7 @@ import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.LoadingState
 import com.mujassir.daura.core.design.MessageState
 import com.mujassir.daura.core.design.rememberHaptics
+import com.mujassir.daura.core.design.side
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -93,7 +94,7 @@ fun DuasScreen(onBack: () -> Unit, asked: String = "", model: BooksViewModel = h
                 shown == null -> LoadingState("Opening the duas…")
                 shown.isEmpty() -> MessageState("No results for “${query.trim()}”", "Check the spelling, or search in All.", icon = Icons.Rounded.Search)
                 else -> LazyColumn(
-                    Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, padding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+                    Modifier.fillMaxSize(), contentPadding = PaddingValues(padding.side + 16.dp, 8.dp, padding.side + 16.dp, padding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) { items(shown, { it.title }) { DuaCard(it, Modifier.animateItem()) } }
             }
         }

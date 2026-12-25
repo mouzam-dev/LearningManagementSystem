@@ -93,16 +93,16 @@ val PrayerKind.tint: Color get() = when (this) {
 internal val largeText @Composable get() = LocalDensity.current.fontScale > 1.3f
 
 /** The gold on the green card. The lighter one, which can be read there in light and dark. */
-private val gold = Color(0xFFD9AE55)
-private val digits = TextStyle(fontFeatureSettings = "tnum")
+internal val gold = Color(0xFFD9AE55)
+internal val digits = TextStyle(fontFeatureSettings = "tnum")
 
 /**
  * The prayer time now, the next one and a live countdown. Only the countdown and the bar follow each second, and only
- * while the card is on the screen. [showsDay]: today's five times under it, in the big size.
+ * while the card is on the screen.
  */
 @Composable
 fun NextPrayerCard(
-    place: Place?, modifier: Modifier = Modifier, size: PrayerCardSize = PrayerCardSize.Big, showsDay: Boolean = true, onOpen: (() -> Unit)? = null,
+    place: Place?, modifier: Modifier = Modifier, size: PrayerCardSize = PrayerCardSize.Big, onOpen: (() -> Unit)? = null,
 ) {
     HeroCard(modifier, onOpen) {
         if (place == null) { Spacer(Modifier.height(if (size == PrayerCardSize.Small) 50.dp else 180.dp)); return@HeroCard }
@@ -133,7 +133,7 @@ fun NextPrayerCard(
             Text("since ${format.time(span.from.at)}", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
             Countdown(now, span.to.at, MaterialTheme.typography.bodySmall)
         }
-        if (big && showsDay) FiveTimes(now, span, place, format)
+        if (big) FiveTimes(now, span, place, format)
     }
 }
 
@@ -145,10 +145,11 @@ private fun Header(day: LocalDate, place: Place) {
             ArabicLabel(remember(day) { Hijri.arabic(day) }, size = 16.sp, color = Color.White.copy(alpha = 0.8f))
         }
         Row(
-            Modifier.weight(0.8f, fill = false).padding(top = 3.dp).clearAndSetSemantics {
+            Modifier.weight(0.8f).padding(top = 3.dp).clearAndSetSemantics {
                 contentDescription = if (place.isEstimate) "Times for ${place.title}, from your time zone" else "Times for ${place.title}"
             },
-            Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+            // At the right edge, however wide the card is.
+            Arrangement.spacedBy(4.dp, Alignment.End), Alignment.CenterVertically,
         ) {
             Icon(if (place.isEstimate) Icons.Rounded.Schedule else Icons.Rounded.LocationOn, null, Modifier.size(14.dp), tint = Color.White.copy(alpha = 0.8f))
             Text(place.title, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -179,7 +180,7 @@ private fun Countdown(now: State<Instant>, to: Instant, style: TextStyle) {
 private fun Ticking(now: State<Instant>, to: Instant, style: TextStyle, modifier: Modifier) =
     Text("in ${countdown(left(now.value, to))}", modifier, style = style.merge(digits), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
 
-private fun left(now: Instant, to: Instant) = maxOf(0, Duration.between(now, to).seconds)
+internal fun left(now: Instant, to: Instant) = maxOf(0, Duration.between(now, to).seconds)
 internal fun countdown(seconds: Long) = "%d:%02d:%02d".format(java.util.Locale.ROOT, seconds / 3600, seconds % 3600 / 60, seconds % 60)
 internal fun spoken(seconds: Long): String {
     fun count(n: Long, unit: String) = "$n $unit${if (n == 1L) "" else "s"}"

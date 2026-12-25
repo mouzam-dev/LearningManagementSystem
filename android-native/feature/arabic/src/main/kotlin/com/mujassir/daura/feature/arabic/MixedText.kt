@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.mujassir.daura.core.content.arabic.ArabicWords
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.LocalArabicFont
-import com.mujassir.daura.core.design.nastaliq
+import com.mujassir.daura.core.design.Nastaliq
 
 /** A text cut where Arabic starts and ends, with marks that keep it in the right order. */
 internal data class MixedRuns(val runs: List<Run>, /** All of it is Arabic, and reads from the right. */ val isArabic: Boolean) {
@@ -101,25 +101,4 @@ internal fun MeaningText(
 internal fun UrduMeaning(words: ArabicWords, meaning: Meaning, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current, color: Color = Daura.colors.ink, centered: Boolean = false, hugs: Boolean = false, maxLines: Int = Int.MAX_VALUE) {
     val urdu = words.urdu?.takeIf { meaning.isInUrduLetters } ?: return MixedText(words.ur, modifier, style, color, if (centered) TextAlign.Center else TextAlign.Left, maxLines)
     Nastaliq(urdu, if (hugs) modifier else modifier.fillMaxWidth(), style, color, if (centered) TextAlign.Center else TextAlign.Right, maxLines)
-}
-
-/** Urdu in Nastaliq. The Arabic words in it, marked as {words}, are in the chosen Arabic font. */
-@Composable
-internal fun Nastaliq(text: String, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current, color: Color = Color.Unspecified, align: TextAlign = TextAlign.Right, maxLines: Int = Int.MAX_VALUE) {
-    val font = LocalArabicFont.current
-    val assets = LocalContext.current.assets
-    // Nastaliq looks much smaller than Latin letters of the same size.
-    val size = style.fontSize * 1.12f
-    val styled = remember(text, font, size) {
-        buildAnnotatedString {
-            // The mark keeps a line that starts with a digit or a quotation mark running from the right.
-            append('\u200F')
-            text.split('{', '}').forEachIndexed { index, part ->
-                if (index % 2 == 0) append(part) else withStyle(SpanStyle(localeList = LocaleList("ar"))) { append(font.styled(part, size * 1.2f, assets)) }
-            }
-        }
-    }
-    Text(styled, modifier, color, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = align, style = style.copy(
-        fontSize = size, fontFamily = nastaliq(assets), lineHeight = TextUnit.Unspecified, letterSpacing = TextUnit.Unspecified, textDirection = TextDirection.Rtl, localeList = LocaleList("ur"),
-    ))
 }

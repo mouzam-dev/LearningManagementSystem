@@ -83,6 +83,7 @@ import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -161,7 +162,7 @@ fun AskScreen(onOpen: (Any) -> Unit, model: AskModel = hiltViewModel()) {
 
     DauraScreen(if (isChild) "Search" else "Ask AI", actions = {
         if (hasAi) Options(permission == AskPermission.Allowed) { on -> if (on) asksPermission = true else { question = ""; model.allow(false) } }
-    }) { padding ->
+    }, widest = Dp.Infinity) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             LazyColumn(Modifier.weight(1f).widthIn(max = 760.dp).fillMaxWidth(), list, PaddingValues(16.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (state.asked.isEmpty()) welcome(isChild, ::ask) else results(state, isChild, model, { onOpen(route(it, state.library ?: return@results)) }, ::ask, ::startOver)

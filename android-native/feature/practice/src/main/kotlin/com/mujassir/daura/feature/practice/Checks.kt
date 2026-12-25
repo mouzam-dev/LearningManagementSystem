@@ -3,15 +3,16 @@ package com.mujassir.daura.feature.practice
 import com.mujassir.daura.core.data.lessons.QuranPractice
 import com.mujassir.daura.core.data.lessons.WordLevel
 import com.mujassir.daura.core.data.settings.AppSettings
+import com.mujassir.daura.core.data.settings.Explained
 import com.mujassir.daura.core.data.settings.setting
 import com.mujassir.daura.reciteengine.Follower
 import com.mujassir.daura.reciteengine.Rule
 import kotlinx.serialization.Serializable
 
 /** How closely a recitation is checked. Tajweed tips never make a word wrong. */
-enum class CheckMode(val key: String, val title: String, val about: String) {
-    Basic("basic", "Basic", "Checks the words, letters and vowels."),
-    Tajweed("tajweed", "Tajweed", "Also gives tips on tajweed. Tips do not lower the score.");
+enum class CheckMode(val key: String, val title: String, val about: Explained) {
+    Basic("basic", "Basic", Explained("Checks the words, letters and vowels.", "الفاظ، حروف اور حرکات کی جانچ۔")),
+    Tajweed("tajweed", "Tajweed", Explained("Also gives tips on tajweed. Tips do not lower the score.", "تجوید کے مشورے بھی۔ ان سے نمبر کم نہیں ہوتے۔"));
 
     companion object {
         fun of(key: String) = entries.firstOrNull { it.key == key } ?: Basic
@@ -76,9 +77,12 @@ class Checks(val mode: CheckMode, private val off: Set<String>) {
 }
 
 /** What was heard, in plain words, where a note says it: the notes themselves are for people who know the engine. */
-fun heardInstead(rule: Rule, note: String): String? {
-    if ("dropped" in note) return "The vowel was not lengthened"
+fun heardInstead(rule: Rule, note: String): Explained? {
+    if ("dropped" in note) return Explained("The vowel was not lengthened", "مد کے حرف کو کھینچا نہیں گیا")
     if (!rule.key.startsWith("madd")) return null
     val (held, wanted) = Regex("""(\d+) counts instead of (\d+) counts""").find(note)?.destructured ?: return null
-    return "Held for about $held ${if (held == "1") "count" else "counts"} instead of $wanted"
+    return Explained(
+        "Held for about $held ${if (held == "1") "count" else "counts"} instead of $wanted",
+        "تقریباً $held ${if (held == "1") "حرکت" else "حرکات"} کے برابر کھینچا گیا، $wanted ہونی چاہییں",
+    )
 }

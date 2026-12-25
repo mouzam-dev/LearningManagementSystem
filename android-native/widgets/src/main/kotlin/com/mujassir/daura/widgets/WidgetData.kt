@@ -16,6 +16,7 @@ import com.mujassir.daura.core.data.reading.QuranPlayback
 import com.mujassir.daura.core.data.settings.AppSettings
 import com.mujassir.daura.core.data.settings.Setting
 import com.mujassir.daura.core.data.settings.Settings
+import com.mujassir.daura.core.data.settings.SupportLanguages
 import com.mujassir.daura.core.data.settings.setting
 import com.mujassir.daura.feature.prayer.TimeFormat
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -57,6 +58,7 @@ import kotlinx.serialization.json.Json
 class WidgetData @Inject constructor(
     @ApplicationContext private val context: Context, private val settings: AppSettings, private val people: People, private val places: PlaceStore,
     private val log: PrayerLog, private val reading: ReadingPlaces, private val overviews: Set<@JvmSuppressWildcards LearningOverview>, player: Optional<QuranPlayback>,
+    support: SupportLanguages,
 ) {
     private val playback = player.getOrNull()
     private val json = Json { ignoreUnknownKeys = true }
@@ -171,8 +173,9 @@ class WidgetData @Inject constructor(
 
     // The verse and the Qibla are nobody's own.
 
-    val verse: Flow<Shown<VerseView>> = combine(turn, settings.flow(Settings.arabicFont)) { _, font -> Shown.Of(VerseView(DailyVerse.on(LocalDate.now()), font)) }
-        .distinctUntilChanged()
+    val verse: Flow<Shown<VerseView>> = combine(turn, settings.flow(Settings.arabicFont), support.language) { _, font, language ->
+        Shown.Of(VerseView(DailyVerse.on(LocalDate.now()), font, language))
+    }.distinctUntilChanged()
 
     val qibla: Flow<Shown<QiblaView>> = onceSetUp(places.place.filterNotNull().map { if (it.isEstimate) Shown.NoLocation else Shown.Of(QiblaView.of(it)) })
 

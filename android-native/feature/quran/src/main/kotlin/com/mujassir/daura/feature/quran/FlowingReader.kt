@@ -12,38 +12,27 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.TextFields
-import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -64,9 +53,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -88,6 +76,7 @@ import com.mujassir.daura.core.content.quran.MushafKind
 import com.mujassir.daura.core.content.quran.QuranContent
 import com.mujassir.daura.core.content.quran.QuranText
 import com.mujassir.daura.core.content.quran.ReadingPlaces
+import com.mujassir.daura.core.content.quran.Script
 import com.mujassir.daura.core.content.quran.Translation
 import com.mujassir.daura.core.content.quran.TranslationTexts
 import com.mujassir.daura.core.design.ArabicFont
@@ -106,9 +95,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.stateIn
 
 /** The written translation of a surah. */
 sealed interface Written {
@@ -154,7 +142,6 @@ class FlowingViewModel @Inject constructor(
         places.saveFlowing(surah, maxOf(1, ayah))
     }
 
-    suspend fun search() = quran.search()
     suspend fun loadMadinah() { if (_madinah.value == null) _madinah.value = MadinahSet(quran.madinah(), quran.layout(MushafKind.Madinah), fonts) }
 
     fun writtenNow(surah: Int, translation: Translation): Written = texts.now(surah, translation.id)?.let(Written::Ready) ?: Written.Loading
@@ -163,12 +150,10 @@ class FlowingViewModel @Inject constructor(
     private companion object { const val SURAH = "shown.surah"; const val AYAH = "shown.ayah" }
 }
 
-private enum class Shown { Index, Search, Options, Translations }
-
 /** One surah, ayah by ayah, with its translation. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FlowingReader(nav: NavController, model: FlowingViewModel = hiltViewModel(), listen: ListenViewModel = hiltViewModel()) {
+fun FlowingReader(nav: NavController, model: FlowingViewModel = hiltViewModel(), listen: ListenViewModel = hiltViewModel(), tajweed: TajweedViewModel = hiltViewModel()) {
     val quran by model.text.collectAsStateWithLifecycle()
     val place by model.place.collectAsStateWithLifecycle()
     val text = quran
@@ -183,7 +168,7 @@ fun FlowingReader(nav: NavController, model: FlowingViewModel = hiltViewModel(),
     // A new list for each place that is opened; the same one through a rotation.
     key(place) {
         val list = rememberLazyListState(if (place.ayah > 1) place.ayah else 0)
-        Surah(text, chapter, list, selected, follows, nav, model, listen, font)
+        Surah(text, chapter, list, selected, follows, nav, model, listen, tajweed, font)
     }
 }
 
@@ -191,7 +176,7 @@ fun FlowingReader(nav: NavController, model: FlowingViewModel = hiltViewModel(),
 @Composable
 private fun Surah(
     text: QuranText, chapter: Chapter, list: LazyListState, selection: MutableState<Int?>, following: MutableState<Boolean>, nav: NavController, model: FlowingViewModel,
-    listen: ListenViewModel, font: ArabicFont,
+    listen: ListenViewModel, tajweed: TajweedViewModel, font: ArabicFont,
 ) {
     var selected by selection
     /** The list goes with the reciter, until the reader scrolls it. */
@@ -201,7 +186,12 @@ private fun Surah(
     val bookmarks by listen.ayahBookmarks.collectAsStateWithLifecycle()
     val madinah by model.madinah.collectAsStateWithLifecycle()
     var held by rememberSaveable { mutableStateOf<Int?>(null) }
-    var shown by rememberSaveable { mutableStateOf<Shown?>(null) }
+    var sizing by rememberSaveable { mutableStateOf(false) }
+    var ruled by rememberSaveable { mutableStateOf<Int?>(null) }
+    val coloured = tajweed.isOn.collectAsStateWithLifecycle().value && TajweedLetters.covers(font)
+    val profile by tajweed.profile.collectAsStateWithLifecycle()
+    val letters = tajweed.rememberLetters(coloured).takeIf { coloured }
+    val look = remember(profile) { TajweedLook(profile) }
     var tries by rememberSaveable { mutableIntStateOf(0) }
 
     val recitation = listen.player.state.collectAsStateWithLifecycle()
@@ -226,23 +216,11 @@ private fun Surah(
         else if (!(text.ayahOf(verse) == 1 && top == 0 && inSight(verse))) list.animateScrollToItem(text.ayahOf(verse))
     }
 
-    fun go(goal: Goal) {
-        if (isOn) follows = false
-        val ayah = text.ayahOf(goal.verse)
-        if (text.surahOf(goal.verse) != chapter.id) { selected = null; model.open(text.surahOf(goal.verse), ayah) }
-        else scope.launch { list.scrollToItem(if (ayah == 1 && !goal.marked) 0 else ayah) }
-        if (goal.marked && !isOn) selected = goal.verse
-    }
-
     val start = selected?.takeIf { text.surahOf(it) == chapter.id } ?: (chapter.firstVerse + maxOf(top, 1) - 1)
     var foot by remember { mutableIntStateOf(0) }
     Scaffold(
         topBar = {
-            ReaderBar(chapter.name, if (top > 0) "Ayah $top" else chapter.meaning, { nav.popBackStack() }) {
-                MoreMenu("Search the Qur'an", chapter.id, listen, nav) { shown = Shown.Search }
-                IndexButton { shown = Shown.Index }
-                IconButton({ shown = Shown.Options }) { Icon(Icons.Rounded.TextFields, "Reading options") }
-            }
+            SurahBar(chapter, top, { nav.popBackStack() }) { MoreMenu("Font Size", Icons.Rounded.FormatSize, chapter.id, listen, nav) { sizing = true } }
         },
         containerColor = Daura.colors.canvas,
     ) { padding ->
@@ -260,7 +238,7 @@ private fun Surah(
                 items(chapter.ayat, { it + 1 }, { "ayah" }) { index ->
                     val verse = chapter.firstVerse + index
                     AyahRow(
-                        verse, text, listening, written, font, madinah, verse in bookmarks, verse == selected && !isOn, recitation,
+                        verse, text, listening, written, font, madinah, verse in bookmarks, verse == selected && !isOn, recitation, letters, look,
                         onTap = {
                             if (isOn) { follows = true; listen.player.play(verse) } else selected = verse.takeIf { it != selected }
                         },
@@ -292,14 +270,9 @@ private fun Surah(
         }
     }
 
-    held?.let { verse -> AyahSheet(verse, text, listen, canShare = true, onPlay = { selected = null; follows = true }) { held = null } }
-    when (shown) {
-        Shown.Index -> IndexSheet(text, null, chapter.firstVerse + maxOf(top, 1) - 1, 0, bookmarks, emptyList(), { listen.toggleAyah(it) }, {}, ::go) { shown = null }
-        Shown.Search -> SearchSheet(text, null, model::search, ::go) { shown = null }
-        Shown.Options -> OptionsSheet(listen, listening, font, { shown = Shown.Translations }, { kind -> shown = null; nav.navigate(Routes.Mushaf(kind.key, verse = chapter.firstVerse)) }) { shown = null }
-        Shown.Translations -> TranslationSheet(listen) { shown = null }
-        null -> {}
-    }
+    held?.let { verse -> AyahSheet(verse, text, listen, canShare = true, onRules = if (letters == null) null else ({ ruled = verse }), onPlay = { selected = null; follows = true }) { held = null } }
+    if (letters != null) ruled?.let { TajweedAyahSheet(it, text, letters, font, profile) { ruled = null } }
+    if (sizing) FontSizeSheet(listen, listening.arabicSize) { sizing = false }
 }
 
 /** The text's widest, for tablets. */
@@ -325,6 +298,7 @@ private fun SurahCard(chapter: Chapter, modifier: Modifier) {
 @Composable
 private fun AyahRow(
     verse: Int, text: QuranText, listening: Listening, written: Written, font: ArabicFont, madinah: MadinahSet?, marked: Boolean, selected: Boolean, recitation: State<Recitation>,
+    /** null: not coloured. */ letters: TajweedLetters?, look: TajweedLook,
     onTap: () -> Unit, onHold: () -> Unit,
 ) {
     val colors = Daura.colors
@@ -346,10 +320,17 @@ private fun AyahRow(
                 if (marked) Icon(Icons.Rounded.Bookmark, "Bookmarked", tint = colors.gold)
             }
             val size = listening.arabicSize.sp
-            val family = bundledFamily(font)
-            val faces = rememberFaces(verse, text, madinah.takeIf { font == ArabicFont.Madinah })
-            val set = remember(verse, font, size, madinah, faces) { setAyah(verse, text, font, size, family, madinah, faces) }
-            AyahText(set, size, text, position, Modifier.semantics { contentDescription = text.plain(verse) })
+            val said = Modifier.semantics { contentDescription = text.plain(verse) }
+            if (letters != null) {
+                val words = remember(verse, letters, font) { (text.firstWord(verse)..text.lastWord(verse)).mapNotNull { letters.word(it, font) } }
+                val script = if (font == ArabicFont.IndoPak) Script.IndoPak else Script.Madinah
+                InkText(words, letters, look, size, said) { position.value.takeIf { it > 0 }?.let { text.wordAt(verse, it, script) - 1 } }
+            } else {
+                val family = bundledFamily(font)
+                val faces = rememberFaces(verse, text, madinah.takeIf { font == ArabicFont.Madinah })
+                val set = remember(verse, font, size, madinah, faces) { setAyah(verse, text, font, size, family, madinah, faces) }
+                AyahText(set, size, text, position, said)
+            }
             if (listening.isShown) when (written) {
                 is Written.Ready -> written.ayat.getOrNull(ayah - 1)?.let { TranslationText(it, listening.translation, if (translating) colors.green else colors.muted) }
                 Written.Loading -> Placeholder(text.words(verse).size)
@@ -368,46 +349,18 @@ private fun Placeholder(words: Int) {
     }
 }
 
+/** The size of the Arabic, seen in the ayat behind it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun OptionsSheet(listen: ListenViewModel, listening: Listening, font: ArabicFont, onTranslations: () -> Unit, onMushaf: (MushafKind) -> Unit, onClose: () -> Unit) {
-    ModalBottomSheet(onClose, containerColor = Daura.colors.canvas) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            SheetTitle("Reading options")
-            OptionRow(Modifier.toggleable(listening.isShown, role = Role.Switch) { listen.player.showTranslation(it) }) {
-                Text("Show Translation", Modifier.weight(1f), color = Daura.colors.ink)
-                Switch(listening.isShown, null)
-            }
-            OptionRow(Modifier.clickable(role = Role.Button, onClick = onTranslations)) {
-                Text("${listening.translation.language} · ${listening.translation.translator}", Modifier.weight(1f), color = Daura.colors.ink)
-                Icon(Icons.Rounded.UnfoldMore, "Change", tint = Daura.colors.muted)
-            }
-            OptionTitle("Arabic Size · ${listening.arabicSize}")
-            Slider(
-                listening.arabicSize.toFloat(), { listen.setArabicSize(it.toInt()) }, Modifier.padding(horizontal = 20.dp).semantics { contentDescription = "Arabic size" },
-                valueRange = ListenViewModel.SIZES.first.toFloat()..ListenViewModel.SIZES.last.toFloat(),
-            )
-            OptionTitle("Arabic Font")
-            for (choice in ArabicFont.entries) OptionRow(Modifier.selectable(choice == font, role = Role.RadioButton) { listen.setFont(choice.key) }) {
-                Column(Modifier.weight(1f)) {
-                    Text(choice.title, color = Daura.colors.ink)
-                    Text(choice.detail, style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted)
-                }
-                if (choice == font) Icon(Icons.Rounded.Check, null, tint = Daura.colors.green)
-            }
-            OptionTitle("Open in Mushaf")
-            for (kind in MushafKind.entries) OptionRow(Modifier.clickable(role = Role.Button) { onMushaf(kind) }) {
-                Icon(Icons.AutoMirrored.Rounded.MenuBook, null, tint = Daura.colors.green)
-                Text(kind.title, color = Daura.colors.ink)
-            }
-        }
+private fun FontSizeSheet(listen: ListenViewModel, size: Int, onClose: () -> Unit) = ModalBottomSheet(onClose, containerColor = Daura.colors.card, scrimColor = Color.Black.copy(alpha = 0.12f)) {
+    SheetTitle("Font Size")
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Text("A", style = MaterialTheme.typography.bodyMedium, color = Daura.colors.muted)
+        Slider(
+            size.toFloat(), { listen.setArabicSize(it.toInt()) }, Modifier.weight(1f).semantics { contentDescription = "Arabic size" },
+            valueRange = ListenViewModel.SIZES.first.toFloat()..ListenViewModel.SIZES.last.toFloat(),
+        )
+        Text("A", style = MaterialTheme.typography.headlineSmall, color = Daura.colors.muted)
+        Text("$size", style = MaterialTheme.typography.titleSmall, color = Daura.colors.ink)
     }
 }
-
-@Composable
-private fun OptionTitle(title: String) = Text(title, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = Daura.colors.green)
-
-@Composable
-private fun OptionRow(modifier: Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) =
-    Row(modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 20.dp, vertical = 6.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically, content)
-
