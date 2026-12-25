@@ -142,6 +142,8 @@ internal fun AyahPage(practice: AyahPractice, desk: Desk, modifier: Modifier = M
                 else if (state.count == 0) Waiting()
                 else Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val next = if (state.phase == AyahPhase.Reciting && state.heard.isNotEmpty()) (state.heard.keys.max() + 1).takeIf { it < spelled.size } else null
+                    // Al-Fatihah has it as its first ayah.
+                    if (state.surah != 1 || state.ayah != 1) BismillahLine(state.surah)
                     AyahWords(spelled, state.ayah, state.heard.mapValues { it.value.level }, current = recited ?: next, size = 32.sp, align = TextAlign.Center, follow = true, onWord = if (isQuiz) null else { word ->
                         practice.pause()
                         val last = state.tries.lastOrNull { it.ayah == state.ayah }
@@ -322,6 +324,7 @@ internal fun SurahPage(practice: SurahPractice, desk: Desk, modifier: Modifier =
                 Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
                     Text("${state.heard.size} of ${state.total} words", style = MaterialTheme.typography.labelLarge, color = Daura.colors.muted)
                     if (state.heard.isNotEmpty()) MarkLegend(state.mode)
+                    if (state.surah != 1) BismillahLine(state.surah)
                 }
             }
             items(state.passage.ayat.size, { "ayah$it" }) { place ->

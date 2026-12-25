@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -61,6 +62,7 @@ import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.LoadingState
 import com.mujassir.daura.core.design.MessageState
+import com.mujassir.daura.core.design.WholeWindow
 import com.mujassir.daura.core.media.ReviewClip
 import com.mujassir.daura.core.media.ReviewPlayer
 import com.mujassir.daura.recitemodel.RecitationChecker
@@ -118,7 +120,8 @@ internal fun ReviewScreen(nav: NavController, model: ReviewModel = hiltViewModel
     KeepScreenOn(true)
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.player.pause() }
     val plays = now != null && report != null && now.parts.isNotEmpty() && !state.failed
-    DauraScreen(now?.name?.ifEmpty { null } ?: report?.surah ?: "Review", { nav.popBackStack() }, bottomBar = { if (plays) ReviewControls(model.player, state) }) { padding ->
+    WholeWindow()
+    DauraScreen(now?.name?.ifEmpty { null } ?: report?.surah ?: "Review", { nav.popBackStack() }, bottomBar = { if (plays) ReviewControls(model.player, state) }, widest = Dp.Infinity) { padding ->
         if (now == null) return@DauraScreen LoadingState("Preparing…", Modifier.padding(padding))
         if (!plays || report == null) return@DauraScreen MessageState("No recording", "Nothing was kept of this attempt to play back.", Modifier.padding(padding), Icons.Rounded.MicOff)
         val current = now.parts.lastOrNull { it.from <= state.time + 0.001 }?.row

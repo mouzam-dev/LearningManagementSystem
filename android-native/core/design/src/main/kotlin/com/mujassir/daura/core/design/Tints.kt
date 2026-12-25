@@ -12,5 +12,7 @@ object Tints {
     val indigo = Color(0xFF5856D6)
     val purple = Color(0xFFA548D4)
     val pink = Color(0xFFE82C55)
+    val brown = Color(0xFF8A6420)
+    val sea = Color(0xFF2F7B9B)
     val gray = Color(0xFF7C7C82)
 }

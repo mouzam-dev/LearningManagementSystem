@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -44,9 +45,13 @@ import com.mujassir.daura.core.data.people.People
 import com.mujassir.daura.core.data.people.Who
 import com.mujassir.daura.core.data.settings.AppSettings
 import com.mujassir.daura.core.data.settings.Settings
+import com.mujassir.daura.core.data.settings.SupportLanguage
 import com.mujassir.daura.core.design.ArabicFont
 import com.mujassir.daura.core.design.DauraTheme
 import com.mujassir.daura.core.design.LocalArabicFont
+import com.mujassir.daura.core.design.LocalSidebar
+import com.mujassir.daura.core.design.LocalSupportLanguage
+import com.mujassir.daura.core.design.Sidebar
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -98,8 +103,10 @@ class ReadersTest {
     private val player = RecitationPlayer(context, http, RecitationSource(context, http, quran, offline), offline, quran, places, settings, messages, photos)
     private val listen = ListenViewModel(player, photos, settings, quran, texts, places, people)
 
-    private fun show(dark: Boolean = false, font: ArabicFont = ArabicFont.IndoPak, content: @Composable () -> Unit) = compose.setContent {
-        DauraTheme(dark) { CompositionLocalProvider(LocalArabicFont provides font) { Surface { content() } } }
+    private val tajweed by lazy { TajweedViewModel(settings, quran, files).also { runBlocking { it.letters() } } }
+
+    private fun show(dark: Boolean = false, font: ArabicFont = ArabicFont.IndoPak, language: SupportLanguage = SupportLanguage.English, content: @Composable () -> Unit) = compose.setContent {
+        DauraTheme(dark) { CompositionLocalProvider(LocalArabicFont provides font, LocalSupportLanguage provides language) { Surface { content() } } }
     }
     private fun wait(text: String) = compose.waitUntil(20_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
     private fun save(name: String) {
@@ -122,7 +129,7 @@ class ReadersTest {
     }
 
     @Test fun `opening a surah is the reading place at once`() {
-        show { FlowingReader(rememberNavController(), flowing(67, 1), listen) }
+        show { FlowingReader(rememberNavController(), flowing(67, 1), listen, tajweed) }
         wait("translation of ayah 1,")
         save("flowing")
         assertEquals("67:1", own(Settings.lastPlace))
@@ -131,16 +138,71 @@ class ReadersTest {
     }
 
     @Test fun `it opens at an ayah, in the Madinah words`() {
-        show(dark = true, font = ArabicFont.Madinah) { FlowingReader(rememberNavController(), flowing(18, 60), listen) }
+        show(dark = true, font = ArabicFont.Madinah) { FlowingReader(rememberNavController(), flowing(18, 60), listen, tajweed) }
         wait("Ayah 60")
         wait("translation of ayah 60,")
         save("flowing-madinah")
         assertEquals("18:60", own(Settings.lastPlace))
     }
 
+    @Test fun `one menu, with the font size and practice`() {
+        show { FlowingReader(rememberNavController(), flowing(2, 1), listen, tajweed) }
+        wait("Al-Baqarah")
+        compose.onNodeWithContentDescription("More").performClick()
+        wait("Practice Hifz")
+        save("menu")
+        compose.onNodeWithText("Font Size").performClick()
+        compose.onNodeWithContentDescription("Arabic size").assertIsDisplayed()
+        save("size")
+    }
+
+    @Test fun `tajweed colours`() {
+        tajweed.turn(true)
+        show { FlowingReader(rememberNavController(), flowing(2, 1), listen, tajweed) }
+        wait("translation of ayah 3,")
+        save("tajweed")
+        compose.onNodeWithText("translation of ayah 2,", substring = true).performTouchInput { longClick() }
+        wait("Tajweed in This Ayah")
+        compose.onNodeWithText("Tajweed in This Ayah").performClick()
+        wait("Hold it for")
+        save("tajweed-ayah")
+    }
+
+    @Test fun `tajweed colours in the Madinah words, explained in Urdu`() {
+        tajweed.turn(true)
+        tajweed.use(TajweedProfile.Mushaf)
+        show(dark = true, font = ArabicFont.Madinah, language = SupportLanguage.Urdu) { FlowingReader(rememberNavController(), flowing(2, 7), listen, tajweed) }
+        wait("آیت 7")
+        save("tajweed-madinah")
+    }
+
+    @Test @Config(qualifiers = "w411dp-h2400dp-420dpi") fun `what the colours mean`() {
+        tajweed.turn(true)
+        show { TajweedColoursScreen({}, tajweed) }
+        wait("Heavy Letters")
+        compose.waitForIdle()
+        save("colours")
+    }
+
+    @Test @Config(qualifiers = "w411dp-h2400dp-420dpi") fun `what the colours mean, in Urdu`() {
+        show(font = ArabicFont.Madinah, language = SupportLanguage.Urdu) { TajweedColoursScreen({}, tajweed) }
+        wait("چھ حرکات")
+        save("colours-urdu")
+    }
+
+    /** The table of outlines was made with another shaper than the phone's. Every word with a colour has to come out with as many. */
+    @Test fun `words are drawn as the table expects`() {
+        val letters = runBlocking { tajweed.letters() }
+        for (font in listOf(ArabicFont.IndoPak, ArabicFont.Madinah)) {
+            val seen = HashSet<String>()
+            val other = (1..83_668).mapNotNull { letters.word(it, font) }.filter { seen.add(it.text) }.filter { word -> word.rules.runs.isNotEmpty() && !letters.isKnown(word) }
+            assertEquals("$font: ${other.size} of ${seen.size}, such as ${other.take(5).map { it.text }}", 0, other.size)
+        }
+    }
+
     @Test fun `offline the Arabic shows, and says what is missing`() {
         online = false
-        show { FlowingReader(rememberNavController(), flowing(112, 1), listen) }
+        show { FlowingReader(rememberNavController(), flowing(112, 1), listen, tajweed) }
         wait("The translation needs internet the first time.")
         save("flowing-offline")
     }
@@ -172,8 +234,27 @@ class ReadersTest {
         save("mushaf-wide")
     }
 
+    @Test @Config(qualifiers = "w1000dp-h800dp-240dpi") fun `on a tablet's side the mushaf is an open book`() {
+        show { CompositionLocalProvider(LocalSidebar provides Sidebar()) { MushafReader(rememberNavController(), mushaf("15", 294), listen) } }
+        wait("Pages 293–294 of 610")
+        // The page that was asked for stays the place, though it is the second of the two.
+        compose.waitUntil(10_000) { own(Settings.mushafPage("15")) == 294 }
+        save("mushaf-book")
+        compose.onRoot().performTouchInput { swipeRight(startX = width * 0.2f, endX = width * 0.9f) }
+        compose.waitUntil(10_000) { own(Settings.mushafPage("15")) == 295 }
+        save("mushaf-book-next")
+    }
+
+    @Test @Config(qualifiers = "w1000dp-h800dp-240dpi") fun `on a tablet the surahs are cards in a grid`() {
+        show { CompositionLocalProvider(LocalSidebar provides Sidebar()) { QuranScreen(rememberNavController(), QuranViewModel(SavedStateHandle(), quran, places)) } }
+        wait("Al-Fatihah")
+        fun top(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+        assertEquals(top("Al-Fatihah"), top("Ali 'Imran"), 1f)
+        save("list-wide")
+    }
+
     @Test fun `the player opens up, and the translations`() {
-        show { FlowingReader(rememberNavController(), flowing(1, 1), listen) }
+        show { FlowingReader(rememberNavController(), flowing(1, 1), listen, tajweed) }
         wait("translation of ayah 1,")
         compose.onNodeWithText("Mishary Rashid Alafasy").performClick()
         wait("Repeat")

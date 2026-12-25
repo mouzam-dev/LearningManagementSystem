@@ -81,6 +81,7 @@ dependencies {
     ksp(libs.hilt.compiler)
     ksp(libs.hiltx.compiler)
     baselineProfile(project(":benchmark"))
+    testImplementation(libs.junit)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.test.junit4)
     androidTestImplementation(libs.androidx.junit)

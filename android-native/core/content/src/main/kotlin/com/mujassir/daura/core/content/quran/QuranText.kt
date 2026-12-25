@@ -8,6 +8,9 @@ class Words internal constructor(private val offsets: IntArray, private val byte
         if (id in 1..size) String(bytes, offsets[id - 1], offsets[id] - offsets[id - 1], Charsets.UTF_8) else ""
 }
 
+/** A word and the pause mark after its space kept as one: with a plain space Android sets the mark on the word that follows. */
+private fun String.solid() = replace(' ', '\u00A0')
+
 data class Chapter(
     /** 1 to 114. */
     val id: Int, val name: String, val arabic: String, val ayat: Int, val meaning: String, val inMadinah: Boolean,
@@ -15,6 +18,19 @@ data class Chapter(
     val firstVerse: Int,
 ) {
     val place get() = if (inMadinah) "Madinah" else "Makkah"
+
+    /** Its name as Urdu writes it, such as سورۃ البقرہ: the Arabic name in Urdu's own letters. */
+    val urdu get() = "سورۃ " + when (id) {
+        20 -> "طٰہٰ"
+        36 -> "یٰسٓ"
+        else -> arabic.map { urduLetters[it] ?: it }.joinToString("")
+    }
+    /** Such as "سورۃ البقرہ · آیت 153". */
+    fun inUrdu(ayah: Int) = "$urdu · آیت $ayah"
+
+    private companion object {
+        val urduLetters = mapOf('ة' to "ہ", 'ه' to "ہ", 'ي' to "ی", 'ى' to "یٰ", 'ك' to "ک", 'أ' to "ا", 'إ' to "ا")
+    }
 }
 
 data class Juz(val number: Int, val surah: Int, val ayah: Int, /** Where it starts, as a verse index. */ val verse: Int)
@@ -38,7 +54,7 @@ class QuranText internal constructor(
     val verses get() = surahs.indices
 
     /** A word in the Indo-Pak spelling. */
-    fun word(id: Int): String = words[id]
+    fun word(id: Int): String = words[id].solid()
     fun surahOf(verse: Int) = surahs[verse]
     fun ayahOf(verse: Int) = ayat[verse]
     fun firstWord(verse: Int) = firsts[verse]
@@ -59,7 +75,7 @@ class QuranText internal constructor(
     fun juzOf(verse: Int): Int = juz.last { it.verse <= verse }.number
 
     /** The ayah's Indo-Pak words, the last being its end sign. */
-    fun words(verse: Int): List<String> = (firstWord(verse)..lastWord(verse)).map { words[it] }
+    fun words(verse: Int): List<String> = (firstWord(verse)..lastWord(verse)).map(::word)
     /** The ayah's words as Quran.com spells them, without an end sign. These are the words the recitation is checked against. */
     fun uthmani(verse: Int): List<String> = (uthmaniFirsts[verse] until uthmaniFirsts[verse + 1]).map { uthmani[it] }
     /**
@@ -76,9 +92,10 @@ class QuranText internal constructor(
     fun verse(key: String): Int? = key.split(':').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 }?.let { (surah, ayah) -> verse(surah, ayah) }
 
     /** The Indo-Pak ayah without the marks that only its font can draw. */
-    fun plain(verse: Int) = words(verse).dropLast(1).joinToString(" ").filter { it !in '\uE000'..'\uF8FF' }.trim()
+    fun plain(verse: Int) = bare(words(verse).dropLast(1))
     /** For copying: the ayah and its reference. */
-    fun copied(verse: Int) = words(verse).joinToString(" ").filter { it !in '\uE000'..'\uF8FF' }.trim() + " (${reference(verse)})"
+    fun copied(verse: Int) = bare(words(verse)) + " (${reference(verse)})"
+    private fun bare(words: List<String>) = words.joinToString(" ").replace('\u00A0', ' ').filter { it !in '\uE000'..'\uF8FF' }.trim()
 
     /**
      * Which word of an ayah (from 1) the reciters' [position] is. In 2:181, 8:6 and 13:37 they say بعد ما as one word,
@@ -104,7 +121,7 @@ class QuranText internal constructor(
 /** The Madinah Mushaf's words under the same word ids. Three are empty: the page has one word where Indo-Pak has two. */
 class MadinahWords internal constructor(private val hafs: Words, private val glyphs: Words) {
     /** In ordinary letters, for the bundled `UthmanicHafs.ttf`. The end sign is the ayah's number. */
-    fun hafs(id: Int) = hafs[id]
+    fun hafs(id: Int) = hafs[id].solid()
     /** As its page's own font draws it ([MadinahFonts]). */
     fun glyph(id: Int) = glyphs[id]
 }

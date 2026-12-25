@@ -49,17 +49,23 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mujassir.daura.core.audio.Reciter
 import com.mujassir.daura.core.audio.ReciterPhotos
+import com.mujassir.daura.core.content.tajweed.basicRules
+import com.mujassir.daura.core.content.tajweed.ruleGroups
+import com.mujassir.daura.core.content.tajweed.text
 import com.mujassir.daura.core.data.lessons.QuranPractice
 import com.mujassir.daura.core.data.settings.AppSettings
-import com.mujassir.daura.core.media.ShareAction
-import com.mujassir.daura.core.media.ShareButtons
+import com.mujassir.daura.core.data.settings.Explained
 import com.mujassir.daura.core.design.ArabicLabel
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraScreen
+import com.mujassir.daura.core.design.ExplainedLayout
 import com.mujassir.daura.core.design.LocalArabicFont
+import com.mujassir.daura.core.design.LocalSupportLanguage
 import com.mujassir.daura.core.design.SectionTitle
 import com.mujassir.daura.core.design.SettingsGroup
 import com.mujassir.daura.core.design.rememberHaptics
+import com.mujassir.daura.core.media.ShareAction
+import com.mujassir.daura.core.media.ShareButtons
 import com.mujassir.daura.reciteengine.Rule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.flow
@@ -126,21 +132,28 @@ internal fun TajweedRulesScreen(settings: AppSettings, modes: Boolean, onBack: (
     fun save(off: Set<String>) { settings[PracticeSettings.off] = PracticeSettings.rules(off) }
     Form(padding) {
         if (modes) {
-            SettingsGroup("Mode", "Choose what is checked when you recite. Tajweed includes everything in Basic.") {
+            SettingsGroup("Mode", explained = Explained("Choose what is checked when you recite. Tajweed includes everything in Basic.", "منتخب کریں کہ تلاوت میں کیا جانچا جائے۔ تجوید میں بنیادی جانچ بھی شامل ہے۔")) {
                 for (practice in QuranPractice.entries) {
                     val setting = PracticeSettings.mode(practice)
                     val mode = CheckMode.of(settings.flow(setting).collectAsStateWithLifecycle(settings[setting]).value)
                     Titled(practice.stage.title) { Segments(CheckMode.entries.map { it to it.title }, mode) { settings[setting] = it.key } }
                 }
             }
-            SettingsGroup("Basic Rules", "Always checked, in both modes. These make up the score.") {
-                for ((rule, checked) in basicRules) Line(Modifier.semantics(mergeDescendants = true) {}) {
-                    Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) { RuleName(rule); Note(checked) }
-                    Icon(Icons.Rounded.Check, null, tint = Daura.colors.green)
+            SettingsGroup("Basic Rules", explained = Explained("Always checked, in both modes. These make up the score.", "یہ دونوں طریقوں میں ہمیشہ جانچے جاتے ہیں، اور نمبر انہی سے بنتے ہیں۔")) {
+                for ((rule, checked) in basicRules) ExplainedLayout {
+                    Line(Modifier.semantics(mergeDescendants = true) {}) {
+                        Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) { RuleName(rule); Note(checked) }
+                        Icon(Icons.Rounded.Check, null, tint = Daura.colors.green)
+                    }
                 }
             }
         }
-        SettingsGroup(if (modes) "Tajweed Rules" else null, "Checked in Tajweed mode only. They give tips and do not lower the score. Tips can be wrong, so ask your teacher when you are unsure.") {
+        SettingsGroup(
+            if (modes) "Tajweed Rules" else null, explained = Explained(
+                "Checked in Tajweed mode only. They give tips and do not lower the score. Tips can be wrong, so ask your teacher when you are unsure.",
+                "یہ صرف تجوید کے طریقے میں جانچے جاتے ہیں۔ ان سے مشورے ملتے ہیں، نمبر کم نہیں ہوتے۔ مشورے غلط بھی ہو سکتے ہیں، اس لیے شک ہو تو اپنے استاد سے پوچھیں۔",
+            ),
+        ) {
             Line(onClick = { save(if (off.isEmpty()) Rule.tajweed.map { it.key }.toSet() else emptySet()) }) {
                 Text(if (off.isEmpty()) "Turn All Rules Off" else "Turn All Rules On", style = MaterialTheme.typography.bodyLarge, color = Daura.colors.green)
             }
@@ -148,12 +161,14 @@ internal fun TajweedRulesScreen(settings: AppSettings, modes: Boolean, onBack: (
         for (group in ruleGroups) {
             SectionTitle(group.title) { ArabicLabel(group.arabic, size = 17.sp, color = Daura.colors.green) }
             SettingsGroup {
-                for (rule in group.rules) Row(
-                    Modifier.fillMaxWidth().toggleable(rule.key !in off, role = Role.Switch) { save(if (it) off - rule.key else off + rule.key) }.padding(horizontal = 16.dp, vertical = 10.dp),
-                    Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) { RuleName(rule); Note(rule.text.meaning) }
-                    Switch(rule.key !in off, null)
+                for (rule in group.rules) ExplainedLayout {
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(rule.key !in off, role = Role.Switch) { save(if (it) off - rule.key else off + rule.key) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                        Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) { RuleName(rule); Note(rule.text.meaning) }
+                        Switch(rule.key !in off, null)
+                    }
                 }
             }
         }
@@ -217,8 +232,9 @@ internal fun PracticeEffects(tools: PracticeTools, running: Boolean, step: Any, 
 internal fun FreeShare(report: PracticeReport, sounds: (() -> List<() -> ShortArray>)?) {
     val context = LocalContext.current
     val font = LocalArabicFont.current
+    val language = LocalSupportLanguage.current
     ShareButtons(buildList {
-        add(ShareAction("Share Report", Icons.Rounded.Description) { ReportPages(context, report, font).write() })
+        add(ShareAction("Share Report", Icons.Rounded.Description) { ReportPages(context, report, font, language).write() })
         if (sounds != null) add(ShareAction("Share Recording", Icons.Rounded.GraphicEq) { writeVoice(context, report.fileName, 0.5, sounds()) })
     })
 }

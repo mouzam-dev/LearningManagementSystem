@@ -22,6 +22,8 @@ object Routes {
     /** [kind]: `15`, `16` or `madinah`. [page] 0: the last page read. [verse]: a verse index from 0, or -1. */
     @Serializable data class Mushaf(val kind: String, val page: Int = 0, val verse: Int = -1)
     @Serializable data object OfflineRecitations
+    /** The switch for tajweed colours, whose colours, and what each means. */
+    @Serializable data object TajweedColours
 
     // Practice. [quick]: go straight on with today's lesson, if there is one.
     @Serializable data class Qaida(val quick: Boolean = false)

@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Chronometer
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -16,6 +17,8 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.provideContent
 import androidx.test.core.app.ApplicationProvider
+import com.mujassir.daura.core.data.reading.DailyVerse
+import com.mujassir.daura.core.data.settings.SupportLanguage
 import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -96,6 +99,29 @@ class WidgetPictures {
     @Test fun light() = all("")
     @Test @Config(qualifiers = "+night") fun dark() = all("-dark")
     @Test fun largeText() { RuntimeEnvironment.setFontScale(2f); all("-large") }
+
+    /** Every verse at every size: one translation, in Urdu, and each picture whole and inside the widget. */
+    private fun urdu(suffix: String) {
+        for (size in sizes) DailyVerse.all.forEachIndexed { index, verse ->
+            val name = "verse-urdu-$index-${size.width.value.toInt()}x${size.height.value.toInt()}$suffix"
+            val root = draw(name, VerseWidget, Shown.Of(VerseView(verse, "indopak", SupportLanguage.Urdu)), size)
+            check(name, root)
+            val pictures = views(root).filterIsInstance<ImageView>().filter { it.contentDescription != null }
+            assertEquals(name, 1, pictures.count { it.contentDescription == verse.urdu })
+            assertTrue(name, pictures.all { it.contentDescription in listOf(verse.arabic, verse.urdu, verse.urduReference) })
+            for (text in views(root).filterIsInstance<TextView>()) assertEquals(name, "Verse of the day", text.text.toString())
+            for (picture in pictures) {
+                var top = 0
+                var at: View = picture
+                while (at !== root) { top += at.top; at = at.parent as View }
+                if (!(picture.height > 0 && picture.width > 0 && top >= 0 && top + picture.height <= root.height)) cut += "$name: “${picture.contentDescription}” is cut: $top + ${picture.height} in ${root.height}"
+            }
+        }
+        assertEquals("", cut.joinToString("\n"))
+    }
+
+    @Test fun urdu() = urdu("")
+    @Test fun urduLargeText() { RuntimeEnvironment.setFontScale(2f); urdu("-large") }
 
     @Test fun previews() {
         for (kind in WidgetKind.entries) {

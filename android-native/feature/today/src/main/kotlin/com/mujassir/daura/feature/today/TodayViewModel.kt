@@ -2,6 +2,9 @@ package com.mujassir.daura.feature.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mujassir.daura.core.audio.ListenSettings
+import com.mujassir.daura.core.audio.Reciter
+import com.mujassir.daura.core.audio.ReciterPhotos
 import com.mujassir.daura.core.content.arabic.ArabicContent
 import com.mujassir.daura.core.content.arabic.ArabicProgress
 import com.mujassir.daura.core.content.arabic.ArabicStore
@@ -77,7 +80,7 @@ internal interface TodayModule {
 sealed interface Reading {
     data object New : Reading
     data class Page(val kind: MushafKind, val page: Int) : Reading
-    data class Flowing(val surah: Int, val name: String, val ayah: Int) : Reading
+    data class Flowing(val surah: Int, val name: String, val ayah: Int, /** The surah and ayah in Urdu. */ val inUrdu: String? = null) : Reading
 }
 
 /** [text]: such as "Book 1 · Unit 2 · Lesson 3", empty for the moment it takes to read the course. */
@@ -91,6 +94,7 @@ class TodayViewModel @Inject constructor(
     private val people: People, private val settings: AppSettings, places: PlaceStore, private val quran: QuranContent,
     private val qaidaLessons: QaidaLessonStore, private val quranLessons: QuranLessonStore, private val openings: Openings,
     private val arabicContent: ArabicContent, private val arabicStore: ArabicStore, overviews: Set<@JvmSuppressWildcards LearningOverview>, playback: Optional<QuranPlayback>,
+    val photos: ReciterPhotos,
 ) : ViewModel() {
     data class State(
         val who: Who, val layout: TodayLayout, val size: PrayerCardSize, val day: LocalDate, val verseLeads: Boolean, val qaidaStarted: Boolean,
@@ -184,12 +188,16 @@ class TodayViewModel @Inject constructor(
             when {
                 kind != null -> settings.flow(Settings.mushafPage(kind.key).of(person)).map { Reading.Page(kind, maxOf(1, it)) }
                 reader == ReadingPlaces.FLOWING -> combine(settings.flow(Settings.flowingSurah.of(person)), settings.flow(Settings.flowingAyah.of(person))) { surah, ayah ->
-                    Reading.Flowing(surah, quran.text().chapter(surah)?.name ?: "Surah $surah", ayah)
+                    val chapter = quran.text().chapter(surah)
+                    Reading.Flowing(surah, chapter?.name ?: "Surah $surah", ayah, chapter?.inUrdu(ayah))
                 }
                 else -> flowOf(Reading.New)
             }
         }
     }.catch { emit(Reading.New) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val reciter: StateFlow<Reciter> = settings.flow(ListenSettings.reciter).map(Reciter::find)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Reciter.find(settings[ListenSettings.reciter]))
 
     // Children
 

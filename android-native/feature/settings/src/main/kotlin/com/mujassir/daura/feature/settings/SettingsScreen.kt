@@ -19,7 +19,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FactCheck
+import androidx.compose.material.icons.automirrored.rounded.Help
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DownloadForOffline
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.ManageAccounts
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.TextFields
@@ -81,6 +84,8 @@ import com.mujassir.daura.core.design.SettingsGroup
 import com.mujassir.daura.core.design.Tints
 import com.mujassir.daura.core.design.rememberHaptics
 import com.mujassir.daura.core.design.rememberSlots
+import com.mujassir.daura.feature.prayer.LocationDialog
+import com.mujassir.daura.feature.prayer.LocationNews
 import com.mujassir.daura.feature.prayer.PrayerControls
 import com.mujassir.daura.feature.prayer.ReminderSwitch
 import com.mujassir.daura.feature.prayer.openLocationSettings
@@ -107,6 +112,8 @@ class SettingsViewModel @Inject constructor(@ApplicationContext private val cont
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Appearance.of(settings[Settings.appearance]))
     val font = settings.flow(Settings.arabicFont).map(ArabicFont::of)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ArabicFont.of(settings[Settings.arabicFont]))
+
+    val tajweed = settings.flow(Settings.tajweed).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), settings[Settings.tajweed])
 
     /** Told to Android too, which keeps it for the start screen. */
     fun show(appearance: Appearance) {
@@ -153,6 +160,9 @@ fun SettingsScreen(onOpen: (Any) -> Unit, model: SettingsViewModel = hiltViewMod
                     FeatureRow("Recitation Checking", Icons.AutoMirrored.Rounded.FactCheck, Tints.purple, onClick = { onOpen(Routes.RecitationChecking) }) { Arrow() }
                     Line()
                 }
+                val tajweed by model.tajweed.collectAsStateWithLifecycle()
+                FeatureRow("Tajweed Colours", Icons.Rounded.Palette, Tints.orange, subtitle = if (tajweed) "On" else "Off", onClick = { onOpen(Routes.TajweedColours) }) { Arrow() }
+                Line()
                 val font by model.font.collectAsStateWithLifecycle()
                 FeatureRow("Arabic Font", Icons.Rounded.TextFields, Daura.colors.goldDeep, subtitle = font.title, onClick = { onOpen(ArabicFontRoute) }) { Arrow() }
                 Line()
@@ -162,6 +172,10 @@ fun SettingsScreen(onOpen: (Any) -> Unit, model: SettingsViewModel = hiltViewMod
             SettingsGroup("About") {
                 val context = LocalContext.current
                 FeatureRow("What’s New", Icons.Rounded.AutoAwesome, Tints.orange, onClick = { onOpen(WhatsNewRoute) }) { Arrow() }
+                Line()
+                FeatureRow("Support", Icons.AutoMirrored.Rounded.Help, Tints.teal, onClick = { openSupport(context) }) {
+                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Opens in the browser", Modifier.size(20.dp), tint = Daura.colors.muted)
+                }
                 Line()
                 FeatureRow("Privacy", Icons.Rounded.PrivacyTip, Tints.blue, onClick = { onOpen(PrivacyRoute) }) { Arrow() }
                 Line()
@@ -193,7 +207,7 @@ private fun AppearanceSection(model: SettingsViewModel) {
 }
 
 @Composable
-private fun LanguageSection(model: SettingsViewModel) = SettingsGroup(footer = "Shown beside the English names in Learn. It also sets the translations in Learn Salah and Duas, which you can change there.") {
+private fun LanguageSection(model: SettingsViewModel) = SettingsGroup(footer = "Shown beside the English names in Learn, and used to explain tajweed. It also sets the translations in Learn Salah and Duas, which you can change there.") {
     val language by model.language.collectAsStateWithLifecycle()
     var isOpen by remember { mutableStateOf(false) }
     Box {
@@ -210,10 +224,11 @@ private fun PrayerSection(prayer: PrayerControls) {
     val place by prayer.place.collectAsStateWithLifecycle()
     val search by prayer.locator.state.collectAsStateWithLifecycle()
     val locate = rememberLocate(prayer.locator)
+    LocationDialog(prayer.locator, place, locate)
     val here = place
     val problem = search.problem
     val footer = when {
-        problem != null -> null
+        problem != null || search.news != null -> null
         here?.isEstimate == true -> "Prayer times are for ${here.name}, from your time zone. Tap Location to use where you are, also for the Qibla."
         else -> "Tap Location to update it for prayer times and the Qibla."
     }
@@ -226,6 +241,7 @@ private fun PrayerSection(prayer: PrayerControls) {
                 style = MaterialTheme.typography.bodyMedium, color = Daura.colors.muted, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
+    search.news?.let { LocationNews(it, Modifier.padding(horizontal = 16.dp)) }
     if (problem != null) Column(Modifier.padding(horizontal = 16.dp)) {
         Text(problem.text, style = MaterialTheme.typography.bodySmall, color = Daura.colors.red)
         openLocationSettings(LocalContext.current, problem)?.let { TextButton(it) { Text("Open Settings") } }
@@ -242,6 +258,11 @@ private fun Arrow() = Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, 
 
 @Composable
 private fun Line() = HorizontalDivider(Modifier.padding(start = 64.dp), color = Daura.colors.line)
+
+/** Questions, answers and a message form. Nothing on a phone without a browser. */
+private fun openSupport(context: Context) {
+    try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://mujassir.com/daura-ilmiyah/support/"))) } catch (_: ActivityNotFoundException) { }
+}
 
 /** The Play app, or the web page on a phone without it. */
 private fun openListing(context: Context) {

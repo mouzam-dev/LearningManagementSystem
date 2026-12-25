@@ -80,6 +80,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -113,7 +114,7 @@ internal fun PageScreen(onBack: () -> Unit, model: PageModel = hiltViewModel()) 
     DauraScreen("Noorani Qaida", onBack, actions = {
         IconButton({ pages = true }) { Icon(Icons.AutoMirrored.Rounded.List, "Pages and lessons") }
         IconButton({ settings = true }) { Icon(Icons.Rounded.Tune, "Playback") }
-    }, bottomBar = { if (state.book != null) PageBar(state, playback, model) { pages = true } }) { padding ->
+    }, bottomBar = { if (state.book != null) PageBar(state, playback, model) { pages = true } }, widest = Dp.Infinity) { padding ->
         if (state.book == null) LoadingState("Opening the Qaida…", Modifier.padding(padding))
         else Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
             Pages(state, model)

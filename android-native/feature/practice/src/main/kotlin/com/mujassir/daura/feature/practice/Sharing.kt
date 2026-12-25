@@ -6,8 +6,11 @@ import android.graphics.RectF
 import android.text.Layout
 import androidx.compose.ui.graphics.Color
 import com.mujassir.daura.core.audio.mic.Wave
+import com.mujassir.daura.core.content.tajweed.text
 import com.mujassir.daura.core.data.lessons.WordLevel
 import com.mujassir.daura.core.data.lessons.percent
+import com.mujassir.daura.core.data.settings.Explained
+import com.mujassir.daura.core.data.settings.SupportLanguage
 import com.mujassir.daura.core.design.ArabicFont
 import com.mujassir.daura.core.media.PaperColors
 import com.mujassir.daura.core.media.PaperText
@@ -19,7 +22,9 @@ import com.mujassir.daura.core.media.box
 import com.mujassir.daura.core.media.colored
 import com.mujassir.daura.core.media.dot
 import com.mujassir.daura.core.media.face
+import com.mujassir.daura.core.media.nastaliqFace
 import com.mujassir.daura.core.media.scoreRing
+import com.mujassir.daura.core.media.urdu
 import java.io.File
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -33,7 +38,7 @@ internal val WordLevel.paper get() = when (this) { WordLevel.Ok -> PaperColors.g
 private val TIP = Color(0xFFB26F00)
 
 /** The report on A4 pages, always light. */
-class ReportPages(private val context: Context, private val report: PracticeReport, private val font: ArabicFont) {
+class ReportPages(private val context: Context, private val report: PracticeReport, private val font: ArabicFont, /** Tajweed is explained in it. */ private val language: SupportLanguage) {
     private val face = font.face(context)
     private val inner = Reports.INNER.toFloat()
 
@@ -57,6 +62,10 @@ class ReportPages(private val context: Context, private val report: PracticeRepo
 
     private fun arabic(words: List<Pair<String, Color>>, size: Float, width: Float, gap: String = " ") =
         PaperText(colored(words, font, context.assets, gap), size, width, lines = 1000, face = face, rightToLeft = true)
+
+    private fun explained(text: Explained, width: Float, color: Color = PaperColors.ink, lines: Int = 4) =
+        if (language == SupportLanguage.Urdu) PaperText(urdu(text.urdu, face), 13f, width, color, lines = 1000, face = nastaliqFace(context), rightToLeft = true)
+        else PaperText(text.english, 11f, width, color, lines = lines, smallest = 1f)
 
     private fun title(): ReportBlock {
         val left = PaperText(report.title, 22f, inner - 150, bold = true)
@@ -99,28 +108,33 @@ class ReportPages(private val context: Context, private val report: PracticeRepo
 
     private fun tajweedTitle(): ReportBlock {
         val title = PaperText("Tajweed to practise", 14f, inner, bold = true)
-        val text = PaperText(
-            if (report.tajweed.isEmpty()) "No tips on the rules that were checked. Masha'Allah!" else "These do not lower the score. Tips can be wrong, so ask your teacher when unsure.", 11f, inner, PaperColors.soft, lines = 2,
+        val text = explained(
+            if (report.tajweed.isEmpty()) Explained("No tips on the rules that were checked. Masha'Allah!", "جانچے گئے قواعد پر کوئی مشورہ نہیں۔ ماشاءاللہ!")
+            else Explained("These do not lower the score. Tips can be wrong, so ask your teacher when unsure.", "ان سے نمبر کم نہیں ہوتے۔ مشورے غلط بھی ہو سکتے ہیں، اس لیے شک ہو تو اپنے استاد سے پوچھیں۔"),
+            inner, PaperColors.soft, 2,
         )
         return ReportBlock(title.height + text.height + 18) { canvas -> title.draw(canvas, 0f, 8f); text.draw(canvas, 0f, title.height + 10) }
     }
 
     private fun tajweed(item: PracticeReport.TajweedItem): ReportBlock {
         val width = inner - 24
-        val name = PaperText("${item.rule.text.title}  ${item.rule.text.arabic}", 13f, width - 110, bold = true)
-        val progress = PaperText(item.progress, 11f, 100f, if (item.words.isEmpty()) PaperColors.green else TIP, bold = true, align = Layout.Alignment.ALIGN_OPPOSITE)
+        val rule = item.rule.text
+        val inUrdu = language == SupportLanguage.Urdu
+        // In Urdu the name is on the right, so what was done stands on the left.
+        val name = PaperText(if (inUrdu) rule.arabic else "${rule.title}  ${rule.arabic}", if (inUrdu) 15f else 13f, width - 110, bold = true, rightToLeft = inUrdu)
+        val progress = PaperText(item.progress, 11f, 100f, if (item.words.isEmpty()) PaperColors.green else TIP, bold = true, align = if (inUrdu) Layout.Alignment.ALIGN_NORMAL else Layout.Alignment.ALIGN_OPPOSITE)
         val parts = buildList {
-            add(PaperText(item.rule.text.meaning, 11f, width, PaperColors.soft, lines = 4, smallest = 1f))
+            add(explained(rule.meaning, width, PaperColors.soft))
             if (item.words.isNotEmpty()) {
-                add(PaperText("Tip: ${item.rule.text.tip}", 11f, width, lines = 4, smallest = 1f))
+                add(explained(Explained("Tip: ${rule.tip.english}", "مشورہ: ${rule.tip.urdu}"), width))
                 add(arabic(item.words.take(12).map { it.word to TIP }, 18f, width, "   "))
             }
         }
         val high = 24 + name.height + parts.sumOf { it.height + 4.0 }.toFloat()
         return ReportBlock(high + 8) { canvas ->
             canvas.box(RectF(0f, 0f, inner, high), 12f, TIP.copy(alpha = 0.07f))
-            name.draw(canvas, 12f, 12f)
-            progress.draw(canvas, inner - 112, 13f)
+            name.draw(canvas, if (inUrdu) 122f else 12f, 12f)
+            progress.draw(canvas, if (inUrdu) 12f else inner - 112, 13f)
             var y = 12 + name.height + 4
             parts.forEach { it.draw(canvas, 12f, y); y += it.height + 4 }
         }

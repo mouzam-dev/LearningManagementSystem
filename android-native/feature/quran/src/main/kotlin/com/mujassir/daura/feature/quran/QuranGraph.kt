@@ -10,5 +10,6 @@ fun NavGraphBuilder.quranGraph(nav: NavController) {
     composable<Routes.FlowingReader> { FlowingReader(nav) }
     composable<Routes.Mushaf> { MushafReader(nav) }
     composable<Routes.OfflineRecitations> { OfflineRecitationsScreen(nav) }
+    composable<Routes.TajweedColours> { TajweedColoursScreen({ nav.popBackStack() }) }
     composable<Downloads> { DownloadsScreen(nav) }
 }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -55,6 +56,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -72,7 +74,9 @@ import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraCard
 import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.LoadingState
+import com.mujassir.daura.core.design.ReadableWidth
 import com.mujassir.daura.core.design.Tints
+import com.mujassir.daura.core.design.isWide
 
 enum class LessonPart { Learn, Dialogue, Words }
 
@@ -98,7 +102,7 @@ internal fun LessonScreen(place: ArabicPlace, asked: LessonPart?, onBack: () -> 
             model.player.stop()
             onOpen(QuizRoute(place.unit, place.lesson))
         }, onOptions = { showOptions = true })
-    }) { padding ->
+    }, widest = Dp.Infinity) { padding ->
         val lesson = lesson
         val course = course
         if (lesson == null || course == null) return@DauraScreen LoadingState("Opening the lesson…")
@@ -118,7 +122,9 @@ internal fun LessonScreen(place: ArabicPlace, asked: LessonPart?, onBack: () -> 
                     }
                 }
                 when {
-                    shown == LessonPart.Learn -> Learn(place, lesson, course, progress.score(place), options)
+                    shown == LessonPart.Learn -> Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
+                        Box(if (isWide) Modifier.widthIn(max = ReadableWidth) else Modifier) { Learn(place, lesson, course, progress.score(place), options) }
+                    }
                     beside -> Row {
                         Dialogue(place, lesson.dialogue, options, model.player, practise, Modifier.weight(0.58f))
                         VerticalDivider(color = Daura.colors.line)

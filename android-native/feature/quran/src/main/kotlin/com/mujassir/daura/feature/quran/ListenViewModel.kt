@@ -62,7 +62,6 @@ class ListenViewModel @Inject constructor(
     fun practise(surah: Int) { settings[Settings.lastSurah.of(people.now.person)] = surah }
 
     fun setArabicSize(size: Int) { settings[ListenSettings.arabicSize] = size.coerceIn(SIZES) }
-    fun setFont(key: String) { settings[Settings.arabicFont] = key }
 
     /** An ayah's translation: kept, or from Quran.com. null when neither is there. */
     suspend fun translated(verse: Int, translation: Translation): String? = try {

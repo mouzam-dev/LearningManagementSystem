@@ -52,10 +52,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mujassir.daura.core.content.tajweed.text
 import com.mujassir.daura.core.data.lessons.percent
+import com.mujassir.daura.core.data.settings.Explained
 import com.mujassir.daura.core.design.ArabicLabel
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraCard
+import com.mujassir.daura.core.design.ExplainedLayout
+import com.mujassir.daura.core.design.ExplanationText
 import com.mujassir.daura.core.design.ProgressRing
 
 /** How a practice went, at its end: the score, how each ayah went, the words to work on, and sharing. */
@@ -168,12 +172,14 @@ private fun WordChips(words: List<PracticeReport.FocusWord>, onWord: ((Int, Int)
 private fun TajweedItems(items: List<PracticeReport.TajweedItem>, onWord: ((Int, Int) -> Unit)?) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     var all by rememberSaveable { mutableStateOf(false) }
     Heading("Tajweed to practise")
-    Text(
-        if (items.isEmpty()) "No tips on the rules that were checked. Masha'Allah!"
-        else (if (onWord != null) "Tap a word to hear it and compare it with your voice. " else "") + "Tips do not lower the score and can be wrong, so ask your teacher when unsure.",
-        style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted,
+    ExplanationText(
+        if (items.isEmpty()) Explained("No tips on the rules that were checked. Masha'Allah!", "جانچے گئے قواعد پر کوئی مشورہ نہیں۔ ماشاءاللہ!")
+        else Explained(
+            (if (onWord != null) "Tap a word to hear it and compare it with your voice. " else "") + "Tips do not lower the score and can be wrong, so ask your teacher when unsure.",
+            (if (onWord != null) "لفظ کو سننے اور اپنی آواز سے ملانے کے لیے اس پر ٹیپ کریں۔ " else "") + "مشوروں سے نمبر کم نہیں ہوتے اور یہ غلط بھی ہو سکتے ہیں، اس لیے شک ہو تو اپنے استاد سے پوچھیں۔",
+        ), style = MaterialTheme.typography.bodySmall,
     )
-    for (item in if (all) items else items.take(4)) Column(Modifier.fillMaxWidth().background(Daura.colors.tip.copy(alpha = 0.08f), RoundedCornerShape(14.dp)).padding(12.dp), Arrangement.spacedBy(6.dp)) {
+    for (item in if (all) items else items.take(4)) ExplainedLayout { Column(Modifier.fillMaxWidth().background(Daura.colors.tip.copy(alpha = 0.08f), RoundedCornerShape(14.dp)).padding(12.dp), Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { RuleName(item.rule) }
             Text(item.progress, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = if (item.words.isEmpty()) Daura.colors.green else Daura.colors.goldDeep)
@@ -183,6 +189,6 @@ private fun TajweedItems(items: List<PracticeReport.TajweedItem>, onWord: ((Int,
             Tip(item.rule.text.tip)
             WordChips(item.words.take(8), onWord)
         }
-    }
+    } }
     if (items.size > 4) TextButton({ all = !all }) { Text(if (all) "Show Fewer" else "Show All ${items.size} Rules") }
 }

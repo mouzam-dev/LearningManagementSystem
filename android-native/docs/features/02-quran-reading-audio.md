@@ -164,24 +164,26 @@ After page 1 the subtitle becomes "Continue from page 57".
 
 ### On screen
 
-1. **Top bar:** the surah's name, and under it "Ayah 12" (the ayah at the top) or the surah's meaning when at the start. Three buttons:
-   - **More (⋯):** "Search the Qur'an"; section "Practice": "Nazra Quran", "Practice Hifz". In a child's profile or on a child's device, only the places a parent chose for that child show, and the section goes if neither is chosen; everyone else sees both (`ChildStore.places`)
-   - **List:** the [index](#6-index-bookmarks-and-resume)
-   - **Reading options:** table below
+1. **Top bar:** the surah's Arabic name in the chosen Arabic font, and under it its name in the supporting language with the ayah at the top: "Al-Baqarah · Ayah 12", or in Nastaliq "سورۃ البقرہ · آیت 12". At the start only the name. One button:
+   - **More (⋯):** "Font Size"; section "Practice": "Nazra Quran", "Practice Hifz". In a child's profile or on a child's device, only the places a parent chose for that child show, and the section goes if neither is chosen; everyone else sees both (`ChildStore.places`)
 2. **Header card** (green): meaning, "Surah 2 · 286 ayat", Arabic name, and the Basmala, **except for surahs 1 and 9**
 3. **Ayat:** each has its number in a ring, a gold bookmark if marked, the Arabic, then the translation. Every even ayah has a faint stripe across the full width
 4. **Foot:** buttons to the previous and next surah, by name (none before 1 or after 114)
 5. **Player bar:** see [Playback](#9-playback-and-word-highlighting)
 
-| Reading options | Does |
-|---|---|
-| Show Translation | On or off |
-| "English · Saheeh International" (the current one) | Opens the [translation picker](#10-written-translations) |
-| Arabic Font | Every available font, with a tick on the current one |
-| Text Size → Adjust Arabic Size | Shows the size slider |
-| Open in Mushaf | The three mushafs, opened at this surah |
+**Font Size** opens a slider, 20 to 52 in steps of 1, default 28. The ayat resize while dragging. On Android it is a sheet that leaves the ayat in view. The translation is chosen from the player bar; the index and search are in the mushaf reader.
 
-**Size slider.** A vertical slider on the right edge, 20 to 52 points in steps of 1, default 28. The ayat resize while dragging, a bubble shows the number, and it hides 3 seconds after the last touch. With VoiceOver, each step is 2.
+### Tajweed colours
+
+Off until turned on in Settings → Qur'an → "Tajweed Colours" (`quran.tajweed`). The letters where a rule applies are then coloured in this reader, in the Indo-Pak and Madinah fonts. With another font the ayat stay plain, and the settings screen offers Indo-Pak.
+
+- **Colour Profile** (`quran.tajweed.profile`): Tarteel (default), Mushaf or Qamar. All show the same 12 items in the same order, each with its Arabic title, an explanation and a word. There is one switch for all; while it is off the rest of the screen is dimmed.
+- **"Tajweed in This Ayah"**, in an ayah's menu while colours are on: its rules with their words and a tip.
+- Explanations are in Urdu when the supporting language is Urdu.
+- **Data:** `tajweed.json` in `ios/Daura/Resources` has the rules of every word in both spellings. They take each ayah as read in one breath.
+- **iOS** colours the text itself. The Indo-Pak font joins pairs such as فی into one shape, which takes one colour, so coloured words are set without them (`liga` off), except لا.
+- **Android** shapes the pieces of a word separately when their colours differ, which moves marks off their letters. So `InkText` draws a coloured word from its outlines, and `tajweed-shapes.json` says which outlines a rule falls on. `tools/tajweed_shapes.py` makes that file from the words, rules and fonts; a test fails when it is out of date. A word that a phone shapes otherwise stays plain.
+- **Pause marks on Android:** `QuranText.word` has a no-break space before a pause mark, and the mushaf draws words with `fromTheRight`. Otherwise the mark lands on the next word.
 
 ### Gestures
 
@@ -190,7 +192,7 @@ After page 1 the subtitle becomes "Continue from page 57".
 | Tap an ayah | Highlights it (tap again to clear). Play then starts from it | Plays from that ayah |
 | Touch and hold | Menu | Menu |
 
-Menu: "Bookmark Ayah 2:255" or "Remove Ayah Bookmark" · "Play from This Ayah" · "Copy Ayah" · "Share".
+Menu: "Bookmark Ayah 2:255" or "Remove Ayah Bookmark" · "Play from This Ayah" · "Tajweed in This Ayah" (while coloured) · "Copy Ayah" · "Share".
 
 Copied and shared text:
 
@@ -250,7 +252,6 @@ Saved as `Application Support/FlowingText-1/<surah>-<translationId>.json`: a lis
 - `LazyColumn` with one item per ayah, `rememberLazyListState`, and `animateScrollToItem` to follow the reciter. Pause following while the reader is dragging.
 - Build one `AnnotatedString` per ayah; change only the colour span of the current word, so the text is not measured again for each word.
 - Long press: a Material bottom sheet or `DropdownMenu`. Share with the Android Sharesheet.
-- Size: a Material `Slider` in the reading options sheet is more standard than the floating vertical one. Keep the 20 to 52 range in sp and still respect the system text size.
 - Storage: Room, or files with the same content.
 
 ### Acceptance checks
@@ -363,6 +364,7 @@ Points on iOS; use dp.
   Download the next and previous pages early, write to a temporary file and rename, and limit how many typefaces stay in memory. Offer "Download all page fonts" if offline reading of the Madinah mushaf matters: iOS has no such button.
 - The glyph codes are in the Arabic Presentation Forms block. Make sure no fallback font draws them: a wrong font shows real but **wrong** ligatures, not empty boxes.
 - **Do not copy** the iOS paging workarounds (`settle`, the 0.6 s wait, accepting only one-page moves). They exist for a SwiftUI fault.
+- Tablet on its side: two pages, like the open book, with the odd one on the right. The surahs are cards in a grid.
 - Landscape: the plan asks for larger lines. iPhone has no special landscape layout, so this is new: fit the width and scroll the page vertically.
 
 ### Acceptance checks
@@ -379,7 +381,7 @@ Points on iOS; use dp.
 
 ## 5. Arabic fonts
 
-**What and who.** One choice for all Arabic in the app. Settings → Qur'an → "Arabic Font", or "Arabic Font" in the flowing reader's options.
+**What and who.** One choice for all Arabic in the app. Settings → Qur'an → "Arabic Font".
 
 The settings screen lists each font with its name, a short line and the Basmala at size 28. Footer: "Used for all Arabic text in the app. The 15- and 16-line mushafs always use Indo-Pak, as in print." (The Madinah mushaf always uses its own as well.)
 
@@ -945,6 +947,8 @@ All in the app's standard `UserDefaults`; shared by all profiles on the phone.
 | `mushaf.readTranslation` | yes/no | yes | Read aloud |
 | `mushaf.reciter` | number | 7 | Reciter id |
 | `arabic.font` | text | `indopak` | Arabic font |
+| `quran.tajweed` | yes/no | no | Tajweed colours in the flowing reader |
+| `quran.tajweed.profile` | text | `tarteel` | `tarteel`, `mushaf`, `qamar` |
 | `recite.lastSurah` | number | none | Written when practice is opened from a reader's ⋯ menu, so Nazra or Hifz opens at this surah |
 
 ### Files (Application Support, not backed up)

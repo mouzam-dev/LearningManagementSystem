@@ -6,18 +6,22 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -60,6 +64,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -76,6 +81,7 @@ import com.mujassir.daura.core.data.people.Relation
 import com.mujassir.daura.core.data.people.Stage
 import com.mujassir.daura.core.data.settings.SupportLanguage
 import com.mujassir.daura.core.design.ArabicLabel
+import com.mujassir.daura.core.design.CardsWidth
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraCard
 import com.mujassir.daura.core.design.DauraScreen
@@ -88,6 +94,7 @@ import com.mujassir.daura.core.design.Routes
 import com.mujassir.daura.core.design.SectionTitle
 import com.mujassir.daura.core.design.SupportTitle
 import com.mujassir.daura.core.design.Tints
+import com.mujassir.daura.core.design.isWide
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -106,13 +113,13 @@ internal fun HomeScreen(quick: Boolean, onBack: () -> Unit, model: HomeModel = h
         if (quick && model.takeQuick()) (now.today as? QaidaToday.Lesson)?.let { start(it.lesson) }
     }
 
-    DauraScreen("Noorani Qaida", onBack, actions = { if (now != null && now.canPlan) HomeMenu(now, go) }) { padding ->
+    DauraScreen("Noorani Qaida", onBack, actions = { if (now != null && now.canPlan) HomeMenu(now, go) }, widest = Dp.Infinity) { padding ->
         if (now == null) { LoadingState("Opening the Qaida…", Modifier.padding(padding)); return@DauraScreen }
         var tab by rememberSaveable(now.child?.id) { mutableStateOf(HistoryTab.ToDo) }
         val support = LocalSupportLanguage.current
         var passedToo by rememberSaveable(now.child?.id) { mutableStateOf(false) }
         val shown = if (now.child != null) now.lessons.filter { HistoryTab.of(it.passed, it.due, now.now.today) == tab } else now.lessons.filter { passedToo || !it.passed }
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val lessons: LazyListScope.() -> Unit = {
             if (support != SupportLanguage.English) item("support") { SupportTitle(LearnSection.Qaida, Modifier.fillMaxWidth(), MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center)) }
             if (now.children.isNotEmpty() && !now.now.who.isChildView) item("chips") { Chips(now.children, now.child, model::show) }
 
@@ -150,7 +157,8 @@ internal fun HomeScreen(quick: Boolean, onBack: () -> Unit, model: HomeModel = h
                     TextButton({ passedToo = !passedToo }, Modifier.fillMaxWidth()) { Text(if (passedToo) "Hide Passed Lessons" else "Show Passed Lessons ($passed)") }
                 }
             }
-
+        }
+        val track: LazyListScope.() -> Unit = {
             if (!now.isParent) {
                 item("trackTitle") { SectionTitle(now.child?.let { "${it.firstName}’s track" } ?: "My track") { TextButton({ go(Track) }) { Text("See All 27") } } }
                 item("track") {
@@ -159,6 +167,16 @@ internal fun HomeScreen(quick: Boolean, onBack: () -> Unit, model: HomeModel = h
                     val first = ((now.progress.current?.number ?: all.size) - 2).coerceIn(0, all.size - 5)
                     TrackList(now, all.subList(first, first + 5), go, ::practise, model::mark)
                 }
+            }
+        }
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding), Alignment.TopCenter) {
+            // The track stands beside the lessons where there is room for both.
+            val beside = isWide && !now.isParent && maxWidth >= 860.dp
+            val widest = if (!isWide) maxWidth else if (beside) CardsWidth else if (now.isParent) 960.dp else 680.dp
+            Row(Modifier.widthIn(max = widest)) {
+                @Composable fun Part(content: LazyListScope.() -> Unit) = LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+                Part { lessons(); if (!beside) track() }
+                if (beside) Part(track)
             }
         }
     }

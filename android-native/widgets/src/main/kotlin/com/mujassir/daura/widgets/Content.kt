@@ -10,6 +10,7 @@ import com.mujassir.daura.core.data.prayer.PrayerTimes
 import com.mujassir.daura.core.data.prayer.Qibla
 import com.mujassir.daura.core.data.reading.DailyVerse
 import com.mujassir.daura.core.data.reading.QuranPlayback
+import com.mujassir.daura.core.data.settings.SupportLanguage
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -131,8 +132,8 @@ data class LearningView(val tiles: List<LearningTile>) {
     }
 }
 
-/** [font]: the key of the Arabic font chosen in the app. */
-data class VerseView(val verse: DailyVerse, val font: String)
+/** [font]: the key of the Arabic font chosen in the app. [language]: of the translation and the reference. */
+data class VerseView(val verse: DailyVerse, val font: String, val language: SupportLanguage = SupportLanguage.English)
 
 data class QiblaView(val degrees: Int, val point: String) {
     val text get() = "$degrees° $point"

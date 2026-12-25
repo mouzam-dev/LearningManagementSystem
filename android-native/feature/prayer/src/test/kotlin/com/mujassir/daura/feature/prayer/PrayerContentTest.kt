@@ -1,6 +1,12 @@
 package com.mujassir.daura.feature.prayer
 
 import com.mujassir.daura.core.data.json.DauraJson
+import com.mujassir.daura.core.data.place.Place
+import com.mujassir.daura.core.data.prayer.PrayerKind
+import com.mujassir.daura.core.data.prayer.PrayerTimes
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import java.io.File
 import kotlinx.serialization.builtins.ListSerializer
 import com.mujassir.daura.core.content.prayer.Dua
@@ -40,5 +46,28 @@ class PrayerContentTest {
         assertEquals("1:23:45", countdown(5025))
         assertEquals("0:00:00", countdown(0))
         assertEquals("in 1 hour 23 minutes", spoken(5025))
+    }
+
+    @Test fun `the ring has four other prayers in its corners`() {
+        val zone = ZoneId.of("Asia/Riyadh")
+        val place = Place(24.7136, 46.6753, "Riyadh")
+        val day = LocalDate.of(2026, 12, 24)
+        fun corners(time: String) = PrayerTimes.span(day.atTime(LocalTime.parse(time)).atZone(zone).toInstant(), place, zone).let { span ->
+            span.to.kind to cornersOf(PrayerTimes.on(day, place, zone), span).map { it.kind }
+        }
+        val (fajr, dhuhr, asr, maghrib, isha) = PrayerKind.entries.filter { it.isPrayer }
+        assertEquals(fajr to listOf(dhuhr, asr, maghrib, isha), corners("02:00"))
+        assertEquals(PrayerKind.Sunrise to listOf(dhuhr, asr, maghrib, isha), corners("05:30"))
+        assertEquals(dhuhr to listOf(fajr, asr, maghrib, isha), corners("09:00"))
+        assertEquals(maghrib to listOf(fajr, dhuhr, asr, isha), corners("16:00"))
+        assertEquals(fajr to listOf(dhuhr, asr, maghrib, isha), corners("20:00"))
+    }
+
+    @Test fun `what a search for the location found`() {
+        assertEquals("Updated to Jeddah.", locationNews(null, "Jeddah"))
+        assertEquals("Updated to Jeddah.", locationNews("Riyadh", "Jeddah"))
+        assertEquals("You’re still in Riyadh. Prayer times are up to date.", locationNews("Riyadh", "Riyadh"))
+        assertEquals("Location updated. Prayer times are for where you are now.", locationNews("Riyadh", ""))
+        assertEquals("Location updated. Prayer times are for where you are now.", locationNews("", ""))
     }
 }

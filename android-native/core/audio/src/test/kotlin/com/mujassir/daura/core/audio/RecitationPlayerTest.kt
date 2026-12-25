@@ -113,6 +113,7 @@ class RecitationPlayerTest {
         assertTrue(state.offline)
         until("a later word") { state.position >= 3 }
         assertEquals("Al-Falaq · Ayah 4", player.now.value.place)
+        assertEquals("سورۃ الفلق · آیت 4", player.now.value.placeInUrdu)
         until("113:5") { place == "113:5" }
         until("114:1") { place == "114:1" }
         until("the end", 40_000) { !state.isOn }

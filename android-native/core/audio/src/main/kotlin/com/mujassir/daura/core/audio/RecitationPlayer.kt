@@ -408,6 +408,7 @@ class RecitationPlayer @Inject constructor(
         _now.value = QuranPlayback.Now(
             QuranPlayback.Status.valueOf(shown.status.name), shown.verse?.let { verse -> text?.let { "${it.chapterOf(verse).name} · Ayah ${it.ayahOf(verse)}" } },
             (if (shown.isOn) Reciter.find(shown.reciter) else chosenReciter).name, shown.offline,
+            shown.verse?.let { verse -> text?.let { it.chapterOf(verse).inUrdu(it.ayahOf(verse)) } },
         )
     }
 

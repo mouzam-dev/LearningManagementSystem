@@ -101,10 +101,12 @@ import com.mujassir.daura.core.audio.Reciter
 import com.mujassir.daura.core.audio.ReciterPhotos
 import com.mujassir.daura.core.content.quran.Chapter
 import com.mujassir.daura.core.content.quran.QuranContent
+import com.mujassir.daura.core.data.settings.Explained
 import com.mujassir.daura.core.design.ArabicLabel
 import com.mujassir.daura.core.design.Badge
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraColors
+import com.mujassir.daura.core.design.ExplanationText
 import com.mujassir.daura.recitemodel.ReciteModel
 import java.time.Instant
 import java.time.LocalDate
@@ -185,6 +187,10 @@ internal fun Titled(title: String, content: @Composable () -> Unit) = Column(Mod
 @Composable
 internal fun Note(text: String, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start) =
     Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = Daura.colors.muted, textAlign = align)
+
+/** The same for what is explained in the supporting language. */
+@Composable
+internal fun Note(text: Explained, modifier: Modifier = Modifier) = ExplanationText(text, modifier, MaterialTheme.typography.bodyMedium)
 
 /** What went wrong, read out as it appears. */
 @Composable

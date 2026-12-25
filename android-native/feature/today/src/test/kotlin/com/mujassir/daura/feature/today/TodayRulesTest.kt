@@ -9,6 +9,8 @@ import com.mujassir.daura.core.data.lessons.WordLevel
 import com.mujassir.daura.core.data.lessons.noon
 import com.mujassir.daura.core.data.people.Stage
 import com.mujassir.daura.core.data.reading.DailyVerse
+import com.mujassir.daura.core.data.settings.SupportLanguage
+import com.mujassir.daura.feature.prayer.PrayerCardSize
 import java.time.LocalDate
 import java.util.UUID
 import org.junit.Assert.assertEquals
@@ -53,6 +55,17 @@ class TodayRulesTest {
         assertEquals("Al-Baqarah 2:152", DailyVerse.on(LocalDate.parse("2026-12-24")).reference)
     }
 
+    @Test fun `the verse in Urdu, as in the iPhone app`() {
+        val ios = java.io.File("../../../ios/Shared/DailyVerse.swift").readText()
+        val listed = Regex("""Verse\(arabic: "([^"]*)", english: "([^"]*)",\s*urdu: "([^"]*)", reference: "([^"]*)", surah: "([^"]*)"\)""").findAll(ios)
+            .map { it.destructured.let { (arabic, english, urdu, reference, surah) -> DailyVerse(arabic, english, urdu, reference, surah) } }.toList()
+        assertEquals(listed, DailyVerse.all)
+        val verse = DailyVerse.all.first()
+        assertEquals("سورۃ البقرہ \u20682:152\u2069", verse.urduReference)
+        assertEquals("${verse.arabic}\n\n${verse.urdu}\n— ${verse.urduReference}", verse.shared(SupportLanguage.Urdu))
+        assertEquals("${verse.arabic}\n\n“${verse.english}”\n— Al-Baqarah 2:152", verse.shared(SupportLanguage.English))
+    }
+
     @Test fun `a child's row`() {
         val child = UUID.randomUUID()
         val today = LocalDate.parse("2026-12-22")
@@ -74,5 +87,13 @@ class TodayRulesTest {
         assertEquals("Day off · next 2026-12-25", row(lesson(today.plusDays(3))).plan)
         // Not passed: still today's.
         assertEquals("Today: Al-Mulk · Ayat 1–5", row(lesson(today, attempt(today, WordLevel.Likely))).plan)
+    }
+
+    @Test fun `the cards of a wide window go into the shorter column, in their order`() {
+        val cards = listOf(TodayCard.Prayer, TodayCard.Tracker, TodayCard.Quran, TodayCard.Nazra, TodayCard.Hifz, TodayCard.Shortcuts, TodayCard.Verse)
+        assertEquals(listOf(cards), TodayColumns.of(cards, 1, PrayerCardSize.Big, 0))
+        val (left, right) = TodayColumns.of(cards, 2, PrayerCardSize.Big, 0)
+        assertEquals(listOf(TodayCard.Prayer, TodayCard.Nazra, TodayCard.Shortcuts), left)
+        assertEquals(listOf(TodayCard.Tracker, TodayCard.Quran, TodayCard.Hifz, TodayCard.Verse), right)
     }
 }

@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.text.style.TypefaceSpan
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -63,6 +64,21 @@ fun colored(words: List<Pair<String, Color>>, font: ArabicFont, assets: AssetMan
         }
         line.append(gap)
         line.setSpan(ForegroundColorSpan(color.toArgb()), start, line.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    return line
+}
+
+private var urduFace: Typeface? = null
+/** Noto Nastaliq Urdu, for Urdu on paper. */
+fun nastaliqFace(context: Context): Typeface = urduFace ?: Typeface.createFromAsset(context.assets, "NotoNastaliqUrdu.ttf").also { urduFace = it }
+
+/** Urdu for [PaperText] with [nastaliqFace]. The Arabic words in it, marked as {words}, are in [arabic]. */
+fun urdu(text: String, arabic: Typeface): SpannableStringBuilder {
+    val line = SpannableStringBuilder()
+    text.split('{', '}').forEachIndexed { index, part ->
+        val start = line.length
+        line.append(part)
+        if (index % 2 == 1) for (span in listOf(TypefaceSpan(arabic), RelativeSizeSpan(1.2f))) line.setSpan(span, start, line.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
     return line
 }

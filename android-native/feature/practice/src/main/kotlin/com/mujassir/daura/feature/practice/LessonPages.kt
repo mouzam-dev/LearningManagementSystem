@@ -64,6 +64,7 @@ import com.mujassir.daura.core.design.DauraCard
 import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.LoadingState
 import com.mujassir.daura.core.design.LocalArabicFont
+import com.mujassir.daura.core.design.LocalSupportLanguage
 import com.mujassir.daura.core.design.MessageState
 import com.mujassir.daura.core.design.SettingsGroup
 import com.mujassir.daura.core.design.rememberSlots
@@ -212,6 +213,7 @@ internal fun AttemptParts(model: LessonModel, lesson: QuranLessonPlan, attempt: 
     val report = remember(lesson, attempt, words, spell) { PracticeReport.of(lesson, attempt, { words.getOrNull(it - 1) }, spell = spell) }
     val context = LocalContext.current
     val font = LocalArabicFont.current
+    val language = LocalSupportLanguage.current
     var deleting by rememberSaveable { mutableStateOf(false) }
     val recordings = model.store.recordings
 
@@ -227,7 +229,7 @@ internal fun AttemptParts(model: LessonModel, lesson: QuranLessonPlan, attempt: 
     if (whole.hasRecordings && review) LessonButton("Review the Recitation", Icons.Rounded.PlayCircle, Daura.colors.green, Modifier.fillMaxWidth()) { nav.navigate(ReviewRoute(lesson.id.key, attempt.id.key)) }
     DauraCard {
         ShareButtons(buildList {
-            add(ShareAction("Share PDF", Icons.Rounded.Description) { ReportPages(context, report, font).write(pdf = true) })
+            add(ShareAction("Share PDF", Icons.Rounded.Description) { ReportPages(context, report, font, language).write(pdf = true) })
             if (whole.hasRecordings) {
                 add(ShareAction("Share Audio", Icons.Rounded.GraphicEq) { audioFile(context, report, AttemptSound.load(recordings, lesson, attempt)) })
                 add(ShareAction("Share Video", Icons.Rounded.Videocam, isLong = true) { progress -> LessonVideo(context, report, lesson.child, AttemptSound.load(recordings, lesson, attempt), font).make(progress) })

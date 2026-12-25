@@ -82,6 +82,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -177,7 +178,7 @@ fun LearnDuasScreen(onBack: () -> Unit, onOpen: (Any) -> Unit, model: LearnDuaMo
                 DropdownMenuItem({ Text("Start Again", color = Daura.colors.red) }, { close(); asksReset = true })
             }
         })
-    }) { padding ->
+    }, widest = Dp.Infinity) { padding ->
         val duas = duas ?: return@DauraScreen LoadingState("Opening the duas…")
         val current = remember(duas, last, read) { duas.current(last, read) }
         val found = remember(duas, query) { if (query.isBlank()) null else duas.find(query) }
@@ -242,7 +243,7 @@ fun LearnDuaSetScreen(set: String, onBack: () -> Unit, onOpen: (Any) -> Unit, mo
             val isRead = done == shown.size
             DropdownMenuItem({ Text(if (isRead) "Mark All as Not Read" else "Mark All as Read") }, { model.mark(shown.map { it.id }, !isRead); close() })
         })
-    }) { padding ->
+    }, widest = Dp.Infinity) { padding ->
         val duas = duas ?: return@DauraScreen LoadingState("Opening the duas…")
         val current = remember(duas, last, read) { duas.current(last, read)?.id }
         BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
@@ -312,7 +313,7 @@ private fun Pages(library: LearnDuas, duas: List<LearnDua>, id: String, onBack: 
                 }
             }
         }
-    }) { padding ->
+    }, widest = Dp.Infinity) { padding ->
         HorizontalPager(pager, Modifier.fillMaxSize().padding(padding), key = { duas[it].id }) { index ->
             Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
                 SelectionContainer(Modifier.widthIn(max = 720.dp).padding(horizontal = 16.dp, vertical = 8.dp)) {

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
@@ -166,6 +167,34 @@ fun ArabicLabel(
 @Composable
 fun UrduText(text: String, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current, color: Color = Color.Unspecified) {
     Text(text, modifier, color = color, style = style.copy(textDirection = TextDirection.Rtl, localeList = LocaleList("ur"), lineHeight = style.fontSize * 2))
+}
+
+/** This style for a line of Urdu in Nastaliq, which looks much smaller than Latin letters of the same size. */
+@Composable
+fun TextStyle.inNastaliq() = copy(
+    fontSize = fontSize * 1.12f, fontFamily = nastaliq(LocalContext.current.assets), lineHeight = TextUnit.Unspecified, letterSpacing = TextUnit.Unspecified,
+    textDirection = TextDirection.Rtl, localeList = LocaleList("ur"),
+)
+
+/** Urdu in Nastaliq. The Arabic words in it, marked as {words}, are in the chosen Arabic font. */
+@Composable
+fun Nastaliq(text: String, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current, color: Color = Color.Unspecified, align: TextAlign = TextAlign.Right, maxLines: Int = Int.MAX_VALUE) {
+    val font = LocalArabicFont.current
+    val assets = LocalContext.current.assets
+    // Nastaliq looks much smaller than Latin letters of the same size.
+    val size = style.fontSize * 1.12f
+    val styled = remember(text, font, size) {
+        buildAnnotatedString {
+            // The mark keeps a line that starts with a digit or a quotation mark running from the right.
+            append('\u200F')
+            text.split('{', '}').forEachIndexed { index, part ->
+                if (index % 2 == 0) append(part) else withStyle(SpanStyle(localeList = LocaleList("ar"))) { append(font.styled(part, size * 1.2f, assets)) }
+            }
+        }
+    }
+    Text(styled, modifier, color, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = align, style = style.copy(
+        fontSize = size, fontFamily = nastaliq(assets), lineHeight = TextUnit.Unspecified, letterSpacing = TextUnit.Unspecified, textDirection = TextDirection.Rtl, localeList = LocaleList("ur"),
+    ))
 }
 
 private var urduFace: FontFamily? = null

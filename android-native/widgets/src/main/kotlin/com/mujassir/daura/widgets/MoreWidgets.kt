@@ -1,8 +1,13 @@
 package com.mujassir.daura.widgets
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.text.font.FontWeight.Companion.Medium
+import androidx.compose.ui.text.font.FontWeight.Companion.Normal
+import androidx.compose.ui.text.style.TextAlign as LetterAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceAtMost
@@ -40,7 +45,9 @@ import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.TextAlign
+import androidx.glance.unit.ColorProvider
 import com.mujassir.daura.core.data.people.Stage
+import com.mujassir.daura.core.data.settings.SupportLanguage
 import com.mujassir.daura.core.design.ArabicFont
 import com.mujassir.daura.core.design.DauraSchemes
 import com.mujassir.daura.core.design.Tints
@@ -211,6 +218,7 @@ object VerseWidget : DauraWidget<VerseView>("today", R.drawable.widget_quote, Sa
 
     @Composable
     override fun Content(content: VerseView, room: DpSize) {
+        if (content.language == SupportLanguage.Urdu) return InUrdu(content, room)
         val verse = content.verse
         if (!hasArabic(room)) return Column(GlanceModifier.fillMaxSize(), Alignment.Vertical.CenterVertically) {
             val size = LocalSize.current
@@ -224,11 +232,64 @@ object VerseWidget : DauraWidget<VerseView>("today", R.drawable.widget_quote, Sa
         val large = room.height >= 260.dp
         Column(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Label("Verse of the day", 12.sp, GlanceModifier.fillMaxWidth(), GlanceTheme.colors.onSurfaceVariant, FontWeight.Medium)
-            Arabic(content, GlanceModifier.fillMaxWidth().defaultWeight(), large)
+            // What the other lines leave, with the meaning on two of them.
+            Arabic(content, GlanceModifier.fillMaxWidth().defaultWeight(), large, LocalSize.current.height - PADDING * 2 - (if (large) 100.dp else 74.dp) * LocalContext.current.resources.configuration.fontScale)
             Label(verse.english, if (large) 17.sp else 14.sp, align = TextAlign.Center, lines = 3)
             Spacer(GlanceModifier.height(if (large) 8.dp else 3.dp))
             Label(verse.reference, 12.sp, color = GlanceTheme.colors.secondary, weight = FontWeight.Medium)
         }
+    }
+
+    /** The same with the meaning and the reference in Urdu. */
+    @Composable
+    private fun InUrdu(content: VerseView, room: DpSize) {
+        val context = LocalContext.current
+        val size = LocalSize.current
+        val scale = context.resources.configuration.fontScale
+        val width = size.width - PADDING * 2
+        val verse = content.verse
+        val arabic = hasArabic(room)
+        val large = arabic && room.height >= 260.dp
+        val quote = !arabic && room.height >= 120.dp
+        val space = size.height - when {
+            arabic -> PADDING * 2 + 18.dp * scale + if (large) 8.dp else 0.dp
+            quote -> 52.dp
+            else -> if (room.height >= 96.dp) 32.dp else 14.dp
+        }
+        val align = if (arabic) LetterAlign.Center else LetterAlign.Right
+        val reference = if (room.height < 74.dp) null else remember(content, size) {
+            Drawings.urdu(context, verse.urduReference, width, space * 0.36f, if (arabic) 12 else 11, Medium, align, lines = 1)
+        }
+        val left = space - (reference?.let { heightOf(it, context) } ?: 0.dp)
+        val meaning = remember(content, size) {
+            Drawings.urdu(context, verse.urdu, width, if (arabic) left * 0.5f else left, if (large) 21 else if (arabic || !quote) 17 else 19, if (arabic) Normal else Medium, align)
+        }
+        if (!arabic) return Column(
+            GlanceModifier.fillMaxSize(), Alignment.Vertical.CenterVertically,
+            // On the right, also on a phone that is itself in a language written from there.
+            if (context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) Alignment.Horizontal.Start else Alignment.Horizontal.End,
+        ) {
+            if (quote) Icon(R.drawable.widget_quote, 22.dp, GlanceTheme.colors.tertiary)
+            Urdu(verse.urdu, meaning, left, GlanceTheme.colors.onSurface)
+            reference?.let { Urdu(verse.urduReference, it, space, GlanceTheme.colors.primary) }
+        }
+        Column(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Label("Verse of the day", 12.sp, GlanceModifier.fillMaxWidth(), GlanceTheme.colors.onSurfaceVariant, FontWeight.Medium)
+            Arabic(content, GlanceModifier.fillMaxWidth().defaultWeight(), large, left - heightOf(meaning, context))
+            Urdu(verse.urdu, meaning, left, GlanceTheme.colors.onSurface)
+            if (large) Spacer(GlanceModifier.height(8.dp))
+            reference?.let { Urdu(verse.urduReference, it, space, GlanceTheme.colors.secondary) }
+        }
+    }
+
+    private fun heightOf(picture: Bitmap, context: Context) = (picture.height / context.resources.displayMetrics.density).dp
+
+    /** A [picture] of [text] in its own size. One that is still too tall in the smallest letters shrinks to [height]. */
+    @Composable
+    private fun Urdu(text: String, picture: Bitmap, height: Dp, color: ColorProvider) {
+        val context = LocalContext.current
+        val tall = min(heightOf(picture, context), height)
+        Image(ImageProvider(picture), text, GlanceModifier.width(tall * (picture.width.toFloat() / picture.height)).height(tall), ContentScale.Fit, ColorFilter.tint(color))
     }
 
     /**
@@ -236,12 +297,11 @@ object VerseWidget : DauraWidget<VerseView>("today", R.drawable.widget_quote, Sa
      * takes the largest size that fits, so nothing is ever cut.
      */
     @Composable
-    private fun Arabic(view: VerseView, modifier: GlanceModifier, large: Boolean) {
+    private fun Arabic(view: VerseView, modifier: GlanceModifier, large: Boolean, room: Dp) {
         val context = LocalContext.current
         val size = LocalSize.current
         val width = size.width - PADDING * 2
-        // What the other lines leave, with the meaning on two of them.
-        val height = (size.height - PADDING * 2 - (if (large) 100.dp else 74.dp) * context.resources.configuration.fontScale).coerceAtLeast(40.dp)
+        val height = room.coerceAtLeast(40.dp)
         val picture = remember(view, size) { Drawings.arabic(context, view.verse.arabic, ArabicFont.of(view.font), width, height, if (large) 40 else 30) }
         Image(ImageProvider(picture), view.verse.arabic, modifier, ContentScale.Fit, ColorFilter.tint(GlanceTheme.colors.primary))
     }

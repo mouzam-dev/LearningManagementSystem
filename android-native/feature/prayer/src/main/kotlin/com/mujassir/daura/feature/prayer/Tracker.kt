@@ -64,6 +64,7 @@ import com.mujassir.daura.core.design.DauraCard
 import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.SettingsGroup
 import com.mujassir.daura.core.design.rememberHaptics
+import com.mujassir.daura.core.design.side
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import java.time.LocalDate
@@ -194,7 +195,7 @@ fun TrackerScreen(onBack: () -> Unit, model: TrackerViewModel = hiltViewModel())
         val shown = state ?: return@DauraScreen
         CelebrateFive(shown.person, shown.today.day, shown.history.count(shown.today.day))
         val rows = remember(shown.today.day) { List(PrayerLog.SHOWN_DAYS) { shown.today.day.minusDays(it.toLong()) } }
-        LazyColumn(contentPadding = PaddingValues(16.dp, padding.calculateTopPadding(), 16.dp, padding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(contentPadding = PaddingValues(padding.side + 16.dp, padding.calculateTopPadding(), padding.side + 16.dp, padding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item("streak") {
                 SettingsGroup(footer = "Days in a row with all five prayers ticked.") {
                     Row(Modifier.fillMaxWidth().padding(16.dp).semantics(mergeDescendants = true) {}, Arrangement.SpaceBetween) {

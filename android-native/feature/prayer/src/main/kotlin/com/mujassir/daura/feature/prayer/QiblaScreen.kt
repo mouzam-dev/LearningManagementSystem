@@ -88,6 +88,7 @@ fun QiblaScreen(onBack: () -> Unit, model: PrayerControls = hiltViewModel()) {
     val place by model.place.collectAsStateWithLifecycle()
     val search by model.locator.state.collectAsStateWithLifecycle()
     val locate = rememberLocate(model.locator)
+    LocationDialog(model.locator, place, locate)
     val context = LocalContext.current
     DauraScreen("Qibla", onBack) { padding ->
         val here = place

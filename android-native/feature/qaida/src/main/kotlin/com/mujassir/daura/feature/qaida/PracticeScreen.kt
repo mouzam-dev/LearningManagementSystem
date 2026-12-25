@@ -67,6 +67,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,6 +77,7 @@ import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.LoadingState
 import com.mujassir.daura.core.design.MessageState
+import com.mujassir.daura.core.design.WholeWindow
 import com.mujassir.daura.core.design.rememberHaptics
 import com.mujassir.daura.core.media.CameraPreview
 import com.mujassir.daura.core.media.LessonCamera
@@ -112,9 +114,10 @@ internal fun PracticeScreen(onBack: () -> Unit, model: PracticeModel = hiltViewM
     // A quiz whose questions were seen has used a turn, also with nothing answered.
     val seen = runner.lesson.isQuiz && !runner.isContinued && state.items.isNotEmpty()
     val leave = { if (finished || state.new == 0 && !seen) onBack() else { model.pause(); asking = true } }
+    WholeWindow()
     BackHandler(onBack = leave)
 
-    DauraScreen(screen.book.name(runner.lesson), leave) { padding ->
+    DauraScreen(screen.book.name(runner.lesson), leave, widest = Dp.Infinity) { padding ->
         Page(padding, 20) {
             if (finished) Finished(screen, { hiltViewModel(key = it) }, model::practiseMissed, onBack)
             else if (!checker.ready || state.needsChecker) Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {

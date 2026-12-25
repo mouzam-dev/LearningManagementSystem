@@ -72,6 +72,7 @@ import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.LoadingState
 import com.mujassir.daura.core.design.ProgressRing
 import com.mujassir.daura.core.design.SettingsGroup
+import com.mujassir.daura.core.design.side
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -126,7 +127,7 @@ fun OfflineRecitationsScreen(nav: NavController, model: OfflineViewModel = hiltV
     }
 
     DauraScreen("Offline Recitations", { nav.popBackStack() }) { padding ->
-        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 16.dp)) {
+        LazyColumn(contentPadding = PaddingValues(start = padding.side + 16.dp, end = padding.side + 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 16.dp)) {
             item { Group("Reciters", Reciter.all) }
             item {
                 val using = shelves.values.sumOf { it.bytes }
@@ -179,7 +180,7 @@ internal fun DownloadsScreen(nav: NavController, model: DownloadsViewModel = hil
     DauraScreen(speaker.name, { nav.popBackStack() }) { padding ->
         val all = chapters
         if (all == null) { LoadingState("Opening the Qur'an…"); return@DauraScreen }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 16.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = padding.side + 16.dp, end = padding.side + 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 16.dp)) {
             item {
                 Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
                     Portrait(speaker, model.photos, 88.dp)

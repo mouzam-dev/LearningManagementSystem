@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -50,9 +51,11 @@ import com.mujassir.daura.core.content.arabic.ArabicPlace
 import com.mujassir.daura.core.content.arabic.ArabicQuestion
 import com.mujassir.daura.core.content.arabic.ArabicScore
 import com.mujassir.daura.core.design.Daura
+import com.mujassir.daura.core.design.Nastaliq
 import com.mujassir.daura.core.design.DauraCard
 import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.LoadingState
+import com.mujassir.daura.core.design.WholeWindow
 import com.mujassir.daura.core.design.rememberHaptics
 
 /** The quiz of a lesson or a unit. The right answer is always shown. [onLesson]: goes on to the next lesson. */
@@ -62,6 +65,7 @@ internal fun QuizScreen(onBack: () -> Unit, onLesson: (ArabicPlace) -> Unit, qui
     val options by model.options.collectAsStateWithLifecycle()
     val course by model.course.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
+    WholeWindow()
     DauraScreen(if (state.place.isTest) "Unit Test" else "Lesson ${state.place.lesson} Quiz", onBack, bottomBar = {
         if (state.picked != null && state.result == null) Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             WideButton(if (state.isLast) "See My Stars" else "Continue", modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -69,7 +73,7 @@ internal fun QuizScreen(onBack: () -> Unit, onLesson: (ArabicPlace) -> Unit, qui
                 if ((quiz.state.value.result ?: 0) >= ArabicScore.ENOUGH) haptics.success()
             }
         }
-    }) { padding ->
+    }, widest = Dp.Infinity) { padding ->
         val questions = state.questions ?: return@DauraScreen LoadingState("Opening the quiz…")
         val scroll = rememberScrollState()
         LaunchedEffect(state.number, state.result) { scroll.scrollTo(0) }

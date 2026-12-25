@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -140,7 +141,7 @@ private fun Home(model: HomeModel, section: LearnSection, tabs: List<Pair<String
     DauraScreen(model.practice.stage.title, { nav.popBackStack() }, actions = {
         if (tab == "lessons") { if (who.canPlan) LessonsMenu(model.practice, child, nav) }
         else SupportTitle(section, Modifier.padding(end = 16.dp).clearAndSetSemantics {}, LocalTextStyle.current)
-    }, bottomBar = { if (tab != "lessons") bar(tab) }) { padding ->
+    }, bottomBar = { if (tab != "lessons") bar(tab) }, widest = Dp.Infinity) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (!practising || tab == "lessons") {
                 PersonRow(who, model.practice.stage, model::choose)

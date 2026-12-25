@@ -13,6 +13,11 @@ enum class SupportLanguage(val key: String, val title: String) {
     companion object { fun of(key: String) = entries.firstOrNull { it.key == key } ?: English }
 }
 
+/** An explanation in each supporting language. Arabic inside the Urdu is marked as {letters}. */
+data class Explained(val english: String, val urdu: String) {
+    operator fun get(language: SupportLanguage) = when (language) { SupportLanguage.English -> english; SupportLanguage.Urdu -> urdu }
+}
+
 @Singleton
 class SupportLanguages @Inject constructor(private val settings: AppSettings) {
     val now get() = SupportLanguage.of(settings[LANGUAGE])

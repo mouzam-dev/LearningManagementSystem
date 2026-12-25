@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -55,6 +56,7 @@ import com.mujassir.daura.core.design.DauraCard
 import com.mujassir.daura.core.design.DauraScreen
 import com.mujassir.daura.core.design.LoadingState
 import com.mujassir.daura.core.design.MessageState
+import com.mujassir.daura.core.design.WholeWindow
 import com.mujassir.daura.core.media.ReviewClip
 import com.mujassir.daura.core.media.ReviewPlayer
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -112,7 +114,8 @@ internal fun ReviewScreen(onBack: () -> Unit, model: ReviewModel = hiltViewModel
     val report = now?.report
     KeepScreenOn(true)
     OnLeaving(model.player::pause)
-    DauraScreen(report?.lesson?.child?.trim()?.ifEmpty { null } ?: "My Lesson", onBack, bottomBar = { if (now != null && now.pieces.isNotEmpty() && !state.failed) Controls(model.player, state) }) { padding ->
+    WholeWindow()
+    DauraScreen(report?.lesson?.child?.trim()?.ifEmpty { null } ?: "My Lesson", onBack, bottomBar = { if (now != null && now.pieces.isNotEmpty() && !state.failed) Controls(model.player, state) }, widest = Dp.Infinity) { padding ->
         if (now == null) { LoadingState("Preparing…", Modifier.padding(padding)); return@DauraScreen }
         if (report == null || now.pieces.isEmpty() || state.failed) { MessageState("No recording", "Nothing was kept of this attempt to play back.", Modifier.padding(padding), Icons.Rounded.MicOff); return@DauraScreen }
         val current = now.froms.indexOfLast { it <= state.time + 0.001 }.coerceAtLeast(0)

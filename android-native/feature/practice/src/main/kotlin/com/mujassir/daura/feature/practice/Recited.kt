@@ -109,12 +109,18 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mujassir.daura.core.content.quran.QuranContent
 import com.mujassir.daura.core.content.quran.QuranText
+import com.mujassir.daura.core.content.tajweed.text
 import com.mujassir.daura.core.data.lessons.WordLevel
+import com.mujassir.daura.core.data.settings.Explained
 import com.mujassir.daura.core.design.ArabicFont
 import com.mujassir.daura.core.design.ArabicLabel
+import com.mujassir.daura.core.design.ArabicText
 import com.mujassir.daura.core.design.Daura
 import com.mujassir.daura.core.design.DauraCard
+import com.mujassir.daura.core.design.ExplainedLayout
+import com.mujassir.daura.core.design.ExplanationText
 import com.mujassir.daura.core.design.LocalArabicFont
+import com.mujassir.daura.core.design.inUrdu
 import com.mujassir.daura.reciteengine.Rule
 import kotlin.jvm.optionals.getOrNull
 import kotlinx.coroutines.flow.StateFlow
@@ -379,27 +385,36 @@ private fun VoiceButton(title: String, icon: ImageVector, on: Boolean, modifier:
 
 /** Why a word was marked, and what to do about it. Each rule once. */
 @Composable
-private fun WordHelp(mark: Mark) = DauraCard(padding = 14.dp) {
+private fun WordHelp(mark: Mark) = DauraCard(padding = 14.dp) { ExplainedLayout {
     val rules = remember(mark) { mark.rules.zip(mark.notes + List(mark.rules.size) { "" }).mapNotNull { (key, note) -> Rule.of(key)?.let { it to note } }.distinctBy { it.first } }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         for ((rule, note) in rules) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             RuleName(rule)
-            heardInstead(rule, note)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = mark.level.color()) }
+            heardInstead(rule, note)?.let { ExplanationText(it, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = mark.level.color()) }
             Note(rule.text.meaning)
             Tip(rule.text.tip)
         }
-        if (mark.level == WordLevel.Tip) Text("Tips can be wrong. Ask your teacher when you are unsure.", style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted)
+        if (mark.level == WordLevel.Tip) ExplanationText(Explained("Tips can be wrong. Ask your teacher when you are unsure.", "مشورے غلط بھی ہو سکتے ہیں۔ شک ہو تو اپنے استاد سے پوچھیں۔"), style = MaterialTheme.typography.bodySmall)
     }
-}
+} }
 
 @Composable
-internal fun Tip(text: String) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+internal fun Tip(text: Explained) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Icon(Icons.Rounded.Lightbulb, null, Modifier.size(20.dp), tint = Daura.colors.goldDeep)
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = Daura.colors.ink)
+    ExplanationText(text, style = MaterialTheme.typography.bodyMedium, color = Daura.colors.ink)
 }
 
+/** A rule's name in Arabic, with the English before it unless rules are explained in Urdu. */
 @Composable
 internal fun RuleName(rule: Rule) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-    Text(rule.text.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Daura.colors.ink)
-    Text(rule.text.arabic, style = MaterialTheme.typography.titleSmall.copy(localeList = LocaleList("ar")), color = Daura.colors.green)
+    if (!inUrdu) Text(rule.text.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Daura.colors.ink)
+    val style = if (inUrdu) MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold) else MaterialTheme.typography.titleSmall
+    Text(rule.text.arabic, style = style.copy(localeList = LocaleList("ar")), color = if (inUrdu) Daura.colors.ink else Daura.colors.green)
+}
+
+/** The Bismillah above the words being practised. It is not one of them, so it is not marked. At-Tawbah has none. */
+@Composable
+internal fun BismillahLine(surah: Int, modifier: Modifier = Modifier) {
+    // Green and gold are the marks of recited words.
+    if (surah != 9) ArabicText(LocalArabicFont.current.bismillah, modifier, 24.sp, Daura.colors.muted, TextAlign.Center)
 }

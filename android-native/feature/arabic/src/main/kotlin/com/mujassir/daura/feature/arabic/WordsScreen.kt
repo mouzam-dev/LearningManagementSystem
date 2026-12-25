@@ -60,7 +60,7 @@ internal fun WordsScreen(book: Int, unit: String?, onBack: () -> Unit, model: Ar
         items = words.mapIndexed { index, word -> ArabicPlayer.Item("cards-${only ?: "b$book"}-$shuffled-$index", word) }
     }
 
-    DauraScreen(if (unit == null) "Book $book Words" else "Unit ${course?.unit(unit)?.unit ?: ""} Words", onBack) { padding ->
+    DauraScreen(if (unit == null) "Book $book Words" else "Unit ${course?.unit(unit)?.unit ?: ""} Words", onBack, widest = 1000.dp) { padding ->
         val items = items ?: return@DauraScreen LoadingState("Opening the words…")
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             val columns = wordColumns(maxWidth - 32.dp)

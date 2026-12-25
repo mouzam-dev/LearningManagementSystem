@@ -20,13 +20,17 @@ import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.EventNote
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Mosque
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.TabletAndroid
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material.icons.rounded.VolunteerActivism
@@ -63,6 +67,16 @@ private class News(val title: String, val text: String, val icon: ImageVector, v
 fun WhatsNewScreen(onBack: () -> Unit) = Page("What’s New", onBack) {
     val green = Daura.colors.green
     val gold = Daura.colors.goldDeep
+    News(
+        "Version 1.1.4",
+        News("Tajweed colours", "See the rules in colour while you read a surah ayah by ayah. Choose the Tarteel, Mushaf or Qamar colours in Settings, under Tajweed Colours.", Icons.Rounded.Palette, Tints.orange),
+        News("Tajweed in Urdu", "With Urdu as your supporting language, tajweed is explained in Urdu.", Icons.Rounded.Translate, Tints.blue),
+        News("Verse of the day in Urdu", "On Today and in its widget, in your supporting language.", Icons.Rounded.FormatQuote, green),
+        News("A simpler surah screen", "The surah’s name in your Arabic font, and one menu with Font Size and practice.", Icons.AutoMirrored.Rounded.MenuBook, gold),
+        News("The next prayer at a glance", "Prayer Times opens with a ring that fills up to the next prayer.", Icons.Rounded.Schedule, Tints.indigo),
+        News("Clearer location updates", "Update Location now tells you what it found, or what to turn on.", Icons.Rounded.MyLocation, Tints.teal),
+        News("Made for tablets", "A list of sections at the side, two columns, and the mushaf as an open book when the tablet is on its side.", Icons.Rounded.TabletAndroid, Tints.gray),
+    )
     News(
         "Version 1.1.0",
         News("Ask AI", "Ask in your own words, typed or spoken, and Daura opens the ayah, dua or lesson. It finds places in the app and does not write answers. It has its own tab; prayer times now open from Today.", Icons.Rounded.TravelExplore, green),

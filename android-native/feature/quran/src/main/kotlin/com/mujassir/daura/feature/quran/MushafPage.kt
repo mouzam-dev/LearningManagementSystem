@@ -41,6 +41,7 @@ import com.mujassir.daura.core.content.quran.MushafLine
 import com.mujassir.daura.core.content.quran.QuranText
 import com.mujassir.daura.core.design.DauraColors
 import com.mujassir.daura.core.design.Daura
+import java.util.Locale
 import kotlin.math.min
 
 /** The fonts of a page. [page]: the Madinah page's own, once it is there. */
@@ -90,9 +91,14 @@ class PageInk(val kind: MushafKind, val page: Int, val lines: List<InkLine>, val
     }
 }
 
-internal fun paint(face: Typeface, size: Float) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { typeface = face; textSize = size }
+internal fun paint(face: Typeface, size: Float) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { typeface = face; textSize = size; textLocale = Locale.forLanguageTag("ar") }
+/**
+ * Text as in a line from the right. Drawn as one run instead ([android.graphics.Canvas.drawTextRun]), a pause mark after a space
+ * lands on the next word, and the mark on an ayah's number beside it.
+ */
+internal fun fromTheRight(text: String) = "\u202B$text\u202C"
 /** The width of a word set from right to left. */
-internal fun Paint.run(text: String): Float = getRunAdvance(text, 0, text.length, 0, text.length, true, text.length)
+internal fun Paint.run(text: String): Float = measureText(fromTheRight(text))
 
 /** Where everything on a page is, in pixels, for one size of the page. The numbers are those of the iPhone app. */
 class PageGeometry(val ink: PageInk, val width: Float, val height: Float, private val dp: Float) {
@@ -245,7 +251,7 @@ private fun Paint.baseline(center: Float) = fontMetrics.let { center - (it.ascen
 
 private fun DrawScope.arabic(text: String, paint: Paint, right: Float, center: Float, color: Color) = drawIntoCanvas {
     paint.color = color.toArgb()
-    it.nativeCanvas.drawTextRun(text, 0, text.length, 0, text.length, right - paint.run(text), paint.baseline(center), true, paint)
+    it.nativeCanvas.drawText(fromTheRight(text), right - paint.run(text), paint.baseline(center), paint)
 }
 
 private fun DrawScope.arabicCentered(text: String, paint: Paint, x: Float, center: Float, color: Color) = arabic(text, paint, x + paint.run(text) / 2, center, color)
