@@ -246,7 +246,7 @@ private fun ReciterSheet(chosen: Reciter, photos: ReciterPhotos, onChoose: (Reci
                     if (reciter == chosen) Icon(Icons.Rounded.Check, null, tint = Daura.colors.green)
                 }
             }
-            item { Note("Recitations, timings and photos from Quran.com.") }
+            item { Note(Reciter.SOURCES) }
         }
     }
 }
@@ -304,10 +304,10 @@ fun TranslationSheet(listen: ListenViewModel, onClose: () -> Unit) {
                     )
                 }
                 items(all, { it.id }) { translation ->
-                    TranslationRow(translation.translator, Voice.of(translation.id)?.let { "Read aloud by ${it.name}" }, translation, translation == shown) { listen.player.choose(translation); onClose() }
+                    TranslationRow(translation.translator, Voice.of(translation.id)?.credit, translation, translation == shown) { listen.player.choose(translation); onClose() }
                 }
             }
-            item { Note("Translations from Quran.com. Recordings from EveryAyah.com.") }
+            item { Note("Translations from Quran.com and QuranEnc.com. Recordings from EveryAyah.com and QuranEnc.com.") }
         }
     }
 }
@@ -321,7 +321,10 @@ private fun TranslationRow(title: String, detail: String?, translation: Translat
         Initials(if (translation == null) "ع" else title, Modifier.size(40.dp).clip(CircleShape), 40.dp)
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = Daura.colors.ink)
-            translation?.nativeTranslator?.let { UrduText(it, style = MaterialTheme.typography.bodyMedium, color = Daura.colors.muted) }
+            translation?.nativeTranslator?.let {
+                if (translation.rightToLeft) UrduText(it, style = MaterialTheme.typography.bodyMedium, color = Daura.colors.muted)
+                else Text(it, style = MaterialTheme.typography.bodyMedium, color = Daura.colors.muted)
+            }
             if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = Daura.colors.muted)
         }
         if (translation != null && Voice.of(translation.id) != null) Badge("Audio")

@@ -5,7 +5,7 @@ import SwiftUI
 import UIKit
 
 // Listening and reciting along in the mushaf.
-// Playback streams a reciter's surah from Quran.com's audio CDN together with the time of every word,
+// Playback streams a reciter's surah from Quran.com's audio CDN, or MP3Quran.net's, together with the time of every word,
 // so the page highlights each word as it is recited and turns by itself.
 // Reciting along listens to the user through Apple's speech recognition and moves the highlight
 // to the words they have said.
@@ -33,9 +33,34 @@ struct MushafReciter: Identifiable, Hashable {
         .init(id: 5, name: "Hani ar-Rifai", arabic: "هاني الرفاعي", style: "Murattal", photo: "4/hani-ar-rifai-profile.jpeg"),
         .init(id: 97, name: "Yasser Ad-Dussary", arabic: "ياسر الدوسري", style: "Murattal", photo: "20/yasser-profile.png"),
         .init(id: 161, name: "Khalifah Al-Tunaiji", arabic: "خليفة الطنيجي", style: "Murattal", photo: "11/khalifa-al-tunaiji-profile.jpeg"),
+        // From MP3Quran.net, with numbers of our own: Quran.com has no word times for them (see RecitationTimes).
+        .init(id: 901, name: "Muhammad Ayyub", arabic: "محمد أيوب", style: "Murattal", photo: ""),
+        .init(id: 902, name: "Ali Al-Hudhaify", arabic: "علي الحذيفي", style: "Murattal", photo: ""),
     ]
+    /// Said under the lists of reciters.
+    static let sources = "Recitations, timings and photos from Quran.com. Muhammad Ayyub and Ali Al-Hudhaify from MP3Quran.net."
 
     static func find(_ id: Int) -> MushafReciter { all.first { $0.id == id } ?? all[0] }
+}
+
+/// When a reciter says each word of a surah, as Quran.com's service answers. For a few it comes with the app, in the
+/// same form (Resources/reciter-times, made by tools/reciter_times.py).
+enum RecitationTimes {
+    private static func bundled(_ reciter: Int, _ name: String) -> Data? {
+        Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "reciter-times/\(reciter)").flatMap { try? Data(contentsOf: $0) }
+    }
+
+    static func load(_ reciter: Int, _ surah: Int) async throws -> Data {
+        if let data = bundled(reciter, "\(surah)") { return data }
+        let url = URL(string: "https://api.qurancdn.com/api/qdc/audio/reciters/\(reciter)/audio_files?chapter=\(surah)&segments=true")!
+        return try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 20)).0
+    }
+
+    /// The bytes of each surah's recording, for a reciter whose times come with the app.
+    static func sizes(_ reciter: Int) -> [Int: Int]? {
+        guard let data = bundled(reciter, "sizes"), let list = try? JSONDecoder().decode([Int].self, from: data) else { return nil }
+        return Dictionary(uniqueKeysWithValues: list.enumerated().map { ($0 + 1, $1) })
+    }
 }
 
 /// A reciter's round photo, with their initials while it loads or when offline.
@@ -56,6 +81,7 @@ struct ReciterAvatar: View {
                 }
             }
         }
+        .id(reciter.photo) // without a photo, the one of the reciter before would stay
         .frame(width: size, height: size)
         .clipShape(Circle())
         .overlay(Circle().strokeBorder(Palette.gold.opacity(0.5), lineWidth: 1))
@@ -91,7 +117,7 @@ struct ReciterPickerSheet: View {
                         row(reciter)
                     }
                 } footer: {
-                    Text("Recitations, timings and photos from Quran.com.")
+                    Text(MushafReciter.sources)
                 }
             }
             .listStyle(.insetGrouped)
@@ -664,13 +690,12 @@ final class MushafAudio {
         let local = store.localAudio(playingReciter, surah)
         let key = "\(playingReciter)-\(surah)-\(local == nil ? "stream" : "saved")"
         if let cached = cache[key] { return cached }
-        guard let url = URL(string: "https://api.qurancdn.com/api/qdc/audio/reciters/\(playingReciter)/audio_files?chapter=\(surah)&segments=true") else { return nil }
         do {
             let data: Data
             if local != nil, let saved = store.localTimings(playingReciter, surah) {
                 data = saved
             } else {
-                data = try await URLSession.shared.data(from: url).0
+                data = try await RecitationTimes.load(playingReciter, surah)
             }
             let response = try JSONDecoder().decode(Response.self, from: data)
             guard let file = response.audio_files.first, let audio = local ?? URL(string: file.audio_url) else { return nil }

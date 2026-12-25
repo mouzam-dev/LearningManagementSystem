@@ -567,7 +567,7 @@ class RecitationPlayer @Inject constructor(
         return MediaMetadata.Builder()
             .setTitle("${chapter.name} · Ayah ${text.ayahOf(piece.audio.timings.verses[index].verse)}")
             .setArtist(reciter.name).setAlbumTitle("Surah ${chapter.id} · ${chapter.meaning}")
-            .setArtworkUri(photos.saved(reciter)?.let(Uri::fromFile) ?: Uri.parse(reciter.photoUrl))
+            .setArtworkUri(photos.saved(reciter)?.let(Uri::fromFile) ?: reciter.photoUrl?.let(Uri::parse))
             .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC).setIsPlayable(true).setIsBrowsable(false)
             .build()
     }

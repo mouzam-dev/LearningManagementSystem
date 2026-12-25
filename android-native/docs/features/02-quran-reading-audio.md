@@ -574,7 +574,7 @@ The "Search" shortcut on Today. Placeholder "Words from the Qur'an". Runs when S
 
 ## 8. Reciters
 
-**What and who.** Tapping the name in the player bar opens "Reciter". Choosing one closes the sheet. Footer: "Recitations, timings and photos from Quran.com."
+**What and who.** Tapping the name in the player bar opens "Reciter". Choosing one closes the sheet. Footer: "Recitations, timings and photos from Quran.com. Muhammad Ayyub and Ali Al-Hudhaify from MP3Quran.net."
 
 In this order:
 
@@ -592,6 +592,10 @@ In this order:
 | 5 | Hani ar-Rifai | هاني الرفاعي | Murattal | `4/hani-ar-rifai-profile.jpeg` |
 | 97 | Yasser Ad-Dussary | ياسر الدوسري | Murattal | `20/yasser-profile.png` |
 | 161 | Khalifah Al-Tunaiji | خليفة الطنيجي | Murattal | `11/khalifa-al-tunaiji-profile.jpeg` |
+| 901 | Muhammad Ayyub | محمد أيوب | Murattal | none |
+| 902 | Ali Al-Hudhaify | علي الحذيفي | Murattal | none |
+
+- **901 and 902** are from MP3Quran.net (reads 109 and 74, both Hafs), as Quran.com has no word times for them. Their times come with the app in `Resources/reciter-times/<id>/<surah>.json`, in the form of Quran.com's answer, with `sizes.json` for the downloads. `ios/tools/reciter_times.py` makes them with the app's own recitation model.
 
 - Photos: `https://static.qurancdn.com/images/reciters/` + the path. While loading or offline: initials of the first two words.
 - Styles other than Murattal have a stronger gold label.
@@ -712,7 +716,7 @@ Both messages appear in an alert titled "Recitation".
 
 ### Acceptance checks
 
-- With each of the 12 reciters, playing 1:1, 2:255 and 114:1 starts at the right ayah and marks the right words.
+- With each of the 14 reciters, playing 1:1, 2:255 and 114:1 starts at the right ayah and marks the right words.
 - Playing 1:7 goes on to 2:1 without a tap, and both readers follow.
 - With the screen locked for 10 minutes the recitation continues, and the title follows the ayah.
 - A call pauses and then resumes; unplugging pauses and stays paused.
@@ -728,7 +732,7 @@ Both messages appear in an alert titled "Recitation".
 
 ### Offered translations
 
-Only these four can be chosen:
+Only these six can be chosen:
 
 | Id | Translator | Language | Read aloud |
 |---|---|---|---|
@@ -736,6 +740,8 @@ Only these four can be chosen:
 | 203 | Al-Hilali & Khan | English | No |
 | 234 | Fateh Muhammad Jalandhari (فتح محمد جالندھری) | Urdu | Yes, Shamshad Ali Khan |
 | 54 | Muhammad Junagarhi (محمد جوناگڑھی) | Urdu | No |
+| 9001 | Omar Sharif, abridged (உமர் ஷரீப், சுருக்கம்), from QuranEnc | Tamil | Yes, the reader is not named |
+| 133 | Abdul Hameed Baqavi (அப்துல் ஹமீத் பாகவி) | Tamil | No: no recording of it was found, and the other Tamil one has different words |
 
 The code still knows many more ([full list](#every-translation-the-code-knows)), so that surahs downloaded with them keep working. At launch, a stored translation that is no longer offered becomes 234 if it was Urdu, otherwise 20; a stored voice changes the same way.
 
@@ -745,10 +751,10 @@ Sheet titled "Translation", opened from the speech bubble or the reading options
 
 1. "Arabic Only", "No translation"
 2. The current translation, and if it has a recording, the switch **"Read Aloud After Each Ayah"**
-3. Sections "English" and "Urdu · اردو". Rows with a recording have an "Audio" label and "Read aloud by Ibrahim Walk"
-4. Footer: "Translations from Quran.com. Recordings from EveryAyah.com."
+3. Sections "English", "Urdu · اردو" and "Tamil · தமிழ்". Rows with a recording have an "Audio" label and "Read aloud by Ibrahim Walk", or "Recording from QuranEnc.com" where the reader is not named
+4. Footer: "Translations from Quran.com and QuranEnc.com. Recordings from EveryAyah.com and QuranEnc.com."
 
-Choosing closes the sheet. A round picture shows the translator's bundled photo or initials. None of the four offered has a photo in `Resources/translators`, so all show initials.
+Choosing closes the sheet. A round picture shows the translator's bundled photo or initials. None of those offered has a photo in `Resources/translators`, so all show initials.
 
 ### Card over the mushaf
 
@@ -767,7 +773,7 @@ Choosing closes the sheet. A round picture shows the translator's bundled photo 
 ### Data
 
 - Quran.com: `GET https://api.quran.com/api/v4/quran/translations/{id}?chapter_number={surah}`. Used: `translations[].text`, in ayah order. Remove `<sup>` with its content and other tags.
-- QuranEnc (ids 9001 to 9011, not offered now): `GET https://quranenc.com/api/v1/translation/sura/{key}/{surah}`. Used: `result[].translation`. Remove footnote numbers like `[1]`.
+- QuranEnc (ids 9001 to 9011, of which 9001 is offered): `GET https://quranenc.com/api/v1/translation/sura/{key}/{surah}`. Used: `result[].translation`. Remove footnote numbers like `[1]` and the space around the text. Its terms: do not change the text, name QuranEnc.com and the version, and keep to the latest one.
 
 ### Android (suggestion)
 
@@ -815,7 +821,7 @@ One MP3 per ayah: `{folder}/{SSS}{AAA}.mp3`, such as `002255.mp3`. `path` values
 |---|---|---|---|---|---|
 | **1001** offered | English | Ibrahim Walk | 20 | `English/Sahih_Intnl_Ibrahim_Walk_192kbps` | 1,554 MB |
 | **1002** offered | Urdu | Shamshad Ali Khan | 234 | `translations/urdu_shamshad_ali_khan_46kbps` | 508 MB |
-| 1003 | Tamil | not named | 9001 | `https://d.quranenc.com/data/audio/tamil_omar_brief` | 1,862 MB |
+| **1003** offered | Tamil | not named | 9001 | `https://d.quranenc.com/data/audio/tamil_omar_brief` | 1,862 MB |
 | 1004 | English | not named | 9002 | `…/english_rwwad` | 1,052 MB |
 | 1005 | French | not named | 9003 | `…/french_rashid` | 839 MB |
 | 1006 | Portuguese | not named | 9004 | `…/portuguese_nasr` | 437 MB |
@@ -1023,14 +1029,14 @@ iOS lists sources at the end of the Terms of Service: Quranic Universal Library,
 
 ### Every translation the code knows
 
-Only 20, 203, 234 and 54 are offered. Ids from 9001 are the app's own numbers for QuranEnc texts, with the key after the name.
+Only 20, 203, 234, 54, 9001 and 133 are offered. Ids from 9001 are the app's own numbers for QuranEnc texts, with the key after the name.
 
 | Language | Code | Translations (id, translator) |
 |---|---|---|
 | English | `en` | **20** Saheeh International · 9002 Rowwad Translation Center (`english_rwwad`) · **203** Al-Hilali & Khan · 84 Mufti Taqi Usmani · 85 M. A. S. Abdel Haleem · 22 Abdullah Yusuf Ali · 19 Marmaduke Pickthall · 95 Abul Ala Maududi |
 | Urdu (اردو) | `ur` | **234** Fateh Muhammad Jalandhari · **54** Muhammad Junagarhi · 97 Abul Ala Maududi · 158 Dr. Israr Ahmad · 151 Mahmud al-Hasan · 819 Wahiduddin Khan |
 | Hindi (हिन्दी) | `hi` | 122 Azizul Haque al-Umari |
-| Tamil (தமிழ்) | `ta` | 9001 Omar Sharif, abridged (`tamil_omar_brief`) · 229 Omar Sharif · 133 Abdul Hameed Baqavi · 50 Jan Trust Foundation |
+| Tamil (தமிழ்) | `ta` | **9001** Omar Sharif, abridged (`tamil_omar_brief`) · 229 Omar Sharif · **133** Abdul Hameed Baqavi · 50 Jan Trust Foundation |
 | Bengali (বাংলা) | `bn` | 161 Taisirul Quran · 163 Mujibur Rahman · 213 Abu Bakr Zakaria |
 | Malayalam (മലയാളം) | `ml` | 37 Abdul Hameed & Kunhi Mohammed · 80 Karakunnu & Elayavoor · 224 Abdul-Hamid Haidar & Kunhi Mohammed |
 | Telugu (తెలుగు) | `te` | 227 Abder-Rahim ibn Muhammad |

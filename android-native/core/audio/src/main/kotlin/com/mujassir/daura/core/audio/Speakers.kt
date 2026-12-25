@@ -5,7 +5,7 @@ import java.util.Locale
 
 /** Somebody whose recordings can be played and downloaded: a reciter of the Qur'an, or the voice of a translation. */
 sealed interface Speaker {
-    /** Below 1000 for reciters (Quran.com's numbers), above for voices: downloads are kept by this number for both. */
+    /** Below 1000 for reciters (Quran.com's numbers; ours from 901), above for voices: downloads are kept by this number for both. */
     val id: Int
     val name: String
 
@@ -15,7 +15,10 @@ sealed interface Speaker {
 }
 
 data class Reciter(override val id: Int, override val name: String, val arabic: String, val style: String, val photo: String) : Speaker {
-    val photoUrl get() = "https://static.qurancdn.com/images/reciters/$photo"
+    /** null: there is none, and initials are shown. */
+    val photoUrl get() = if (photo.isEmpty()) null else "https://static.qurancdn.com/images/reciters/$photo"
+    /** The times come with the app (assets/reciter-times), as Quran.com does not have them. */
+    val isBundled get() = id in 901..999
     val isMurattal get() = style == "Murattal"
 
     companion object {
@@ -34,18 +37,25 @@ data class Reciter(override val id: Int, override val name: String, val arabic: 
             Reciter(5, "Hani ar-Rifai", "هاني الرفاعي", "Murattal", "4/hani-ar-rifai-profile.jpeg"),
             Reciter(97, "Yasser Ad-Dussary", "ياسر الدوسري", "Murattal", "20/yasser-profile.png"),
             Reciter(161, "Khalifah Al-Tunaiji", "خليفة الطنيجي", "Murattal", "11/khalifa-al-tunaiji-profile.jpeg"),
+            // From MP3Quran.net.
+            Reciter(901, "Muhammad Ayyub", "محمد أيوب", "Murattal", ""),
+            Reciter(902, "Ali Al-Hudhaify", "علي الحذيفي", "Murattal", ""),
         )
+        /** Said under the lists of reciters. */
+        const val SOURCES = "Recitations, timings and photos from Quran.com. Muhammad Ayyub and Ali Al-Hudhaify from MP3Quran.net."
         /** An unknown number is the first. */
         fun find(id: Int) = all.firstOrNull { it.id == id } ?: all.first()
     }
 }
 
-/** A translation read aloud, one recording for each ayah, from EveryAyah.com. */
+/** A translation read aloud, one recording for each ayah, from EveryAyah.com or, with a whole address as [path], QuranEnc.com, which does not name its readers: [name] is the translation's then. */
 data class Voice(
     override val id: Int, val language: String, override val name: String, /** The translation's number and translator. */ val translation: Int, val translator: String,
     private val path: String, /** Kilobytes of each surah. */ val sizes: List<Int>,
 ) : Speaker {
-    fun url(surah: Int, ayah: Int) = "https://everyayah.com/data/$path/${file(surah, ayah)}"
+    fun url(surah: Int, ayah: Int) = "${if (path.startsWith("https")) path else "https://everyayah.com/data/$path"}/${file(surah, ayah)}"
+    /** Who reads it, for the list of translations. */
+    val credit get() = if (name == translator) "Recording from QuranEnc.com" else "Read aloud by $name"
 
     companion object {
         fun file(surah: Int, ayah: Int) = String.format(Locale.ROOT, "%03d%03d.mp3", surah, ayah)
@@ -55,6 +65,7 @@ data class Voice(
             listOf(
                 Voice(1001, "English", "Ibrahim Walk", 20, "Saheeh International", "English/Sahih_Intnl_Ibrahim_Walk_192kbps", walk),
                 Voice(1002, "Urdu", "Shamshad Ali Khan", 234, "Fateh Muhammad Jalandhari", "translations/urdu_shamshad_ali_khan_46kbps", khan),
+                Voice(1003, "Tamil", "Omar Sharif, abridged", 9001, "Omar Sharif, abridged", "https://d.quranenc.com/data/audio/tamil_omar_brief", omar),
             )
         }
 
@@ -73,6 +84,14 @@ data class Voice(
         1823, 1776, 1932, 1928, 1678, 1377, 1237, 1581, 1188, 1643, 1098, 1481, 1106, 1153, 1248, 940, 774, 531, 1039, 770, 719, 457, 543,
         625, 1032, 504, 504, 543, 346, 227, 211, 594, 170, 500, 242, 303, 264, 227, 98, 227, 145, 127, 180, 129, 262, 143, 148, 117, 164,
         191,
+        )
+        private val omar = listOf(
+        803, 118282, 74210, 81251, 59316, 66144, 75296, 28215, 54937, 39852, 42462, 40203, 19813, 18749, 17192, 42574, 39104, 38889, 23395, 32699,
+        31618, 32918, 27936, 29662, 23276, 36508, 30111, 36204, 22841, 21824, 12441, 9366, 30637, 21125, 17310, 18586, 26879, 21795, 28144, 29880,
+        21845, 20770, 25040, 9862, 11252, 16439, 15915, 16384, 8292, 10897, 10190, 9807, 11450, 10877, 12581, 11752, 13431, 10464, 10936, 9185,
+        4859, 4002, 4734, 5854, 7010, 6133, 8027, 8625, 7506, 6162, 5895, 7656, 5603, 7413, 5769, 6990, 5564, 5273, 5164, 4095,
+        3209, 2335, 4254, 2704, 2713, 1802, 1973, 2901, 3799, 1994, 1788, 2080, 1094, 668, 932, 2018, 555, 2038, 856, 1182,
+        973, 955, 370, 942, 564, 512, 744, 345, 590, 437, 567, 572, 553, 726,
         )
     }
 }

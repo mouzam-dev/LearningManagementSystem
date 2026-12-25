@@ -93,6 +93,10 @@ final class RecitationStore {
             sizes[reciter] = Dictionary(uniqueKeysWithValues: voice.sizes.enumerated().map { ($0 + 1, $1 * 1000) })
             return
         }
+        if let known = RecitationTimes.sizes(reciter) {
+            sizes[reciter] = known
+            return
+        }
         guard sizes[reciter] == nil,
               let url = URL(string: "https://api.qurancdn.com/api/qdc/audio/reciters/\(reciter)/audio_files") else { return }
         struct Response: Decodable {
@@ -220,10 +224,7 @@ final class RecitationStore {
     }
 
     private func save(_ reciter: Int, _ surah: Int) async throws {
-        guard let api = URL(string: "https://api.qurancdn.com/api/qdc/audio/reciters/\(reciter)/audio_files?chapter=\(surah)&segments=true") else {
-            throw URLError(.badURL)
-        }
-        let (timings, _) = try await URLSession.shared.data(from: api)
+        let timings = try await RecitationTimes.load(reciter, surah)
         struct Head: Decodable {
             let audio_files: [File]
             struct File: Decodable { let audio_url: String }

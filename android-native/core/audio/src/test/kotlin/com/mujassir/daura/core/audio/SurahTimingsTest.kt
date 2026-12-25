@@ -4,9 +4,11 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.mujassir.daura.core.content.ContentFiles
 import com.mujassir.daura.core.content.quran.QuranContent
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -80,11 +82,40 @@ class SurahTimingsTest {
         assertNull(fatihah.span(9, 1, 9, 2))
     }
 
+    @Test fun `the times that come with the app`() {
+        for (reciter in Reciter.all.filter { it.isBundled }) {
+            val folder = File("../../../ios/Daura/Resources/reciter-times/${reciter.id}")
+            assertEquals(114, Json.decodeFromString<List<Long>>(folder.resolve("sizes.json").readText()).count { it > 10_000 })
+            var ayat = 0
+            for (surah in 1..114) {
+                val timings = SurahTimings.parse(folder.resolve("$surah.json").readText(), text)!!
+                assertTrue(timings.url.startsWith("https://cdn.mp3quran.net/audio/") && timings.url.endsWith("/%03d.mp3".format(surah)))
+                timings.verses.forEachIndexed { index, verse ->
+                    val where = "${reciter.name}, surah $surah, ayah ${index + 1}"
+                    assertEquals(where, text.verse("$surah:${index + 1}"), verse.verse)
+                    assertTrue(where, verse.from < verse.to && (index == 0 || verse.from >= timings.verses[index - 1].from))
+                    // Every word has its time, in order (he may go back to say some again).
+                    assertEquals(where, (1..verse.segments.maxOf { it.position }).toSet(), verse.segments.map { it.position }.toSet())
+                    assertTrue(where, verse.segments.zipWithNext().all { (one, next) -> one.from < next.from } && verse.segments.all { it.from < it.to })
+                }
+                ayat += timings.verses.size
+            }
+            assertEquals(6236, ayat)
+        }
+    }
+
     @Test fun speakers() {
-        assertEquals(12, Reciter.all.size)
+        assertEquals(14, Reciter.all.size)
+        assertEquals(14, Reciter.all.map { it.id }.toSet().size)
+        assertNull(Reciter.find(901).photoUrl)
         assertEquals(7, Reciter.find(999).id)
         assertTrue(Voice.all.all { it.sizes.size == 114 })
         assertEquals("https://everyayah.com/data/translations/urdu_shamshad_ali_khan_46kbps/002255.mp3", Voice.of(234)!!.url(2, 255))
+        assertEquals("Read aloud by Shamshad Ali Khan", Voice.of(234)!!.credit)
+        assertEquals("https://d.quranenc.com/data/audio/tamil_omar_brief/002255.mp3", Voice.of(9001)!!.url(2, 255))
+        assertEquals("Recording from QuranEnc.com", Voice.of(9001)!!.credit)
         assertNull(Voice.of(203))
+        // The Tamil recording reads another translation than this one.
+        assertNull(Voice.of(133))
     }
 }

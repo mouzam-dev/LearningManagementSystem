@@ -91,6 +91,7 @@
 		7455BBB686DB9D159983215D /* 28.webp in Resources */ = {isa = PBXBuildFile; fileRef = B94DD33E8BD1D1CD85767DC7 /* 28.webp */; };
 		74BAFD4A821CF574A1F1E7CF /* FamilySignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 439278854ED1E8D6780603F9 /* FamilySignIn.swift */; };
 		74D2E128259BE5009CBF82F1 /* PrayerLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67C243094D3F7D42CFDF4CE1 /* PrayerLog.swift */; };
+		75593036100A57C16FD8F6E1 /* reciter-times in Resources */ = {isa = PBXBuildFile; fileRef = F9196865C86459807AA1589C /* reciter-times */; };
 		75EDF49BDEF31E0A2E3E65D4 /* SpeechListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3894AF0127E1E6220EE7C34 /* SpeechListener.swift */; };
 		763182C98A7FD7D39A27171A /* 29.webp in Resources */ = {isa = PBXBuildFile; fileRef = 30723FA92DF5FC30BA325132 /* 29.webp */; };
 		764478E51AD94FE0EFE1B048 /* NewsSplash.swift in Sources */ = {isa = PBXBuildFile; fileRef = 637FA0476C19275BB091E053 /* NewsSplash.swift */; };
@@ -454,6 +455,7 @@
 		F737AB0ED092851CDE180A44 /* learn-duas.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "learn-duas.json"; sourceTree = "<group>"; };
 		F7D175A5659143AEB23D39E9 /* 31.webp */ = {isa = PBXFileReference; path = 31.webp; sourceTree = "<group>"; };
 		F7D1E8DF1B2AEAA39EA2DEBF /* 32.webp */ = {isa = PBXFileReference; path = 32.webp; sourceTree = "<group>"; };
+		F9196865C86459807AA1589C /* reciter-times */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "reciter-times"; path = "Daura/Resources/reciter-times"; sourceTree = SOURCE_ROOT; };
 		FC105355B8BD301FA11A1F62 /* PrayerViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerViews.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -687,6 +689,7 @@
 				3632EED4C59B38F0206FD0FF /* recite-license.txt */,
 				C6478A2BC56D5CC83E42EEC2 /* recite-model */,
 				5650BE5297F4699EFDB462C4 /* recite-sounds */,
+				F9196865C86459807AA1589C /* reciter-times */,
 				6F6678BA79E507658FECFC9F /* salah-en.json */,
 				579363E72275A86749A38951 /* salah-steps.json */,
 				BFA0E64F625CABFDAB27F7B7 /* salah.json */,
@@ -951,6 +954,7 @@
 				2DC27ED0D62830F8BF45ADE2 /* recite-license.txt in Resources */,
 				A323C8FB0189EFBDDF3DF8B7 /* recite-model in Resources */,
 				97CDB3F3882B0D2E21320464 /* recite-sounds in Resources */,
+				75593036100A57C16FD8F6E1 /* reciter-times in Resources */,
 				B0C12FE342A0498FEF57A33A /* salah-en.json in Resources */,
 				D2C31991AB51BD6C3DAEA298 /* salah-steps.json in Resources */,
 				530A369FC6F4A0F72223DCA5 /* salah.json in Resources */,

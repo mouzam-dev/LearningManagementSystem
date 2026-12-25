@@ -404,7 +404,7 @@ struct PrivacyView: View {
                 Text("Ask AI works only after you allow it. Your question is then sent through Daura’s service on Cloudflare to Claude, an AI made by Anthropic, which names the matching places in the app. Your last two questions and the places found for them go with it, so you can ask a follow-up, and so do short pieces of the hadith found on this \(Device.name); the app forgets them when you tap Start Over or close it. A random number for this \(Device.name) goes with it to Daura’s service, to limit how much is asked in a day; your name, account, voice and children’s details do not. Daura does not keep the questions. Anthropic normally deletes them within 30 days. A child’s profile never uses the AI. You can turn it off in the menu of Ask AI.")
                 Text("When you ask by voice, Apple’s speech recognition turns it into text, on the device where it can and otherwise on Apple’s servers.")
                 Text("Without the AI, search looks for your words in the app, and sends them to Daura’s server to find matching ayat. A child’s search stays on the \(Device.name).")
-                Text("Qur’an text, translations, recitations and lesson audio are downloaded from Quran.com, QuranEnc.com, EveryAyah.com and Daura’s own audio server. Like any website, those servers see your internet address when you download.")
+                Text("Qur’an text, translations, recitations and lesson audio are downloaded from Quran.com, MP3Quran.net, QuranEnc.com, EveryAyah.com and Daura’s own audio server. Like any website, those servers see your internet address when you download.")
                 Text("Your settings, reading place, prayer log and downloads stay on this \(Device.name). You can turn off location, microphone, camera and speech recognition in the Settings app.")
                 Text("If you share this \(Device.name) with your children, you can lock your part with Face ID, Touch ID or the passcode. They are checked by iOS; Daura only learns whether it was you.")
                 if FamilyAPI.isSetUp {
@@ -501,9 +501,9 @@ private struct Credits: View {
 
     Madinah Mushaf: King Fahd Glorious Quran Printing Complex, with its page layout and lettering from Quran.com.
 
-    Recitations, word timings and reciters’ photos: Quran.com. Ayah recordings: EveryAyah.com.
+    Recitations, word timings and reciters’ photos: Quran.com. Recitations of Muhammad Ayyub and Ali Al-Hudhaify: MP3Quran.net. Ayah recordings: EveryAyah.com.
 
-    Translations: Quran.com and QuranEnc.com. Recorded translations: EveryAyah.com and QuranEnc.com.
+    Translations: Quran.com and QuranEnc.com. Recorded translations: EveryAyah.com and QuranEnc.com. Tamil translation by Omar Sharif, abridged, and its recording: QuranEnc.com, version 1.0.2.
 
     The six hadith books: Arabic, English and numbers from Sunnah.com; grades by the scholars named with each hadith. Urdu translations: Maulana Dawud Raz (Bukhari), Sultan Mahmood Jalalpuri (Muslim) and Dr. Abdur Rahman Farywai (Nasa’i, Abu Dawud, Tirmidhi and Ibn Majah), by way of the Hadith API of fawazahmed0 and IslamicUrduBooks.com.
 

@@ -80,6 +80,7 @@ extension QuranAPI {
             let (data, _) = try await URLSession.shared.data(from: url)
             return try JSONDecoder().decode(Surah.self, from: data).result.map {
                 $0.translation.replacingOccurrences(of: "\\[\\d+\\]", with: "", options: .regularExpression) // footnote numbers
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
             }
         }
         struct Response: Decodable {
